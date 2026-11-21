@@ -1,0 +1,20 @@
+﻿# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+# Flutter / Dart
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins*
+mobile/.packages
+# Supabase local (never commit secrets)
+supabase/.branches/
+supabase/.temp/
+supabase/local/*.secret*
+.env
+.env.*
+*.pem
+*.jks
+*.keystore
+node_modules/

@@ -1,0 +1,12 @@
+# LOCAL OVERLAY. Never merged into the committed supabase/config.toml except for the seconds
+# `supabase start` runs inside scripts/local/dev_up.ps1 (ARCHITECTURE 8.2). Fictional test phones.
+[auth.sms.test_otp]
+919999900001 = "123456"
+919999900002 = "123456"
+919999900003 = "123456"
+919999900011 = "123456"
+919999900012 = "123456"
+919999900013 = "123456"
+919999900014 = "123456"
+919999900015 = "123456"
+919999900016 = "123456"
