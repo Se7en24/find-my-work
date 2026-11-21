@@ -1,0 +1,146 @@
+'use strict';
+// T1..T6 (+T14 reconciliation after every round). Every round: fresh committed data, real RPCs over real parallel connections, purge afterwards (run.js).
+const L = require('./lib');
+
+const SEEKERS = 64, EMPLOYERS = 3;
+const sk = (n) => L.skrId(n);
+
+// Round helpers --------------------------------------------------------------------------------------------------------------------
+const rawOf = (results) => results.filter((r) => !r.ok && r.kind !== 'APP');
+function noRaw(v, results, label) {
+  for (const r of rawOf(results)) v.push(`${label}: raw/non-app error reached the client: [${r.sqlstate}] ${r.msg}`);
+}
+function pickSeekers(rnd, n) { return L.shuffle(rnd, Array.from({ length: SEEKERS }, (_, i) => sk(i + 1))).slice(0, n); }
+async function acceptSerial(ctx, employer, appIds) {
+  const out = [];
+  for (let i = 0; i < appIds.length; i++) out.push(await L.call(ctx.pool.at(i), employer, 'decide_application', [appIds[i], 'accept']));
+  return out;
+}
+
+// T1: N+B+K simultaneous accepts on one job --------------------------------------------------------------------------------------
+async function t1(ctx, rnd) {
+  const v = [];
+  const N = L.ri(rnd, 1, 5), B = L.ri(rnd, 0, 3), K = L.ri(rnd, 1, 8), total = N + B + K, emp = L.empId(1);
+  const job = await L.createJob(ctx.adm, { employer: emp, needed: N, backup: B });
+  const seekers = pickSeekers(rnd, total);
+  const apps = await L.seedPending(ctx.adm, job, seekers);
+  const res = await L.fireAll(apps.map((a, i) => ({ client: ctx.pool.at(i), uid: emp, fn: 'decide_application', args: [a, 'accept'] })));
+  noRaw(v, res, 'T1');
+  const conf = res.filter((r) => r.ok && r.data.outcome === 'confirmed').length, bk = res.filter((r) => r.ok && r.data.outcome === 'backup').length;
+  const full = res.filter((r) => !r.ok && r.msg === 'JOB_FULL').length;
+  if (conf !== N) v.push(`T1: confirmed ${conf} != N ${N}`);
+  if (bk !== B) v.push(`T1: backup ${bk} != B ${B}`);
+  if (full !== K) v.push(`T1: JOB_FULL ${full} != K ${K} (other: ${JSON.stringify(L.tally(res.filter((r) => !r.ok && r.msg !== 'JOB_FULL')))})`);
+  const js = await L.jobState(ctx.adm, job);
+  if (js.cc !== N || js.bf !== B || js.status !== 'filled') v.push(`T1: job state ${JSON.stringify(js)} expected cc=${N} bf=${B} filled`);
+  const p = (await ctx.adm.query("select count(*) filter (where status = 'pending') p, count(distinct backup_at) filter (where status = 'backup') d from public.applications where job_id = $1", [job])).rows[0];
+  if (+p.p !== K) v.push(`T1: pending left ${p.p} != K ${K}`);
+  // DEFECT-A (see README): backup_at is the transaction START time, so concurrent accepts can tie or invert the queue order. --tolerate-backup-at downgrades it to a counter.
+  if (+p.d !== B) { if (ctx.tolerateBackupAt) ctx.warnings.backupAtTies = (ctx.warnings.backupAtTies || 0) + 1; else v.push(`T1/DEFECT-A: distinct backup_at ${p.d} != B ${B} (queue order not strict)`); }
+  return { v, res, info: `N=${N} B=${B} K=${K}` };
+}
+
+// T2: same seeker double apply in parallel ----------------------------------------------------------------------------------------
+async function t2(ctx, rnd, i) {
+  const v = [], mode = i % 3, P = L.ri(rnd, 4, 10), emp = L.empId(2), seeker = sk(L.ri(rnd, 1, SEEKERS));
+  let res;
+  if (mode === 0 || mode === 1) {
+    const job = await L.createJob(ctx.adm, { employer: emp, needed: 2, backup: 1 });
+    if (mode === 1) await ctx.adm.query("insert into public.applications(job_id, seeker_id, status) values ($1, $2, 'withdrawn')", [job, seeker]);   // re-apply race
+    res = await L.fireAll(Array.from({ length: P }, (_, k) => ({ client: ctx.pool.at(k), uid: seeker, fn: 'apply_to_job', args: [job, null] })));
+    const okN = res.filter((r) => r.ok).length, dup = res.filter((r) => !r.ok && r.msg === 'ALREADY_APPLIED').length;
+    if (okN !== 1) v.push(`T2: ${okN} successful applies, expected exactly 1`);
+    if (dup !== P - 1) v.push(`T2: ALREADY_APPLIED ${dup} != ${P - 1} (${JSON.stringify(L.tally(res))})`);
+    const row = (await ctx.adm.query('select count(*) n, max(apply_count) ac from public.applications where job_id = $1 and seeker_id = $2', [job, seeker])).rows[0];
+    if (+row.n !== 1) v.push(`T2: ${row.n} application rows for one seeker/job`);
+    if (mode === 1 && +row.ac !== 2) v.push(`T2: re-apply apply_count ${row.ac} != 2`);
+  } else {
+    // same seeker, two different jobs, parallel: both must succeed (no false conflicts), no deadlock between the per-user rate-limit locks
+    const j1 = await L.createJob(ctx.adm, { employer: emp, needed: 1 }), j2 = await L.createJob(ctx.adm, { employer: L.empId(3), needed: 1 });
+    res = await L.fireAll(Array.from({ length: P }, (_, k) => ({ client: ctx.pool.at(k), uid: seeker, fn: 'apply_to_job', args: [k % 2 ? j1 : j2, null] })));
+    const okN = res.filter((r) => r.ok).length;
+    if (okN !== 2) v.push(`T2c: ${okN} successful applies across two jobs, expected 2 (${JSON.stringify(L.tally(res))})`);
+  }
+  noRaw(v, res, 'T2');
+  return { v, res, info: `mode=${mode} P=${P}` };
+}
+
+// T3: backup promotion order under concurrent cancels -------------------------------------------------------------------------------
+async function t3(ctx, rnd) {
+  const v = [], N = L.ri(rnd, 2, 4), B = L.ri(rnd, 2, 5), M = L.ri(rnd, 1, N), emp = L.empId(1);
+  const job = await L.createJob(ctx.adm, { employer: emp, needed: N, backup: B });
+  const seekers = pickSeekers(rnd, N + B), apps = await L.seedPending(ctx.adm, job, seekers);
+  const seq = await acceptSerial(ctx, emp, apps);                       // serial accepts => confirmed first, backups in acceptance order
+  noRaw(v, seq, 'T3 setup');
+  if (seq.some((r) => !r.ok)) { v.push(`T3 setup failed: ${JSON.stringify(L.tally(seq))}`); return { v, res: seq, info: '' }; }
+  // half of the leavers are outside the 2 h free-withdraw window => real early-cancel reliability events (advisory lock path)
+  const leavers = L.shuffle(rnd, apps.slice(0, N)).slice(0, M);
+  await ctx.adm.query("update public.applications set decided_at = now() - interval '5 hours' where id = any($1::uuid[]) and random() < 0.5", [leavers]);
+  const res = await L.fireAll(leavers.map((a, k) => ({ client: ctx.pool.at(k), uid: seekers[apps.indexOf(a)], fn: 'withdraw_application', args: [a] })));
+  noRaw(v, res, 'T3');
+  for (const r of res) if (!r.ok) v.push(`T3: withdraw failed [${r.sqlstate}] ${r.msg}`);
+  const want = Math.min(M, B), promotedFlags = res.filter((r) => r.ok && r.data.backup_promoted).length;
+  if (promotedFlags !== want) v.push(`T3: withdraw results report ${promotedFlags} promotions, expected min(M,B)=${want}`);
+  const bks = (await ctx.adm.query(`select id, status, promoted_at, backup_at from public.applications where id = any($1::uuid[]) order by backup_at nulls last, id`, [apps.slice(N)])).rows;
+  const byOrder = apps.slice(N).map((id) => bks.find((x) => x.id === id));
+  byOrder.forEach((b, idx) => {                                            // acceptance order == original index
+    const shouldPromote = idx < want;
+    if (shouldPromote && (b.status !== 'accepted' || !b.promoted_at)) v.push(`T3: backup #${idx + 1} (acceptance order) should be promoted, is ${b.status}`);
+    if (!shouldPromote && b.status !== 'backup') v.push(`T3: backup #${idx + 1} should still be backup, is ${b.status}`);
+  });
+  const js = await L.jobState(ctx.adm, job), expCC = N - M + want;
+  if (js.cc !== expCC || js.bf !== B - want) v.push(`T3: job counters ${JSON.stringify(js)} expected cc=${expCC} bf=${B - want}`);
+  if (js.status !== (expCC >= N ? 'filled' : 'open')) v.push(`T3: job status ${js.status} with cc=${js.cc}/${N}`);
+  return { v, res, info: `N=${N} B=${B} M=${M}` };
+}
+
+// T4: withdraw vs accept race on the same slot -------------------------------------------------------------------------------------
+async function t4(ctx, rnd) {
+  const v = [], B = L.ri(rnd, 0, 1), emp = L.empId(2);
+  const job = await L.createJob(ctx.adm, { employer: emp, needed: 1, backup: B });
+  const [x, y, z, w] = pickSeekers(rnd, 4), apps = await L.seedPending(ctx.adm, job, [x, y, z, w]);
+  const s1 = await L.call(ctx.pool.at(0), emp, 'decide_application', [apps[0], 'accept']);                // x confirmed
+  if (B === 1) await L.call(ctx.pool.at(1), emp, 'decide_application', [apps[3], 'accept']);              // w backup
+  if (!s1.ok) { v.push(`T4 setup: ${s1.msg}`); return { v, res: [s1], info: '' }; }
+  const res = await L.fireAll([
+    { client: ctx.pool.at(2), uid: x, fn: 'withdraw_application', args: [apps[0]] },
+    { client: ctx.pool.at(3), uid: emp, fn: 'decide_application', args: [apps[1], 'accept'] },
+    { client: ctx.pool.at(4), uid: emp, fn: 'decide_application', args: [apps[2], 'accept'] },
+  ]);
+  noRaw(v, res, 'T4');
+  if (!res[0].ok) v.push(`T4: withdraw failed ${res[0].msg}`);
+  for (const r of res.slice(1)) if (!r.ok && r.msg !== 'JOB_FULL') v.push(`T4: accept failed with ${r.msg}`);
+  const js = await L.jobState(ctx.adm, job), rows = (await ctx.adm.query('select seeker_id, status from public.applications where job_id = $1', [job])).rows;
+  const accepted = rows.filter((r) => r.status === 'accepted').length;
+  if (accepted > 1 || js.cc !== accepted) v.push(`T4: accepted rows ${accepted}, job.cc=${js.cc} (one slot)`);
+  if (rows.find((r) => r.seeker_id === x).status !== 'withdrawn') v.push('T4: withdrawing worker is not withdrawn');
+  // either the freed slot was taken (accepted==1) or both accepts ran before the withdraw and legitimately hit JOB_FULL (accepted==0 => job reopened)
+  if (accepted === 0 && js.status !== 'open') v.push(`T4: no holder but job status ${js.status}`);
+  if (accepted === 0 && !(B === 0 ? res.slice(1).every((r) => !r.ok) : res.slice(1).every((r) => !r.ok || r.data.outcome === 'backup'))) v.push('T4: slot lost: nobody holds it although an accept succeeded after the withdraw');
+  return { v, res, info: `B=${B} accepted=${accepted}` };
+}
+
+// T5: overlapping jobs, one seeker, two employers accept at the same time (exclusion constraint) ------------------------------------------
+async function t5(ctx, rnd, i) {
+  const v = [], S = L.ri(rnd, 3, 6), e1 = L.empId(1), e2 = L.empId(2), serial = i % 2 === 1;
+  const ja = await L.createJob(ctx.adm, { employer: e1, needed: S, startInHours: 96, durationH: 6 });
+  const jb = await L.createJob(ctx.adm, { employer: e2, needed: S, startInHours: 98, durationH: 6 });             // 4 h overlap
+  const seekers = pickSeekers(rnd, S), aa = await L.seedPending(ctx.adm, ja, seekers), ab = await L.seedPending(ctx.adm, jb, seekers);
+  let res = [];
+  if (!serial) {
+    res = await L.fireAll([...aa.map((a, k) => ({ client: ctx.pool.at(k), uid: e1, fn: 'decide_application', args: [a, 'accept'] })),
+                           ...ab.map((a, k) => ({ client: ctx.pool.at(S + k), uid: e2, fn: 'decide_application', args: [a, 'accept'] }))]);
+  } else {                                                                                                          // opposite orders on two sessions: deadlock bait
+    const run = async (client, uid, list) => { const out = []; for (const a of list) out.push(await L.call(client, uid, 'decide_application', [a, 'accept'])); return out; };
+    const [r1, r2] = await Promise.all([run(ctx.pool.at(0), e1, aa), run(ctx.pool.at(1), e2, ab.slice().reverse())]);
+    res = [...r1, ...r2];
+  }
+  noRaw(v, res, 'T5');
+  for (const r of res) if (!r.ok && r.msg !== 'SEEKER_UNAVAILABLE') v.push(`T5: unexpected failure ${r.msg}`);
+  const rows = (await ctx.adm.query("select seeker_id, count(*) filter (where status = 'accepted') n from public.applications where job_id in ($1, $2) group by seeker_id", [ja, jb])).rows;
+  for (const r of rows) if (+r.n !== 1) v.push(`T5: seeker has ${r.n} accepted overlapping bookings (expected exactly 1)`);
+  if (res.filter((r) => r.ok).length !== S) v.push(`T5: ${res.filter((r) => r.ok).length} accepts succeeded, expected ${S}`);
+  return { v, res, info: `S=${S} ${serial ? 'serial-opposite' : 'parallel'}` };
+}
+
+module.exports = { t1, t2, t3, t4, t5, SEEKERS, EMPLOYERS };
