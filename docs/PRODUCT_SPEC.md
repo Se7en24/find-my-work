@@ -1,0 +1,265 @@
+# Product Spec: Find My Work (FMW), hyperlocal micro-job app
+
+Version 0.3 | Launch area: Kottayam, Kerala | Platforms: Android first, iPhone after the app works (one Flutter codebase) | UI language: English only for the pilot
+
+Authority order: DECISIONS.md (D1 to D17) wins over this file. This file wins over UX_FLOWS.md and ARCHITECTURE.md on product behaviour (ARCHITECTURE.md "Canonical parameters" table holds the numeric values; this file states the rules). Slices and acceptance criteria live in BACKLOG.md. Founder decision points are listed in BACKLOG.md "Founder gates".
+
+## Changelog
+
+### v0.3 (2026-11-22)
+- Reconciled every D17 ruling (REALITY_CHECK_v0.2 section 3 contradictions). Rating gate: ratings open after job completion; "I was paid" is only a trust signal (F23, F40). Posting lead time 120 min new / 60 min trusted (F16). Backups default 1 only when N is 3 or more and N + B must respect the new-employer cap (F30, F47). Employers see only "New" and "Low reliability" (F24). Compensation base is the job minimum pay, hourly pay x up to 8 hours, cap Rs 300; unanswered "I received it" auto-settles after 7 days (F42). No photos in the pilot. Distance bands 2 km, circle radius 750 m. "Still coming?" about 28 h before start. Excused cancellation once per 30 days (5.10). Un-accept rules approved (5.9). Founder decisions 1 to 4 and 6 closed.
+- Section 6 rewritten: one contact window plus an explicit, complete list of three exceptions, and the new "Yes, I'm coming" surface (a new employer sees a worker's number only after the worker taps it).
+- Founder is named as the person who creates verified employers and approves held posts before S8, through audited admin functions in Supabase Studio (5.7). Map provider decision moved to before S1 (13).
+- M10 and M11 given real data capture (section 10); M11 is informational only.
+- Un-accept section 5.9 is now approved (D17).
+- BACKLOG estimate republished as a 90 to 140 working-day range.
+
+### v0.2 (2026-11-21)
+
+- Propagated D3 (direct payment, "I was paid"), D5 (English only), D6 (worker cancel), D7 (mutual ratings), D8 (48h contact window, one definition), D9 (backups), D10 (name: Find My Work / FMW), D11 (attendance never marked), D12 (approximate location), D13 (reliability ladder), D14 (local-first), D15 (employer late-cancel tiers, same-day rescue), D16 (Android first, design quality).
+- F6 changed: no language switcher. Strings in ARB files so Malayalam can be added later.
+- F8 (seeker map tab), F15 (saved searches), F17 (repost and templates), F34 to F38 (admin SPA) moved to Deferred (section 12).
+- F19 rewritten for backups; F20/F21 for D11/D15; new F39 to F46 (worker cancel, un-accept, I was paid, reliability ladder, employer cancel tiers, same-day rescue, approximate location, auto-complete).
+- Section 10 rewritten: every pilot metric now has a formula, denominator and minimum sample size, and is marked if it depends on employers marking attendance.
+- Non-code launch items (entity, DLT, store accounts, lawyer, iOS CI) moved out of the build path into BACKLOG "Before real pilot (deferred per D14)".
+- Added rule: no real outside user uses the app before the report, block and account-deletion slice (S7) and minimal admin (S8) are done.
+- Contradictions removed (C-01 to C-13 of REALITY_CHECK): one contact window, one rating window (7 days), 24h early/late split, DOB collected once at onboarding for everyone, OTP resend 60s, feed page size 20.
+
+### v0.1 (2026-11-21)
+Initial draft.
+
+---
+
+## 1. Problem
+Small employers in Kerala (caterers, workshops, restaurants, shops) need short-notice staff. Today they pay for Meta ads or rely on WhatsApp groups and word of mouth. Young people and others wanting temporary or part-time work have no single place to see what is open near them today or this week.
+
+## 2. Product vision
+A free, location-first job board for micro jobs and temporary work. Seekers open FMW and see what is available nearby. Employers post in about a minute, at no cost, and get staff without paying for ads. Trust (reliability, ratings, backups) is what makes it better than a WhatsApp group.
+
+The app name is a single config/theme token (D10) and must stay replaceable in code.
+
+## 3. Users
+| Persona | Example | Core need |
+|---|---|---|
+| Seeker | 19-year-old wanting weekend catering for pocket money | Find nearby paid work for a specific day, fast |
+| Employer | Workshop owner short of one helper | Fill a role quickly, with a backup if someone drops out |
+| Admin | Product owner (only admin in pilot, plus one named backup) | Keep the platform clean and safe |
+
+## 4. Scope by stage
+
+### Stage 1 (Kottayam pilot)
+Matching, trust and attendance. Pay is settled directly between employer and worker. The app records but does not verify payment (D3).
+
+### Stage 2
+Chat, in-app UPI payments with escrow (late-cancel compensation taken automatically), multi-district expansion, Malayalam UI, seeker map tab, admin web app.
+
+### Stage 3
+Featured posts, agency accounts, subscriptions.
+
+## 5. Stage 1 functional requirements
+
+Legend: [Now] built in Stage 1 slices. [Deferred] not built until the trigger in section 12.
+
+### 5.1 Accounts and onboarding
+- F1 [Now]. Phone number and SMS OTP login. During the local phase this uses fixed test OTP numbers (D14). OTP resend after 60 seconds.
+- F2 [Now]. Choose a role at first launch: "I want work" or "I'm hiring". One account holds both roles.
+- F3 [Now]. Age gate: 18 or older, and date of birth collected once at onboarding for everyone. DOB cannot be edited afterwards.
+- F4 [Now]. Seeker profile: name, DOB, skills/interests, preferred radius. Seeker photo is [Deferred] (see 12).
+- F5 [Now]. Employer profile: business or person name, business type (including private/home-based), address text and map pin.
+- F6 [Now, revised]. English only (D5). No language picker, no language switcher. Every user-facing string lives in ARB files so Malayalam can be added without rework. Screening of job text must still catch Malayalam and Manglish scam wording even though the UI is English.
+
+### 5.2 Seeker features
+- F7 [Now]. Nearby jobs feed ordered by IST day, then distance (ARCH rule), page size 20. Shows title, pay, date/time, distance band, employer rating. Same-day rescue jobs rank first for the affected worker (F44).
+- F8 [Deferred]. Seeker map tab. Employers still get a pin picker.
+- F9 [Now]. Filters: date (today, tomorrow, this week, pick date), category, pay range, distance, pay type (per day, per hour, fixed).
+- F10 [Now]. Job detail: description, pay and pay type, schedule, approximate or exact location (5.11), headcount, spots left, standby availability, employer profile and rating.
+- F11 [Now]. Apply with an optional short message (open sheet, then Send).
+- F12 [Now]. Withdraw a pending application with no penalty.
+- F13 [Now]. "My jobs": Pending, Accepted (with a Standby chip for backups), Completed, Rejected/Withdrawn.
+- F14 [Now]. Employer contact (call and WhatsApp) revealed to an accepted, confirmed (non-backup) worker only, during the contact window (D8, section 6).
+- F48 [Now]. "Yes, I'm coming" button on the accepted booking (section 6.2). One tap, no undo; it is also the answer to the "Still coming?" prompt (F26).
+- F15 [Deferred]. Saved searches and alerts.
+- F39 [Now]. Worker cancel after acceptance (D6). See 5.8.
+- F40 [Now]. "I was paid" confirmation (D3). See 5.4.
+
+### 5.3 Employer features
+- F16 [Now]. Post a job: title, category, description, pay amount and type, date, start and end time, location pin, Needed (N), Backups (B), requirements. Start must be at least 120 minutes ahead for a new employer and 60 minutes ahead for a trusted employer, and within 60 days. Pay is a fixed amount plus type; the job minimum pay field is what compensation uses (F42). Job photo is [Deferred] with seeker photos.
+- F17 [Deferred]. Job templates and repost.
+- F18 [Now]. Applicant list: name (first name plus initial until accepted), reliability band, rating, completed-job count. No raw cancel or no-show counts.
+- F19 [Now, rewritten by D9]. Accept or reject. Accepts up to N become Confirmed. Further accepts up to B become Backups in order of acceptance time. A filled job stays open for standby applicants while backup places remain. Remaining pending applicants stay pending until the employer rejects them or the job ends.
+- F20 [Now]. Edit a job; cancel a job. Cancel follows the D15 tiers (F42). Material edits after acceptance require each accepted worker to re-confirm (worker who declines is released with no penalty).
+- F21 [Now]. After the job ends: mark Completed, mark each Confirmed worker Attended or No-show, 48h correction window. If never marked, D11 applies (F46).
+- F22 [Now]. Worker contact revealed to the employer only for Confirmed workers (never Backups), within the window, and for a new (unproven) employer only after the worker taps "Yes, I'm coming" (section 6.2).
+- F41 [Now]. Un-accept: employer removes an accepted worker. Rules in section 5.9 (approved, D17).
+- F47 [Now]. Employer can turn Backups off per job. Default (D17): B = 1 only when N is 3 or more AND N + B fits the employer's posting cap (a new employer's cap is 5 workers in total, so N = 5 defaults to B = 0 and N = 4 to B = 1); otherwise 0. Shown on the post form.
+
+### 5.4 Payment record, ratings and reliability
+- F23 [Now]. Mutual ratings (D7 as amended by D17): employer rates worker and worker rates employer, 1 to 5 stars plus an optional fixed tag, **after the job is completed** (not gated on payment). Ratings are hidden until both submit or 7 days pass. Rating window is 7 days from completion. Auto-completed jobs (D11) have no ratings; a No-show slot cannot be rated.
+- F24 [Now]. Reliability score from attendance, completions, cancellations and no-shows, and the ladder in 5.10 (D13). Employers see only two labels (D17): "New" (under 3 scored events) and "Low reliability" (under 0.60); nothing is shown otherwise, never raw counts. More labels only after thresholds are defined.
+- F25 [Now]. See F23 for visibility.
+- F40 [Now]. "I was paid" (D3). After the employer marks the job Completed, each attended worker gets a prompt: "Did [employer] pay you?" with Yes or Not yet. The app records the answer, does not verify it, and states this on screen. **It is a trust signal only (D17): it never opens or blocks ratings.** It feeds the employer's "paid confirmed" band and metric M7. After the contact window closes the only route for an unpaid worker is Report (S7); the prompt says so.
+- Rating gate (D17): ratings open at job completion (marked or confirmed by the employer, not auto-completed). There is no payment condition and no "day 3" rule.
+
+### 5.5 Notifications
+- F26 [Now]. Push for: application received, accepted, rejected, promoted from standby, job cancelled or edited, un-accepted, reminder 3 hours before start (replaced by an immediate reminder if accepted less than 3 hours before start), "Still coming?" about 28 hours before start (D9.4, D17; sent only to accepted workers who have not already tapped "Yes, I'm coming"; if the job is accepted less than 28 hours before start there is no prompt, the worker gets the Yes button and a plain reminder instead), employer attendance reminders at end +24h and +48h (D11), "I was paid" prompt and reminder at +3 days, rate-your-job, same-day rescue (F44), employer compensation owed and received.
+- F27 [Now]. In-app notification centre, works with push permission denied.
+- Saved-search match push is [Deferred] with F15.
+
+### 5.6 Trust and safety
+- F28 [Now]. Report a job or user with a reason.
+- F29 [Now]. Block a user. The blocked party must not learn of it (error looks the same as a closed job).
+- F30 [Now]. Phone-verified employer before posting. Posting limits from one table (ARCH): new employer 2 per day, normal 5 per day, max 3 active jobs, new employers Needed plus Backups at most 5 in total, new-employer duration at most 24h. Minimum lead time 120 minutes (new) / 60 minutes (trusted). The first job of an unverified employer is always reviewed (held). The founder verifies the first 20 to 30 employers in person (D17) so their posts skip review; only the founder can do this, through the audited admin function in 5.7.
+- F31 [Now]. Automatic keyword screening of job text and profile text, held posts reviewed by the founder.
+- F32 [Now]. Contact details never public.
+- F33 [Now]. Terms and privacy accepted at signup with version and timestamp. In-app account deletion with 7-day grace.
+- Captcha on OTP is [Deferred] (accepted abuse risk; per-phone limits, +91 only, daily SMS budget alert).
+
+### 5.7 Admin
+- F34 to F38 [Deferred as a web app]. In the pilot the founder uses Supabase Studio plus saved SQL views (pilot metrics, held queue, reports queue) and admin functions, each writing to the audit log. Build the admin web app when a second moderator exists. Founder is the only admin and names a backup (open decision).
+- **Who does what before S8 (D17):** the founder, and only the founder, (a) creates verified employers (`admin_verify_employer`, called in Supabase Studio after meeting the employer in person; sets the employer to verified so their posts skip first-post review and get the "trusted" lead time and "gets the number on acceptance" behaviour), and (b) approves or removes held posts (`admin_approve_job`, `admin_remove_job`). These two functions are built in S2, not S8, are audited (who, what, when, reason), and are callable only by the allow-listed admin account. S8 adds ban/restore, the SQL views and the metrics.
+
+### 5.8 Cancellations, backups and rescue
+- F39 Worker cancel (D6). A Confirmed worker can cancel from "My jobs". Kind is recorded as early (24h or more before start) or late (under 24h). Late cancels lower reliability more. The first cancel in any 30 days is excused, early or late (D17, see 5.10). If a backup exists the first backup is promoted automatically (D9.3); otherwise the spot reopens and the job returns to the feed. Contact is revoked immediately. Employer is told.
+- F42 Employer cancel tiers (D15), measured from job start:
+  - 24h or more: nothing recorded against the employer.
+  - 8h to under 24h: logged on the employer record, no compensation.
+  - Under 8h: compensation owed to each affected Confirmed worker, 25% of the compensation base, capped at Rs 300. **Base (D17):** the job's minimum pay; for hourly jobs, hourly rate x job hours up to 8 hours.
+  - Under 2h: 50% of the same base, same cap.
+  - Stage 1 has no money in the app: the amount is recorded, the employer pays the worker directly, the worker taps "I received it", and the employer cannot post new jobs until all owed amounts are settled. A worker who does not answer within 7 days: the record auto-settles (D17). Repeat late cancels show on the employer profile as a band.
+  - Genuine emergency (D17): the employer picks a reason; the cancel is flagged for founder review; posting is not blocked until the review decides.
+  - While compensation is owed the employer and that worker keep each other's contact (section 6.3, exception B).
+  - Backups are never penalised or compensated when the employer cancels.
+- F44 Same-day rescue (D15, D17). Trigger: **any employer job cancel, or any un-accept, under 24h before start**. The affected Confirmed worker gets an immediate push listing open jobs for the same day (if there are none, an in-app note only, no push), and those jobs rank first in their feed until the end of that day (IST).
+- F45 Backups (D9): placement, auto-promotion, "Still coming?" about 28 hours before start with unconfirmed flag and employer swap (the swapped-out worker goes to Standby with no penalty and no compensation), release of unused backups with a small positive reliability credit and no penalty. Backups do not see employer contact until promoted.
+
+- F46 Auto-complete (D11). Employer is reminded at job end +24h and +48h. If attendance is still unmarked at +72h the job auto-completes with no reliability effect, no paid prompt and no ratings; it counts as auto-completed in metric M5.
+
+### 5.9 Un-accept (approved, D17)
+Employer can un-accept a Confirmed worker at any time. The worker is never penalised.
+- 24h or more before start: allowed, worker is notified, no compensation, counted on the employer record, promotion of the first backup follows.
+- Under 24h before start: counts on the employer record and the F42 tiers apply to that worker only (8h to under 24h: logged, no money; under 8h: 25%; under 2h: 50%; same base and cap). F44 rescue applies to that worker.
+- A worker who was flagged unconfirmed after the "Still coming?" prompt can be swapped out by the employer when a backup exists: the worker goes to Standby (a backup place behind existing backups), no penalty, no compensation, not counted against the employer.
+- Contact is revoked on un-accept, except the compensation exception (section 6.3, B) when compensation is owed.
+
+### 5.10 Reliability ladder (D13)
+- Score built from attended, completed, early cancel, late cancel, no-show (weights in app config; formula per ARCH). A neutral start applies.
+- Thresholds apply only after at least 3 scored events; below that the band is "New".
+- 0.60 and above: normal.
+- Below 0.60: warning shown to the worker and a "low reliability" tag shown to employers.
+- Below 0.45: restricted. The worker may hold 1 active booking and cannot apply to jobs starting within 24h.
+- Below 0.30: applications paused for 7 days.
+- Events older than 90 days count half. No permanent ban from score alone.
+- Excused cancellation (D17): the first worker cancel in any rolling 30 days, early or late, is excused (no score effect). Genuine emergencies are flagged for founder review instead of being auto-counted. A swapped-out unconfirmed worker (5.9) has no event at all.
+- Employers see only "New" and "Low reliability" (F24). The full ladder messages are for the worker.
+- Backup release credit is small and positive. Backups are never penalised for employer cancel. D11 auto-completed jobs have no effect.
+
+### 5.11 Location privacy (D12)
+- Private or home-based jobs show an approximate circle (radius 750 m) and a distance band in uniform 2 km steps ("about 4 to 6 km away"). The circle centre is a fixed offset stored once per job, never re-randomised. Household jobs are allowed with the approximate pin only (D17).
+- Business premises (workshop, restaurant, shop) may show the exact address.
+- Exact address and address hint unlock on acceptance for Confirmed workers only, from acceptance until job end + 6 hours (exception A in section 6.3).
+- Seeker location is stored only as a coarse area (grid about 1 km); precise GPS is used per request and not stored.
+
+### 5.12 Backup of data (operations)
+- Local phase: documented dump and restore script, tested once per slice from S1.
+- Before real pilot: automated daily backups with a stated retention (14 days) and a deletion-ledger replay on every restore (see BACKLOG "Before real pilot").
+
+## 6. Contact: one window, three exceptions, and "Yes, I'm coming" (D8, D17)
+
+### 6.1 The window
+A worker's and an employer's contact details are visible to each other only while: application status is Confirmed (not Standby), the job is not cancelled and has `moderation_status = clear`, neither user is blocked or inactive, and now is before `job.end_at + 48 hours`. Revoked immediately on job cancel, worker cancel, un-accept, block, suspension or deletion. The three exceptions in 6.3 are the only departures; there is no other window anywhere in the product.
+
+### 6.2 "Yes, I'm coming" surface (D17)
+- **Who sees what.** The employer's contact is shown to the Confirmed worker from acceptance. A worker's number is shown to the employer as follows: for a **trusted** (verified) employer, on acceptance; for a **new** (unproven) employer, only after the worker taps "Yes, I'm coming". Until then the employer's card says "Waiting for [first name] to confirm" and offers no call or WhatsApp action.
+- **Where the worker taps.** Accepting an application sends the worker a notification ("You're booked for [job]. Tap to confirm you're coming"). The accepted booking card in My jobs and the booking detail screen show a primary button "Yes, I'm coming" next to "Cancel my booking". One tap, no extra screen, no undo (a worker who changes their mind uses Cancel, which follows the early/late rules).
+- **One tap, two uses.** The same tap answers the "Still coming?" prompt (about 28 h before start, F26). A worker who already tapped Yes is not prompted again. A worker who was accepted under 28 h before start gets no prompt, only this button and a plain reminder.
+- **Backups.** A Backup has no Yes button and no reveal. On promotion they become Confirmed and see the button.
+- **Trusted employer.** For a trusted employer the button still exists (it records attendance intent and feeds the unconfirmed flag) but does not gate anything.
+- **Provable behaviour** (acceptance tests in BACKLOG S4): new employer before tap sees no number; after tap sees it; trusted employer sees it at acceptance; cancel, un-accept or job cancel after tap revokes it (subject to 6.3).
+
+### 6.3 The three exceptions (complete list)
+- **A. Exact address of a private job** unlocks on acceptance for the Confirmed worker and ends at job end + 6 hours (not 48 hours; the address has no use after the job).
+- **B. Compensation pair.** When an employer cancel or un-accept leaves compensation owed, the employer and that affected worker keep each other's contact until the compensation is settled or 7 days after the record is created, whichever comes first. Applies to that pair only; Backups are never in it.
+- **C. New-employer gate.** A worker's number is withheld from a new employer until the worker taps "Yes, I'm coming" (6.2).
+
+## 7. Job categories (initial)
+Catering and waiter, kitchen helper, workshop assistant, automotive helper, shop assistant, delivery, event staff, loading and unloading, farm and field work, cleaning, other.
+
+## 8. Key flows
+1. **Seeker finds work:** open app, see nearby jobs, filter to today, open detail, apply, get accepted (or standby), tap "Yes, I'm coming", answer "Still coming?" if asked, call employer, work, answer "I was paid", rate.
+2. **Employer hires:** post job with N and backups, review applicants, accept, job shows Filled with standby open, mark attendance after the day, rate, pay worker directly.
+3. **Worker drops out:** worker cancels, first backup promoted, employer informed. If no backup the spot reopens.
+4. **Employer cancels late:** tier calculated, compensation recorded, affected workers get rescue list, employer settles before posting again.
+
+## 9. Non-functional requirements
+- Reference device: one named low-end Android phone (2 GB RAM) and the Android emulator; reference network: throttled 4G (about 1.6 Mbps down, 150 ms RTT). Feed first page of 20 items under 2 seconds p75 on that profile with 1,000 jobs. Post form: p95 frame time under 32 ms at 200% font scale.
+- Access control in the database (row-level security and RPC-only writes), not only in the app. CI fails on: table without RLS, public function executable by anon, direct write grants on application tables.
+- Personal data minimised. Seeker location coarse only. Phone number stored once in the auth system, only revealed through the contact function.
+- Automated tests on core flows and security rules; T1 to T6 concurrency tests run for real in CI from S0. T14 stays. T7 to T13 and T15 deferred.
+- Accessibility: readable text, contrast 4.5:1, 48dp tap targets, screen-reader labels.
+- Crash reporting on from day one (one tool). Product analytics opt-in; server-side data is the source of truth for section 10.
+- Design quality (D16): a dedicated visual design pass in S0 (theme tokens, type scale, spacing, components) and a finish-gate review before each slice ships. Not generic template output. Dark theme is Deferred.
+
+## 10. Pilot success metrics
+Definitions are computed server-side from the database. "Pilot week" counts from the first real (non-seed, non-founder) job. Jobs excluded everywhere: held or removed by moderation, test accounts, jobs cancelled by the employer 24h or more before start.
+
+| # | Metric | Formula | Denominator | Min sample to be decision-grade | Depends on attendance marking? | Go threshold (week 8) |
+|---|---|---|---|---|---|---|
+| M1 | Fill rate | jobs with confirmed_count = needed_count at start time / eligible jobs | jobs published whose start time has passed | 30 jobs | No | 50% or more |
+| M2 | Time to first applicant | median of (first application time minus publish time), hours | jobs with at least one application. Also report share of jobs with zero applications | 30 jobs with an applicant | No | median under 2 h; zero-application share under 30% |
+| M3 | Second-post rate | employers who publish a second job within 14 days after their first job's start / employers whose first job started 14 or more days ago | employers, report hand-onboarded and self-signup separately | 20 employers | No | 40% or more |
+| M4 | No-show rate | worker slots marked no-show / worker slots marked attended or no-show | slots on jobs where the employer marked attendance (not auto-completed) | 100 marked slots | Yes | under 15% |
+| M5 | Attendance-marked rate | completed jobs where employer marked attendance before auto-complete / all completed jobs (marked plus auto-completed) | completed jobs | 30 completed jobs | Yes (defines it) | 70% or more; if lower, M4, M7, M8 are not decision-grade |
+| M6 | Late-cancel rate (worker) | worker cancels under 24h before start / all slots that were Confirmed | Confirmed slots | 100 slots | No | under 10% (watch) |
+| M7 | Paid-confirmed rate | slots with worker "I was paid = yes" / slots marked attended | attended slots | 50 attended slots | Yes | 70% or more (watch, not a gate) |
+| M8 | Rating completion | slots where both sides rated within 7 days / attended slots | attended slots | 50 slots | Yes | 40% or more (watch) |
+| M9 | Backup utility | backups promoted / worker cancels or un-accepts that left a vacancy on jobs with backups | vacancies on jobs with B above 0 | 15 vacancies | No | informational |
+| M10 | Weekly actives | distinct users with at least one row in `activity_days` in the 7 days, split by role (seeker: opened the feed; employer: posted, viewed applicants or decided). Data capture: a minimal `activity_days(user_id, day, role)` table, one row per user per day, written by the feed, post and applicant RPCs (S2, S3, S4). No content, no location, no feed-fetch log | n/a | 4 consecutive weeks | No | informational: trend up |
+| M11 | Unaided first post | employers whose first post was submitted with `assisted_onboarding = false` / employers who submitted a first post. Data capture: the founder sets `assisted_onboarding` when running `admin_verify_employer` (5.7) after sitting with the employer; self-signup employers default to unassisted. Step drop-off is not computed from the database; it is read from opt-in analytics (informational only, may be incomplete) | employers | 15 employers | No | informational, not a go/no-go gate. A rate under 60% is a prompt for the founder to consider moving Malayalam up |
+| M12 | Applications per job | applications / jobs published, first 7 days after publish | jobs | 30 jobs | No | 5 or more in week 1 (watch) |
+
+Decision rule when the sample is too small: report raw counts (for example "4 of 9 employers"), do not report a percentage as pass or fail, and extend the pilot by two weeks or add employers instead of judging. Go/expand requires M1, M2, M3 and M4 each decision-grade and at threshold, or a documented founder exception. M4 is only valid when M5 is at or above 70%.
+
+## 11. Risks and mitigations
+| Risk | Mitigation |
+|---|---|
+| Cold start: no jobs, no workers | Hand-onboard 20 to 30 employers before the pilot, 30 to 50 real jobs, 200 seekers via colleges and ITIs |
+| No-shows | Reliability ladder, backups, day-before confirm, reminders |
+| Employers never mark attendance | Reminders at +24h and +48h, auto-complete at +72h with no effect (D11), M5 tracks it; no-show metric not trusted if M5 under 70% |
+| Employer late cancel hurts workers | D15 tiers, compensation record, posting block, same-day rescue |
+| Fake or scam jobs | Phone verification, screening, first-post review, reports, contact only after accept, harvest limits |
+| Underage users | 18+ gate, immutable DOB, report reason |
+| Pay disputes (direct pay) | Pay shown on post, "I was paid" record, ratings, report flow. Escrow in Stage 2 |
+| Founder is sole moderator and support | Named backup, stated hours (9am to 9pm IST), first-post review off for hand-onboarded cohort |
+| English-only may hurt adoption (D5) | M11 (informational) and founder observation during onboarding; strings in ARB files keep Malayalam cheap |
+| Legal and compliance | Deferred per D14 but lead-time work is listed in BACKLOG; no real outside users before it is done |
+
+## 12. Deferred (not Stage 1 build)
+| Item | Why deferred | Trigger to revisit |
+|---|---|---|
+| Admin web app (F34 to F38) | One admin; Supabase Studio, SQL views and 3 admin functions are enough | Second moderator, or over 30 held items per week |
+| Seeker map tab and clustering (F8) | Map SDK cost; distance band covers "near me" | Week-4 feedback asks for it |
+| Saved searches and alerts (F15) | Retention lever, not needed to prove matching | Week-2 repeat posting under 40% |
+| Repost and templates (F17) | Same | Same |
+| Seeker photos, job photos | Need server re-encode, storage policies and moderation (security review H-01, M-16) | Pipeline built; founder decision |
+| Dark theme, intro cards, data-saver toggle, offline write queue | Not needed to learn | After pilot |
+| Tests T7 to T13, T15 | Per-RPC tests cover most | After launch |
+| Captcha on OTP | Accepted risk | Abuse seen |
+| Share-to-WhatsApp deep link, export-my-data, number-recycling prompt | Cost over value | After pilot |
+| Malayalam UI | D5 | Pilot signal M11 or founder call |
+| In-app payments, chat, multi-district | Stage 2 | Pilot go |
+| Employer invites to specific seekers | Privacy work | Stage 2 |
+| iPhone build | D16: Android first | Android stable (after S6) and Apple account exists |
+
+Out of scope for Stage 1: in-app payments, in-app chat, CV uploads, background checks, long-term recruiting, multi-city.
+
+## 13. Open questions and founder decisions
+Closed by D17: un-accept rules, backups default, rating gate, photos (none), lead times, compensation base, labels. Full gate list with owners and timing: BACKLOG.md "Founder gates".
+1. Reliability weights (ARCH config): approve the fixture table in S6. Needed before S6.
+2. Attendance default is set by D11 (no effect, no ratings). Confirm no further nudge to workers.
+3. **Map and geocoding provider for the employer pin picker: decide before S1** (employer profile has the pin in S1). Recommendation: an OpenStreetMap-based map (Flutter `flutter_map`, OSM data) with a free-tier tile provider key for the pilot; pin picker only, no address search. Why: no card or billing account needed, no per-request cost at 20 to 30 employers, no Google/Play-signing key coupling, and the employer types the address text anyway. Caveat: OSM's own public tile server may not be used for production traffic, so the pilot needs a free-tier tile provider (check its limits); revisit only if the seeker map tab (F8) is un-deferred.
+4. Named backup admin and support hours.
+5. App name for DLT and store: "Find My Work" per D10; confirm it is final enough to register.
+6. Pay: fixed amount only plus type (working default). Minimum pay warning at Rs 60 per hour or Rs 400 per day, warn not block.
+7. Employer invites: no (default). Employer verification: phone only for self-signup; founder in-person verification for hand-onboarded employers (D17). Default radius 10 km.
+8. Founder to confirm: the employer's number is shown to a Confirmed worker on acceptance even for a new employer (only the worker's number is gated, 6.2). Default as written.
+9. Founder to confirm: the 7-day auto-settle (D17) lets a non-paying employer clear a compensation block by silence; accepted for the pilot, worker can use Report, and the founder view lists auto-settled records.

@@ -1,0 +1,61 @@
+# Founder Decisions Log
+
+Decisions made by the product owner. These override the defaults in PRODUCT_SPEC.md, BACKLOG.md and UX_FLOWS.md where they conflict.
+
+| # | Date | Decision |
+|---|---|---|
+| D1 | 2026-11-21 | Launch area: Kottayam, Kerala. |
+| D2 | 2026-11-21 | Platforms: Android + iOS from one Flutter codebase. |
+| D3 | 2026-11-21 | Stage 1 payments: settled directly between employer and worker. Employer marks job completed; worker confirms "I was paid". The app records this but does not verify it. In-app payments are Stage 2. |
+| D4 | 2026-11-21 | Applications need employer approval (apply, then employer accepts or rejects). |
+| D5 | 2026-11-21 | **English only for the pilot.** Malayalam is deferred but stays in scope for later. All user-facing text is kept in a strings file so it can be added without rework. No Malayalam design or testing now. |
+| D6 | 2026-11-21 | A worker may cancel after being accepted. Their reliability score drops (more for late cancellation, under 24 hours before start). |
+| D7 | 2026-11-21 | Mutual rating system: employer rates worker, worker rates employer, after a completed and paid job. Ratings hidden until both submit or 7 days pass. Reliability score is built from attendance, completions and cancellations. |
+| D8 | 2026-11-21 | Contact details stay visible for 48 hours after the job; revoked on cancel or block. |
+| D9 | 2026-11-21 | **Backup headcount is in Stage 1** (see below). |
+| D10 | 2026-11-21 | App name: **Find My Work** (short form FMW). Kept replaceable in code via a single config/theme token. |
+| D13 | 2026-11-21 | Reliability ladder approved: normal at 0.60+; warning and "low reliability" tag under 0.60; restricted (1 active booking, no jobs starting within 24h) under 0.45; 7-day application pause under 0.30. Thresholds apply only after at least 3 scored events. Old events count half after 90 days. No permanent ban from score alone. |
+| D14 | 2026-11-21 | Current phase: build and test locally only (local database, emulator, fixed test OTP). SMS/DLT registration, legal entity, store accounts and lawyer review are deferred until a real pilot is scheduled. Note: DLT takes weeks, so start it before the pilot, not at it. |
+
+## D9: Backup headcount (approved design)
+1. Employer sets Needed = N and optionally Backups = B when posting.
+2. Accepted applicants beyond N become Backups (standby), ordered by acceptance time. Backups do not see the employer's contact details.
+3. If a confirmed worker cancels, the first backup is promoted automatically: they are notified and contact details open up.
+4. The day before the job, confirmed workers get a "Still coming?" prompt. Unconfirmed workers are flagged and the employer may swap in a backup.
+5. Unused backups are released with no penalty and receive a small positive reliability credit.
+6. Backups are never penalised when the employer cancels.
+7. Employer can turn backups off.
+8. Promotion and accepting must be race-safe in the database (no overbooking). Built in slice 4.
+
+## D15: Employer late-cancel tiers (approved 2026-11-21)
+24h or more before start: nothing. 8 to 24h: logged on the employer record, no compensation. Under 8h: compensation owed to each affected worker, 25% of the day's pay, capped (suggested cap 300 INR). Under 2h: 50%, same cap. Stage 1 has no money in the app, so the amount is recorded, the employer pays the worker directly, the worker taps "received", and the employer cannot post new jobs until settled. Repeat late cancels show on the employer profile. Genuine emergencies (employer picks a reason) are flagged for review instead of auto-counted. Stage 2 takes the compensation from the employer's payment automatically. Also approved: **same-day rescue**, where a late-cancelled worker gets an instant push listing open jobs for the same day, ranked first in the feed.
+
+## D16: Platform order and UI quality (2026-11-21)
+Android emulator first; iPhone after the app works. The UI must be distinctly well designed, not generic AI-template output: dedicated visual design pass and a finish-gate review before each slice ships.
+
+## D17: v0.2 defaults accepted (founder said "go with defaults", 2026-11-21)
+All defaults proposed in the v0.2 revision reports are approved:
+- Un-accept: no penalty to the worker; under 24h before start the D15 compensation tiers apply to the employer (also under 8h per architect default); counts on the employer record.
+- Excused cancellation: once per 30 days, applies to early and late cancels. Genuine emergencies are flagged for review.
+- Compensation base: job minimum pay (hourly jobs: hourly x up to 8h), 25% / 50% tiers, capped (config).
+- Contact for compensation: kept between the pair until settled or 7 days; unanswered "I received it" auto-settles after 7 days.
+- New employers: a worker's number is shown only after the worker taps "Yes, I'm coming"; trusted employers get it on acceptance. First job of an unverified employer is always reviewed; founder verifies the first 20-30 employers in person to skip review.
+- "Still coming?" prompt about 28h before start; unconfirmed swapped-out worker goes to Standby with no penalty.
+- Min posting lead time: 120 min new employers, 60 min trusted.
+- Backups default to 1 when needed workers >= 3.
+- No seeker or job photos in the pilot. Household jobs allowed with approximate pin only.
+- Location circle 750 m radius, 2 km distance bands.
+- Ratings open after job completion (paid is a trust signal only): D7 wording is now "after a completed job".
+- Reliability labels shown to employers: only "New" and "Low reliability" until thresholds are defined.
+- Emergency employer cancel: flagged for review, posting not blocked until reviewed.
+- Prepare a static Malayalam privacy notice later, subject to counsel (D5 otherwise unchanged).
+
+## D11: Attendance never marked (decided 2026-11-21)
+Remind the employer at job end + 24h and again at +48h. If still unmarked at +72h, the job auto-completes with no reliability effect and no ratings.
+
+## D12: Location privacy (decided 2026-11-21)
+Seekers must be able to judge distance, so they see an approximate area, not the exact pin, for private or home-based jobs: a map circle and a distance band ("about 4 to 6 km away"). The exact address unlocks on acceptance. The circle centre is a fixed offset stored per job (not re-randomised per request), so it cannot be triangulated by moving around. Business premises (workshop, restaurant, shop) may show the exact address.
+
+## Still open (defaults apply unless changed)
+- Reliability score consequences and un-accepting a confirmed worker: proposal pending founder approval (see conversation 2026-11-21).
+See the founder-decision list in BACKLOG.md. Defaults: fixed pay only, no employer invites, Indian DLT-compliant SMS provider, phone-only employer verification, 10 km default radius.
