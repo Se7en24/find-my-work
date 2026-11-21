@@ -50,6 +50,10 @@ All defaults proposed in the v0.2 revision reports are approved:
 - Emergency employer cancel: flagged for review, posting not blocked until reviewed.
 - Prepare a static Malayalam privacy notice later, subject to counsel (D5 otherwise unchanged).
 
+## D18: Colour direction D2 "Graphite and Signal, lighter" (decided 2026-11-22)
+Chosen after comparing BRAND.md directions A and B and three further options (C laterite/slate, D graphite/signal, E maroon/cream) and a lighter D2. Supersedes the palette recommendation in BRAND.md section 4 (A, Leaf and Turmeric); the rest of BRAND.md (personality, voice, mark concept, Kerala cues, do/don't rules) stands, except where a colour or the tile colour in the mark conflicts, in which case D2 wins.
+Core values (contrast checked): ink #1B1F24, paper #F6F7F2, card #FFFFFF, signal lime #C9F23F (seeker accent), lime tint #EAF6BF, deep lime text #3E5400 on lime tint, employer blue #2459D6 (white text 6.0:1), blue tint #E3EBFC, muted text #586069, hairline #DDE1D6, sage chip #ECF0E4. Rules: light paper surfaces, graphite only for text and the main button (graphite button with lime label), lime marks the active/selected state and is never used as text or a border on light surfaces (1.2:1), dark mode deferred.
+
 ## D11: Attendance never marked (decided 2026-11-21)
 Remind the employer at job end + 24h and again at +48h. If still unmarked at +72h, the job auto-completes with no reliability effect and no ratings.
 

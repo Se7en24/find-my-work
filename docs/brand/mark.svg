@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="Find My Work mark: a work slip with a location dot">
+  <title>Find My Work mark</title>
+  <!-- Tile -->
+  <rect width="96" height="96" rx="22" fill="#0F4D3A"/>
+  <!-- Slip body with two notches on the perforation line (x=38) -->
+  <path fill="#FAF5EA" fill-rule="evenodd" d="M24 26h48a4 4 0 0 1 4 4v36a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V30a4 4 0 0 1 4-4zM33 26a5 5 0 0 0 10 0zM33 70a5 5 0 0 1 10 0z"/>
+  <!-- Perforation -->
+  <path d="M38 36v24" stroke="#0F4D3A" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 5"/>
+  <!-- Location dot on the stub -->
+  <circle cx="29" cy="48" r="5" fill="#F0A800"/>
+  <!-- Job line and pay line -->
+  <rect x="46" y="39" width="22" height="5" rx="2.5" fill="#0F4D3A"/>
+  <rect x="46" y="51" width="14" height="5" rx="2.5" fill="#0F4D3A"/>
+</svg>
