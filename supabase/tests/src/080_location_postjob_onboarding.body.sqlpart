@@ -1,0 +1,229 @@
+-- (h) N-01 place_centre determinism, N-02 first-job hold, D17d backups default/cap, D17e lead times, H-08 mass assignment, post_job rules,
+-- T-N03 age gate, onboarding, auth triggers (identity change, ban, reliability carry T-N10).
+select plan(99);
+select pg_temp.as_su();
+create function pg_temp.mk_phone_user(p_n int, p_phone text) returns uuid language plpgsql security definer as $$
+declare v_id uuid := ('00000000-0000-4000-8000-' || lpad(p_n::text, 12, '0'))::uuid;
+begin
+  insert into auth.users(id, instance_id, aud, role, phone, phone_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data,
+                         confirmation_token, recovery_token, email_change_token_new, email_change, phone_change, phone_change_token, email_change_token_current, reauthentication_token)
+  values (v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', p_phone, now(), now(), now(),
+          '{"provider":"phone","providers":["phone"]}', '{}', '', '', '', '', '', '', '', '');
+  return v_id;
+end $$;
+grant execute on function pg_temp.mk_phone_user(int, text) to public;
+
+-- =================== N-01 place_centre ===================
+select is((select count(distinct st_astext(app_private.place_centre(st_setsrid(st_makepoint(76.5400, 9.5400), 4326)::geography, 750, null)))::int from generate_series(1, 20)), 1, 'T-N01: 20 calls at one pin give exactly one published centre');
+select is((select count(*)::int from app_private.place_centres where st_dwithin(exact, st_setsrid(st_makepoint(76.5400, 9.5400), 4326)::geography, 1)), 1, 'T-N01: one place_centres row for that pin');
+select ok((select st_distance(st_setsrid(st_makepoint(76.5400, 9.5400), 4326)::geography, app_private.place_centre(st_setsrid(st_makepoint(76.5400, 9.5400), 4326)::geography, 750, null)) between 1 and 480), 'T-N01: the true point is within about 475 m of the centre but not equal to it');
+select is((select count(distinct st_astext(app_private.place_centre(st_setsrid(st_makepoint(76.5400 + d, 9.5400), 4326)::geography, 750, null)))::int from unnest(array[0.0, 0.0001, 0.0002, 0.0003, 0.0004]) d), 1, 'T-N01: pins within 50 m (0.0004 deg is about 44 m) reuse the same centre');
+select is((select count(distinct st_astext(app_private.place_centre(st_setsrid(st_makepoint(76.5400, 9.5400 + d), 4326)::geography, 750, null)))::int from unnest(array[0.0, 0.0002, 0.0004]) d), 1, 'T-N01: same north-south');
+select isnt(st_astext(app_private.place_centre(st_setsrid(st_makepoint(76.5400, 9.5418), 4326)::geography, 750, null)), st_astext(app_private.place_centre(st_setsrid(st_makepoint(76.5400, 9.5400), 4326)::geography, 750, null)), 'T-N01: a pin 200 m away gets a different centre');
+select isnt(st_astext(app_private.place_centre(st_setsrid(st_makepoint(76.5400, 9.5400), 4326)::geography, 500, null)), st_astext(app_private.place_centre(st_setsrid(st_makepoint(76.5400, 9.5400), 4326)::geography, 750, null)), 'N-01: a different radius is a different place row');
+
+-- through the RPCs: 4 jobs and the employer profile at one household pin, plus a second account at the same address
+select pg_temp.put('h1', pg_temp.mk_employer(1001, 'household', 9.5700, 76.5500, true)::text);
+select pg_temp.put('h2', pg_temp.mk_employer(1002, 'household', 9.5702, 76.5501, true)::text);
+select is((pg_temp.post('h1', 'ja', pg_temp.job_json(now() + interval '3 days', 4, 1, 0, 800, 'private_or_home', 9.5700, 76.5500, 'Home job A'))) ->> 'ok', 'true', 'T-N01: post at the pin (1)');
+select pg_temp.post('h1', 'jb', pg_temp.job_json(now() + interval '4 days', 4, 1, 0, 800, 'private_or_home', 9.5700, 76.5500, 'Home job B'));
+select pg_temp.post('h1', 'jc', pg_temp.job_json(now() + interval '5 days', 4, 1, 0, 800, 'private_or_home', 9.5703, 76.5502, 'Home job C'));
+select pg_temp.post('h1', 'jd', pg_temp.job_json(now() + interval '6 days', 4, 1, 0, 800, 'business_premises', 9.5700, 76.5500, 'Home job D (premises flag ignored for household)'));
+select pg_temp.post('h2', 'je', pg_temp.job_json(now() + interval '3 days', 4, 1, 0, 800, 'private_or_home', 9.5701, 76.5500, 'Second account same address'));
+select is(pg_temp.sv(format($q$select count(distinct st_astext(public_location))::text from public.jobs where id in (%L, %L, %L, %L, %L)$q$, pg_temp.g('ja'), pg_temp.g('jb'), pg_temp.g('jc'), pg_temp.g('jd'), pg_temp.g('je'))), '1', 'T-N01: 5 posts (edits of the pin within 50 m, a reposted address, a second account) give one distinct public_location');
+select is(pg_temp.sv(format($q$select count(distinct st_astext(public_location))::text from public.employer_profiles where user_id in (%L, %L)$q$, pg_temp.g('h1'), pg_temp.g('h2'))), '1', 'T-N01: the employer profiles at that place publish the same centre');
+select is(pg_temp.sv(format($q$select (select st_astext(public_location) from public.jobs where id = %L) = (select st_astext(public_location) from public.employer_profiles where user_id = %L)$q$, pg_temp.g('ja'), pg_temp.g('h1'))), 'true', 'T-N01: and it equals the job centre');
+select is(pg_temp.sv(format($q$select location_exposure || ':' || public_radius_m from public.jobs where id = %L$q$, pg_temp.g('jd'))), 'approx:750', 'D12: a household is forced approximate even when the poster says business premises');
+select ok(pg_temp.sv(format($q$select (st_distance(jp.location, j.public_location) between 1 and 500)::text from public.jobs j join app_private.job_private jp on jp.job_id = j.id where j.id = %L$q$, pg_temp.g('ja'))) = 'true', 'N-01: the exact point is within 500 m of the published centre (inside the 750 m circle)');
+select is(pg_temp.sv(format($q$select (not exists (select 1 from public.jobs where id = %L and st_equals(public_location::geometry, (select location::geometry from app_private.job_private where job_id = %L))))::text$q$, pg_temp.g('ja'), pg_temp.g('ja'))), 'true', 'D12: the published point is never the exact point');
+-- a pin 200 m from the household
+select pg_temp.post('h1', 'jf', pg_temp.job_json(now() + interval '7 days', 4, 1, 0, 800, 'private_or_home', 9.5718, 76.5500, 'Pin 200 m away'));
+select isnt(pg_temp.sv(format($q$select st_astext(public_location) from public.jobs where id = %L$q$, pg_temp.g('jf'))), pg_temp.sv(format($q$select st_astext(public_location) from public.jobs where id = %L$q$, pg_temp.g('ja'))), 'T-N01: a pin 200 m away gets a different centre');
+-- feed band is computed from the published point (D12)
+select pg_temp.as_user('00000000-0000-4000-8000-000000000012');
+select is((select band_lo_km from public.nearby_jobs(9.5222, 76.5222, 40000) where job_id = pg_temp.g('ja')),
+          (select (floor(st_distance(public_location, st_setsrid(st_makepoint(76.5222, 9.5222), 4326)::geography) / 1000.0 / 2) * 2)::int from public.jobs where id = pg_temp.g('ja')), 'T-N01: distance band is computed from the published centre');
+select ok((select distance_m is null from public.nearby_jobs(9.5222, 76.5222, 40000) where job_id = pg_temp.g('ja')), 'D12: an approximate job shows no exact distance');
+select is((select lat from public.nearby_jobs(9.5222, 76.5222, 40000) where job_id = pg_temp.g('ja')), (select st_y(public_location::geometry) from public.jobs where id = pg_temp.g('ja')), 'D12: the feed lat is the published lat');
+select is(pg_temp.sv(format($q$select count(*)::text from public.jobs where employer_id in (%L, %L) and public_radius_m = 750$q$, pg_temp.g('h1'), pg_temp.g('h2'))), '6', 'D12: every household job carries the 750 m circle');
+select throws_ok($$select jp.location from app_private.job_private jp$$, '42501', null, 'H-05: the exact point is not selectable by clients');
+
+-- =================== N-02 first-job hold ===================
+select pg_temp.put('n1', pg_temp.mk_employer(1010, 'restaurant', 9.5960, 76.5310, false)::text);
+select pg_temp.put('v1', pg_temp.mk_employer(1011, 'restaurant', 9.5961, 76.5311, true)::text);
+select is(pg_temp.post('n1', 'nj1', pg_temp.job_json(now() + interval '3 days', 8, 2, 0, 800, 'business_premises', 9.5960, 76.5310, 'First job'))->> 'moderation', 'held', 'T-N02: a new employers first job is held');
+select is(pg_temp.post('n1', 'nj2', pg_temp.job_json(now() + interval '4 days', 8, 2, 0, 800, 'business_premises', 9.5960, 76.5310, 'Second job'))->> 'moderation', 'held', 'T-N02: and so is the second, back to back');
+select pg_temp.as_su();
+select app_private.release_held_job(pg_temp.g('nj1'), null);
+select is(pg_temp.sv(format($q$select moderation_status::text from public.jobs where id = %L$q$, pg_temp.g('nj1'))), 'clear', 'T-N02: moderator releases the first job');
+select is(pg_temp.sv(format($q$select moderation_status::text from public.jobs where id = %L$q$, pg_temp.g('nj2'))), 'held', 'T-N02: the already-held second job stays held until released');
+select is(pg_temp.sv(format($q$select (first_job_cleared_at is not null)::text from app_private.employer_trust where user_id = %L$q$, pg_temp.g('n1'))), 'true', 'T-N02: first_job_cleared_at is recorded');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.audit_log where action = 'approve_job' and target_id = %L$q$, pg_temp.g('nj1'))), '1', 'T-N02: the release is audited');
+select pg_temp.x(format($q$delete from app_private.rate_events where user_id = %L$q$, pg_temp.g('n1')));
+select is(pg_temp.post('n1', 'nj3', pg_temp.job_json(now() + interval '5 days', 8, 2, 0, 800, 'business_premises', 9.5960, 76.5310, 'Third job'))->> 'moderation', 'clear', 'T-N02: after the release the next job is clear');
+select is(pg_temp.post('v1', 'vj1', pg_temp.job_json(now() + interval '3 days', 8, 2, 0, 800, 'business_premises', 9.5961, 76.5311, 'Verified first job'))->> 'moderation', 'clear', 'T-N02: a verified employer first job is clear');
+select pg_temp.as_su();
+select throws_ok(format($$select app_private.release_held_job(%L, null)$$, pg_temp.g('nj1')), 'PT404', 'NOT_FOUND', 'release_held_job refuses a job that is not held');
+-- a held job cannot be accepted, applied to, or completed (C-02)
+select pg_temp.put('sx', pg_temp.mk_seeker(1012)::text); select pg_temp.put('sy', pg_temp.mk_seeker(1013)::text);
+select throws_ok($$select pg_temp.apply('sx', 'nj2')$$, 'PT404', 'JOB_NOT_FOUND', 'C-02: a held job cannot be applied to');
+select pg_temp.apply('sx', 'nj3'); select pg_temp.as_su();
+select pg_temp.x(format($q$update public.jobs set moderation_status = 'held' where id = %L$q$, pg_temp.g('nj3')));
+select throws_ok($$select pg_temp.decide('n1', 'nj3', 'sx', 'accept')$$, 'PT403', 'JOB_UNDER_REVIEW', 'C-02: a held job cannot accept workers (no contact reveal)');
+select pg_temp.x(format($q$update public.jobs set moderation_status = 'clear' where id = %L$q$, pg_temp.g('nj3')));
+select pg_temp.decide('n1', 'nj3', 'sx', 'accept');
+select pg_temp.x(format($q$update public.jobs set moderation_status = 'held' where id = %L$q$, pg_temp.g('nj3')));
+select pg_temp.at((select end_at + interval '1 minute' from public.jobs where id = pg_temp.g('nj3')));
+select pg_temp.as_user(pg_temp.g('n1'));
+select throws_ok(format($$select public.complete_job(%L, jsonb_build_array(jsonb_build_object('application_id', %L, 'attended', true)))$$, pg_temp.g('nj3'), pg_temp.app(pg_temp.g('nj3'), pg_temp.g('sx'))), 'PT409', 'INVALID_STATE', 'T-N02: a held job cannot be completed');
+select pg_temp.at_clear();
+
+-- =================== D17d backups default and cap; D17e lead times; H-08; post rules ===================
+select pg_temp.put('nb', pg_temp.mk_employer(1020, 'restaurant', 9.5950, 76.5300, false)::text);
+select pg_temp.put('tb', pg_temp.mk_employer(1021, 'restaurant', 9.5951, 76.5301, true)::text);
+savepoint d17;
+select is((pg_temp.post('nb', 'x', pg_temp.job_json(now() + interval '3 days', 8, 2, null))) ->> 'backup_count', '0', 'T-D17d: new employer N=2 defaults to B=0');
+rollback to savepoint d17; savepoint d17;
+select is((pg_temp.post('nb', 'x', pg_temp.job_json(now() + interval '3 days', 8, 3, null))) ->> 'backup_count', '1', 'T-D17d: new employer N=3 defaults to B=1');
+rollback to savepoint d17; savepoint d17;
+select is((pg_temp.post('nb', 'x', pg_temp.job_json(now() + interval '3 days', 8, 4, null))) ->> 'backup_count', '1', 'T-D17d: new employer N=4 defaults to B=1');
+rollback to savepoint d17; savepoint d17;
+select is((pg_temp.post('nb', 'x', pg_temp.job_json(now() + interval '3 days', 8, 5, null))) ->> 'backup_count', '0', 'T-D17d: new employer N=5 defaults to B=0 (cap 5)');
+rollback to savepoint d17; savepoint d17;
+select is((pg_temp.post('tb', 'x', pg_temp.job_json(now() + interval '3 days', 8, 5, null))) ->> 'backup_count', '1', 'T-D17d: trusted employer N=5 defaults to B=1');
+rollback to savepoint d17; savepoint d17;
+select is((pg_temp.post('tb', 'x', pg_temp.job_json(now() + interval '3 days', 8, 1, null))) ->> 'backup_count', '0', 'T-D17d: N=1 defaults to B=0');
+rollback to savepoint d17;
+select throws_ok($$select pg_temp.post('nb', 'x', pg_temp.job_json(now() + interval '3 days', 8, 4, 2))$$, 'PT422', 'NEW_EMPLOYER_LIMIT', 'T-D17d: explicit N+B above the new-employer cap is rejected');
+select is((pg_temp.post('nb', 'x2', pg_temp.job_json(now() + interval '3 days', 8, 4, 1))) ->> 'backup_count', '1', 'T-D17d: explicit N=4 B=1 (=5) is accepted and not changed');
+select throws_ok($$select pg_temp.post('tb', 'x', pg_temp.job_json(now() + interval '3 days', 8, 100, 1))$$, 'PT422', 'NEW_EMPLOYER_LIMIT', 'T-D17d: trusted N=100 B=1 exceeds the slot cap');
+select throws_ok($$select pg_temp.post('tb', 'x', pg_temp.job_json(now() + interval '3 days', 8, 2, 21))$$, 'PT422', 'INVALID_COUNTS', 'T-D17d: B above 20 is INVALID_COUNTS');
+select throws_ok($$select pg_temp.post('tb', 'x', pg_temp.job_json(now() + interval '3 days', 8, 101, 0))$$, 'PT422', 'INVALID_COUNTS', 'N above 100 is INVALID_COUNTS');
+select throws_ok($$select pg_temp.post('nb', 'x', pg_temp.job_json(now() + interval '3 days', 25, 1, 0))$$, 'PT422', 'NEW_EMPLOYER_LIMIT', 'a new employer cannot post a job longer than 24 h');
+
+-- D17e lead times (fixed clock)
+select pg_temp.put('T0', date_trunc('second', now())::text);
+select pg_temp.at(pg_temp.gt('T0')::timestamptz);
+savepoint lt;
+select throws_ok(format($$select pg_temp.post('nb', 'x', pg_temp.job_json(%L::timestamptz + interval '119 minutes', 4, 1, 0))$$, pg_temp.gt('T0')), 'PT422', 'START_OUT_OF_RANGE', 'T-D17e: new employer 119 min ahead is rejected');
+rollback to savepoint lt; savepoint lt;
+select is((pg_temp.post('nb', 'x', pg_temp.job_json(pg_temp.gt('T0')::timestamptz + interval '120 minutes', 4, 1, 0))) ->> 'ok', 'true', 'T-D17e: new employer 120 min ahead is accepted');
+rollback to savepoint lt; savepoint lt;
+select throws_ok(format($$select pg_temp.post('tb', 'x', pg_temp.job_json(%L::timestamptz + interval '59 minutes', 4, 1, 0))$$, pg_temp.gt('T0')), 'PT422', 'START_OUT_OF_RANGE', 'T-D17e: verified employer 59 min ahead is rejected');
+rollback to savepoint lt; savepoint lt;
+select is((pg_temp.post('tb', 'x', pg_temp.job_json(pg_temp.gt('T0')::timestamptz + interval '60 minutes', 4, 1, 0))) ->> 'ok', 'true', 'T-D17e: verified employer 60 min ahead is accepted');
+rollback to savepoint lt;
+select throws_ok(format($$select pg_temp.post('tb', 'x', pg_temp.job_json(%L::timestamptz + interval '61 days', 4, 1, 0))$$, pg_temp.gt('T0')), 'PT422', 'START_OUT_OF_RANGE', 'C-02: a start more than 60 days out is rejected');
+select pg_temp.at_clear();
+
+-- H-08 mass assignment
+select throws_ok($$select pg_temp.post('tb', 'x', pg_temp.job_json(now() + interval '3 days', 4, 1, 0) || '{"employer_id":"00000000-0000-4000-8000-000000000001"}')$$, 'PT422', 'UNKNOWN_FIELD', 'T-H08: an unknown key (employer_id) is UNKNOWN_FIELD');
+select throws_ok($$select pg_temp.post('tb', 'x', pg_temp.job_json(now() + interval '3 days', 4, 1, 0) || '{"status":"completed"}')$$, 'PT422', 'UNKNOWN_FIELD', 'T-H08: status key rejected');
+select throws_ok($$select pg_temp.post('tb', 'x', pg_temp.job_json(now() + interval '3 days', 4, 1, 0) || '{"moderation_status":"clear","confirmed_count":9}')$$, 'PT422', 'UNKNOWN_FIELD', 'T-H08: moderation_status and counters rejected');
+select throws_ok($$select public.post_job('[]'::jsonb, gen_random_uuid())$$, 'PT422', 'INVALID_PAYLOAD', 'T-H08: a non-object payload is INVALID_PAYLOAD');
+select is(pg_temp.sv(format($q$select count(*)::text from public.jobs where employer_id = %L and title in ('Test job helper') and moderation_status = 'clear' and confirmed_count = 9$q$, pg_temp.g('tb'))), '0', 'T-H08: no row was written by the rejected payloads');
+select throws_ok($$select pg_temp.post('tb', 'x', jsonb_build_object('title', 'Only title'))$$, 'PT422', 'INVALID_PAYLOAD', 'a payload missing required fields is INVALID_PAYLOAD');
+select throws_ok($$select pg_temp.post('tb', 'x', pg_temp.job_json(now() + interval '3 days', 4, 1, 0, 800, 'business_premises', 28.6, 77.2))$$, 'PT422', 'OUTSIDE_PILOT_AREA', 'a pin outside the pilot box is OUTSIDE_PILOT_AREA');
+-- idempotent retry
+select pg_temp.as_user(pg_temp.g('tb'));
+select pg_temp.put('cid', gen_random_uuid()::text);
+select pg_temp.put('r1', public.post_job(pg_temp.job_json(now() + interval '8 days', 4, 1, 0, 800, 'business_premises', 9.5951, 76.5301, 'Idempotent job'), pg_temp.g('cid')) ->> 'job_id');
+select is(public.post_job(pg_temp.job_json(now() + interval '8 days', 4, 1, 0, 800, 'business_premises', 9.5951, 76.5301, 'Idempotent job'), pg_temp.g('cid')) ->> 'job_id', pg_temp.gt('r1'), 'N-21: replaying the same client_request_id returns the same job');
+select is(public.post_job(pg_temp.job_json(now() + interval '8 days', 4, 1, 0, 800, 'business_premises', 9.5951, 76.5301, 'Idempotent job'), pg_temp.g('cid')) ->> 'replayed', 'true', 'N-21: and flags it as replayed');
+select is(pg_temp.sv(format($q$select count(*)::text from public.jobs where employer_id = %L and client_request_id = %L$q$, pg_temp.g('tb'), pg_temp.g('cid'))), '1', 'N-21: exactly one row');
+-- posting rate limits and active job cap for new employers
+select pg_temp.put('nr', pg_temp.mk_employer(1022, 'restaurant', 9.5952, 76.5302, false)::text);
+select pg_temp.post('nr', 'r1', pg_temp.job_json(now() + interval '3 days', 4, 1, 0)); select pg_temp.post('nr', 'r2', pg_temp.job_json(now() + interval '4 days', 4, 1, 0));
+select throws_ok($$select pg_temp.post('nr', 'r3', pg_temp.job_json(now() + interval '5 days', 4, 1, 0))$$, 'PT429', 'RATE_LIMITED', 'M-03: a new employer is limited to 2 posts a day');
+
+-- =================== onboarding and the age gate (T-N03) ===================
+select pg_temp.as_su();
+select pg_temp.put('u1', pg_temp.mk_phone_user(1101, '919999900701')::text);
+select pg_temp.as_user(pg_temp.g('u1'));
+select throws_ok($$select public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.59, 76.52)$$, 'PT412', 'CONSENT_REQUIRED', 'onboarding needs consent first (CONSENT_REQUIRED)');
+select throws_ok($$select public.accept_terms('0.0', '0.1', true)$$, 'PT409', 'VERSION_MISMATCH', 'accept_terms with a stale version is VERSION_MISMATCH');
+select throws_ok($$select public.accept_terms('0.1', '0.1', false)$$, 'PT422', 'AGE_DECLARATION_REQUIRED', 'accept_terms requires the age declaration');
+select is(public.accept_terms('0.1', '0.1', true) ->> 'ok', 'true', 'accept_terms records the consents');
+select is(pg_temp.sv(format($q$select count(*)::text from public.consents where user_id = %L$q$, pg_temp.g('u1'))), '3', 'three consent rows (terms, privacy, age declaration)');
+select is(public.complete_onboarding('seeker', 'Anu Test', (current_date - interval '17 years')::date, null, 9.59, 76.52) ->> 'code', 'AGE_NOT_ELIGIBLE', 'T-N03: a 17 year old gets AGE_NOT_ELIGIBLE');
+select is(pg_temp.sv(format($q$select age_gate_failures::text from app_private.profile_private where user_id = %L$q$, pg_temp.g('u1'))), '1', 'T-N03: the failure is recorded (returned, not raised, so it commits)');
+select is(public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.59, 76.52) ->> 'code', 'AGE_NOT_ELIGIBLE', 'T-N03: a right DOB straight after a wrong one is still refused (same session)');
+select pg_temp.as_user(pg_temp.g('u1'));
+select is(public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.59, 76.52) ->> 'code', 'AGE_NOT_ELIGIBLE', 'T-N03: and in a new session');
+-- deleted and re-created account with the same phone: the identity flag survives
+select pg_temp.as_su();
+select pg_temp.x(format($q$delete from public.consents where user_id = %L$q$, pg_temp.g('u1')));
+select pg_temp.x(format($q$delete from public.profiles where id = %L$q$, pg_temp.g('u1')));
+select pg_temp.x(format($q$delete from auth.users where id = %L$q$, pg_temp.g('u1')));
+select pg_temp.put('u1b', pg_temp.mk_phone_user(1102, '919999900701')::text);
+select pg_temp.as_user(pg_temp.g('u1b'));
+select public.accept_terms('0.1', '0.1', true);
+select is(public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.59, 76.52) ->> 'code', 'AGE_NOT_ELIGIBLE', 'T-N03: a deleted and re-created account with the same phone is still refused');
+-- after the cooldown a single failure may retry (identity flag simulated as expired because it uses wall-clock now())
+select pg_temp.as_su();
+select pg_temp.x($q$update app_private.identity_flags set expires_at = now() - interval '1 day' where kind = 'age_gate_fail'$q$);
+select pg_temp.at(now() + interval '31 days');
+select pg_temp.as_user(pg_temp.g('u1b'));
+select is(public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.59, 76.52) ->> 'ok', 'true', 'T-N03: 31 days later, with one failure, the right DOB succeeds');
+select pg_temp.at_clear();
+-- three failures are permanent
+select pg_temp.as_su();
+select pg_temp.put('u2', pg_temp.mk_phone_user(1103, '919999900702')::text);
+select pg_temp.as_user(pg_temp.g('u2')); select public.accept_terms('0.1', '0.1', true);
+select public.complete_onboarding('seeker', 'Anu Test', (current_date - interval '10 years')::date, null, 9.59, 76.52);
+select pg_temp.as_su();
+select pg_temp.x(format($q$update app_private.profile_private set age_gate_failed_at = now() - interval '40 days', age_gate_failures = 3 where user_id = %L$q$, pg_temp.g('u2')));
+select pg_temp.x($q$update app_private.identity_flags set expires_at = now() - interval '1 day' where kind = 'age_gate_fail'$q$);
+select pg_temp.at(now() + interval '60 days');
+select pg_temp.as_user(pg_temp.g('u2'));
+select is(public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.59, 76.52) ->> 'code', 'AGE_NOT_ELIGIBLE', 'T-N03: after 3 failures the account stays refused even 60 days later');
+select pg_temp.at_clear();
+-- successful onboarding details
+select pg_temp.as_su();
+select pg_temp.put('u3', pg_temp.mk_phone_user(1104, '919999900703')::text);
+select pg_temp.as_user(pg_temp.g('u3')); select public.accept_terms('0.1', '0.1', true);
+select is(public.complete_onboarding('seeker', 'Amazon Careers', date '1990-01-01', null, 9.59, 76.52) ->> 'code', 'TEXT_REJECTED', 'M-08: a reserved brand name is rejected');
+select is(public.complete_onboarding('seeker', 'Call 98765 43210', date '1990-01-01', null, 9.59, 76.52) ->> 'code', 'TEXT_REJECTED', 'M-08: a phone number in the name is rejected');
+select throws_ok($$select public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 28.6, 77.2)$$, 'PT422', 'OUTSIDE_PILOT_AREA', 'a location outside the pilot box is refused');
+select throws_ok($$select public.complete_onboarding('seeker', '   ', date '1990-01-01', null, 9.59, 76.52)$$, 'PT422', 'INVALID_NAME', 'a blank name is INVALID_NAME');
+select throws_ok($$select public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', 99999, 9.59, 76.52)$$, 'PT422', 'INVALID_AREA', 'an unknown area is INVALID_AREA');
+select is(public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.5916, 76.5222) ->> 'ok', 'true', 'onboarding succeeds');
+select throws_ok($$select public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.59, 76.52)$$, 'PT409', 'ALREADY_ONBOARDED', 'a second onboarding is ALREADY_ONBOARDED');
+select is(pg_temp.sv(format($q$select (abs(st_x(approx_location::geometry) / 0.01 - round(st_x(approx_location::geometry) / 0.01)) < 1e-6)::text from app_private.profile_private where user_id = %L$q$, pg_temp.g('u3'))), 'true', 'M-15: the stored coarse location is snapped to the 0.01 degree grid');
+select pg_temp.as_su();
+select throws_ok(format($$update app_private.profile_private set date_of_birth = date '1980-01-01' where user_id = %L$$, pg_temp.g('u3')), 'PT409', 'DOB_IMMUTABLE', 'M-15: the date of birth is set once');
+select pg_temp.as_user(pg_temp.g('u3'));
+select is(public.upsert_seeker_profile(array['waiter'], array['malayalam'], 'Experienced helper', null, 12) ->> 'ok', 'true', 'upsert_seeker_profile works after onboarding');
+select is(public.upsert_seeker_profile(array['waiter'], array['malayalam'], 'call 98765 43210', null, 12) ->> 'code', 'TEXT_REJECTED', 'upsert_seeker_profile rejects a phone number in the bio');
+select is(public.set_active_mode('employer') ->> 'has_employer_profile', 'false', 'set_active_mode reports there is no employer profile yet');
+select throws_ok($$select public.upsert_employer_profile('Shop', 'bogus', null, 9.59, 76.52, null)$$, 'PT422', 'INVALID_BUSINESS_TYPE', 'upsert_employer_profile validates the business type');
+select is(public.upsert_employer_profile('Home Help Anu', 'household', 'House 1', 9.5700, 76.5500, null) ->> 'ok', 'true', 'upsert_employer_profile for a household succeeds');
+select is((select location_exposure || ':' || public_radius_m from public.employer_profiles where user_id = pg_temp.g('u3')), 'approx:750', 'N-18: a household profile is published approximate');
+select is((select st_astext(public_location) from public.employer_profiles where user_id = pg_temp.g('u3')), pg_temp.sv(format($q$select st_astext(public_location) from public.jobs where id = %L$q$, pg_temp.g('ja'))), 'T-N01: the employer profile centre equals the job centre at the same place');
+select is(public.upsert_employer_profile('Home Help Anu', 'shop', 'Shop 1', 9.5700, 76.5500, null) ->> 'ok', 'true', 'N-18: switching to a shop');
+select is((select location_exposure || ':' || public_radius_m from public.employer_profiles where user_id = pg_temp.g('u3')), 'exact:0', 'N-18: a business is published exact (no stale approx label)');
+select throws_ok($$select public.upsert_employer_profile('X', 'shop', null, 9.59, 76.52, null)$$, 'PT422', 'INVALID_NAME', 'a one-letter business name is INVALID_NAME');
+
+-- =================== auth triggers ===================
+select pg_temp.as_su();
+select throws_ok(format($$update auth.users set phone = '919999900999' where id = %L$$, pg_temp.g('u3')), 'P0001', 'IDENTITY_CHANGE_BLOCKED', 'M-18: a phone change through the Auth table is blocked');
+select throws_ok(format($$update auth.users set email = 'x@example.com' where id = %L$$, pg_temp.g('u3')), 'P0001', 'IDENTITY_CHANGE_BLOCKED', 'M-18: an email change is blocked');
+select pg_temp.put('banhash', encode(app_private.phone_hmac('+919999900801'), 'hex'));
+select pg_temp.x(format($q$insert into app_private.identity_flags(phone_hmac, kind) values (decode(%L, 'hex'), 'ban')$q$, pg_temp.gt('banhash')));
+select is(pg_temp.sv(format($q$select account_status::text from public.profiles where id = %L$q$, pg_temp.mk_phone_user(1201, '919999900801'))), 'banned', 'T-D1: a banned phone gets a banned profile');
+select is(pg_temp.sv(format($q$select account_status::text from public.profiles where id = %L$q$, pg_temp.mk_phone_user(1202, '919999900802'))), 'active', 'T-D1: a normal phone gets an active profile');
+select pg_temp.x(format($q$insert into app_private.identity_flags(phone_hmac, kind, carry) values (decode(%L, 'hex'), 'reliability_carry', '{"no_shows":2,"late_cancels":1}')$q$, encode(app_private.phone_hmac('+919999900803'), 'hex')));
+select pg_temp.put('cu', pg_temp.mk_phone_user(1203, '919999900803')::text);
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.reliability_events where user_id = %L$q$, pg_temp.g('cu'))), '3', 'T-N10: a carried reliability history (2 no-shows, 1 late cancel) is re-applied on re-signup');
+select pg_temp.x(format($q$update auth.users set phone_confirmed_at = now() + interval '1 minute' where id = %L$q$, pg_temp.g('cu')));
+select pg_temp.x(format($q$update auth.users set phone_confirmed_at = now() + interval '2 minutes' where id = %L$q$, pg_temp.g('cu')));
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.reliability_events where user_id = %L$q$, pg_temp.g('cu'))), '3', 'T-N10: confirming the same phone repeatedly never multiplies the carry');
+select is(pg_temp.sv(format($q$select (select count(*) from public.profiles where id = %L)::text$q$, pg_temp.g('cu'))), '1', 'T-N10: still exactly one profile');
+-- T-D4: the pepper must exist, otherwise sign-up fails closed
+savepoint pep;
+select pg_temp.put('vs', pg_temp.sqlstate_of($$delete from vault.secrets where name = 'phone_pepper'$$));
+select case when pg_temp.gt('vs') = 'ok' then
+  throws_ok($$select app_private.phone_hmac('+919999900888')$$, 'PT500', 'PEPPER_MISSING', 'T-D4: a missing phone pepper raises PEPPER_MISSING (never a NULL hash)')
+  else skip('T-D4: cannot delete from vault.secrets as ' || current_user || ' (' || pg_temp.gt('vs') || ')', 1) end;
+rollback to savepoint pep;
+rollback;

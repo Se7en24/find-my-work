@@ -1,0 +1,220 @@
+-- (f) D15 tier boundaries, compensation record and posting block (T-D15, T-D1, T9, T8 un-accept tiers, T-D17a unconfirmed swap, T-D17c auto-settle, rescue).
+-- NOTE: scenarios run inside savepoints; pgTAP finish() then under-counts the results that were rolled back with them (diagnostic only; the plan line is authoritative).
+select plan(79);
+select pg_temp.put('e1', pg_temp.mk_employer(301, 'restaurant', 9.5950, 76.5300, true)::text);
+select pg_temp.put('e2', pg_temp.mk_employer(302, 'restaurant', 9.5970, 76.5320, true)::text);
+select pg_temp.put('s1', pg_temp.mk_seeker(311)::text); select pg_temp.put('s2', pg_temp.mk_seeker(312)::text); select pg_temp.put('s3', pg_temp.mk_seeker(313)::text);
+select pg_temp.put('s4', pg_temp.mk_seeker(314)::text);
+select pg_temp.put('base', ((date_trunc('day', now() at time zone 'Asia/Kolkata') + interval '3 days 10 hours') at time zone 'Asia/Kolkata')::text);   -- 10:00 IST, three days out
+
+create function pg_temp.cancel_at(p_emp text, p_jk text, p_secs_before int, p_reason text default 'no_longer_needed') returns jsonb language plpgsql as $$
+begin
+  perform pg_temp.at((select start_at from public.jobs where id = pg_temp.g(p_jk)) - make_interval(secs => p_secs_before));
+  perform pg_temp.as_user(pg_temp.g(p_emp));
+  return public.cancel_job(pg_temp.g(p_jk), p_reason);
+end $$;
+grant execute on all functions in schema pg_temp to public;
+
+-- job J: N=2 accepted (s1, s2), B=1 backup (s3), s4 pending. pay 800 per day.
+select is((pg_temp.post('e1', 'jJ', pg_temp.job_json(pg_temp.gt('base')::timestamptz, 8, 2, 1, 800))) ->> 'ok', 'true', 'setup: job J posted');
+select pg_temp.apply('s1', 'jJ'); select pg_temp.apply('s2', 'jJ'); select pg_temp.apply('s3', 'jJ'); select pg_temp.apply('s4', 'jJ');
+select pg_temp.decide('e1', 'jJ', 's1', 'accept'); select pg_temp.decide('e1', 'jJ', 's2', 'accept');
+select is(pg_temp.decide('e1', 'jJ', 's3', 'accept') ->> 'outcome', 'backup', 'setup: s3 backup, s4 pending, 2 confirmed');
+
+-- ---- T-D15 boundaries: 24:00:01, 23:59:59, 8:00:01, 7:59:59, 2:00:01, 1:59:59 -> tiers 0,1,1,2,2,3 ----
+savepoint b1; select is(pg_temp.cancel_at('e1', 'jJ', 24 * 3600 + 1) ->> 'tier', '0', 'T-D15: 24:00:01 before start is tier 0'); rollback to savepoint b1;
+savepoint b2; select is(pg_temp.cancel_at('e1', 'jJ', 24 * 3600 - 1) ->> 'tier', '1', 'T-D15: 23:59:59 before start is tier 1'); rollback to savepoint b2;
+savepoint b3; select is(pg_temp.cancel_at('e1', 'jJ', 8 * 3600 + 1) ->> 'tier', '1', 'T-D15: 8:00:01 before start is tier 1'); rollback to savepoint b3;
+savepoint b4; select is(pg_temp.cancel_at('e1', 'jJ', 8 * 3600 - 1) ->> 'tier', '2', 'T-D15: 7:59:59 before start is tier 2'); rollback to savepoint b4;
+savepoint b5; select is(pg_temp.cancel_at('e1', 'jJ', 2 * 3600 + 1) ->> 'tier', '2', 'T-D15: 2:00:01 before start is tier 2'); rollback to savepoint b5;
+savepoint b6; select is(pg_temp.cancel_at('e1', 'jJ', 2 * 3600 - 1) ->> 'tier', '3', 'T-D15: 1:59:59 before start is tier 3'); rollback to savepoint b6;
+savepoint b7; select is(pg_temp.cancel_at('e1', 'jJ', 2 * 3600) ->> 'tier', '2', 'T-D15: exactly 2:00:00 is tier 2'); rollback to savepoint b7;
+savepoint b8; select is(pg_temp.cancel_at('e1', 'jJ', 8 * 3600) ->> 'tier', '1', 'T-D15: exactly 8:00:00 is tier 1'); rollback to savepoint b8;
+savepoint b9; select is(pg_temp.cancel_at('e1', 'jJ', 24 * 3600) ->> 'tier', '0', 'T-D15: exactly 24:00:00 is tier 0'); rollback to savepoint b9;
+
+-- ---- tier 0: nothing recorded ----
+savepoint t0;
+select pg_temp.cancel_at('e1', 'jJ', 30 * 3600);
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.employer_incidents where job_id = %L$q$, pg_temp.g('jJ'))), '0', 'tier 0: no incident');
+select is(pg_temp.sv(format($q$select count(*)::text from public.compensation_records where job_id = %L$q$, pg_temp.g('jJ'))), '0', 'tier 0: no compensation');
+select is(pg_temp.sv(format($q$select count(*)::text from public.notifications where type = 'same_day_rescue' and user_id = %L$q$, pg_temp.g('s1'))), '0', 'tier 0: no rescue push');
+rollback to savepoint t0;
+
+-- ---- tier 1: logged, no compensation; every holder released, no penalty (T9) ----
+savepoint t1;
+select pg_temp.cancel_at('e1', 'jJ', 20 * 3600);
+select is(pg_temp.sv(format($q$select tier::text from app_private.employer_incidents where job_id = %L$q$, pg_temp.g('jJ'))), '1', 'tier 1: logged on the employer record');
+select is(pg_temp.sv(format($q$select count(*)::text from public.compensation_records where job_id = %L$q$, pg_temp.g('jJ'))), '0', 'tier 1: no compensation');
+select is(pg_temp.st('jJ', 's1') || ',' || pg_temp.st('jJ', 's2') || ',' || pg_temp.st('jJ', 's3') || ',' || pg_temp.st('jJ', 's4'), 'job_cancelled,job_cancelled,job_cancelled,rejected', 'T9: accepted and backup become job_cancelled, pending is rejected');
+select is(pg_temp.sv(format($q$select count(*)::text from public.applications where job_id = %L and accepted_period is not null$q$, pg_temp.g('jJ'))), '0', 'T9: every booked period cleared');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.reliability_events where user_id in (%L, %L, %L)$q$, pg_temp.g('s1'), pg_temp.g('s2'), pg_temp.g('s3'))), '0', 'T9: no ledger effect on workers or backup');
+select is(pg_temp.jcounts(pg_temp.g('jJ')), 'cancelled:0/2:0/1', 'T9: counters zeroed');
+select is(coalesce(pg_temp.sv(format($q$select payload ->> 'count' from public.notifications where type = 'same_day_rescue' and user_id = %L$q$, pg_temp.g('s1'))), '0'), pg_temp.sv(format($q$select count(*)::text from app_private.find_rescue_jobs(%L, ((select start_at from public.jobs where id = %L) at time zone 'Asia/Kolkata')::date, %L)$q$, pg_temp.g('s1'), pg_temp.g('jJ'), pg_temp.g('jJ'))), 'tier 1 rescue: the push count equals the number of same-day rescue jobs (the shared DB may hold other jobs; none means no push)');
+rollback to savepoint t1;
+
+-- ---- tier 2: 25 percent, ledger rows, posting blocked until settled ----
+savepoint t2;
+select is(pg_temp.cancel_at('e1', 'jJ', 5 * 3600) ->> 'compensation_per_worker_inr', '200', 'tier 2: 25% of 800 = 200 per worker');
+select is(pg_temp.sv(format($q$select count(*)::text from public.compensation_records where job_id = %L and status = 'owed' and tier = 2 and amount_inr = 200$q$, pg_temp.g('jJ'))), '2', 'tier 2: one owed record per confirmed worker, none for backup or pending');
+select is(pg_temp.sv(format($q$select count(*)::text from public.compensation_records where worker_id in (%L, %L)$q$, pg_temp.g('s3'), pg_temp.g('s4'))), '0', 'tier 2: backup and pending applicants are owed nothing');
+select pg_temp.at_clear();
+select pg_temp.as_user(pg_temp.g('e1'));
+select throws_ok(format($$select public.post_job(pg_temp.job_json(%L::timestamptz + interval '10 days'), gen_random_uuid())$$, pg_temp.gt('base')), 'PT403', 'COMPENSATION_OWED', 'D15: employer cannot post while compensation is owed');
+select pg_temp.put('cr_a', pg_temp.sv(format($q$select id::text from public.compensation_records where application_id = %L$q$, pg_temp.app(pg_temp.g('jJ'), pg_temp.g('s1')))));
+select pg_temp.put('cr_b', pg_temp.sv(format($q$select id::text from public.compensation_records where application_id = %L$q$, pg_temp.app(pg_temp.g('jJ'), pg_temp.g('s2')))));
+select is(public.employer_mark_compensation_paid(pg_temp.g('cr_a')) ->> 'status', 'employer_marked_paid', 'employer taps "I paid" on record A');
+select throws_ok(format($$select public.post_job(pg_temp.job_json(%L::timestamptz + interval '10 days'), gen_random_uuid())$$, pg_temp.gt('base')), 'PT403', 'COMPENSATION_OWED', 'D15: still blocked while marked paid but not received');
+select pg_temp.as_user(pg_temp.g('s1'));
+select is(public.confirm_compensation_received(pg_temp.g('cr_a')) ->> 'status', 'received', 'worker 1 confirms received');
+select throws_ok(format($$select public.confirm_compensation_received(%L)$$, pg_temp.g('cr_b')), 'PT404', 'NOT_FOUND', 'a worker cannot settle another workers record');
+select pg_temp.as_user(pg_temp.g('e1'));
+select throws_ok(format($$select public.post_job(pg_temp.job_json(%L::timestamptz + interval '10 days'), gen_random_uuid())$$, pg_temp.gt('base')), 'PT403', 'COMPENSATION_OWED', 'D15: still blocked, record B is still owed');
+select pg_temp.as_user(pg_temp.g('s2'));
+select is(public.waive_compensation(pg_temp.g('cr_b')) ->> 'status', 'waived', 'worker 2 waives');
+select pg_temp.as_user(pg_temp.g('e1'));
+select is(public.post_job(pg_temp.job_json(pg_temp.gt('base')::timestamptz + interval '10 days'), gen_random_uuid()) ->> 'ok', 'true', 'D15: posting allowed again once every record is received or waived');
+rollback to savepoint t2;
+
+-- ---- tier 3: 50 percent capped at 300 ----
+savepoint t3;
+select is(pg_temp.cancel_at('e1', 'jJ', 3600) ->> 'compensation_per_worker_inr', '300', 'tier 3: 50% of 800 = 400 capped to 300');
+select is(pg_temp.sv(format($q$select count(*)::text from public.compensation_records where job_id = %L and tier = 3 and amount_inr = 300$q$, pg_temp.g('jJ'))), '2', 'tier 3: two records at the cap');
+rollback to savepoint t3;
+
+-- ---- comp_amount: hourly base = rate x min(8, hours), cap ----
+savepoint amt;
+select pg_temp.x(format($q$update public.jobs set pay_type = 'per_hour', pay_min_inr = 100, pay_max_inr = 100, end_at = start_at + interval '4 hours' where id = %L$q$, pg_temp.g('jJ')));
+select is(pg_temp.sv(format($q$select app_private.comp_amount(j, 2)::text from public.jobs j where id = %L$q$, pg_temp.g('jJ'))), '100', 'comp_amount: 100/h x 4h x 25% = 100');
+select pg_temp.x(format($q$update public.jobs set end_at = start_at + interval '12 hours', pay_min_inr = 200, pay_max_inr = 200 where id = %L$q$, pg_temp.g('jJ')));
+select is(pg_temp.sv(format($q$select app_private.comp_amount(j, 2)::text from public.jobs j where id = %L$q$, pg_temp.g('jJ'))), '300', 'comp_amount: hours capped at 8 (200 x 8 x 25% = 400) then amount capped at 300');
+rollback to savepoint amt;
+
+-- ---- emergency path (T-D1): flagged for review, does not block posting; third claim in 90 days is ordinary ----
+savepoint em;
+select is(pg_temp.cancel_at('e1', 'jJ', 5 * 3600, 'emergency_family') ->> 'under_review', 'true', 'emergency: tier 2 cancel with an emergency reason is flagged for review');
+select is(pg_temp.sv(format($q$select count(*)::text from public.compensation_records where job_id = %L and status = 'flagged_review'$q$, pg_temp.g('jJ'))), '2', 'emergency: records are flagged_review');
+select is(pg_temp.sv(format($q$select review_status from app_private.employer_incidents where job_id = %L$q$, pg_temp.g('jJ'))), 'pending', 'emergency: incident is pending review');
+select pg_temp.at_clear(); select pg_temp.as_user(pg_temp.g('e1'));
+select is(public.post_job(pg_temp.job_json(pg_temp.gt('base')::timestamptz + interval '10 days'), gen_random_uuid()) ->> 'ok', 'true', 'emergency: posting is not blocked while under review');
+rollback to savepoint em;
+savepoint em3;
+select pg_temp.x(format($q$insert into app_private.employer_incidents(employer_id, job_id, kind, hours_before, tier, emergency_claimed, review_status)
+  select %L, %L, 'job_cancel', 5, 2, true, 'upheld' from generate_series(1, 2)$q$, pg_temp.g('e1'), pg_temp.g('jJ')));
+select is(pg_temp.cancel_at('e1', 'jJ', 5 * 3600, 'emergency_medical') ->> 'under_review', 'false', 'emergency: a third claim within 90 days is treated as ordinary');
+select is(pg_temp.sv(format($q$select count(*)::text from public.compensation_records where job_id = %L and status = 'owed'$q$, pg_temp.g('jJ'))), '2', 'emergency: ordinary records are owed');
+rollback to savepoint em3;
+
+-- ---- rescue (D15, N-15): push only when a rescue job exists ----
+select is((pg_temp.post('e2', 'jK', pg_temp.job_json(pg_temp.gt('base')::timestamptz + interval '10 hours', 2, 2, 0, 700, 'business_premises', 9.5970, 76.5320, 'Evening rescue job'))) ->> 'ok', 'true', 'rescue setup: verified employer 302 posts a same-day evening job');
+savepoint resc;
+select pg_temp.cancel_at('e1', 'jJ', 20 * 3600);
+select is(coalesce(pg_temp.sv(format($q$select payload ->> 'count' from public.notifications where type = 'same_day_rescue' and user_id = %L$q$, pg_temp.g('s1'))), '0'), pg_temp.sv(format($q$select count(*)::text from app_private.find_rescue_jobs(%L, ((select start_at from public.jobs where id = %L) at time zone 'Asia/Kolkata')::date, %L)$q$, pg_temp.g('s1'), pg_temp.g('jJ'), pg_temp.g('jJ'))), 'rescue: a confirmed worker of a tier-1 cancel gets one push counting the same-day jobs');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.find_rescue_jobs(%L, ((select start_at from public.jobs where id = %L) at time zone 'Asia/Kolkata')::date, %L) where job_id = %L$q$, pg_temp.g('s1'), pg_temp.g('jJ'), pg_temp.g('jJ'), pg_temp.g('jK'))), '1', 'rescue: the evening job K is among the rescue jobs');
+select is(pg_temp.sv(format($q$select count(*)::text from public.notifications where type = 'same_day_rescue' and user_id = %L$q$, pg_temp.g('s3'))), '0', 'rescue: a backup gets no rescue push');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.rescue_windows where user_id = %L$q$, pg_temp.g('s1'))), '1', 'rescue: a rescue window is opened for the cancelled day');
+rollback to savepoint resc;
+
+-- ---- T9 (H-03): a rival employer can accept the freed worker after the cancel ----
+savepoint t9;
+select is((pg_temp.post('e2', 'jL', pg_temp.job_json(pg_temp.gt('base')::timestamptz + interval '1 hour', 4, 1, 0, 700, 'business_premises', 9.5970, 76.5320, 'Overlapping rival job'))) ->> 'ok', 'true', 'T9 setup: rival job overlapping J');
+select pg_temp.apply('s1', 'jL');
+select throws_ok($$select pg_temp.decide('e2', 'jL', 's1', 'accept')$$, 'PT409', 'SEEKER_UNAVAILABLE', 'T9: while J holds the window the rival accept fails');
+select pg_temp.cancel_at('e1', 'jJ', 30 * 3600);
+select is(pg_temp.decide('e2', 'jL', 's1', 'accept') ->> 'outcome', 'confirmed', 'T9: after the cancel the rival employer can accept the freed worker');
+rollback to savepoint t9;
+
+-- ---- cancel validity ----
+select pg_temp.at_clear(); select pg_temp.as_user(pg_temp.g('e2'));
+select throws_ok(format($$select public.cancel_job(%L, 'no_longer_needed')$$, pg_temp.g('jJ')), 'PT404', 'NOT_FOUND', 'cancel: another employer gets NOT_FOUND');
+select pg_temp.as_user(pg_temp.g('e1'));
+select throws_ok(format($$select public.cancel_job(%L, 'bad_reason')$$, pg_temp.g('jJ')), 'PT422', 'INVALID_REASON', 'cancel: unknown reason code rejected');
+select pg_temp.at((select start_at + interval '1 minute' from public.jobs where id = pg_temp.g('jJ')));
+select throws_ok(format($$select public.cancel_job(%L, 'no_longer_needed')$$, pg_temp.g('jJ')), 'PT409', 'INVALID_STATE', 'cancel: not allowed after start');
+select pg_temp.at_clear();
+
+-- ---- D17c auto-settle: employer_marked_paid older than 7 days becomes received ----
+savepoint auto;
+select pg_temp.cancel_at('e1', 'jJ', 5 * 3600);
+select pg_temp.at_clear();
+select pg_temp.put('cr_a', pg_temp.sv(format($q$select id::text from public.compensation_records where application_id = %L$q$, pg_temp.app(pg_temp.g('jJ'), pg_temp.g('s1')))));
+select pg_temp.as_user(pg_temp.g('e1')); select public.employer_mark_compensation_paid(pg_temp.g('cr_a'));
+select pg_temp.put('marked', pg_temp.sv(format($q$select employer_marked_paid_at::text from public.compensation_records where id = %L$q$, pg_temp.g('cr_a'))));
+select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('marked')::timestamptz + interval '6 days 23 hours');
+select app_private.auto_settle_compensation();
+select is(pg_temp.sv(format($q$select status::text from public.compensation_records where id = %L$q$, pg_temp.g('cr_a'))), 'employer_marked_paid', 'D17c: nothing settles before 7 days');
+select pg_temp.at(pg_temp.gt('marked')::timestamptz + interval '7 days 1 minute');
+select app_private.auto_settle_compensation();
+select is(pg_temp.sv(format($q$select status::text || ',' || auto_settled::text from public.compensation_records where id = %L$q$, pg_temp.g('cr_a'))), 'received,true', 'D17c: status received with auto_settled');
+rollback to savepoint auto;
+
+-- ---- T8 / T-D17a: un-accept ----
+select pg_temp.at_clear();
+select is((pg_temp.post('e1', 'jU', pg_temp.job_json(pg_temp.gt('base')::timestamptz + interval '2 days', 8, 2, 1, 800, 'business_premises', 9.5951, 76.5301, 'Unaccept job'))) ->> 'ok', 'true', 'T8 setup: job U posted');
+select pg_temp.apply('s1', 'jU'); select pg_temp.apply('s2', 'jU'); select pg_temp.apply('s3', 'jU');
+select pg_temp.decide('e1', 'jU', 's1', 'accept'); select pg_temp.decide('e1', 'jU', 's2', 'accept'); select pg_temp.decide('e1', 'jU', 's3', 'accept');
+
+create function pg_temp.unaccept_at(p_jk text, p_sk text, p_secs_before int, p_reason text, p_pref text default null) returns jsonb language plpgsql as $$
+begin
+  perform pg_temp.at((select start_at from public.jobs where id = pg_temp.g(p_jk)) - make_interval(secs => p_secs_before));
+  perform pg_temp.as_user(pg_temp.g('e1'));
+  return public.unaccept_worker(pg_temp.app(pg_temp.g(p_jk), pg_temp.g(p_sk)), p_reason, case when p_pref is null then null else pg_temp.app(pg_temp.g(p_jk), pg_temp.g(p_pref)) end);
+end $$;
+grant execute on all functions in schema pg_temp to public;
+
+savepoint u0;
+select is(pg_temp.unaccept_at('jU', 's1', 30 * 3600, 'found_other_worker') ->> 'tier', '0', 'T8: un-accept 30 h out is tier 0');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.employer_incidents where job_id = %L$q$, pg_temp.g('jU'))), '0', 'T8: tier 0 logs nothing');
+select is(pg_temp.st('jU', 's1') || ',' || pg_temp.st('jU', 's3'), 'released,accepted', 'T8: worker released, first backup promoted');
+select is(pg_temp.jcounts(pg_temp.g('jU')), 'filled:2/2:0/1', 'T8: counters consistent after promotion');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.reliability_events where user_id = %L$q$, pg_temp.g('s1'))), '0', 'T8: worker is not penalised');
+rollback to savepoint u0;
+savepoint u1;
+select pg_temp.unaccept_at('jU', 's1', 12 * 3600, 'schedule_change');
+select is(pg_temp.sv(format($q$select kind || ':' || tier from app_private.employer_incidents where job_id = %L$q$, pg_temp.g('jU'))), 'unaccept:1', 'T8: tier 1 un-accept logged on the employer record');
+select is(pg_temp.sv(format($q$select count(*)::text from public.compensation_records where job_id = %L$q$, pg_temp.g('jU'))), '0', 'T8: tier 1 owes nothing');
+rollback to savepoint u1;
+savepoint u2;
+select is(pg_temp.unaccept_at('jU', 's1', 5 * 3600, 'worker_concern') ->> 'compensation_inr', '200', 'T8: tier 2 un-accept owes 200');
+select is(pg_temp.sv(format($q$select status::text from public.compensation_records where application_id = %L$q$, pg_temp.app(pg_temp.g('jU'), pg_temp.g('s1')))), 'owed', 'T8: compensation record owed');
+rollback to savepoint u2;
+savepoint u3;
+select is(pg_temp.unaccept_at('jU', 's1', 3600, 'other') ->> 'compensation_inr', '300', 'T8: tier 3 un-accept owes the 300 cap');
+rollback to savepoint u3;
+savepoint u4;
+select is(pg_temp.unaccept_at('jU', 's1', 5 * 3600, 'other', 's3') ->> 'promoted_application_id', pg_temp.app(pg_temp.g('jU'), pg_temp.g('s3'))::text, 'T8: preferred backup is promoted');
+rollback to savepoint u4;
+
+-- unconfirmed swap (D17, T-D17a)
+savepoint sw1;
+select pg_temp.x(format($q$update public.applications set unconfirmed_flagged_at = now(), confirmed_at = null where id = %L$q$, pg_temp.app(pg_temp.g('jU'), pg_temp.g('s1'))));
+select is(pg_temp.unaccept_at('jU', 's1', 5 * 3600, 'unconfirmed') ->> 'worker_status', 'backup', 'T-D17a: flagged unconfirmed worker moves to Standby');
+select is(pg_temp.st('jU', 's1') || ',' || pg_temp.st('jU', 's3'), 'backup,accepted', 'T-D17a: swapped worker is a backup, the old first backup is promoted');
+select is(pg_temp.jcounts(pg_temp.g('jU')), 'filled:2/2:1/1', 'T-D17a: counters consistent (standby slot taken by the swapped worker)');
+select ok(pg_temp.sv(format($q$select (backup_at is not null)::text from public.applications where id = %L$q$, pg_temp.app(pg_temp.g('jU'), pg_temp.g('s1')))) = 'true', 'T-D17a: swapped worker is queued (backup_at set)');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.reliability_events where user_id = %L$q$, pg_temp.g('s1'))), '0', 'T-D17a: no ledger event');
+select is(pg_temp.sv(format($q$select count(*)::text from public.compensation_records where job_id = %L$q$, pg_temp.g('jU'))), '0', 'T-D17a: no compensation');
+select is(pg_temp.sv(format($q$select count(*)::text from public.notifications where type = 'same_day_rescue' and user_id = %L$q$, pg_temp.g('s1'))), '0', 'T-D17a: no rescue');
+rollback to savepoint sw1;
+savepoint sw2;
+select pg_temp.x(format($q$update public.applications set unconfirmed_flagged_at = now(), confirmed_at = null where id = %L$q$, pg_temp.app(pg_temp.g('jU'), pg_temp.g('s1'))));
+select pg_temp.x(format($q$update public.applications set status = 'withdrawn', accepted_period = null, backup_at = null where id = %L$q$, pg_temp.app(pg_temp.g('jU'), pg_temp.g('s3'))));
+select pg_temp.x(format($q$update public.jobs set backup_filled = 0 where id = %L$q$, pg_temp.g('jU')));
+select throws_ok(format($$select pg_temp.unaccept_at('jU', 's1', 5 * 3600, 'unconfirmed')$$), 'PT409', 'NO_BACKUP_AVAILABLE', 'T-D17a: NO_BACKUP_AVAILABLE when there is no backup');
+rollback to savepoint sw2;
+savepoint sw3;
+select throws_ok(format($$select pg_temp.unaccept_at('jU', 's1', 5 * 3600, 'unconfirmed')$$), 'PT409', 'INVALID_STATE', 'T-D17a: swap refused when the worker was never flagged unconfirmed');
+rollback to savepoint sw3;
+savepoint sw4;
+select pg_temp.x(format($q$update public.applications set unconfirmed_flagged_at = now(), confirmed_at = null where id = %L$q$, pg_temp.app(pg_temp.g('jU'), pg_temp.g('s1'))));
+select pg_temp.x(format($q$insert into public.notifications(user_id, type, dedupe_key, push) values (%L, 'confirm_attendance', %L, 'failed')$q$, pg_temp.g('s1'), 'confirm:' || pg_temp.app(pg_temp.g('jU'), pg_temp.g('s1'))));
+select throws_ok(format($$select pg_temp.unaccept_at('jU', 's1', 5 * 3600, 'unconfirmed')$$), 'PT409', 'PROMPT_NOT_DELIVERED', 'T-D17a: PROMPT_NOT_DELIVERED when the prompt push failed unread');
+rollback to savepoint sw4;
+savepoint sw5;
+select pg_temp.x(format($q$update public.applications set unconfirmed_flagged_at = now(), confirmed_at = null where id = %L$q$, pg_temp.app(pg_temp.g('jU'), pg_temp.g('s1'))));
+select pg_temp.unaccept_at('jU', 's1', 3600, 'unconfirmed');
+select is(pg_temp.sv(format($q$select kind || ':' || tier from app_private.employer_incidents where job_id = %L$q$, pg_temp.g('jU'))), 'unaccept:3', 'N-14: a swap under 2 h before start logs an employer incident');
+select is(pg_temp.sv(format($q$select count(*)::text from public.compensation_records where job_id = %L$q$, pg_temp.g('jU'))), '0', 'N-14: and still no compensation');
+rollback to savepoint sw5;
+select pg_temp.at_clear();
+rollback;

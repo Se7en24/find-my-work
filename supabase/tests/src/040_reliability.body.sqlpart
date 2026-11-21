@@ -1,0 +1,142 @@
+-- (g) D13 reliability goldens (ARCH T11 fixtures), decay boundary at 90 days, early/late boundary at 24h00m vs 23h59m via app.test_now, excused cancel, enforcement, T-D2.
+select plan(44);
+
+-- fixture builder: a fresh seeker with the given events (all 1 day old), refreshed, returns the user
+create function pg_temp.fix(p_n int, p_att int, p_ns int, p_late int, p_early int default 0, p_excused_late int default 0, p_credit int default 0) returns uuid language plpgsql security definer as $$
+declare v uuid := pg_temp.mk_seeker(p_n);
+begin
+  insert into app_private.reliability_events(user_id, kind, event_at) select v, 'attended', now() - interval '1 day' from generate_series(1, p_att);
+  insert into app_private.reliability_events(user_id, kind, event_at) select v, 'no_show', now() - interval '1 day' from generate_series(1, p_ns);
+  insert into app_private.reliability_events(user_id, kind, event_at) select v, 'late_cancel', now() - interval '1 day' from generate_series(1, p_late);
+  insert into app_private.reliability_events(user_id, kind, event_at) select v, 'early_cancel', now() - interval '1 day' from generate_series(1, p_early);
+  insert into app_private.reliability_events(user_id, kind, excused, event_at) select v, 'late_cancel', true, now() - interval '1 day' from generate_series(1, p_excused_late);
+  insert into app_private.reliability_events(user_id, kind, event_at) select v, 'backup_credit', now() - interval '1 day' from generate_series(1, p_credit);
+  perform app_private.refresh_seeker(v);
+  return v;
+end $$;
+-- same, but for decay tests: p_att attended events p_secs_old seconds old relative to the (test) clock
+create function pg_temp.fix_old(p_n int, p_att int, p_secs_old int) returns uuid language plpgsql security definer as $$
+declare v uuid := pg_temp.mk_seeker(p_n);
+begin
+  insert into app_private.reliability_events(user_id, kind, event_at) select v, 'attended', app_private.clock() - make_interval(secs => p_secs_old) from generate_series(1, p_att);
+  perform app_private.refresh_seeker(v);
+  return v;
+end $$;
+grant execute on all functions in schema pg_temp to public;
+
+-- ---- T11 goldens ----
+select is(pg_temp.rep(pg_temp.fix(401, 0, 0, 0)), '0.800|normal|0', 'T11: new user 0.800, normal, not scored');
+select is(pg_temp.rep(pg_temp.fix(402, 5, 0, 0)), '0.900|normal|5', 'T11: 5 attended = 0.900');
+select is(pg_temp.rep(pg_temp.fix(403, 3, 1, 0)), '0.636|normal|4', 'T11: 3 attended + 1 no-show = 7/11 = 0.636 normal');
+select is(pg_temp.rep(pg_temp.fix(404, 2, 1, 0)), '0.600|normal|3', 'T11: 2 attended + 1 no-show = 6/10 = 0.600 normal (boundary: not below 0.60)');
+select is(pg_temp.rep(pg_temp.fix(405, 1, 1, 1)), '0.455|warning|3', 'T11: 1 attended + 1 no-show + 1 late = 5/11 = 0.455 warning');
+select is(pg_temp.rep(pg_temp.fix(406, 1, 2, 0)), '0.417|restricted|3', 'T11: 1 attended + 2 no-shows = 5/12 = 0.417 restricted');
+select is(pg_temp.rep(pg_temp.fix(407, 0, 3, 0)), '0.286|paused|3', 'T11: 0 attended + 3 no-shows = 4/14 = 0.286 paused');
+select is(pg_temp.rep(pg_temp.fix(408, 5, 0, 0, 0, 1)), '0.900|normal|5', 'T11: 5 attended + 1 excused late = 0.900, excused not scored');
+select is(pg_temp.rep(pg_temp.fix(409, 1, 1, 0)), '0.556|normal|2', 'T11: below 3 scored events the thresholds do not apply (state normal even at 0.556)');
+select is(pg_temp.rep(pg_temp.fix(410, 0, 0, 0, 3)), '0.552|warning|3', 'T11: 3 early cancels = 4/(2.25+5) = 0.552 warning (early weight 0.75)');
+select is(pg_temp.rep(pg_temp.fix(411, 3, 0, 0, 0, 0, 4)), '0.889|normal|3', 'T11: backup credits count 0.25 each and are not scored: 3 attended + 4 credits = 8/9');
+
+-- ---- pause: set once, kept, then restricted after expiry ----
+select is(pg_temp.sv(format($q$select (paused_until = refreshed_at + interval '7 days')::text from public.reputation where user_id = %L and role = 'seeker'$q$, ('00000000-0000-4000-8000-' || lpad('407', 12, '0')))), 'true', 'D13: pause lasts 7 days from the triggering refresh');
+select pg_temp.put('p0', pg_temp.sv(format($q$select paused_until::text from public.reputation where user_id = %L and role = 'seeker'$q$, ('00000000-0000-4000-8000-' || lpad('407', 12, '0')))));
+select pg_temp.as_su();
+select app_private.refresh_seeker(('00000000-0000-4000-8000-' || lpad('407', 12, '0'))::uuid);
+select is(pg_temp.sv(format($q$select paused_until::text from public.reputation where user_id = %L and role = 'seeker'$q$, ('00000000-0000-4000-8000-' || lpad('407', 12, '0')))), pg_temp.gt('p0'), 'D13: a second refresh without a new negative event does not restart the pause');
+select pg_temp.at(pg_temp.gt('p0')::timestamptz + interval '1 second');
+select app_private.refresh_seeker(('00000000-0000-4000-8000-' || lpad('407', 12, '0'))::uuid);
+select is(pg_temp.rep(('00000000-0000-4000-8000-' || lpad('407', 12, '0'))::uuid), '0.286|restricted|3', 'D13: after the pause the user is restricted until the score recovers (no permanent ban)');
+select pg_temp.at_clear();
+
+-- ---- 90-day decay boundary ----
+select pg_temp.at(now());
+select is(pg_temp.rep(pg_temp.fix_old(421, 3, 90 * 86400)), '0.875|normal|3', 'D13: events exactly 90 days old are not decayed (3 attended = 7/8)');
+select is(pg_temp.rep(pg_temp.fix_old(422, 3, 90 * 86400 + 1)), '0.846|normal|3', 'D13: events 90 days + 1 s old count half (good 1.5 = 5.5/6.5)');
+select pg_temp.at_clear();
+
+-- ---- disputed events are frozen out of scoring ----
+select pg_temp.put('d1', pg_temp.fix(423, 1, 2, 0)::text);
+select is(pg_temp.rep(pg_temp.g('d1')), '0.417|restricted|3', 'dispute setup: restricted');
+select pg_temp.as_su();
+update app_private.reliability_events set disputed = true where user_id = pg_temp.g('d1') and kind = 'no_show';
+select app_private.refresh_seeker(pg_temp.g('d1'));
+select is(pg_temp.rep(pg_temp.g('d1')), '0.833|normal|1', 'dispute: disputed no-shows are ignored while open (1 attended = 5/6)');
+
+-- ---- early / late boundary via the real withdraw RPC (D6, D13): 24h00m is early, 23h59m is late ----
+select pg_temp.put('e', '00000000-0000-4000-8000-000000000002');
+select pg_temp.put('w1', pg_temp.mk_seeker(431)::text); select pg_temp.put('w2', pg_temp.mk_seeker(432)::text); select pg_temp.put('w3', pg_temp.mk_seeker(433)::text);
+select pg_temp.put('S', ((date_trunc('day', now() at time zone 'Asia/Kolkata') + interval '3 days 9 hours') at time zone 'Asia/Kolkata')::text);
+select pg_temp.post('e', 'jW', pg_temp.job_json(pg_temp.gt('S')::timestamptz, 8, 1, 0, 800, 'business_premises', 9.5951, 76.5301, 'Boundary job W'));
+select pg_temp.post('e', 'jW2', pg_temp.job_json(pg_temp.gt('S')::timestamptz + interval '2 days', 8, 1, 0, 800, 'business_premises', 9.5951, 76.5301, 'Boundary job W2'));
+select pg_temp.apply('w1', 'jW'); select pg_temp.apply('w1', 'jW2');
+select is(pg_temp.decide('e', 'jW', 'w1', 'accept') ->> 'outcome', 'confirmed', 'boundary setup: w1 accepted on W');
+select pg_temp.decide('e', 'jW2', 'w1', 'accept');
+
+savepoint c1;
+select pg_temp.at(pg_temp.gt('S')::timestamptz - interval '24 hours');
+select is(pg_temp.withdraw('w1', 'jW') ->> 'cancel_kind', 'early', 'D6: withdraw at exactly 24h00m before start is EARLY');
+select is(pg_temp.sv(format($q$select kind::text from app_private.reliability_events where user_id = %L$q$, pg_temp.g('w1'))), 'early_cancel', 'D6: ledger event early_cancel');
+rollback to savepoint c1;
+savepoint c2;
+select pg_temp.at(pg_temp.gt('S')::timestamptz - interval '24 hours' + interval '1 second');
+select is(pg_temp.withdraw('w1', 'jW') ->> 'cancel_kind', 'late', 'D6: withdraw at 23h59m59s before start is LATE');
+select is(pg_temp.sv(format($q$select kind::text from app_private.reliability_events where user_id = %L$q$, pg_temp.g('w1'))), 'late_cancel', 'D6: ledger event late_cancel');
+rollback to savepoint c2;
+savepoint c3;
+select pg_temp.at(pg_temp.gt('S')::timestamptz - interval '23 hours 59 minutes');
+select is(pg_temp.withdraw('w1', 'jW') ->> 'cancel_kind', 'late', 'D6: withdraw at 23h59m before start is LATE');
+rollback to savepoint c3;
+savepoint c4;
+select pg_temp.at(pg_temp.gt('S')::timestamptz - interval '24 hours 1 minute');
+select is(pg_temp.withdraw('w1', 'jW') ->> 'cancel_kind', 'early', 'D6: withdraw at 24h01m before start is EARLY');
+rollback to savepoint c4;
+savepoint c5;
+select pg_temp.at(pg_temp.gt('S')::timestamptz + interval '1 minute');
+select throws_ok($$select pg_temp.withdraw('w1', 'jW')$$, 'PT409', 'INVALID_STATE', 'D6: an accepted worker cannot withdraw after the start');
+rollback to savepoint c5;
+
+-- excused: the first cancel in 30 days is excused (not scored), the next one is not; T-D2: cancel is final for that job
+select pg_temp.at(pg_temp.gt('S')::timestamptz - interval '24 hours');
+select is(pg_temp.withdraw('w1', 'jW') ->> 'excused', 'true', 'D13: first cancel in 30 days is excused');
+select pg_temp.at(pg_temp.gt('S')::timestamptz + interval '2 days' - interval '10 hours');
+select is(pg_temp.withdraw('w1', 'jW2') ->> 'excused', 'false', 'D13: second cancel inside 30 days is not excused');
+select is(pg_temp.sv(format($q$select string_agg(kind::text || ':' || excused::text, ',' order by id) from app_private.reliability_events where user_id = %L$q$, pg_temp.g('w1'))), 'early_cancel:true,late_cancel:false', 'D13: stored excused flags');
+select pg_temp.as_su();
+select app_private.refresh_seeker(pg_temp.g('w1'));
+select is(pg_temp.rep(pg_temp.g('w1')), '0.571|normal|1', 'D13: only the unexcused late cancel is scored: 4/(2+5) = 0.571');
+select pg_temp.at_clear();
+select pg_temp.as_user(pg_temp.g('w1'));
+select throws_ok(format($$select public.apply_to_job(%L)$$, pg_temp.g('jW')), 'PT409', 'ALREADY_WITHDRAWN', 'T-D2: re-applying after a confirmed cancel is ALREADY_WITHDRAWN (never a raw 23514)');
+select throws_ok(format($$select public.withdraw_application(%L)$$, pg_temp.app(pg_temp.g('jW'), pg_temp.g('w1'))), 'PT409', 'INVALID_STATE', 'T-D2: a second cancel of the same application is INVALID_STATE');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.reliability_events where application_id = %L$q$, pg_temp.app(pg_temp.g('jW'), pg_temp.g('w1')))), '1', 'T-D2: exactly one ledger event per cancel');
+
+-- free withdrawal (inside 2 h of acceptance): no event, re-apply allowed up to apply_max_reapply (3 applications in total)
+select pg_temp.apply('w2', 'jW');
+select pg_temp.decide('e', 'jW', 'w2', 'accept');
+select is(pg_temp.withdraw('w2', 'jW') ->> 'free', 'true', 'T-D2: withdrawal inside 2 h of acceptance is free');
+select is(pg_temp.apply('w2', 'jW') ->> 'ok', 'true', 'T-D2: re-apply after a free withdrawal is allowed (2nd application)');
+select pg_temp.withdraw('w2', 'jW');
+select is(pg_temp.apply('w2', 'jW') ->> 'ok', 'true', 'T-D2: and a 3rd');
+select pg_temp.withdraw('w2', 'jW');
+select throws_ok($$select pg_temp.apply('w2', 'jW')$$, 'PT409', 'APPLY_LIMIT', 'T-D2: a 4th is APPLY_LIMIT');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.reliability_events where user_id = %L$q$, pg_temp.g('w2'))), '0', 'T-D2: free withdrawals leave no ledger events');
+
+-- ---- enforcement (D13): paused, restricted short notice, restricted one booking, and the generic employer-side error ----
+select pg_temp.put('rp', ('00000000-0000-4000-8000-' || lpad('407', 12, '0')));      -- paused earlier; restore a live pause for the enforcement tests
+select pg_temp.x(format($q$update public.reputation set reliability_state = 'paused', paused_until = now() + interval '5 days' where user_id = %L and role = 'seeker'$q$, pg_temp.g('rp')));
+select pg_temp.put('rr', ('00000000-0000-4000-8000-' || lpad('406', 12, '0')));      -- restricted
+select pg_temp.post('e', 'jSoon', pg_temp.job_json(now() + interval '5 hours', 4, 1, 0, 800, 'business_premises', 9.5951, 76.5301, 'Starts in five hours'));
+select pg_temp.post('e', 'jL1', pg_temp.job_json(now() + interval '4 days', 4, 2, 0, 800, 'business_premises', 9.5951, 76.5301, 'Later job one'));
+select pg_temp.post('e', 'jL2', pg_temp.job_json(now() + interval '6 days', 4, 2, 0, 800, 'business_premises', 9.5951, 76.5301, 'Later job two'));
+select throws_ok($$select pg_temp.apply('rp', 'jL1')$$, 'PT403', 'APPLICATIONS_PAUSED', 'D13: paused user cannot apply');
+select throws_ok($$select pg_temp.apply('rr', 'jSoon')$$, 'PT403', 'RESTRICTED_SHORT_NOTICE', 'D13: restricted user cannot apply to a job starting within 24 h');
+select is(pg_temp.apply('rr', 'jL1') ->> 'ok', 'true', 'D13: restricted user can apply to a later job');
+select is(pg_temp.decide('e', 'jL1', 'rr', 'accept') ->> 'outcome', 'confirmed', 'D13: and be accepted for it (first booking)');
+select throws_ok($$select pg_temp.apply('rr', 'jL2')$$, 'PT403', 'RESTRICTED_ONE_BOOKING', 'D13: restricted user is limited to one active booking');
+-- employer side only ever sees the generic code
+select pg_temp.put('rq', pg_temp.mk_seeker(441)::text);
+select pg_temp.apply('rq', 'jL2');
+select pg_temp.x(format($q$update public.reputation set reliability_state = 'paused', paused_until = now() + interval '5 days' where user_id = %L and role = 'seeker'$q$, pg_temp.g('rp')));
+select pg_temp.x(format($q$insert into public.reputation(user_id, role, reliability_state, paused_until, reliability, scored_events) values (%L, 'seeker', 'paused', now() + interval '5 days', 0.2, 3)$q$, pg_temp.g('rq')));
+select throws_ok($$select pg_temp.decide('e', 'jL2', 'rq', 'accept')$$, 'PT409', 'SEEKER_UNAVAILABLE', 'D13: accepting a paused applicant gives the generic SEEKER_UNAVAILABLE to the employer');
+rollback;

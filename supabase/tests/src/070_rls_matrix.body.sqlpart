@@ -1,0 +1,142 @@
+-- (a) RLS matrix: every public table x {anon, seeker A (s12), seeker B (s11), s13 (compensation worker), s15 (backup), blocked user (s16), suspended user (s14),
+-- new employer (e1), trusted employer (e2), admin without aal2, admin with aal2, un-onboarded user}. Counts are scoped to the seed ids because the local DB is shared.
+-- ERR42501 = permission denied (no grant at all). Expectations follow ARCHITECTURE 3.2 and the policies in 20261121000300_security.sql.
+select plan(359);
+select pg_temp.as_su();
+select pg_temp.put('e1', '00000000-0000-4000-8000-000000000001'); select pg_temp.put('e2', '00000000-0000-4000-8000-000000000002'); select pg_temp.put('adm', '00000000-0000-4000-8000-000000000003');
+select pg_temp.put('s11', '00000000-0000-4000-8000-000000000011'); select pg_temp.put('s12', '00000000-0000-4000-8000-000000000012'); select pg_temp.put('s13', '00000000-0000-4000-8000-000000000013');
+select pg_temp.put('s14', '00000000-0000-4000-8000-000000000014'); select pg_temp.put('s15', '00000000-0000-4000-8000-000000000015'); select pg_temp.put('s16', '00000000-0000-4000-8000-000000000016');
+select pg_temp.put('raw', pg_temp.mk_seeker(701)::text);
+select pg_temp.x($q$delete from public.consents where user_id = '00000000-0000-4000-8000-000000000701'$q$);
+select pg_temp.x($q$delete from public.seeker_profiles where user_id = '00000000-0000-4000-8000-000000000701'$q$);
+select pg_temp.x($q$update public.profiles set onboarded_at = null where id = '00000000-0000-4000-8000-000000000701'$q$);
+
+create function pg_temp.jids() returns uuid[] language sql immutable as $$ select array(select ('10000000-0000-4000-8000-00000000000' || n)::uuid from generate_series(1, 6) n) $$;
+create function pg_temp.aids() returns uuid[] language sql immutable as $$ select array(select ('20000000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid from generate_series(1, 8) n) $$;
+create function pg_temp.uids() returns uuid[] language sql immutable as $$ select array(select ('00000000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid from unnest(array[1,2,3,11,12,13,14,15,16]) n) $$;
+create function pg_temp.probe(p_persona text, p_sql text) returns text language plpgsql as $$
+declare v_n text;
+begin
+  perform pg_temp.as_su();
+  if p_persona = 'anon' then perform pg_temp.as_anon();
+  elsif p_persona = 'adm2' then perform pg_temp.as_user(pg_temp.g('adm'), 'aal2');
+  else perform pg_temp.as_user(pg_temp.g(p_persona)); end if;
+  begin execute p_sql into v_n; exception when others then v_n := 'ERR' || sqlstate; end;
+  perform pg_temp.as_su();
+  return v_n;
+end $$;
+grant execute on all functions in schema pg_temp to public;
+
+-- fixtures for the tables that have no seed rows
+select pg_temp.x($q$insert into public.notifications(user_id, type, payload, dedupe_key) values
+  ('00000000-0000-4000-8000-000000000012', 'account_notice', '{"fix":"rls"}', 'rlsfix:s12'), ('00000000-0000-4000-8000-000000000011', 'account_notice', '{"fix":"rls"}', 'rlsfix:s11'),
+  ('00000000-0000-4000-8000-000000000002', 'account_notice', '{"fix":"rls"}', 'rlsfix:e2')$q$);
+select pg_temp.x($q$insert into public.reports(reporter_id, target_type, target_job_id, reason) values
+  ('00000000-0000-4000-8000-000000000012', 'job', '10000000-0000-4000-8000-000000000001', 'other'), ('00000000-0000-4000-8000-000000000011', 'job', '10000000-0000-4000-8000-000000000001', 'other')$q$);
+select pg_temp.x($q$insert into public.saved_searches(user_id, name, center, radius_m) values ('00000000-0000-4000-8000-000000000012', 'fixture', st_setsrid(st_makepoint(76.52, 9.59), 4326)::geography, 5000)$q$);
+
+-- ---- the matrix: 12 personas x 19 probes ----
+select is(pg_temp.probe(p.persona, t.q), t.exp[p.i], 'RLS ' || t.tbl || ' as ' || p.persona)
+from (values
+  (1,  'categories',     $q$select count(*)::text from public.categories where slug = 'cleaning'$q$,         array['ERR42501','1','1','1','1','1','1','1','1','1','1','1']),
+  (2,  'areas',          $q$select count(*)::text from public.areas where name = 'Kottayam'$q$,               array['ERR42501','1','1','1','1','1','1','1','1','1','1','1']),
+  (3,  'rating_tags',    $q$select count(*)::text from public.rating_tags where slug = 'punctual'$q$,         array['ERR42501','1','1','1','1','1','1','1','1','1','1','1']),
+  (4,  'profiles own',   $q$select count(*)::text from public.profiles where id = app_private.uid()$q$,        array['ERR42501','1','1','1','1','1','1','1','1','1','1','1']),
+  (5,  'profiles others',$q$select count(*)::text from public.profiles where id <> app_private.uid() and id = any (pg_temp.uids())$q$, array['ERR42501','0','0','0','0','0','0','0','0','0','0','0']),
+  (6,  'seeker_profiles own',    $q$select count(*)::text from public.seeker_profiles where user_id = app_private.uid()$q$, array['ERR42501','1','1','1','1','1','1','1','1','1','1','0']),
+  (7,  'seeker_profiles others', $q$select count(*)::text from public.seeker_profiles where user_id <> app_private.uid() and user_id = any (pg_temp.uids())$q$, array['ERR42501','0','0','0','0','0','0','0','0','0','0','0']),
+  (8,  'consents own',   $q$select count(*)::text from public.consents where user_id = app_private.uid()$q$,   array['ERR42501','3','3','3','3','3','3','3','3','3','3','0']),
+  (9,  'consents others',$q$select count(*)::text from public.consents where user_id <> app_private.uid() and user_id = any (pg_temp.uids())$q$, array['ERR42501','0','0','0','0','0','0','0','0','0','0','0']),
+  (10, 'employer_profiles', $q$select count(*)::text from public.employer_profiles where user_id = any ((pg_temp.uids())[1:2])$q$,   array['ERR42501','2','2','2','2','1','2','2','2','2','2','2']),
+  (11, 'jobs',           $q$select count(*)::text from public.jobs where id = any (pg_temp.jids())$q$,         array['ERR42501','4','4','4','3','3','3','5','4','3','3','3']),
+  (12, 'applications',   $q$select count(*)::text from public.applications where id = any (pg_temp.aids())$q$, array['ERR42501','3','3','1','1','0','0','1','7','0','0','0']),
+  (13, 'compensation_records', $q$select count(*)::text from public.compensation_records where id = '30000000-0000-4000-8000-000000000001'$q$, array['ERR42501','0','0','1','0','0','0','1','0','0','0','0']),
+  (14, 'reputation',     $q$select count(*)::text from public.reputation$q$,                                    array['ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501']),
+  (15, 'ratings',        $q$select count(*)::text from public.ratings$q$,                                       array['ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501']),
+  (16, 'reports',        $q$select count(*)::text from public.reports where reporter_id in ('00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000011')$q$, array['ERR42501','1','1','0','0','0','0','0','0','0','0','0']),
+  (17, 'blocks',         $q$select count(*)::text from public.blocks where blocker_id = '00000000-0000-4000-8000-000000000016' or blocked_id = '00000000-0000-4000-8000-000000000001'$q$, array['ERR42501','0','0','0','0','1','0','0','0','0','0','0']),
+  (18, 'notifications',  $q$select count(*)::text from public.notifications where payload ->> 'fix' = 'rls'$q$, array['ERR42501','1','1','0','0','0','0','0','1','0','0','0']),
+  (19, 'saved_searches', $q$select count(*)::text from public.saved_searches where name = 'fixture'$q$,         array['ERR42501','1','0','0','0','0','0','0','0','0','0','0'])
+) t(ord, tbl, q, exp)
+cross join (values ('anon',1),('s12',2),('s11',3),('s13',4),('s15',5),('s16',6),('s14',7),('e1',8),('e2',9),('adm',10),('adm2',11),('raw',12)) p(persona, i)
+order by t.ord, p.i;
+
+-- ---- every direct write is refused for every role on every public table (T-C01 at statement level) ----
+select is(pg_temp.probe(p.persona, format('delete from public.%I', tb.relname)), 'ERR42501', 'RLS write ' || tb.relname || ' DELETE as ' || p.persona)
+from (select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' order by 1) tb
+cross join (values ('anon'),('s12'),('e2')) p(persona)
+order by tb.relname, p.persona;
+select is(pg_temp.probe(p.persona, format('with u as (update public.%I set %I = %I returning 1) select count(*)::text from u', tb.relname, tb.col, tb.col)), 'ERR42501', 'RLS write ' || tb.relname || ' UPDATE as ' || p.persona)
+from (select c.relname, (select a.attname from pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped and a.attidentity <> 'a' and a.attgenerated = '' order by a.attnum limit 1) as col
+        from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' order by 1) tb
+cross join (values ('anon'),('s12'),('e2')) p(persona)
+order by tb.relname, p.persona;
+
+-- ---- scoped extras: suspended seeker, suspended employer, blocked user against a cleared first job, admin aal gate ----
+savepoint susp_seeker;
+select pg_temp.x($q$update public.profiles set account_status = 'suspended' where id = '00000000-0000-4000-8000-000000000014'$q$);
+select is(pg_temp.probe('s14', $q$select count(*)::text from public.profiles where id = app_private.uid()$q$), '1', 'suspended seeker still reads the own profile row (to see the status)');
+select is(pg_temp.probe('s14', $q$select count(*)::text from public.nearby_jobs(9.595, 76.53, 20000)$q$), '0', 'suspended seeker gets an empty feed');
+select is(pg_temp.probe('s14', $q$select public.apply_to_job('10000000-0000-4000-8000-000000000001')::text$q$), 'ERRPT403', 'suspended seeker cannot apply (ACCOUNT_INACTIVE)');
+rollback to savepoint susp_seeker;
+
+savepoint susp_emp;
+select pg_temp.x($q$update public.profiles set account_status = 'suspended' where id = '00000000-0000-4000-8000-000000000002'$q$);
+select is(pg_temp.probe('s11', $q$select count(*)::text from public.jobs where id = any (pg_temp.jids())$q$), '3', 'suspended employer: applicant s11 still sees J1, J3, J4 where applied (and nothing else of e2)');
+select is(pg_temp.probe('s14', $q$select count(*)::text from public.jobs where id = any (pg_temp.jids())$q$), '0', 'suspended employer: a non-applicant sees none of the jobs');
+select is(pg_temp.probe('s14', $q$select count(*)::text from public.employer_profiles where user_id = any ((pg_temp.uids())[1:2])$q$), '1', 'suspended employer storefront is hidden (only e1 left)');
+select is(pg_temp.probe('s14', $q$select public.apply_to_job('10000000-0000-4000-8000-000000000001')::text$q$), 'ERRPT404', 'cannot apply to a suspended employer job (JOB_NOT_FOUND)');
+rollback to savepoint susp_emp;
+
+savepoint blk;
+select app_private.release_held_job('10000000-0000-4000-8000-000000000006', null);
+select is(pg_temp.probe('s12', $q$select count(*)::text from public.jobs where id = '10000000-0000-4000-8000-000000000006'$q$), '1', 'M-04 setup: a cleared job of employer 01 is visible to others');
+select is(pg_temp.probe('s16', $q$select count(*)::text from public.jobs where id = '10000000-0000-4000-8000-000000000006'$q$), '0', 'M-04: the blocked user cannot see it');
+select is(pg_temp.probe('s16', $q$select public.apply_to_job('10000000-0000-4000-8000-000000000006')::text$q$), 'ERRPT404', 'M-04: and cannot apply (JOB_NOT_FOUND, no hint that a block exists)');
+select is(pg_temp.probe('s16', $q$select count(*)::text from public.employer_profiles where user_id = '00000000-0000-4000-8000-000000000001'$q$), '0', 'M-04: the blocked users view of the employer storefront is empty');
+select is(pg_temp.probe('s12', $q$select (public.apply_to_job('10000000-0000-4000-8000-000000000006') ->> 'ok')$q$), 'true', 'M-04: an unblocked seeker can apply to the same job');
+rollback to savepoint blk;
+
+select pg_temp.put('mod', pg_temp.mk_seeker(702)::text);
+select pg_temp.x(format($q$insert into app_private.admin_roles(user_id, role) values (%L, 'moderator')$q$, pg_temp.g('mod')));
+select is(pg_temp.probe('adm', $q$select app_private.is_admin()::text$q$), 'false', 'admin without aal2 is not admin');
+select is(pg_temp.probe('adm2', $q$select app_private.is_admin()::text$q$), 'true', 'admin with aal2 is admin');
+select is(pg_temp.probe('adm2', $q$select app_private.is_admin('admin')::text$q$), 'true', 'admin satisfies the admin role');
+select is(pg_temp.probe('s12', $q$select app_private.is_admin()::text$q$), 'false', 'a seeker is not admin');
+select pg_temp.as_su();
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000000012","role":"authenticated","aal":"aal2","user_metadata":{"role":"admin"},"app_metadata":{"role":"admin"}}', true);
+set local role authenticated;
+select is(app_private.is_admin('admin')::text, 'false', 'T-M: user_metadata.role = admin (and app_metadata) in the JWT is ignored; admin comes only from admin_roles');
+select pg_temp.as_su();
+
+select is(pg_temp.probe('mod', $q$select app_private.is_admin()::text$q$), 'false', 'moderator without aal2 is not admin');
+select pg_temp.as_user(pg_temp.g('mod'), 'aal2');
+select is(app_private.is_admin()::text || ',' || app_private.is_admin('admin')::text, 'true,false', 'moderator at aal2: moderator yes, admin no');
+select pg_temp.as_su();
+select pg_temp.x(format($q$update app_private.admin_roles set revoked_at = now() where user_id = %L$q$, pg_temp.g('mod')));
+select pg_temp.as_user(pg_temp.g('mod'), 'aal2');
+select is(app_private.is_admin()::text, 'false', 'a revoked admin role no longer counts');
+select pg_temp.as_su();
+select is(pg_temp.probe('adm2', $q$select count(*)::text from public.jobs where id = any (pg_temp.jids())$q$), '3', 'admin with aal2 has no broad read policy: admin reads go through admin RPCs (same 3 jobs as any user)');
+select is(pg_temp.probe('adm2', $q$select count(*)::text from public.applications where id = any (pg_temp.aids())$q$), '0', 'admin with aal2 reads no applications directly');
+select is(pg_temp.probe('adm2', $q$select count(*)::text from app_private.audit_log$q$), 'ERR42501', 'admin with aal2 cannot read app_private directly');
+select is(pg_temp.probe('s12', $q$select app_private.uid()::text$q$), '00000000-0000-4000-8000-000000000012', 'uid() resolves from the JWT claims');
+select is(pg_temp.probe('anon', $q$select app_private.uid()::text$q$), 'ERR42501', 'anon cannot call any app_private helper (no execute grant)');
+
+-- ---- T-H01 storage read helpers (per object, N-06) ----
+select pg_temp.x($q$update public.employer_profiles set photo_path = '00000000-0000-4000-8000-000000000002/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp' where user_id = '00000000-0000-4000-8000-000000000002'$q$);
+select is(pg_temp.probe('s12', $q$select app_private.can_read_avatar('00000000-0000-4000-8000-000000000002/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp')::text$q$), 'true', 'N-06: an active employer current business photo is readable by other users');
+select is(pg_temp.probe('s12', $q$select app_private.can_read_avatar('00000000-0000-4000-8000-000000000002/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.webp')::text$q$), 'false', 'N-06: a superseded or unreferenced object is not readable');
+select is(pg_temp.probe('s12', $q$select app_private.can_read_avatar('00000000-0000-4000-8000-000000000002/incoming/x.webp')::text$q$), 'false', 'N-06: raw incoming uploads are not readable by others');
+select is(pg_temp.probe('e2', $q$select app_private.can_read_avatar('00000000-0000-4000-8000-000000000002/incoming/x.webp')::text$q$), 'true', 'N-06: the owner reads any object in the own folder');
+select is(pg_temp.probe('s12', $q$select app_private.can_read_avatar('not-a-uuid/x.webp')::text$q$), 'false', 'N-06: a non-uuid folder is never readable');
+select is(pg_temp.probe('s11', $q$select app_private.can_read_avatar('00000000-0000-4000-8000-000000000012/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp')::text$q$), 'false', 'T-H01: user B cannot read user A avatar folder');
+select pg_temp.x($q$update public.profiles set account_status = 'suspended' where id = '00000000-0000-4000-8000-000000000002'$q$);
+select is(pg_temp.probe('s12', $q$select app_private.can_read_avatar('00000000-0000-4000-8000-000000000002/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp')::text$q$), 'false', 'N-06: a suspended employer photo is no longer readable');
+select pg_temp.x($q$update public.profiles set account_status = 'active' where id = '00000000-0000-4000-8000-000000000002'$q$);
+select pg_temp.x($q$update public.jobs set photo_path = '00000000-0000-4000-8000-000000000002/cccccccc-cccc-4ccc-8ccc-cccccccccccc.webp' where id = '10000000-0000-4000-8000-000000000001'$q$);
+select is(pg_temp.probe('s12', $q$select app_private.can_read_job_photo('00000000-0000-4000-8000-000000000002/cccccccc-cccc-4ccc-8ccc-cccccccccccc.webp')::text$q$), 'true', 'job photo of an open clear job is readable by active users');
+select pg_temp.x($q$update public.jobs set moderation_status = 'held' where id = '10000000-0000-4000-8000-000000000001'$q$);
+select is(pg_temp.probe('s14', $q$select app_private.can_read_job_photo('00000000-0000-4000-8000-000000000002/cccccccc-cccc-4ccc-8ccc-cccccccccccc.webp')::text$q$), 'false', 'job photo of a held job is not readable by a non-applicant');
+select is(pg_temp.probe('e2', $q$select app_private.can_read_job_photo('00000000-0000-4000-8000-000000000002/cccccccc-cccc-4ccc-8ccc-cccccccccccc.webp')::text$q$), 'true', 'the owner still reads the job photo');
+rollback;

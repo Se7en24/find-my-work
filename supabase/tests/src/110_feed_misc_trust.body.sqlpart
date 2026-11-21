@@ -1,0 +1,210 @@
+-- Feed paging, exact-address release (D12), confirm_attendance, disputes (M-09), rate limits, employer trust (C-02/N-05), reputation folds (D-9), nightly jobs, retention.
+select plan(58);
+select pg_temp.as_su();
+select pg_temp.put('s12', '00000000-0000-4000-8000-000000000012');
+create function pg_temp.mk_done_job(p_emp uuid, p_days_ago int, p_workers uuid[], p_auto boolean default false) returns uuid language plpgsql security definer as $$
+declare j uuid := gen_random_uuid(); s timestamptz := now() - make_interval(days => p_days_ago); w uuid; kott int := (select id from public.areas where name = 'Kottayam');
+begin
+  insert into public.jobs(id, employer_id, client_request_id, category_slug, title, description, pay_type, pay_min_inr, pay_max_inr, start_at, end_at, public_location, public_radius_m, location_exposure,
+                          site_kind, area_id, needed_count, backup_count, confirmed_count, backup_filled, status, moderation_status, published_at, completed_at, auto_closed)
+  values (j, p_emp, gen_random_uuid(), 'cleaning', 'Done job', 'x', 'per_day', 500, 500, s, s + interval '8 hours', st_setsrid(st_makepoint(76.52, 9.59), 4326)::geography, 0, 'exact',
+          'business_premises', kott, array_length(p_workers, 1), 0, array_length(p_workers, 1), 0, 'completed', 'clear', s - interval '2 days', s + interval '9 hours', p_auto);
+  insert into app_private.job_private(job_id, location) values (j, st_setsrid(st_makepoint(76.52, 9.59), 4326)::geography);
+  foreach w in array p_workers loop
+    insert into public.applications(job_id, seeker_id, status, accepted_period, applied_at, decided_at, attendance_marked_at)
+    values (j, w, 'attended', tstzrange(s, s + interval '8 hours', '[)'), s - interval '1 day', s - interval '20 hours', s + interval '9 hours');
+  end loop;
+  return j;
+end $$;
+create function pg_temp.rate(p_job uuid, p_rater uuid, p_stars int) returns void language plpgsql security definer as $$
+declare a record;
+begin
+  select a2.id, j.employer_id into a from public.applications a2 join public.jobs j on j.id = a2.job_id where a2.job_id = p_job and a2.seeker_id = p_rater;
+  insert into public.ratings(application_id, job_id, rater_id, ratee_id, direction, stars, visible_at) values (a.id, p_job, p_rater, a.employer_id, 'seeker_to_employer', p_stars, now() - interval '1 hour');
+end $$;
+grant execute on all functions in schema pg_temp to public;
+
+-- =================== nearby_jobs keyset paging ===================
+select pg_temp.put('pe', pg_temp.mk_employer(1401, 'restaurant', 9.6000, 76.5000, true)::text);
+select pg_temp.put('PD', (((date_trunc('day', now() at time zone 'Asia/Kolkata') + interval '20 days 9 hours') at time zone 'Asia/Kolkata'))::text);
+select pg_temp.post('pe', 'pj1', pg_temp.job_json(pg_temp.gt('PD')::timestamptz + interval '1 hour', 3, 1, 0, 500, 'business_premises', 9.6011, 76.5000, 'Page job 1'));
+select pg_temp.post('pe', 'pj2', pg_temp.job_json(pg_temp.gt('PD')::timestamptz + interval '2 hours', 3, 1, 0, 500, 'business_premises', 9.6017, 76.5000, 'Page job 2'));
+select pg_temp.post('pe', 'pj3', pg_temp.job_json(pg_temp.gt('PD')::timestamptz + interval '3 hours', 3, 1, 0, 500, 'business_premises', 9.6023, 76.5000, 'Page job 3'));
+select pg_temp.put('ph', pg_temp.mk_employer(1402, 'household', 9.6000, 76.5010, true)::text);
+select pg_temp.post('ph', 'pj4', pg_temp.job_json(pg_temp.gt('PD')::timestamptz + interval '4 hours', 3, 1, 0, 500, 'private_or_home', 9.6000, 76.5010, 'Page job 4 approximate'));
+select pg_temp.as_user(pg_temp.g('s12'));
+create function pg_temp.pagewalk(p_limit int) returns text language plpgsql as $$
+declare r record; acc text := ''; n int := 0; v_rank int; v_day date; v_dist int; v_id uuid; v_d date := (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date;
+begin
+  loop
+    n := n + 1; exit when n > 20;
+    select * into r from public.nearby_jobs(9.6000, 76.5000, 1500, v_d, v_d, null, null, null, p_limit, v_rank, v_day, v_dist, v_id) order by rescue_rank, ist_day, sort_dist_m, job_id limit 1;
+    exit when not found;
+    acc := acc || r.title || ';';
+    v_rank := r.rescue_rank; v_day := r.ist_day; v_dist := r.sort_dist_m; v_id := r.job_id;
+  end loop;
+  return acc;
+end $$;
+grant execute on function pg_temp.pagewalk(int) to public;
+select is((select count(*)::int from public.nearby_jobs(9.6000, 76.5000, 1500, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date)), 4, 'S3: the 4 test jobs (3 exact, 1 approximate) are in the feed');
+select is(pg_temp.pagewalk(1), (select string_agg(title || ';', '' order by rescue_rank, ist_day, sort_dist_m, job_id) from public.nearby_jobs(9.6000, 76.5000, 1500, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date)), 'S3: walking the feed one row at a time with the RETURNED cursor visits every job exactly once, in order, exact and approximate alike');
+select is((select count(distinct sort_dist_m)::int from public.nearby_jobs(9.6000, 76.5000, 1500, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date) where location_exposure = 'exact'), 3, 'S3: sort_dist_m is returned for exact jobs (100 m steps: 100, 200, 300)');
+select ok((select bool_and(sort_dist_m % 100 = 0 and sort_dist_m is not null) from public.nearby_jobs(9.6000, 76.5000, 1500, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date)), 'S3: the cursor column is present and rounded to 100 m for approximate jobs too (the circle is never narrower than 100 m)');
+select is((select count(*)::int from public.nearby_jobs(9.6000, 76.5000, 1500, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date, null, null, null, 2)), 2, 'S3: the limit is honoured');
+select is((select count(*)::int from public.nearby_jobs(9.6000, 76.5000, 150, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date)),
+          (pg_temp.sv(format($q$select count(*)::text from public.jobs where id in (%L, %L, %L, %L) and st_dwithin(public_location, st_setsrid(st_makepoint(76.5, 9.6), 4326)::geography, 150)$q$, pg_temp.g('pj1'), pg_temp.g('pj2'), pg_temp.g('pj3'), pg_temp.g('pj4'))))::int, 'S3: the radius filter works (feed rows equal the jobs whose published point is within 150 m)');
+select is((select count(*)::int from public.nearby_jobs(9.6000, 76.5000, 1500, null, null, array['delivery'])), 0, 'S3: the category filter works');
+select is((select count(*)::int from public.nearby_jobs(9.6000, 76.5000, 1500, null, null, null, 900)), 0, 'S3: the minimum pay filter works (max pay 500 < 900)');
+
+-- =================== get_job_location (D12) ===================
+select pg_temp.as_su();
+select pg_temp.put('le', pg_temp.mk_employer(1410, 'restaurant', 9.5950, 76.5300, true)::text);
+select pg_temp.put('l1', pg_temp.mk_seeker(1411)::text); select pg_temp.put('l2', pg_temp.mk_seeker(1412)::text); select pg_temp.put('l3', pg_temp.mk_seeker(1413)::text);
+select pg_temp.post('le', 'lj', pg_temp.job_json(now() + interval '3 days', 6, 2, 1, 800, 'private_or_home', 9.5950, 76.5300, 'Location job') || '{"address_hint":"Blue gate, house 12"}');
+select pg_temp.apply('l1', 'lj'); select pg_temp.apply('l2', 'lj'); select pg_temp.apply('l3', 'lj');
+select pg_temp.decide('le', 'lj', 'l1', 'accept'); select pg_temp.decide('le', 'lj', 'l2', 'accept');
+select pg_temp.put('la1', pg_temp.app(pg_temp.g('lj'), pg_temp.g('l1'))::text); select pg_temp.put('la2', pg_temp.app(pg_temp.g('lj'), pg_temp.g('l2'))::text); select pg_temp.put('la3', pg_temp.app(pg_temp.g('lj'), pg_temp.g('l3'))::text);
+select pg_temp.as_user(pg_temp.g('l1'));
+select is(public.get_job_location(pg_temp.g('la1')) ->> 'address_hint', 'Blue gate, house 12', 'D12: an accepted worker receives the address hint');
+select is((public.get_job_location(pg_temp.g('la1')) ->> 'lat')::numeric, 9.5950, 'D12: and the exact latitude');
+select isnt((select st_y(public_location::geometry)::numeric from public.jobs where id = pg_temp.g('lj')), 9.5950, 'D12: while the public job row carries only the published centre');
+select pg_temp.as_user(pg_temp.g('l3'));
+select throws_ok(format($$select public.get_job_location(%L)$$, pg_temp.g('la3')), 'PT403', 'NOT_ACCEPTED', 'D12: a pending applicant gets nothing (own application)');
+select pg_temp.as_user(pg_temp.g('le'));
+select throws_ok(format($$select public.get_job_location(%L)$$, pg_temp.g('la1')), 'PT403', 'NOT_ACCEPTED', 'D12: the employer calls the owner RPC, not this seeker RPC');
+select pg_temp.put('lend', (select end_at::text from public.jobs where id = pg_temp.g('lj')));
+select pg_temp.at(pg_temp.gt('lend')::timestamptz + interval '5 hours 59 minutes 59 seconds');
+select pg_temp.as_user(pg_temp.g('l1'));
+select is(public.get_job_location(pg_temp.g('la1')) ->> 'address_hint', 'Blue gate, house 12', 'D12: still released at end + 5:59:59');
+select pg_temp.at(pg_temp.gt('lend')::timestamptz + interval '6 hours 1 second');
+select throws_ok(format($$select public.get_job_location(%L)$$, pg_temp.g('la1')), 'PT403', 'NOT_ACCEPTED', 'D12: released only until end + 6 h');
+select pg_temp.at_clear();
+savepoint loc_blk;
+select pg_temp.x(format($q$insert into public.blocks(blocker_id, blocked_id) values (%L, %L)$q$, pg_temp.g('l1'), pg_temp.g('le')));
+select throws_ok(format($$select public.get_job_location(%L)$$, pg_temp.g('la1')), 'PT403', 'NOT_ACCEPTED', 'D12: a block withdraws the address');
+rollback to savepoint loc_blk;
+-- a worker who withdrew loses the address
+select pg_temp.withdraw('l1', 'lj');
+select pg_temp.as_user(pg_temp.g('l1'));
+select throws_ok(format($$select public.get_job_location(%L)$$, pg_temp.g('la1')), 'PT403', 'NOT_ACCEPTED', 'D12: after withdrawing the address is gone');
+select pg_temp.as_user(pg_temp.g('l3'));
+select throws_ok(format($$select public.get_job_location(%L)$$, pg_temp.g('la3')), 'PT403', 'NOT_ACCEPTED', 'D12: l3 is still pending and gets nothing');
+
+-- =================== confirm_attendance ===================
+select pg_temp.as_user(pg_temp.g('l2'));
+select is(public.confirm_attendance(pg_temp.g('la2')) ->> 'confirmed', 'true', 'confirm_attendance: an accepted worker confirms');
+select pg_temp.put('c1', pg_temp.sv(format($q$select confirmed_at::text from public.applications where id = %L$q$, pg_temp.g('la2'))));
+select pg_temp.at(now() + interval '1 hour');
+select public.confirm_attendance(pg_temp.g('la2'));
+select is(pg_temp.sv(format($q$select confirmed_at::text from public.applications where id = %L$q$, pg_temp.g('la2'))), pg_temp.gt('c1'), 'confirm_attendance is idempotent (first timestamp kept)');
+select pg_temp.at_clear();
+select pg_temp.as_user(pg_temp.g('l3'));
+select throws_ok(format($$select public.confirm_attendance(%L)$$, pg_temp.g('la3')), 'PT404', 'NOT_FOUND', 'confirm_attendance: a pending applicant gets NOT_FOUND');
+select pg_temp.as_user(pg_temp.g('l2'));
+select pg_temp.at((select start_at + interval '1 second' from public.jobs where id = pg_temp.g('lj')));
+select throws_ok(format($$select public.confirm_attendance(%L)$$, pg_temp.g('la2')), 'PT409', 'JOB_STARTED', 'confirm_attendance: not after the start');
+select pg_temp.at_clear();
+
+-- =================== disputes (M-09): at most 2 open ===================
+select pg_temp.as_su();
+select pg_temp.put('d1', pg_temp.mk_seeker(1420)::text); select pg_temp.put('de', pg_temp.mk_employer(1421, 'restaurant', 9.5950, 76.5300, true)::text);
+select pg_temp.put('dj1', pg_temp.mk_done_job(pg_temp.g('de'), 2, array[pg_temp.g('d1')])::text); select pg_temp.put('dj2', pg_temp.mk_done_job(pg_temp.g('de'), 3, array[pg_temp.g('d1')])::text);
+select pg_temp.put('dj3', pg_temp.mk_done_job(pg_temp.g('de'), 4, array[pg_temp.g('d1')])::text);
+select pg_temp.x(format($q$update public.applications set status = 'no_show', attendance_marked_at = now() - interval '1 day' where seeker_id = %L$q$, pg_temp.g('d1')));
+select pg_temp.x(format($q$insert into app_private.reliability_events(user_id, application_id, job_id, kind) select seeker_id, id, job_id, 'no_show' from public.applications where seeker_id = %L$q$, pg_temp.g('d1')));
+select pg_temp.as_user(pg_temp.g('d1'));
+select is(public.dispute_attendance(pg_temp.app(pg_temp.g('dj1'), pg_temp.g('d1'))) ->> 'disputed', 'true', 'M-09: dispute 1 opens');
+select is(public.dispute_attendance(pg_temp.app(pg_temp.g('dj2'), pg_temp.g('d1'))) ->> 'disputed', 'true', 'M-09: dispute 2 opens');
+select throws_ok(format($$select public.dispute_attendance(%L)$$, pg_temp.app(pg_temp.g('dj3'), pg_temp.g('d1'))), 'PT429', 'TOO_MANY_DISPUTES', 'M-09: a third open dispute is TOO_MANY_DISPUTES');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.audit_log where action = 'dispute_attendance' and actor_id = %L$q$, pg_temp.g('d1'))), '2', 'M-09: disputes are audited');
+select pg_temp.at(now() + interval '8 days');
+select pg_temp.x(format($q$update public.applications set dispute_resolved_at = now() where seeker_id = %L and disputed_at is not null$q$, pg_temp.g('d1')));
+select throws_ok(format($$select public.dispute_attendance(%L)$$, pg_temp.app(pg_temp.g('dj3'), pg_temp.g('d1'))), 'PT404', 'NOT_FOUND', 'M-09: a dispute older than 7 days after the marking is NOT_FOUND');
+select pg_temp.at_clear();
+
+-- =================== rate limits (M-03) ===================
+select pg_temp.as_user(pg_temp.g('d1'));
+select public.update_profile('Rate name ' || g) from generate_series(1, 20) g;
+select throws_ok($$select public.update_profile('One too many')$$, 'PT429', 'RATE_LIMITED', 'M-03: update_profile is limited to 20 a day');
+
+-- =================== employer trust (C-02, N-05) ===================
+select pg_temp.as_su();
+select pg_temp.put('V', pg_temp.mk_employer(1430, 'restaurant', 9.5950, 76.5300, true)::text);
+select pg_temp.put('X', pg_temp.mk_employer(1431, 'restaurant', 9.5951, 76.5301, false)::text);
+select pg_temp.put('Y', pg_temp.mk_employer(1432, 'restaurant', 9.5952, 76.5302, false)::text);
+select pg_temp.put('w1', pg_temp.mk_seeker(1433)::text); select pg_temp.put('w2', pg_temp.mk_seeker(1434)::text); select pg_temp.put('w3', pg_temp.mk_seeker(1435)::text);
+select pg_temp.put('w4', pg_temp.mk_seeker(1436)::text); select pg_temp.put('w5', pg_temp.mk_seeker(1437)::text); select pg_temp.put('w6', pg_temp.mk_seeker(1438)::text);
+select pg_temp.mk_done_job(pg_temp.g('V'), 30, array[pg_temp.g('w1'), pg_temp.g('w2'), pg_temp.g('w3')]);
+select pg_temp.put('xj1', pg_temp.mk_done_job(pg_temp.g('X'), 20, array[pg_temp.g('w1'), pg_temp.g('w2'), pg_temp.g('w3')])::text);
+select pg_temp.put('xj2', pg_temp.mk_done_job(pg_temp.g('X'), 18, array[pg_temp.g('w1'), pg_temp.g('w2'), pg_temp.g('w3')])::text);
+select pg_temp.put('xj3', pg_temp.mk_done_job(pg_temp.g('X'), 16, array[pg_temp.g('w1'), pg_temp.g('w2'), pg_temp.g('w3')])::text);
+select pg_temp.rate(pg_temp.g('xj1'), pg_temp.g('w1'), 4); select pg_temp.rate(pg_temp.g('xj1'), pg_temp.g('w2'), 5);
+-- Y: a sock ring, its workers only ever attended Y own jobs
+select pg_temp.mk_done_job(pg_temp.g('Y'), 20, array[pg_temp.g('w4'), pg_temp.g('w5'), pg_temp.g('w6')]); select pg_temp.mk_done_job(pg_temp.g('Y'), 18, array[pg_temp.g('w4'), pg_temp.g('w5'), pg_temp.g('w6')]);
+select pg_temp.mk_done_job(pg_temp.g('Y'), 16, array[pg_temp.g('w4'), pg_temp.g('w5'), pg_temp.g('w6')]);
+select app_private.evaluate_employer_trust();
+select is(app_private.employer_tier(pg_temp.g('X')), 'established', 'C-02: X (3 jobs, 3 distinct aged workers who also worked for a verified employer, 2 good ratings) becomes established');
+select is(app_private.employer_tier(pg_temp.g('Y')), 'new', 'N-05: a ring of workers who never worked for anyone else cannot bootstrap an employer');
+select is(app_private.employer_tier(pg_temp.g('V')), 'verified', 'verified stays verified');
+savepoint t1; select pg_temp.x(format($q$insert into app_private.employer_incidents(employer_id, job_id, kind, hours_before, tier) values (%L, %L, 'job_cancel', 5, 2)$q$, pg_temp.g('X'), pg_temp.g('xj1')));
+select app_private.evaluate_employer_trust(); select is(app_private.employer_tier(pg_temp.g('X')), 'new', 'N-05: a tier-2 incident in 180 days demotes'); rollback to savepoint t1;
+savepoint t2; select pg_temp.x(format($q$insert into app_private.employer_incidents(employer_id, job_id, kind, hours_before, tier, review_status) values (%L, %L, 'job_cancel', 5, 2, 'waived')$q$, pg_temp.g('X'), pg_temp.g('xj1')));
+select app_private.evaluate_employer_trust(); select is(app_private.employer_tier(pg_temp.g('X')), 'established', 'N-05: a waived incident does not demote'); rollback to savepoint t2;
+savepoint t3; select pg_temp.x(format($q$update app_private.employer_trust set frozen = true where user_id = %L$q$, pg_temp.g('X')));
+select app_private.evaluate_employer_trust(); select is(app_private.employer_tier(pg_temp.g('X')), 'new', 'N-05: an admin freeze demotes'); rollback to savepoint t3;
+savepoint t4; select pg_temp.x(format($q$update public.jobs set moderation_status = 'removed' where id = %L$q$, pg_temp.g('xj3')));
+select app_private.evaluate_employer_trust(); select is(app_private.employer_tier(pg_temp.g('X')), 'new', 'N-05: a removed job demotes'); rollback to savepoint t4;
+savepoint t5; select pg_temp.x(format($q$insert into public.reports(reporter_id, target_type, target_user_id, reason, status) values (%L, 'user', %L, 'other', 'actioned')$q$, pg_temp.g('w1'), pg_temp.g('X')));
+select app_private.evaluate_employer_trust(); select is(app_private.employer_tier(pg_temp.g('X')), 'new', 'N-05: an actioned report demotes'); rollback to savepoint t5;
+savepoint t6; select pg_temp.x(format($q$update public.profiles set account_status = 'suspended' where id = %L$q$, pg_temp.g('X')));
+select app_private.evaluate_employer_trust(); select is(app_private.employer_tier(pg_temp.g('X')), 'new', 'N-05: an inactive account loses established'); rollback to savepoint t6;
+savepoint t7; select pg_temp.x(format($q$update public.jobs set auto_closed = true where id = %L$q$, pg_temp.g('xj3')));
+select app_private.evaluate_employer_trust(); select is(app_private.employer_tier(pg_temp.g('X')), 'new', 'C-02: an auto-closed (unmarked) job does not count'); rollback to savepoint t7;
+savepoint t8; select pg_temp.x(format($q$update public.jobs set start_at = now() - interval '4 days 8 hours', end_at = now() - interval '4 days' where id = %L$q$, pg_temp.g('xj3')));
+select app_private.evaluate_employer_trust(); select is(app_private.employer_tier(pg_temp.g('X')), 'new', 'C-02: a job that ended under 7 days ago does not count yet'); rollback to savepoint t8;
+savepoint t9; select pg_temp.x(format($q$delete from public.ratings where job_id = %L$q$, pg_temp.g('xj1')));
+select app_private.evaluate_employer_trust(); select is(app_private.employer_tier(pg_temp.g('X')), 'new', 'C-02: fewer than 2 good raters is not established'); rollback to savepoint t9;
+savepoint t10; select pg_temp.x(format($q$update public.profiles set created_at = now() - interval '5 days' where id = %L$q$, pg_temp.g('w3')));
+select app_private.evaluate_employer_trust(); select is(app_private.employer_tier(pg_temp.g('X')), 'new', 'C-02: workers whose accounts were under 14 days old at job start do not count'); rollback to savepoint t10;
+select is(app_private.employer_tier(pg_temp.g('X')), 'established', 'trust state restored after the savepoint checks');
+
+-- =================== reputation folds (D-9) and employer reputation ===================
+select pg_temp.as_su();
+select app_private.fold_visible_ratings(); select app_private.refresh_dirty();
+select is(pg_temp.sv(format($q$select rating_count::text || ':' || rating_avg::text from public.employer_profiles where user_id = %L$q$, pg_temp.g('X'))), '2:4.50', 'D-9: the two directly visible ratings (4 and 5) are folded into the storefront average');
+select pg_temp.put('rj', pg_temp.mk_done_job(pg_temp.g('X'), 2, array[pg_temp.g('w1')])::text);
+select pg_temp.as_user(pg_temp.g('w1'));
+select is(public.submit_rating(pg_temp.app(pg_temp.g('rj'), pg_temp.g('w1')), 5, 'paid_on_time') ->> 'submitted', 'true', 'D-9: w1 rates X one-sided (hidden for 7 days)');
+select pg_temp.as_su();
+select app_private.fold_visible_ratings(); select app_private.refresh_dirty();
+select is(pg_temp.sv(format($q$select rating_count::text from public.employer_profiles where user_id = %L$q$, pg_temp.g('X'))), '2', 'D-9: the hidden rating is not counted');
+select pg_temp.at((select completed_at + interval '7 days 1 minute' from public.jobs where id = pg_temp.g('rj')));
+select is(app_private.fold_visible_ratings() >= 1, true, 'D-9: fold_visible_ratings picks up a rating that became visible by time');
+select app_private.refresh_dirty();
+select is(pg_temp.sv(format($q$select rating_count::text || ':' || rating_avg::text from public.employer_profiles where user_id = %L$q$, pg_temp.g('X'))), '3:4.67', 'D-9: after the fold the storefront shows 3 ratings, average 4.67');
+select is(pg_temp.sv(format($q$select jobs_completed::text from public.employer_profiles where user_id = %L$q$, pg_temp.g('X'))), '4', 'refresh_employer: jobs_completed counts the 4 completed jobs');
+select is(pg_temp.sv(format($q$select paid_eligible::text from public.reputation where user_id = %L and role = 'employer'$q$, pg_temp.g('X'))), '10', 'refresh_employer: paid_eligible counts attended applications (3+3+3+1)');
+select is(pg_temp.sv($q$select cancels_tier2_180d::text from public.reputation where user_id = '00000000-0000-4000-8000-000000000001' and role = 'employer'$q$), '1', 'refresh_employer: the seed tier-2 cancel is on employer 01 record');
+select pg_temp.at_clear();
+
+-- =================== nightly jobs and retention ===================
+select pg_temp.as_su();
+select pg_temp.put('dn', pg_temp.mk_seeker(1440)::text);
+select pg_temp.x(format($q$insert into app_private.reliability_events(user_id, kind, event_at) values (%L, 'attended', now() - interval '90 days')$q$, pg_temp.g('dn')));
+select app_private.queue_decay_refresh();
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.reputation_dirty where user_id = %L$q$, pg_temp.g('dn'))), '1', 'queue_decay_refresh queues a user whose event is crossing the 90 day line');
+select pg_temp.x(format($q$update public.jobs set confirmed_count = 1 where id = %L$q$, pg_temp.g('pj1')));
+select is(app_private.reconcile_counters() >= 1, true, 'T14: reconcile_counters detects a counter that disagrees with the applications');
+select is(pg_temp.sv(format($q$select (details ->> 'stored_confirmed') || '/' || (details ->> 'actual_confirmed') from app_private.audit_log where action = 'counter_mismatch' and target_id = %L$q$, pg_temp.g('pj1'))), '1/0', 'T14: the mismatch is logged with both values and never auto-fixed');
+select is(pg_temp.sv(format($q$select confirmed_count::text from public.jobs where id = %L$q$, pg_temp.g('pj1'))), '1', 'T14: and the counter is left as it was');
+select pg_temp.x(format($q$insert into public.notifications(user_id, type, payload, created_at) values (%L, 'account_notice', '{}', now() - interval '91 days')$q$, pg_temp.g('dn')));
+select pg_temp.x(format($q$insert into app_private.rate_events(user_id, action, created_at) values (%L, 'old', now() - interval '31 days')$q$, pg_temp.g('dn')));
+select app_private.apply_retention();
+select is(pg_temp.sv(format($q$select count(*)::text from public.notifications where user_id = %L and created_at < now() - interval '90 days'$q$, pg_temp.g('dn'))), '0', 'retention: notifications older than 90 days are deleted');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.rate_events where user_id = %L and action = 'old'$q$, pg_temp.g('dn'))), '0', 'retention: rate events older than 30 days are deleted');
+select pg_temp.x($q$insert into auth.users(id, instance_id, aud, role, phone, created_at, updated_at, raw_app_meta_data, raw_user_meta_data, confirmation_token, recovery_token, email_change_token_new, email_change, phone_change, phone_change_token, email_change_token_current, reauthentication_token)
+  values ('00000000-0000-4000-8000-000000001499', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '919999901499', now() - interval '2 days', now() - interval '2 days', '{}', '{}', '', '', '', '', '', '', '', '')$q$);
+select app_private.purge_unconfirmed_users();
+select is(pg_temp.sv($q$select count(*)::text from auth.users where id = '00000000-0000-4000-8000-000000001499'$q$), '0', 'M-17: an unconfirmed sign-up older than 24 h is purged nightly');
+select is(pg_temp.sv(format($q$select count(*)::text from auth.users where id = %L$q$, pg_temp.g('dn'))), '1', 'M-17: confirmed users are kept');
+rollback;

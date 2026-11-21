@@ -1,0 +1,161 @@
+-- (e) contact reveal gating (T7, T-D17b, T-C02): before/after acceptance, new-employer "Yes, I am coming" gate, 48 h window, compensation exception, block override.
+select plan(50);
+select pg_temp.put('et', '00000000-0000-4000-8000-000000000002');                    -- seed employer 02: trusted (admin-verified), phone 919999900002
+select pg_temp.put('s1', pg_temp.mk_seeker(111)::text); select pg_temp.put('s2', pg_temp.mk_seeker(112)::text); select pg_temp.put('s3', pg_temp.mk_seeker(113)::text);
+select pg_temp.put('s4', pg_temp.mk_seeker(114)::text); select pg_temp.put('s5', pg_temp.mk_seeker(115)::text); select pg_temp.put('s6', pg_temp.mk_seeker(116)::text);
+select pg_temp.put('s7', pg_temp.mk_seeker(117)::text);
+
+select is((pg_temp.post('et', 'jT', pg_temp.job_json(now() + interval '3 days', 8, 3, 1))) ->> 'ok', 'true', 'setup: trusted employer posts N=3 B=1');
+select pg_temp.apply('s1', 'jT'); select pg_temp.apply('s2', 'jT'); select pg_temp.apply('s3', 'jT'); select pg_temp.apply('s4', 'jT'); select pg_temp.apply('s5', 'jT');
+select pg_temp.decide('et', 'jT', 's1', 'accept'); select pg_temp.decide('et', 'jT', 's2', 'accept'); select pg_temp.decide('et', 'jT', 's3', 'accept');
+select is(pg_temp.decide('et', 'jT', 's4', 'accept') ->> 'outcome', 'backup', 'setup: s4 is a backup, s5 stays pending');
+select pg_temp.put('a1', pg_temp.app(pg_temp.g('jT'), pg_temp.g('s1'))::text); select pg_temp.put('a4', pg_temp.app(pg_temp.g('jT'), pg_temp.g('s4'))::text);
+select pg_temp.put('a5', pg_temp.app(pg_temp.g('jT'), pg_temp.g('s5'))::text);
+
+-- ---- gating by application state ----
+select pg_temp.as_user(pg_temp.g('s1'));
+select is(public.get_contact(pg_temp.g('a1')) ->> 'phone_e164', '+919999900002', 'T7: accepted worker receives the employer number at acceptance');
+select is(public.get_contact(pg_temp.g('a1')) ->> 'via', 'window', 'T7: reveal recorded as via window');
+select pg_temp.as_user(pg_temp.g('et'));
+select is(public.get_contact(pg_temp.g('a1')) ->> 'phone_e164', '+919999900111', 'T7: trusted employer receives the worker number on acceptance (no confirmation needed)');
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a4')), 'PT403', 'NOT_ACCEPTED', 'T7: employer denied for a BACKUP');
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a5')), 'PT403', 'NOT_ACCEPTED', 'T7: employer denied for a PENDING application');
+select pg_temp.as_user(pg_temp.g('s4'));
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a4')), 'PT403', 'NOT_ACCEPTED', 'T7: backup denied the employer number');
+select pg_temp.as_user(pg_temp.g('s5'));
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a5')), 'PT403', 'NOT_ACCEPTED', 'T7: pending applicant denied the employer number');
+select pg_temp.as_user(pg_temp.g('s6'));
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT404', 'NOT_FOUND', 'T7: an unrelated seeker gets NOT_FOUND');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.contact_reveals where application_id = %L and via = 'window'$q$, pg_temp.g('a1'))), '3', 'every successful reveal is logged (3 so far)');
+
+-- ---- 48 h window boundary (T7): end + 47:59:59 ok, end + 48:00:00 ok, end + 48:00:01 expired ----
+select pg_temp.put('end1', (select end_at::text from public.jobs where id = pg_temp.g('jT')));
+select pg_temp.at(pg_temp.gt('end1')::timestamptz + interval '47 hours 59 minutes 59 seconds');
+select pg_temp.as_user(pg_temp.g('et'));
+select is(public.get_contact(pg_temp.g('a1')) ->> 'via', 'window', 'T7: employer at end+47:59:59 allowed');
+select pg_temp.as_user(pg_temp.g('s1'));
+select is(public.get_contact(pg_temp.g('a1')) ->> 'via', 'window', 'T7: worker at end+47:59:59 allowed');
+select pg_temp.at(pg_temp.gt('end1')::timestamptz + interval '48 hours');
+select is(public.get_contact(pg_temp.g('a1')) ->> 'via', 'window', 'T7: exactly end+48:00:00 still allowed (rule is strictly greater)');
+select pg_temp.at(pg_temp.gt('end1')::timestamptz + interval '48 hours 1 second');
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT403', 'CONTACT_EXPIRED', 'T7: worker at end+48:00:01 expired');
+select pg_temp.as_user(pg_temp.g('et'));
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT403', 'CONTACT_EXPIRED', 'T7: employer at end+48:00:01 expired');
+select pg_temp.at_clear();
+
+-- ---- revocation events, each in its own savepoint (T7: denied after cancel, block, withdraw, un-accept, hold; plus suspension) ----
+savepoint sp_wd;
+select pg_temp.withdraw('s1', 'jT');
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT403', 'NOT_ACCEPTED', 'T7: worker withdrew: worker denied');
+select pg_temp.as_user(pg_temp.g('et'));
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT403', 'NOT_ACCEPTED', 'T7: worker withdrew: employer denied');
+rollback to savepoint sp_wd;
+
+savepoint sp_un;
+select pg_temp.as_user(pg_temp.g('et'));
+select is(public.unaccept_worker(pg_temp.g('a1'), 'found_other_worker') ->> 'worker_status', 'released', 'T7: employer un-accepts a worker (3 days out, tier 0)');
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT403', 'NOT_ACCEPTED', 'T7: after un-accept the employer is denied');
+select pg_temp.as_user(pg_temp.g('s1'));
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT403', 'NOT_ACCEPTED', 'T7: after un-accept the worker is denied');
+rollback to savepoint sp_un;
+
+savepoint sp_bl;
+select pg_temp.x(format($q$insert into public.blocks(blocker_id, blocked_id) values (%L, %L)$q$, pg_temp.g('s1'), pg_temp.g('et')));
+select pg_temp.as_user(pg_temp.g('et'));
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT404', 'NOT_FOUND', 'T7: block (worker blocks employer) hides the number from the employer');
+select pg_temp.as_user(pg_temp.g('s1'));
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT404', 'NOT_FOUND', 'T7: block hides the number from the blocker too');
+rollback to savepoint sp_bl;
+
+savepoint sp_hold;
+select pg_temp.x(format($q$update public.jobs set moderation_status = 'held' where id = %L$q$, pg_temp.g('jT')));
+select pg_temp.as_user(pg_temp.g('s1'));
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT403', 'NOT_ACCEPTED', 'T7: job put on hold revokes the number');
+rollback to savepoint sp_hold;
+
+savepoint sp_cancel;
+select pg_temp.as_user(pg_temp.g('et'));
+select is(public.cancel_job(pg_temp.g('jT'), 'no_longer_needed') ->> 'tier', '0', 'T7: employer cancels 3 days out (tier 0, no compensation)');
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT403', 'NOT_ACCEPTED', 'T7: after cancel the employer is denied');
+select pg_temp.as_user(pg_temp.g('s1'));
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT403', 'NOT_ACCEPTED', 'T7: after cancel the worker is denied');
+rollback to savepoint sp_cancel;
+
+savepoint sp_susp;
+select pg_temp.x(format($q$update public.profiles set account_status = 'suspended' where id = %L$q$, pg_temp.g('s1')));
+select pg_temp.as_user(pg_temp.g('et'));
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT403', 'NOT_ACCEPTED', 'M-05: a suspended worker number is never revealed');
+rollback to savepoint sp_susp;
+
+-- ---- D17 compensation contact exception (T-D17b): tier-2 cancel at start - 5 h ----
+savepoint sp_comp;
+select pg_temp.at((select start_at - interval '5 hours' from public.jobs where id = pg_temp.g('jT')));
+select pg_temp.as_user(pg_temp.g('et'));
+select is(public.cancel_job(pg_temp.g('jT'), 'no_longer_needed') ->> 'tier', '2', 'D17b: cancel 5 h before start is tier 2');
+select pg_temp.put('cr1', (select id::text from public.compensation_records where application_id = pg_temp.g('a1')));
+select is(public.get_contact(pg_temp.g('a1')) ->> 'via', 'compensation', 'D17b: employer keeps the worker number via the compensation exception (trusted: no confirmation gate)');
+select pg_temp.as_user(pg_temp.g('s1'));
+select is(public.get_contact(pg_temp.g('a1')) ->> 'via', 'compensation', 'D17b: worker keeps the employer number via the compensation exception');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.contact_reveals where application_id = %L and via = 'compensation'$q$, pg_temp.g('a1'))), '2', 'D17b: both reveals logged as compensation');
+-- a backup is never owed and keeps nothing
+select pg_temp.as_user(pg_temp.g('s4'));
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a4')), 'PT403', 'NOT_ACCEPTED', 'D17b: a backup gets no compensation contact');
+-- day 7 boundary measured from the record created_at (a now() column, not clock)
+select pg_temp.at((select created_at + interval '6 days 23 hours 59 minutes 59 seconds' from public.compensation_records where id = pg_temp.g('cr1')));
+select pg_temp.as_user(pg_temp.g('s1'));
+select is(public.get_contact(pg_temp.g('a1')) ->> 'via', 'compensation', 'D17b: still allowed at created_at + 6d23h59m59s');
+select pg_temp.at((select created_at + interval '7 days 1 second' from public.compensation_records where id = pg_temp.g('cr1')));
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT403', 'NOT_ACCEPTED', 'D17b: denied after 7 days');
+select pg_temp.at_clear();
+-- settlement ends it early
+select is(public.confirm_compensation_received(pg_temp.g('cr1')) ->> 'status', 'received', 'D17b: worker confirms received');
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT403', 'NOT_ACCEPTED', 'D17b: denied once settled');
+rollback to savepoint sp_comp;
+
+savepoint sp_comp_block;
+select pg_temp.at((select start_at - interval '5 hours' from public.jobs where id = pg_temp.g('jT')));
+select pg_temp.as_user(pg_temp.g('et')); select public.cancel_job(pg_temp.g('jT'), 'no_longer_needed');
+select pg_temp.x(format($q$insert into public.blocks(blocker_id, blocked_id) values (%L, %L)$q$, pg_temp.g('et'), pg_temp.g('s1')));
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT404', 'NOT_FOUND', 'D17b: a block overrides the compensation exception');
+rollback to savepoint sp_comp_block;
+
+-- ---- new employer: "Yes, I am coming" gate (C-02, 2.4 c) ----
+select pg_temp.put('en', pg_temp.mk_employer(202, 'restaurant', 9.5960, 76.5310, false)::text);
+select is(pg_temp.sv(format($q$select app_private.employer_tier(%L)$q$, pg_temp.g('en'))), 'new', 'setup: employer 202 is tier new');
+select is((pg_temp.post('en', 'jN', pg_temp.job_json(now() + interval '3 days', 8, 3, 0, 800, 'business_premises', 9.5960, 76.5310))) ->> 'moderation', 'held', 'N-02: the new employer first job is held');
+select pg_temp.as_su();
+select app_private.release_held_job(pg_temp.g('jN'), null);
+select pg_temp.apply('s5', 'jN'); select pg_temp.apply('s6', 'jN'); select pg_temp.apply('s7', 'jN');
+select pg_temp.decide('en', 'jN', 's5', 'accept'); select pg_temp.decide('en', 'jN', 's6', 'accept'); select pg_temp.decide('en', 'jN', 's7', 'accept');
+select pg_temp.put('n7', pg_temp.app(pg_temp.g('jN'), pg_temp.g('s7'))::text);
+select pg_temp.put('n5', pg_temp.app(pg_temp.g('jN'), pg_temp.g('s5'))::text); select pg_temp.put('n6', pg_temp.app(pg_temp.g('jN'), pg_temp.g('s6'))::text);
+select pg_temp.as_user(pg_temp.g('en'));
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('n5')), 'PT403', 'WORKER_NOT_CONFIRMED', 'C-02: new employer is denied the number before the worker confirms');
+select pg_temp.as_user(pg_temp.g('s5'));
+select is(public.get_contact(pg_temp.g('n5')) ->> 'phone_e164', '+919999900202', 'C-02: the worker always receives the employer number at acceptance');
+select is(public.confirm_attendance(pg_temp.g('n5')) ->> 'confirmed', 'true', 'C-02: worker taps "Yes, I am coming"');
+select pg_temp.as_user(pg_temp.g('en'));
+select is(public.get_contact(pg_temp.g('n5')) ->> 'phone_e164', '+919999900115', 'C-02: after confirmation the new employer receives the number');
+-- distinct-worker daily cap for new employers (15)
+select pg_temp.x(format($q$insert into app_private.contact_reveals(viewer_id, subject_id, application_id) select %L, gen_random_uuid(), %L from generate_series(1, 13)$q$, pg_temp.g('en'), pg_temp.g('n5')));
+select pg_temp.as_user(pg_temp.g('s6')); select public.confirm_attendance(pg_temp.g('n6'));
+select pg_temp.as_user(pg_temp.g('en'));
+select is(public.get_contact(pg_temp.g('n6')) ->> 'phone_e164', '+919999900116', 'N-04: the 15th distinct worker is still allowed');
+select pg_temp.x(format($q$insert into app_private.contact_reveals(viewer_id, subject_id, application_id) values (%L, gen_random_uuid(), %L)$q$, pg_temp.g('en'), pg_temp.g('n5')));
+select is(public.get_contact(pg_temp.g('n5')) ->> 'phone_e164', '+919999900115', 'N-04: a worker already revealed today can be re-read over the cap (distinct, not calls)');
+select pg_temp.as_user(pg_temp.g('s7')); select public.confirm_attendance(pg_temp.g('n7'));
+select pg_temp.as_user(pg_temp.g('en'));
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('n7')), 'PT429', 'RATE_LIMITED', 'N-04: the 16th distinct worker in a day is RATE_LIMITED for a new employer');
+
+-- gate also applies INSIDE the compensation exception (2.4 c): unconfirmed worker, new employer, tier 2
+savepoint sp_new_comp;
+select pg_temp.as_su();
+select pg_temp.x(format($q$update public.applications set confirmed_at = null where id = %L$q$, pg_temp.g('n6')));
+select pg_temp.at((select start_at - interval '5 hours' from public.jobs where id = pg_temp.g('jN')));
+select pg_temp.as_user(pg_temp.g('en'));
+select is(public.cancel_job(pg_temp.g('jN'), 'no_longer_needed') ->> 'tier', '2', 'D17b: new employer cancels at tier 2');
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('n6')), 'PT403', 'WORKER_NOT_CONFIRMED', 'D17b/C-02: the new-employer gate also applies inside the compensation exception');
+select pg_temp.as_user(pg_temp.g('s6'));
+select is(public.get_contact(pg_temp.g('n6')) ->> 'via', 'compensation', 'D17b: the worker side of the exception is not gated');
+rollback to savepoint sp_new_comp;
+rollback;

@@ -1,0 +1,78 @@
+-- (d) single-session backup logic: apply, accept up to N, next accepted becomes backup, withdraw promotes the first backup, a filled job stays open to standby applicants (E-01),
+-- promotion skips a backup already booked on an overlapping shift (T5); also T6 (SEEKER_UNAVAILABLE) and T10 (unused backups released with credit).
+select plan(44);
+select pg_temp.put('e', '00000000-0000-4000-8000-000000000002');                    -- seed employer 02 (trusted)
+select pg_temp.put('s1', pg_temp.mk_seeker(101)::text); select pg_temp.put('s2', pg_temp.mk_seeker(102)::text); select pg_temp.put('s3', pg_temp.mk_seeker(103)::text);
+select pg_temp.put('s4', pg_temp.mk_seeker(104)::text); select pg_temp.put('s5', pg_temp.mk_seeker(105)::text); select pg_temp.put('s6', pg_temp.mk_seeker(106)::text);
+
+-- ---- scenario A: N=2, B=1 ----
+select is((pg_temp.post('e', 'jA', pg_temp.job_json(now() + interval '3 days', 8, 2, 1))) ->> 'ok', 'true', 'A: post N=2 B=1');
+select is(pg_temp.jcounts(pg_temp.g('jA')), 'open:0/2:0/1', 'A: starts open 0/2, backups 0/1');
+select is(pg_temp.apply('s1', 'jA') ->> 'standby_only', 'false', 'A: s1 applies (open job)');
+select pg_temp.apply('s2', 'jA'); select pg_temp.apply('s3', 'jA');
+select is(pg_temp.decide('e', 'jA', 's1', 'accept') ->> 'outcome', 'confirmed', 'A: first accept is confirmed');
+select is(pg_temp.decide('e', 'jA', 's2', 'accept') ->> 'outcome', 'confirmed', 'A: second accept is confirmed');
+select is(pg_temp.jcounts(pg_temp.g('jA')), 'filled:2/2:0/1', 'A: job is filled once N accepted');
+-- E-01: filled job with a free standby slot still takes applications
+select is(pg_temp.apply('s4', 'jA') ->> 'standby_only', 'true', 'A (E-01): filled job with a free standby slot accepts an application, flagged standby_only');
+select is(pg_temp.decide('e', 'jA', 's3', 'accept') ->> 'outcome', 'backup', 'A: accept beyond N becomes backup');
+select is(pg_temp.jcounts(pg_temp.g('jA')), 'filled:2/2:1/1', 'A: backup slot now used');
+select is(pg_temp.sv(format($q$select count(*)::text from public.applications where id = %L and backup_at is not null and accepted_period is null$q$, pg_temp.app(pg_temp.g('jA'), pg_temp.g('s3')))),
+          '1', 'A: backup has backup_at and holds no period (no slot)');
+select throws_ok($$select pg_temp.apply('s5', 'jA')$$, 'PT409', 'JOB_FULL', 'A (E-01): filled and standby full gives JOB_FULL');
+select throws_ok($$select pg_temp.decide('e', 'jA', 's4', 'accept')$$, 'PT409', 'JOB_FULL', 'A: accept with N and B full gives JOB_FULL');
+select is(pg_temp.jcounts(pg_temp.g('jA')), 'filled:2/2:1/1', 'A: failed accept changed nothing');
+-- withdraw promotes the first backup (s1 was just accepted so the withdrawal is the free kind: no cancel kind)
+select is(pg_temp.withdraw('s1', 'jA') ->> 'backup_promoted', 'true', 'A: confirmed worker withdraws, backup promoted');
+select is(pg_temp.st('jA', 's3'), 'accepted', 'A: first backup (s3) now accepted');
+select is(pg_temp.sv(format($q$select decision_reason from public.applications where id = %L$q$, pg_temp.app(pg_temp.g('jA'), pg_temp.g('s3')))), 'backup_promoted', 'A: promotion reason recorded');
+select is(pg_temp.jcounts(pg_temp.g('jA')), 'filled:2/2:0/1', 'A: still filled, backup slot freed');
+select is(pg_temp.st('jA', 's1'), 'withdrawn', 'A: s1 withdrawn');
+select is(pg_temp.sv(format($q$select (cancel_kind is null)::text from public.applications where id = %L$q$, pg_temp.app(pg_temp.g('jA'), pg_temp.g('s1')))), 'true', 'A: free withdrawal (inside 2 h of accept) carries no cancel kind');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.reliability_events where user_id = %L$q$, pg_temp.g('s1'))), '0', 'A: free withdrawal writes no ledger event');
+select is(pg_temp.sv(format($q$select count(*)::text from public.notifications where user_id = %L and type = 'backup_promoted'$q$, pg_temp.g('s3'))), '1', 'A: promoted worker was notified');
+
+-- ---- scenario B: N=1, B=1: job returns to open when backups run out ----
+select is((pg_temp.post('e', 'jB', pg_temp.job_json(now() + interval '4 days', 8, 1, 1))) ->> 'ok', 'true', 'B: post N=1 B=1');
+select pg_temp.apply('s1', 'jB'); select pg_temp.apply('s2', 'jB');
+select pg_temp.decide('e', 'jB', 's1', 'accept');
+select is(pg_temp.decide('e', 'jB', 's2', 'accept') ->> 'outcome', 'backup', 'B: second accept is backup');
+select pg_temp.withdraw('s1', 'jB');
+select is(pg_temp.jcounts(pg_temp.g('jB')), 'filled:1/1:0/1', 'B: backup promoted, job stays filled');
+select pg_temp.withdraw('s2', 'jB');
+select is(pg_temp.jcounts(pg_temp.g('jB')), 'open:0/1:0/1', 'B: no backups left, job reopens');
+select is(pg_temp.apply('s5', 'jB') ->> 'standby_only', 'false', 'B: reopened job takes a normal application');
+
+-- ---- scenario C: promotion skips a backup already booked on an overlapping shift (T5) ----
+select is((pg_temp.post('e', 'jC', pg_temp.job_json(now() + interval '5 days', 8, 1, 2))) ->> 'ok', 'true', 'C: post N=1 B=2');
+select is((pg_temp.post('e', 'jD', pg_temp.job_json(now() + interval '5 days' + interval '2 hours', 8, 1, 0, 800, 'business_premises', 9.5951, 76.5301, 'Overlapping shift job'))) ->> 'ok', 'true', 'C: post overlapping job D');
+select pg_temp.apply('s1', 'jC'); select pg_temp.apply('s2', 'jC'); select pg_temp.apply('s3', 'jC'); select pg_temp.apply('s4', 'jC');
+select pg_temp.apply('s2', 'jD');
+select is(pg_temp.decide('e', 'jC', 's1', 'accept') ->> 'outcome', 'confirmed', 'C: s1 confirmed on C');
+select is(pg_temp.decide('e', 'jC', 's2', 'accept') ->> 'outcome', 'backup', 'C: s2 first backup (backup_at order)');
+select pg_temp.decide('e', 'jC', 's3', 'accept');
+select is(pg_temp.jcounts(pg_temp.g('jC')), 'filled:1/1:2/2', 'C: two backups queued');
+select is(pg_temp.decide('e', 'jD', 's2', 'accept') ->> 'outcome', 'confirmed', 'C: s2 (a backup on C) is confirmed on overlapping D');
+select throws_ok($$select pg_temp.decide('e', 'jD', 's2', 'accept')$$, 'PT409', 'INVALID_STATE', 'C: re-deciding an accepted row is INVALID_STATE');
+select pg_temp.withdraw('s1', 'jC');
+select is(pg_temp.st('jC', 's2'), 'backup', 'C: s2 booked on overlapping D is skipped on promotion and stays backup');
+select is(pg_temp.st('jC', 's3'), 'accepted', 'C: next backup (s3) is promoted instead');
+select is(pg_temp.jcounts(pg_temp.g('jC')), 'filled:1/1:1/2', 'C: counters consistent after the skip (one backup left)');
+
+-- ---- T6: SEEKER_UNAVAILABLE when another accepted booking overlaps ----
+select is((pg_temp.post('e', 'jE', pg_temp.job_json(now() + interval '5 days' + interval '1 hour', 4, 2, 0, 800, 'business_premises', 9.5952, 76.5302, 'Another overlap'))) ->> 'ok', 'true', 'T6: post overlapping job E');
+select pg_temp.apply('s3', 'jE');
+select throws_ok($$select pg_temp.decide('e', 'jE', 's3', 'accept')$$, 'PT409', 'SEEKER_UNAVAILABLE', 'T6: accepting a seeker already booked on an overlapping shift gives SEEKER_UNAVAILABLE');
+select is(pg_temp.st('jE', 's3'), 'pending', 'T6: the failed accept leaves the application pending');
+
+-- ---- T10: unused backups released at start with a credit and no penalty ----
+select pg_temp.as_su();
+select pg_temp.at((select start_at from public.jobs where id = pg_temp.g('jC')) + interval '1 minute');
+select app_private.release_unused_backups();
+select is(pg_temp.st('jC', 's2'), 'released', 'T10: backup released at start');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.reliability_events where user_id = %L and kind = 'backup_credit'$q$, pg_temp.g('s2'))), '1', 'T10: backup credit written');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.reliability_events where user_id = %L and kind <> 'backup_credit'$q$, pg_temp.g('s2'))), '0', 'T10: no penalty event');
+select is(pg_temp.sv(format($q$select backup_filled::text from public.jobs where id = %L$q$, pg_temp.g('jC'))), '0', 'T10: backup_filled reset');
+select app_private.reconcile_counters();
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.audit_log where action = 'counter_mismatch' and target_id in (%L, %L, %L, %L, %L)$q$, pg_temp.g('jA'), pg_temp.g('jB'), pg_temp.g('jC'), pg_temp.g('jD'), pg_temp.g('jE'))), '0', 'T14: reconciliation finds no counter mismatch after the backup scenarios');
+rollback;

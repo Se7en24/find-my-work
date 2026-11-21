@@ -1,0 +1,67 @@
+-- (i) T-SCR screening fixtures: the phone regex must not match dates or short digit groups; Indian mobile shapes (incl. Malayalam and full-width digits, zero-width characters) are held;
+-- money-up-front phrases are blocked; severity arithmetic; profile text is rejected rather than held (M-08, M-11).
+select plan(62);
+select pg_temp.as_su();
+
+-- clear fixtures (T-SCR from ARCHITECTURE section 9, plus date and money shapes)
+select is(app_private.screen_text(t, 'job') ->> 'decision', 'clear', 'T-SCR clear: ' || t)
+from unnest(array['Starts 23-11-2026, Rs 800 per day', '9 to 5, 2 helpers, 1500 rupees', 'Rs 9000 8000 7000', 'Starts 23.11.2026 at 9.30', 'Date 2026-11-23, 10 to 6',
+                  'Need 12 helpers for 3 days, pay 1200 per day', 'Call between 10 and 12', 'Pay Rs 950 to 1100 per day, 8 hours', 'Hall number 4567 near bus stand',
+                  'Open 24/7, 365 days, pin 686001']) t;
+
+-- held fixtures (phone numbers in every shape, including Malayalam and full-width digits and zero-width space)
+select is(app_private.screen_text(t, 'job') ->> 'decision', 'hold', 'T-SCR hold: ' || t)
+from unnest(array['98765 43210', '+91-98765-43210', 'call 9 8 7 6 5 4 3 2 1 0', '9876543210', '+919876543210', '+91 98765-43210', 'ring 98765.43210 now', '91 9876543210',
+                  '൯൮൭൬൫൪൩൨൧൦', 'call ൯൮൭൬൫ ൪൩൨൧൦', E'98765​43210', E'9​876543210', '９８７６５４３２１０', 'ID 1234567890123 only', 'text me wa.me/919876543210',
+                  'see https://example.com/x', 'visit www.example.com', 'Contact t.me/someone']) t;
+
+-- blocked fixtures (upfront money, Malayalam, case-insensitive)
+select is(app_private.screen_text(t, 'job') ->> 'decision', 'block', 'T-SCR block: ' || t)
+from unnest(array['Registration Fee of 500 required', 'REGISTRATION FEE', 'pay a security deposit first', 'you must pay to join the team', 'റജിസ്ട്രേഷൻ ഫീസ് 500 രൂപ', 'zz-test-block-zz']) t;
+
+-- keyword holds and flags, severity arithmetic
+select is(app_private.screen_text('work from home earn 50000', 'job') ->> 'decision', 'hold', 'keyword hold rule (severity 70) holds');
+select is(app_private.screen_text('guaranteed income for all', 'job') ->> 'decision', 'hold', 'keyword hold: guaranteed income');
+select is(app_private.screen_text('please WhatsApp me', 'job') ->> 'decision', 'hold', 'keyword hold: whatsapp me (case-insensitive)');
+select is(app_private.screen_text('zz-test-hold-zz', 'job') ->> 'decision', 'hold', 'local test hold rule');
+select is(app_private.screen_text('zz-test-flag-zz', 'job') ->> 'decision', 'flag', 'a single flag rule (severity 40) stays flag');
+select is(app_private.screen_text('paisa adakkanam', 'job') ->> 'decision', 'flag', 'Manglish flag rule (severity 60) stays flag');
+select is(app_private.screen_text('paisa adakkanam zz-test-flag-zz', 'job') ->> 'decision', 'hold', 'M-08: summed severity 100 >= 70 turns flags into a hold');
+select is((app_private.screen_text('zz-test-flag-zz paisa adakkanam', 'job') ->> 'score')::int, 100, 'score is the sum of matched severities');
+select is(jsonb_array_length(app_private.screen_text('zz-test-block-zz and zz-test-hold-zz', 'job') -> 'matches'), 2, 'every matching rule is listed');
+select is(app_private.screen_text('zz-test-block-zz and zz-test-hold-zz', 'job') ->> 'decision', 'block', 'block wins over hold');
+select is(app_private.screen_text(null, 'job') ->> 'decision', 'clear', 'null text is clear');
+select is(app_private.screen_text('', 'job') ->> 'decision', 'clear', 'empty text is clear');
+
+-- profile and message text is never "held": it is rejected (block) (M-08)
+select is(app_private.screen_text('98765 43210', 'profile') ->> 'decision', 'block', 'profile text with a phone number is blocked, not held');
+select is(app_private.screen_text('zz-test-flag-zz', 'profile') ->> 'decision', 'flag', 'profile text with only a flag stays flag');
+select is(app_private.screen_text('Starts 23-11-2026', 'profile') ->> 'decision', 'clear', 'profile text with a date is clear');
+
+-- inactive rules are ignored; rules are data (no deploy needed)
+savepoint r1;
+update app_private.screening_rules set is_active = false where pattern = 'zz-test-block-zz';
+select is(app_private.screen_text('zz-test-block-zz', 'job') ->> 'decision', 'clear', 'an inactive rule does not match');
+rollback to savepoint r1;
+savepoint r2;
+insert into app_private.screening_rules(kind, pattern, severity, action) values ('keyword', 'zz-new-rule-zz', 95, 'block');
+select is(app_private.screen_text('zz-new-rule-zz', 'job') ->> 'decision', 'block', 'a newly inserted rule takes effect immediately');
+rollback to savepoint r2;
+
+-- the seeded rule set itself: the phone-shape pattern is the documented one
+select is((select count(*)::int from app_private.screening_rules where kind = 'regex' and is_active and pattern like '%[6-9]%'), 1, 'exactly one active Indian-mobile-shape regex');
+select is((select count(*)::int from app_private.reserved_names), 6, 'six reserved brand and government names');
+
+-- RPC level: results are RETURNED (so the rate event commits) and text is screened
+select pg_temp.put('e', pg_temp.mk_employer(901, 'restaurant', 9.5950, 76.5300, true)::text);
+select pg_temp.put('s1', pg_temp.mk_seeker(902)::text);
+select is(pg_temp.post('e', 'jBlk', pg_temp.job_json(now() + interval '3 days', 8, 2, 0, 800, 'business_premises', 9.595, 76.53, 'Waiter job') || '{"description":"Pay a registration fee to start"}') ->> 'code', 'POLICY', 'post_job: a blocked text returns code POLICY');
+select is(pg_temp.sv(format($q$select count(*)::text from public.jobs where employer_id = %L$q$, pg_temp.g('e'))), '0', 'post_job: a blocked text writes no job row');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.rate_events where user_id = %L and action = 'post_job'$q$, pg_temp.g('e'))), '1', 'M-03: the blocked attempt still costs a rate event (probing is not free)');
+select is(pg_temp.post('e', 'jHold', pg_temp.job_json(now() + interval '3 days', 8, 2, 0, 800, 'business_premises', 9.595, 76.53, 'Waiter job') || '{"description":"Call 98765 43210 for details"}') ->> 'moderation', 'held', 'post_job: a phone number in the description holds the job');
+select is(pg_temp.sv(format($q$select decision from app_private.job_screening where job_id = %L$q$, pg_temp.g('jHold'))), 'hold', 'post_job: the screening decision is stored');
+select is(pg_temp.sv(format($q$select count(*)::text from public.notifications where user_id = %L and type = 'job_held'$q$, pg_temp.g('e'))), '1', 'post_job: the employer is told the job is held');
+select is(pg_temp.post('e', 'jClear', pg_temp.job_json(now() + interval '3 days', 8, 2, 0, 800, 'business_premises', 9.595, 76.53, 'Waiter job') || '{"description":"Starts 23-11-2026, Rs 800 per day, 9 to 5"}') ->> 'moderation', 'clear', 'post_job: the T-SCR clear fixture posts clear for a verified employer');
+select is(pg_temp.apply('s1', 'jClear', 'call me on 98765 43210') ->> 'code', 'MESSAGE_REJECTED', 'apply_to_job: a phone number in the message is rejected');
+select is(pg_temp.apply('s1', 'jClear', 'I can start at 9, 2 years experience') ->> 'ok', 'true', 'apply_to_job: a clean message is accepted');
+rollback;

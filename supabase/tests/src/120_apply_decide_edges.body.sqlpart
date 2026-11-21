@@ -1,0 +1,74 @@
+-- apply_to_job / decide_application / withdraw contract edges (error codes, state guards, notifications, limits driven by app_config).
+select plan(30);
+select pg_temp.as_su();
+select pg_temp.put('e', pg_temp.mk_employer(1501, 'restaurant', 9.5950, 76.5300, true)::text);
+select pg_temp.put('f', pg_temp.mk_employer(1502, 'restaurant', 9.5951, 76.5301, true)::text);
+select pg_temp.put('s1', pg_temp.mk_seeker(1503)::text); select pg_temp.put('s2', pg_temp.mk_seeker(1504)::text); select pg_temp.put('s3', pg_temp.mk_seeker(1505)::text);
+select pg_temp.post('e', 'j1', pg_temp.job_json(now() + interval '3 days', 8, 2, 1)); select pg_temp.post('e', 'j2', pg_temp.job_json(now() + interval '4 days', 8, 1, 0, 800, 'business_premises', 9.5950, 76.5300, 'Second job'));
+select pg_temp.post('e', 'j3', pg_temp.job_json(now() + interval '5 days', 8, 1, 0, 800, 'business_premises', 9.5950, 76.5300, 'Third job'));
+
+select throws_ok($$select pg_temp.apply('e', 'j1')$$, 'PT403', 'OWN_JOB', 'apply: an employer cannot apply to the own job');
+select is(pg_temp.apply('s1', 'j1', 'I can start at 9') ->> 'ok', 'true', 'apply: a normal application');
+select throws_ok($$select pg_temp.apply('s1', 'j1')$$, 'PT409', 'ALREADY_APPLIED', 'apply: a second application is ALREADY_APPLIED');
+select is(pg_temp.sv(format($q$select count(*)::text from public.notifications where user_id = %L and type = 'application_received'$q$, pg_temp.g('e'))), '1', 'apply: the employer is notified once');
+select pg_temp.as_user(pg_temp.g('s1'));
+select throws_ok($$select public.apply_to_job(gen_random_uuid())$$, 'PT404', 'JOB_NOT_FOUND', 'apply: an unknown job is JOB_NOT_FOUND');
+select pg_temp.as_su();
+select pg_temp.x(format($q$delete from public.seeker_profiles where user_id = %L$q$, pg_temp.g('s3')));
+select throws_ok($$select pg_temp.apply('s3', 'j1')$$, 'PT412', 'SEEKER_PROFILE_REQUIRED', 'apply: a user without a seeker profile gets SEEKER_PROFILE_REQUIRED');
+select pg_temp.x(format($q$insert into public.seeker_profiles(user_id) values (%L)$q$, pg_temp.g('s3')));
+
+-- decide guards
+select pg_temp.as_user(pg_temp.g('f'));
+select throws_ok(format($$select public.decide_application(%L, 'accept')$$, pg_temp.app(pg_temp.g('j1'), pg_temp.g('s1'))), 'PT404', 'NOT_FOUND', 'decide: another employer gets NOT_FOUND');
+select pg_temp.as_user(pg_temp.g('e'));
+select throws_ok(format($$select public.decide_application(%L, 'maybe')$$, pg_temp.app(pg_temp.g('j1'), pg_temp.g('s1'))), 'PT422', 'INVALID_DECISION', 'decide: an unknown decision is INVALID_DECISION');
+select throws_ok($$select public.decide_application(gen_random_uuid(), 'accept')$$, 'PT404', 'NOT_FOUND', 'decide: an unknown application is NOT_FOUND');
+select is(public.decide_application(pg_temp.app(pg_temp.g('j1'), pg_temp.g('s1')), 'reject') ->> 'outcome', 'rejected', 'decide: reject');
+select is(pg_temp.sv(format($q$select decision_reason from public.applications where id = %L$q$, pg_temp.app(pg_temp.g('j1'), pg_temp.g('s1')))), 'employer', 'decide: reject records the reason');
+select is(pg_temp.sv(format($q$select count(*)::text from public.notifications where user_id = %L and type = 'application_rejected'$q$, pg_temp.g('s1'))), '1', 'decide: the worker is told');
+select throws_ok(format($$select public.decide_application(%L, 'accept')$$, pg_temp.app(pg_temp.g('j1'), pg_temp.g('s1'))), 'PT409', 'INVALID_STATE', 'decide: a rejected application cannot be accepted afterwards');
+select throws_ok($$select pg_temp.apply('s1', 'j1')$$, 'PT409', 'ALREADY_APPLIED', 'apply: re-applying after a rejection is ALREADY_APPLIED (no laundering)');
+select throws_ok(format($$select public.withdraw_application(%L)$$, pg_temp.app(pg_temp.g('j1'), pg_temp.g('s1'))), 'PT404', 'NOT_FOUND', 'withdraw: only the worker (the employer gets NOT_FOUND)');
+select pg_temp.as_user(pg_temp.g('s1'));
+select throws_ok(format($$select public.withdraw_application(%L)$$, pg_temp.app(pg_temp.g('j1'), pg_temp.g('s1'))), 'PT409', 'INVALID_STATE', 'withdraw: a rejected application cannot be withdrawn');
+
+-- pending withdraw and re-apply
+select pg_temp.apply('s2', 'j2');
+select is(pg_temp.withdraw('s2', 'j2') ->> 'status', 'withdrawn', 'withdraw: a pending application is withdrawn without penalty');
+select is(pg_temp.apply('s2', 'j2') ->> 'ok', 'true', 'apply: re-apply after a pending withdrawal is allowed');
+select is(pg_temp.sv(format($q$select apply_count::text from public.applications where id = %L$q$, pg_temp.app(pg_temp.g('j2'), pg_temp.g('s2')))), '2', 'apply: the apply counter increments');
+
+-- job state guards
+select pg_temp.as_user(pg_temp.g('e'));
+select public.cancel_job(pg_temp.g('j3'), 'no_longer_needed');
+select throws_ok($$select pg_temp.apply('s3', 'j3')$$, 'PT409', 'JOB_NOT_OPEN', 'apply: a cancelled job is JOB_NOT_OPEN');
+select pg_temp.at((select start_at + interval '1 second' from public.jobs where id = pg_temp.g('j2')));
+select throws_ok($$select pg_temp.apply('s3', 'j2')$$, 'PT409', 'JOB_STARTED', 'apply: a job that has started is JOB_STARTED');
+select pg_temp.as_user(pg_temp.g('e'));
+select throws_ok(format($$select public.decide_application(%L, 'accept')$$, pg_temp.app(pg_temp.g('j2'), pg_temp.g('s2'))), 'PT409', 'JOB_STARTED', 'decide: accepting after the start is JOB_STARTED');
+select pg_temp.at_clear();
+
+-- limits are driven by app_config (the numbers themselves are configuration, the logic is what is tested)
+savepoint lim2;
+select pg_temp.x($q$update app_private.app_config set value = jsonb_set(value, '{apply_pending_max}', '1') where key = 'limits'$q$);
+select pg_temp.post('e', 'j5', pg_temp.job_json(now() + interval '6 days', 8, 1, 0, 800, 'business_premises', 9.5950, 76.5300, 'Fifth job'));
+select pg_temp.post('e', 'j6', pg_temp.job_json(now() + interval '7 days', 8, 1, 0, 800, 'business_premises', 9.5950, 76.5300, 'Sixth job'));
+select is(pg_temp.apply('s3', 'j5') ->> 'ok', 'true', 'limits: first pending application fits under apply_pending_max = 1');
+select throws_ok($$select pg_temp.apply('s3', 'j6')$$, 'PT429', 'TOO_MANY_PENDING', 'limits: the second is TOO_MANY_PENDING');
+rollback to savepoint lim2;
+savepoint lim3;
+select pg_temp.x($q$update app_private.app_config set value = jsonb_set(value, '{apply_per_day}', '1') where key = 'limits'$q$);
+select pg_temp.post('e', 'j5', pg_temp.job_json(now() + interval '6 days', 8, 1, 0, 800, 'business_premises', 9.5950, 76.5300, 'Fifth job'));
+select pg_temp.post('e', 'j6', pg_temp.job_json(now() + interval '7 days', 8, 1, 0, 800, 'business_premises', 9.5950, 76.5300, 'Sixth job'));
+select is(pg_temp.apply('s3', 'j5') ->> 'ok', 'true', 'limits: first application of the day fits under apply_per_day = 1');
+select throws_ok($$select pg_temp.apply('s3', 'j6')$$, 'PT429', 'RATE_LIMITED', 'limits: the second is RATE_LIMITED');
+rollback to savepoint lim3;
+
+-- cancel with a screened note (N-16) and a clean note
+select pg_temp.as_user(pg_temp.g('e'));
+select is(public.cancel_job(pg_temp.g('j1'), 'other', 'call me on 98765 43210') ->> 'code', 'TEXT_REJECTED', 'N-16: a cancel note with a phone number is rejected (and nothing is cancelled)');
+select is(pg_temp.sv(format($q$select status::text from public.jobs where id = %L$q$, pg_temp.g('j1'))), 'open', 'N-16: the job is still open');
+select is(public.cancel_job(pg_temp.g('j1'), 'weather', 'Rain forecast') ->> 'status', 'cancelled', 'cancel: a clean note is accepted');
+select is(pg_temp.sv(format($q$select cancel_reason from public.jobs where id = %L$q$, pg_temp.g('j1'))), 'Rain forecast', 'cancel: the note is stored');
+rollback;
