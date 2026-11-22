@@ -1,6 +1,6 @@
 -- (h) N-01 place_centre determinism, N-02 first-job hold, D17d backups default/cap, D17e lead times, H-08 mass assignment, post_job rules,
 -- T-N03 age gate, onboarding, auth triggers (identity change, ban, reliability carry T-N10).
-select plan(100);
+select plan(104);
 select pg_temp.as_su();
 create function pg_temp.mk_phone_user(p_n int, p_phone text) returns uuid language plpgsql security definer as $$
 declare v_id uuid := ('00000000-0000-4000-8000-' || lpad(p_n::text, 12, '0'))::uuid;
@@ -189,12 +189,15 @@ select throws_ok($$select public.complete_onboarding('seeker', '   ', date '1990
 select throws_ok($$select public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', 99999, 9.59, 76.52)$$, 'PT422', 'INVALID_AREA', 'an unknown area is INVALID_AREA');
 select is(public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.5916, 76.5222) ->> 'ok', 'true', 'onboarding succeeds');
 select throws_ok($$select public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.59, 76.52)$$, 'PT409', 'ALREADY_ONBOARDED', 'a second onboarding is ALREADY_ONBOARDED');
-select is(pg_temp.sv(format($q$select (abs(st_x(approx_location::geometry) / 0.01 - round(st_x(approx_location::geometry) / 0.01)) < 1e-6)::text from app_private.profile_private where user_id = %L$q$, pg_temp.g('u3'))), 'true', 'M-15: the stored coarse location is snapped to the 0.01 degree grid');
+select is((select count(*)::int from information_schema.columns where table_schema = 'app_private' and table_name = 'profile_private' and column_name in ('approx_location','last_seen_at')), 0, 'C2: no seeker coordinates and no last_seen_at are stored (columns dropped)');
+select is(pg_temp.sv(format($q$select coalesce(home_area_id::text, 'null') from public.seeker_profiles where user_id = %L$q$, pg_temp.g('u3'))), (select id::text from public.areas where name = 'Kottayam'), 'C2: a point sent without an area only picks the nearest area (Kottayam), the point itself is not kept');
 select pg_temp.as_su();
 select throws_ok(format($$update app_private.profile_private set date_of_birth = date '1980-01-01' where user_id = %L$$, pg_temp.g('u3')), 'PT409', 'DOB_IMMUTABLE', 'M-15: the date of birth is set once');
 select pg_temp.as_user(pg_temp.g('u3'));
-select is(public.upsert_seeker_profile(array['waiter'], array['malayalam'], 'Experienced helper', null, 12) ->> 'ok', 'true', 'upsert_seeker_profile works after onboarding');
-select is(public.upsert_seeker_profile(array['waiter'], array['malayalam'], 'call 98765 43210', null, 12) ->> 'code', 'TEXT_REJECTED', 'upsert_seeker_profile rejects a phone number in the bio');
+select is(public.upsert_seeker_profile(array['catering_waiter'], array['malayalam'], 'Experienced helper', null, 12) ->> 'ok', 'true', 'upsert_seeker_profile works after onboarding');
+select is(public.upsert_seeker_profile(array['catering_waiter'], array['malayalam'], 'call 98765 43210', null, 12) ->> 'ok', 'true', 'C5: a bio is accepted for old callers but never stored');
+select is((select count(*)::int from information_schema.columns where table_schema = 'public' and table_name = 'seeker_profiles' and column_name = 'bio'), 0, 'C5: seeker_profiles has no bio column');
+select throws_ok($$select public.upsert_seeker_profile(array['call 98765 43210'], null, null, null, 12)$$, 'PT422', 'INVALID_SKILLS', 'C5: free text in skills is INVALID_SKILLS (skills are category slugs)');
 select throws_ok($$select public.set_active_mode('employer')$$, 'PT412', 'NEEDS_SETUP', 'D19: set_active_mode to an unset-up space is NEEDS_SETUP, not a silent success');
 select throws_ok($$select public.upsert_employer_profile('Home Help Anu', 'household', 'House 1', 9.5700, 76.5500, null)$$, 'PT412', 'NEEDS_SETUP', 'D19: the edit RPC does not create a space');
 select is(public.setup_space('employer', '{"business_name":"Home Help Anu","business_type":"household","address_text":"House 1","lat":9.57,"lng":76.55}') ->> 'ok', 'true', 'D19: setup_space creates the employer space');
@@ -202,7 +205,11 @@ select throws_ok($$select public.upsert_employer_profile('Shop', 'bogus', null, 
 select is((select location_exposure || ':' || public_radius_m from public.employer_profiles where user_id = pg_temp.g('u3')), 'approx:750', 'N-18: a household profile is published approximate');
 select is((select st_astext(public_location) from public.employer_profiles where user_id = pg_temp.g('u3')), pg_temp.sv(format($q$select st_astext(public_location) from public.jobs where id = %L$q$, pg_temp.g('ja'))), 'T-N01: the employer profile centre equals the job centre at the same place');
 select is(public.upsert_employer_profile('Home Help Anu', 'shop', 'Shop 1', 9.5700, 76.5500, null) ->> 'ok', 'true', 'N-18: switching to a shop');
-select is((select location_exposure || ':' || public_radius_m from public.employer_profiles where user_id = pg_temp.g('u3')), 'exact:0', 'N-18: a business is published exact (no stale approx label)');
+select is((select location_exposure || ':' || public_radius_m from public.employer_profiles where user_id = pg_temp.g('u3')), 'approx:750', 'N-18/C10: a new business (not verified, no first job released) stays approximate and the radius matches the label');
+select pg_temp.as_su();
+select app_private.set_employer_verified(pg_temp.g('u3'), false, null);
+select is(pg_temp.sv(format($q$select location_exposure || ':' || public_radius_m from public.employer_profiles where user_id = %L$q$, pg_temp.g('u3'))), 'exact:0', 'N-18/C10: once verified the business is published exact (no stale approx label)');
+select pg_temp.as_user(pg_temp.g('u3'));
 select throws_ok($$select public.upsert_employer_profile('X', 'shop', null, 9.59, 76.52, null)$$, 'PT422', 'INVALID_NAME', 'a one-letter business name is INVALID_NAME');
 
 -- =================== auth triggers ===================

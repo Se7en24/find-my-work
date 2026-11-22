@@ -70,5 +70,5 @@ select pg_temp.as_user(pg_temp.g('e'));
 select is(public.cancel_job(pg_temp.g('j1'), 'other', 'call me on 98765 43210') ->> 'code', 'TEXT_REJECTED', 'N-16: a cancel note with a phone number is rejected (and nothing is cancelled)');
 select is(pg_temp.sv(format($q$select status::text from public.jobs where id = %L$q$, pg_temp.g('j1'))), 'open', 'N-16: the job is still open');
 select is(public.cancel_job(pg_temp.g('j1'), 'weather', 'Rain forecast') ->> 'status', 'cancelled', 'cancel: a clean note is accepted');
-select is(pg_temp.sv(format($q$select cancel_reason from public.jobs where id = %L$q$, pg_temp.g('j1'))), 'Rain forecast', 'cancel: the note is stored');
+select is((select count(*)::int from information_schema.columns where table_schema = 'public' and table_name = 'jobs' and column_name = 'cancel_reason'), 0, 'C7: the cancel note is screened but no longer stored (column dropped)');
 rollback;

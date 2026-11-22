@@ -49,11 +49,11 @@ begin
   values (v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '9199999' || lpad(p_n::text, 5, '0'), now() - interval '60 days', now() - interval '60 days', now(),
           '{"provider":"phone","providers":["phone"]}', '{}', '', '', '', '', '', '', '', '');
   update public.profiles set created_at = now() - interval '60 days', display_name = 'Test ' || p_n, onboarded_at = now() - interval '59 days', active_mode = 'seeker' where id = v_id;
-  insert into app_private.profile_private(user_id, date_of_birth, age_confirmed_at, approx_location)
-    values (v_id, date '1995-01-01', now() - interval '59 days', st_setsrid(st_makepoint(76.5222, 9.5916), 4326)::geography)
-    on conflict (user_id) do update set date_of_birth = excluded.date_of_birth, age_confirmed_at = excluded.age_confirmed_at, approx_location = excluded.approx_location;
+  insert into app_private.profile_private(user_id, date_of_birth, age_confirmed_at)
+    values (v_id, date '1995-01-01', now() - interval '59 days')
+    on conflict (user_id) do update set date_of_birth = excluded.date_of_birth, age_confirmed_at = excluded.age_confirmed_at;
   insert into public.consents(user_id, doc_type, doc_version, granted, app_locale) values (v_id, 'terms', '0.1', true, 'en'), (v_id, 'privacy', '0.1', true, 'en'), (v_id, 'age_declaration', 'v1', true, 'en');
-  insert into public.seeker_profiles(user_id, skills, languages, home_area_id, radius_km) values (v_id, array['waiter'], array['malayalam'], v_kott, 15);
+  insert into public.seeker_profiles(user_id, skills, languages, home_area_id, radius_km) values (v_id, array['catering_waiter'], array['malayalam'], v_kott, 15);
   return v_id;
 end $$;
 -- employer: onboarded like a seeker, plus an employer profile; p_verified = admin-verified (skips first-job review, 60 min lead)
@@ -62,7 +62,7 @@ language plpgsql security definer as $$
 declare v_id uuid := pg_temp.mk_seeker(p_n); v_exact geography := st_setsrid(st_makepoint(p_lng, p_lat), 4326)::geography; v_rad int := (app_private.cfg('location') ->> 'approx_radius_m')::int;
 begin
   update public.profiles set active_mode = 'employer' where id = v_id;
-  insert into app_private.employer_private(user_id, location, address_text) values (v_id, v_exact, 'test address');
+  insert into app_private.employer_private(user_id, location, address_text_enc, key_id) values (v_id, v_exact, app_private.seal('test address'), 1);
   insert into public.employer_profiles(user_id, business_name, business_type, area_id, public_location, location_exposure, public_radius_m)
   values (v_id, 'Test Biz ' || p_n, p_type, (select id from public.areas where name = 'Kottayam'),
           case when p_type = 'household' then app_private.place_centre(v_exact, v_rad, v_id) else v_exact end,
@@ -119,7 +119,7 @@ grant execute on function pg_temp.sqlstate_of(text) to public;
 
 -- (j) Slice 1 identity, D19: one account, two spaces. Home-space onboarding for both spaces, age gate, consent versions, NEEDS_SETUP -> setup_space -> instant switch,
 -- DOB set once, ONBOARDING_REQUIRED, own-job apply, no cross-space contact, snapped location, rejected names, RPC-only profile writes, get_me, whole-account ban.
-select plan(146);
+select plan(147);
 select pg_temp.as_su();
 
 create function pg_temp.mk_phone_user(p_n int, p_phone text) returns uuid language plpgsql security definer as $$
@@ -174,37 +174,37 @@ select is(pg_temp.me('a') -> 'terms_to_accept', 'null'::jsonb, 'get_me: nothing 
 
 -- ================= 2. age gate under 18 =================
 select pg_temp.as_user(pg_temp.g('a'));
-select is(public.complete_onboarding('seeker', 'Anu Test', (current_date - interval '17 years 11 months')::date, null, 9.59, 76.52, array['waiter'], 10) ->> 'code', 'AGE_NOT_ELIGIBLE', 'age gate: 17 years 11 months is AGE_NOT_ELIGIBLE (returned, HTTP 200)');
+select is(public.complete_onboarding('seeker', 'Anu Test', (current_date - interval '17 years 11 months')::date, null, 9.59, 76.52, array['catering_waiter'], 10) ->> 'code', 'AGE_NOT_ELIGIBLE', 'age gate: 17 years 11 months is AGE_NOT_ELIGIBLE (returned, HTTP 200)');
 select is(pg_temp.me('a') ->> 'next_step', 'age_blocked', 'get_me: next_step age_blocked after a failed age gate');
 select is(pg_temp.me('a') ->> 'onboarded', 'false', 'age gate: the failed user is not onboarded');
-select is(public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.59, 76.52, array['waiter'], 10) ->> 'code', 'AGE_NOT_ELIGIBLE', 'age gate: a correct DOB straight after is still refused');
+select is(public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.59, 76.52, array['catering_waiter'], 10) ->> 'code', 'AGE_NOT_ELIGIBLE', 'age gate: a correct DOB straight after is still refused');
 select is(pg_temp.sv(format($q$select count(*)::text from public.seeker_profiles where user_id = %L$q$, pg_temp.g('a'))) || pg_temp.sv(format($q$select count(*)::text from public.employer_profiles where user_id = %L$q$, pg_temp.g('a'))), '00', 'age gate: no space was created for the refused user');
 select pg_temp.as_su();
 select pg_temp.put('a18', pg_temp.mk_phone_user(1302, '919999900722')::text);
 select pg_temp.as_user(pg_temp.g('a18')); select public.accept_terms('0.1', '0.1', true);
-select is(public.complete_onboarding('seeker', 'Exactly Eighteen', (current_date - interval '18 years')::date, null, 9.59, 76.52, array['waiter'], 10) ->> 'ok', 'true', 'age gate: exactly 18 today passes');
+select is(public.complete_onboarding('seeker', 'Exactly Eighteen', (current_date - interval '18 years')::date, null, 9.59, 76.52, array['catering_waiter'], 10) ->> 'ok', 'true', 'age gate: exactly 18 today passes');
 
 -- ================= 3. seeker home space =================
 select pg_temp.fresh('s', 1303, '919999900723');
 select pg_temp.as_user(pg_temp.g('s'));
-select is(public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.5916, 76.5222, array['waiter','cook'], 12) ->> 'ok', 'true', 'seeker home onboarding succeeds');
+select is(public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.5916, 76.5222, array['catering_waiter','kitchen_helper'], 12) ->> 'ok', 'true', 'seeker home onboarding succeeds');
 select is((public.get_me()) ->> 'active_mode', 'seeker', 'get_me: active mode is the home space');
 select is((public.get_me()) -> 'spaces', '{"seeker": true, "employer": false}'::jsonb, 'get_me: only the seeker space exists');
-select is((public.get_me()) -> 'seeker' -> 'skills', '["waiter", "cook"]'::jsonb, 'get_me: seeker summary carries the skills given at onboarding');
+select is((public.get_me()) -> 'seeker' -> 'skills', '["catering_waiter", "kitchen_helper"]'::jsonb, 'get_me: seeker summary carries the skills given at onboarding');
 select is((public.get_me()) -> 'seeker' ->> 'radius_km', '12', 'get_me: and the radius');
 select is((public.get_me()) -> 'employer', 'null'::jsonb, 'get_me: no employer summary');
 select is((public.get_me()) ->> 'next_step', 'home', 'get_me: next step is home');
 select ok(not (public.get_me() ?| array['date_of_birth','dob','phone','phone_e164','location','lat','lng','approx_location']), 'get_me: leaks no DOB, phone or coordinates');
 select is(pg_temp.sv(format($q$select count(*)::text from public.employer_profiles where user_id = %L$q$, pg_temp.g('s'))), '0', 'a seeker home onboarding creates no employer profile');
-select is(pg_temp.sv(format($q$select (abs(st_x(approx_location::geometry) / 0.01 - round(st_x(approx_location::geometry) / 0.01)) < 1e-6 and abs(st_y(approx_location::geometry) / 0.01 - round(st_y(approx_location::geometry) / 0.01)) < 1e-6)::text from app_private.profile_private where user_id = %L$q$, pg_temp.g('s'))), 'true', 'seeker location is snapped to the 0.01 degree grid');
-select is(pg_temp.sv(format($q$select round(st_x(approx_location::geometry)::numeric, 2)::text || ',' || round(st_y(approx_location::geometry)::numeric, 2)::text from app_private.profile_private where user_id = %L$q$, pg_temp.g('s'))), '76.52,9.59', 'the exact 9.5916, 76.5222 is stored only as 76.52, 9.59');
+select is((select count(*)::int from information_schema.columns where table_schema = 'app_private' and table_name = 'profile_private' and column_name = 'approx_location'), 0, 'C2: no seeker location column exists any more');
+select is((public.get_me()) -> 'seeker' ->> 'area_id', (select id::text from public.areas where name = 'Kottayam'), 'C2: the point 9.5916, 76.5222 only chose the nearest area (Kottayam); no coordinate is stored');
 select throws_ok($$select public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.59, 76.52)$$, 'PT409', 'ALREADY_ONBOARDED', 'a second onboarding is ALREADY_ONBOARDED');
 select pg_temp.as_su();
 select throws_ok(format($$update app_private.profile_private set date_of_birth = date '1985-05-05' where user_id = %L$$, pg_temp.g('s')), 'PT409', 'DOB_IMMUTABLE', 'the date of birth cannot be edited (trigger)');
 select is(pg_temp.sv(format($q$select date_of_birth::text from app_private.profile_private where user_id = %L$q$, pg_temp.g('s'))), '1990-01-01', 'the stored date of birth is unchanged');
 select pg_temp.as_user(pg_temp.g('s'));
 select is(pg_temp.err($$select public.setup_space('employer', '{"date_of_birth":"1985-05-05","business_name":"Shop One","business_type":"shop","lat":9.59,"lng":76.52}'::jsonb)$$), 'PT422|UNKNOWN_FIELD|date_of_birth', 'setup_space does not take a date of birth (UNKNOWN_FIELD)');
-select is(pg_temp.err($$select public.setup_space('seeker', '{"skills":["x"],"radius_km":5}'::jsonb)$$), 'PT409|ALREADY_SET_UP|seeker', 'setup_space for the home space is ALREADY_SET_UP');
+select is(pg_temp.err($$select public.setup_space('seeker', '{"skills":["cleaning"],"radius_km":5}'::jsonb)$$), 'PT409|ALREADY_SET_UP|seeker', 'setup_space for the home space is ALREADY_SET_UP');
 select is((select count(*)::int from public.consents where user_id = pg_temp.g('s') and doc_type = 'age_declaration'), 1, 'consent rows are not re-asked: still one age declaration');
 
 -- ================= 4. NEEDS_SETUP -> setup_space -> instant switch =================
@@ -222,7 +222,7 @@ select is(public.setup_space('employer', '{"business_name":"Shop One","business_
 select is((public.get_me()) ->> 'active_mode', 'employer', 'after setup the user is in the new space');
 select is((public.get_me()) -> 'spaces', '{"seeker": true, "employer": true}'::jsonb, 'get_me: both spaces exist');
 select is((public.get_me()) -> 'employer' ->> 'business_name', 'Shop One', 'get_me: employer summary');
-select is((public.get_me()) -> 'employer' ->> 'location_exposure', 'exact', 'get_me: business premises are published exact');
+select is((public.get_me()) -> 'employer' ->> 'location_exposure', 'approx', 'C10: a new, unverified business is published approximate until verified or a first job is released');
 select is(pg_temp.err($$select public.setup_space('employer', '{"business_name":"Shop Two","business_type":"shop","lat":9.59,"lng":76.52}'::jsonb)$$), 'PT409|ALREADY_SET_UP|employer', 'setup is one-time: a second setup is ALREADY_SET_UP');
 select is(public.set_active_mode('seeker') ->> 'mode', 'seeker', 'switch to the set-up space is instant');
 select is((public.get_me()) ->> 'active_mode', 'seeker', 'get_me returns the last active space (seeker)');
@@ -243,17 +243,18 @@ select is(public.complete_onboarding('employer', 'Ravi Kumar', date '1985-03-04'
 select is((public.get_me()) ->> 'active_mode', 'employer', 'get_me: the employer home space is active');
 select is((public.get_me()) -> 'spaces', '{"seeker": false, "employer": true}'::jsonb, 'get_me: only the employer space exists');
 select is(pg_temp.sv(format($q$select count(*)::text from public.seeker_profiles where user_id = %L$q$, pg_temp.g('e'))), '0', 'an employer home onboarding creates NO seeker profile');
-select is(pg_temp.sv(format($q$select coalesce(approx_location::text, 'null') from app_private.profile_private where user_id = %L$q$, pg_temp.g('e'))), 'null', 'the employer pin is not stored as a seeker location');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.employer_private where user_id = %L and address_text_enc is not null$q$, pg_temp.g('e'))), '1', 'C16: the employer address is stored sealed (address_text_enc), not as plain text');
+select is(pg_temp.sv(format($q$select app_private.unseal(address_text_enc, key_id) from app_private.employer_private where user_id = %L$q$, pg_temp.g('e'))), 'Bus stand road', 'C16: the sealed address unseals to what was entered');
 select is(pg_temp.err($$select public.set_active_mode('seeker')$$), 'PT412|NEEDS_SETUP|seeker', 'employer home: switching to seeker is NEEDS_SETUP, hint seeker');
 select is(pg_temp.err($$select public.apply_to_job(gen_random_uuid())$$), 'PT412|SEEKER_PROFILE_REQUIRED|', 'employer home: apply_to_job needs the seeker space');
 select is(pg_temp.err($$select public.setup_space('seeker', '{"skills":[],"radius_km":10}'::jsonb)$$), 'PT422|INVALID_SKILLS|', 'seeker setup needs at least one skill');
 select is(pg_temp.err($$select public.setup_space('seeker', '{"skills":["a","b","c","d","e","f","g","h","i","j","k","l","m"],"radius_km":10}'::jsonb)$$), 'PT422|INVALID_SKILLS|', 'seeker setup: 13 skills is INVALID_SKILLS');
-select is(pg_temp.err($$select public.setup_space('seeker', '{"skills":["waiter"],"radius_km":99}'::jsonb)$$), 'PT422|INVALID_RADIUS|', 'seeker setup: radius 99 is INVALID_RADIUS');
-select is(pg_temp.err($$select public.setup_space('seeker', '{"skills":["waiter"]}'::jsonb)$$), 'PT422|INVALID_RADIUS|', 'seeker setup: the radius is required');
-select is(public.setup_space('seeker', '{"skills":["waiter"],"radius_km":8,"bio":"call me 98765 43210"}'::jsonb) ->> 'code', 'TEXT_REJECTED', 'seeker setup: a phone number in the bio is TEXT_REJECTED');
+select is(pg_temp.err($$select public.setup_space('seeker', '{"skills":["catering_waiter"],"radius_km":99}'::jsonb)$$), 'PT422|INVALID_RADIUS|', 'seeker setup: radius 99 is INVALID_RADIUS');
+select is(pg_temp.err($$select public.setup_space('seeker', '{"skills":["catering_waiter"]}'::jsonb)$$), 'PT422|INVALID_RADIUS|', 'seeker setup: the radius is required');
+select is(pg_temp.err($$select public.setup_space('seeker', '{"skills":["call 98765 43210"],"radius_km":8}'::jsonb)$$), 'PT422|INVALID_SKILLS|', 'C5: seeker setup: free text (a phone number) in skills is INVALID_SKILLS');
 select is(pg_temp.sv(format($q$select count(*)::text from public.seeker_profiles where user_id = %L$q$, pg_temp.g('e'))), '0', 'rejected seeker setup leaves no seeker profile');
-select is(public.setup_space('seeker', '{"skills":["waiter","driver"],"radius_km":8,"lat":9.5916,"lng":76.5222}'::jsonb) ->> 'mode', 'seeker', 'seeker setup succeeds and the user is now in the seeker space');
-select is(pg_temp.sv(format($q$select round(st_x(approx_location::geometry)::numeric, 2)::text || ',' || round(st_y(approx_location::geometry)::numeric, 2)::text from app_private.profile_private where user_id = %L$q$, pg_temp.g('e'))), '76.52,9.59', 'seeker setup stores the coarse location snapped to 0.01 degree');
+select is(public.setup_space('seeker', '{"skills":["catering_waiter","delivery"],"radius_km":8,"lat":9.5916,"lng":76.5222}'::jsonb) ->> 'mode', 'seeker', 'seeker setup succeeds and the user is now in the seeker space');
+select is(pg_temp.sv(format($q$select home_area_id::text from public.seeker_profiles where user_id = %L$q$, pg_temp.g('e'))), (select id::text from public.areas where name = 'Kottayam'), 'C2: seeker setup with a point and no area picks the nearest area and stores no coordinate');
 select is(pg_temp.sv(format($q$select date_of_birth::text from app_private.profile_private where user_id = %L$q$, pg_temp.g('e'))), '1985-03-04', 'the DOB from onboarding is untouched by the second setup');
 
 -- ================= 6. names and text, edits =================
@@ -270,9 +271,9 @@ select is(public.update_profile('Call 98765 43210') ->> 'code', 'TEXT_REJECTED',
 select is(public.update_profile('t.me/somebody') ->> 'code', 'TEXT_REJECTED', 'update_profile: link rejected');
 select is((public.get_me()) ->> 'display_name', 'Sreeja K Nair', 'the rejected edits did not change the stored name');
 select is(pg_temp.err($$select public.upsert_seeker_profile(array['a','b','c','d','e','f','g','h','i','j','k','l','m'], null, null, null, 10)$$), 'PT422|INVALID_SKILLS|', 'upsert_seeker_profile: 13 skills is INVALID_SKILLS (was a raw 23514)');
-select is(pg_temp.err($$select public.upsert_seeker_profile(array['waiter'], null, null, null, 99)$$), 'PT422|INVALID_RADIUS|', 'upsert_seeker_profile: radius 99 is INVALID_RADIUS (was a raw 23514)');
-select is(pg_temp.err($$select public.upsert_seeker_profile(array['waiter'], null, null, 99999, 10)$$), 'PT422|INVALID_AREA|', 'upsert_seeker_profile: unknown area is INVALID_AREA (was a raw 23503)');
-select is(public.upsert_seeker_profile(array['waiter'], array['malayalam'], null, null, 9) ->> 'ok', 'true', 'upsert_seeker_profile edits an existing space');
+select is(pg_temp.err($$select public.upsert_seeker_profile(array['catering_waiter'], null, null, null, 99)$$), 'PT422|INVALID_RADIUS|', 'upsert_seeker_profile: radius 99 is INVALID_RADIUS (was a raw 23514)');
+select is(pg_temp.err($$select public.upsert_seeker_profile(array['catering_waiter'], null, null, 99999, 10)$$), 'PT422|INVALID_AREA|', 'upsert_seeker_profile: unknown area is INVALID_AREA (was a raw 23503)');
+select is(public.upsert_seeker_profile(array['catering_waiter'], array['malayalam'], null, null, 9) ->> 'ok', 'true', 'upsert_seeker_profile edits an existing space');
 
 -- ================= 7. consent versions =================
 select pg_temp.as_su();
@@ -280,7 +281,7 @@ select pg_temp.x($q$update app_private.app_config set value = jsonb_set(value, '
 select pg_temp.as_user(pg_temp.g('s'));
 select is(pg_temp.err($$select public.set_active_mode('seeker')$$), 'PT412|CONSENT_OUTDATED|', 'new terms version: set_active_mode is CONSENT_OUTDATED');
 select is(pg_temp.err($$select public.update_profile('Anu Test')$$), 'PT412|CONSENT_OUTDATED|', 'new terms version: update_profile is CONSENT_OUTDATED');
-select is(pg_temp.err($$select public.setup_space('seeker', '{"skills":["x"],"radius_km":5}'::jsonb)$$), 'PT412|CONSENT_OUTDATED|', 'new terms version: setup_space is CONSENT_OUTDATED');
+select is(pg_temp.err($$select public.setup_space('seeker', '{"skills":["cleaning"],"radius_km":5}'::jsonb)$$), 'PT412|CONSENT_OUTDATED|', 'new terms version: setup_space is CONSENT_OUTDATED');
 select is((public.get_me()) -> 'terms_to_accept', '{"terms_version": "0.2", "privacy_version": "0.1"}'::jsonb, 'get_me: names the version to accept');
 select is((public.get_me()) ->> 'next_step', 'accept_terms', 'get_me: next step is accept_terms for an onboarded user with outdated consent');
 select is((public.get_me()) ->> 'onboarded', 'true', 'get_me: still onboarded, and the spaces are still listed');

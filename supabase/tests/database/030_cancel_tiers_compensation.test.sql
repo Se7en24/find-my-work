@@ -49,11 +49,11 @@ begin
   values (v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '9199999' || lpad(p_n::text, 5, '0'), now() - interval '60 days', now() - interval '60 days', now(),
           '{"provider":"phone","providers":["phone"]}', '{}', '', '', '', '', '', '', '', '');
   update public.profiles set created_at = now() - interval '60 days', display_name = 'Test ' || p_n, onboarded_at = now() - interval '59 days', active_mode = 'seeker' where id = v_id;
-  insert into app_private.profile_private(user_id, date_of_birth, age_confirmed_at, approx_location)
-    values (v_id, date '1995-01-01', now() - interval '59 days', st_setsrid(st_makepoint(76.5222, 9.5916), 4326)::geography)
-    on conflict (user_id) do update set date_of_birth = excluded.date_of_birth, age_confirmed_at = excluded.age_confirmed_at, approx_location = excluded.approx_location;
+  insert into app_private.profile_private(user_id, date_of_birth, age_confirmed_at)
+    values (v_id, date '1995-01-01', now() - interval '59 days')
+    on conflict (user_id) do update set date_of_birth = excluded.date_of_birth, age_confirmed_at = excluded.age_confirmed_at;
   insert into public.consents(user_id, doc_type, doc_version, granted, app_locale) values (v_id, 'terms', '0.1', true, 'en'), (v_id, 'privacy', '0.1', true, 'en'), (v_id, 'age_declaration', 'v1', true, 'en');
-  insert into public.seeker_profiles(user_id, skills, languages, home_area_id, radius_km) values (v_id, array['waiter'], array['malayalam'], v_kott, 15);
+  insert into public.seeker_profiles(user_id, skills, languages, home_area_id, radius_km) values (v_id, array['catering_waiter'], array['malayalam'], v_kott, 15);
   return v_id;
 end $$;
 -- employer: onboarded like a seeker, plus an employer profile; p_verified = admin-verified (skips first-job review, 60 min lead)
@@ -62,7 +62,7 @@ language plpgsql security definer as $$
 declare v_id uuid := pg_temp.mk_seeker(p_n); v_exact geography := st_setsrid(st_makepoint(p_lng, p_lat), 4326)::geography; v_rad int := (app_private.cfg('location') ->> 'approx_radius_m')::int;
 begin
   update public.profiles set active_mode = 'employer' where id = v_id;
-  insert into app_private.employer_private(user_id, location, address_text) values (v_id, v_exact, 'test address');
+  insert into app_private.employer_private(user_id, location, address_text_enc, key_id) values (v_id, v_exact, app_private.seal('test address'), 1);
   insert into public.employer_profiles(user_id, business_name, business_type, area_id, public_location, location_exposure, public_radius_m)
   values (v_id, 'Test Biz ' || p_n, p_type, (select id from public.areas where name = 'Kottayam'),
           case when p_type = 'household' then app_private.place_centre(v_exact, v_rad, v_id) else v_exact end,
@@ -119,7 +119,7 @@ grant execute on function pg_temp.sqlstate_of(text) to public;
 
 -- (f) D15 tier boundaries, compensation record and posting block (T-D15, T-D1, T9, T8 un-accept tiers, T-D17a unconfirmed swap, T-D17c auto-settle, rescue).
 -- NOTE: scenarios run inside savepoints; pgTAP finish() then under-counts the results that were rolled back with them (diagnostic only; the plan line is authoritative).
-select plan(79);
+select plan(83);
 select pg_temp.put('e1', pg_temp.mk_employer(301, 'restaurant', 9.5950, 76.5300, true)::text);
 select pg_temp.put('e2', pg_temp.mk_employer(302, 'restaurant', 9.5970, 76.5320, true)::text);
 select pg_temp.put('s1', pg_temp.mk_seeker(311)::text); select pg_temp.put('s2', pg_temp.mk_seeker(312)::text); select pg_temp.put('s3', pg_temp.mk_seeker(313)::text);
@@ -210,16 +210,21 @@ rollback to savepoint amt;
 
 -- ---- emergency path (T-D1): flagged for review, does not block posting; third claim in 90 days is ordinary ----
 savepoint em;
-select is(pg_temp.cancel_at('e1', 'jJ', 5 * 3600, 'emergency_family') ->> 'under_review', 'true', 'emergency: tier 2 cancel with an emergency reason is flagged for review');
+select is(pg_temp.cancel_at('e1', 'jJ', 5 * 3600, 'emergency') ->> 'under_review', 'true', 'emergency: tier 2 cancel with an emergency reason is flagged for review');
 select is(pg_temp.sv(format($q$select count(*)::text from public.compensation_records where job_id = %L and status = 'flagged_review'$q$, pg_temp.g('jJ'))), '2', 'emergency: records are flagged_review');
 select is(pg_temp.sv(format($q$select review_status from app_private.employer_incidents where job_id = %L$q$, pg_temp.g('jJ'))), 'pending', 'emergency: incident is pending review');
+select is(pg_temp.sv(format($q$select cancel_reason_code from public.jobs where id = %L$q$, pg_temp.g('jJ'))), 'emergency', 'C7: the stored reason is the single code emergency (no medical/family split)');
+select is((select count(*)::int from information_schema.columns where table_schema = 'public' and table_name = 'jobs' and column_name = 'cancel_reason'), 0, 'C7: there is no free-text cancel reason column');
+select pg_temp.as_user(pg_temp.g('e1'));
+select throws_ok(format($$select public.cancel_job(%L, 'emergency_family')$$, pg_temp.g('jJ')), 'PT422', 'INVALID_REASON', 'C7: the old code emergency_family is refused');
+select throws_ok(format($$select public.cancel_job(%L, 'emergency_medical')$$, pg_temp.g('jJ')), 'PT422', 'INVALID_REASON', 'C7: the old code emergency_medical is refused');
 select pg_temp.at_clear(); select pg_temp.as_user(pg_temp.g('e1'));
 select is(public.post_job(pg_temp.job_json(pg_temp.gt('base')::timestamptz + interval '10 days'), gen_random_uuid()) ->> 'ok', 'true', 'emergency: posting is not blocked while under review');
 rollback to savepoint em;
 savepoint em3;
 select pg_temp.x(format($q$insert into app_private.employer_incidents(employer_id, job_id, kind, hours_before, tier, emergency_claimed, review_status)
   select %L, %L, 'job_cancel', 5, 2, true, 'upheld' from generate_series(1, 2)$q$, pg_temp.g('e1'), pg_temp.g('jJ')));
-select is(pg_temp.cancel_at('e1', 'jJ', 5 * 3600, 'emergency_medical') ->> 'under_review', 'false', 'emergency: a third claim within 90 days is treated as ordinary');
+select is(pg_temp.cancel_at('e1', 'jJ', 5 * 3600, 'emergency') ->> 'under_review', 'false', 'emergency: a third claim within 90 days is treated as ordinary');
 select is(pg_temp.sv(format($q$select count(*)::text from public.compensation_records where job_id = %L and status = 'owed'$q$, pg_temp.g('jJ'))), '2', 'emergency: ordinary records are owed');
 rollback to savepoint em3;
 

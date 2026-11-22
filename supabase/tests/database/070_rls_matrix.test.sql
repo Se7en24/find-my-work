@@ -49,11 +49,11 @@ begin
   values (v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '9199999' || lpad(p_n::text, 5, '0'), now() - interval '60 days', now() - interval '60 days', now(),
           '{"provider":"phone","providers":["phone"]}', '{}', '', '', '', '', '', '', '', '');
   update public.profiles set created_at = now() - interval '60 days', display_name = 'Test ' || p_n, onboarded_at = now() - interval '59 days', active_mode = 'seeker' where id = v_id;
-  insert into app_private.profile_private(user_id, date_of_birth, age_confirmed_at, approx_location)
-    values (v_id, date '1995-01-01', now() - interval '59 days', st_setsrid(st_makepoint(76.5222, 9.5916), 4326)::geography)
-    on conflict (user_id) do update set date_of_birth = excluded.date_of_birth, age_confirmed_at = excluded.age_confirmed_at, approx_location = excluded.approx_location;
+  insert into app_private.profile_private(user_id, date_of_birth, age_confirmed_at)
+    values (v_id, date '1995-01-01', now() - interval '59 days')
+    on conflict (user_id) do update set date_of_birth = excluded.date_of_birth, age_confirmed_at = excluded.age_confirmed_at;
   insert into public.consents(user_id, doc_type, doc_version, granted, app_locale) values (v_id, 'terms', '0.1', true, 'en'), (v_id, 'privacy', '0.1', true, 'en'), (v_id, 'age_declaration', 'v1', true, 'en');
-  insert into public.seeker_profiles(user_id, skills, languages, home_area_id, radius_km) values (v_id, array['waiter'], array['malayalam'], v_kott, 15);
+  insert into public.seeker_profiles(user_id, skills, languages, home_area_id, radius_km) values (v_id, array['catering_waiter'], array['malayalam'], v_kott, 15);
   return v_id;
 end $$;
 -- employer: onboarded like a seeker, plus an employer profile; p_verified = admin-verified (skips first-job review, 60 min lead)
@@ -62,7 +62,7 @@ language plpgsql security definer as $$
 declare v_id uuid := pg_temp.mk_seeker(p_n); v_exact geography := st_setsrid(st_makepoint(p_lng, p_lat), 4326)::geography; v_rad int := (app_private.cfg('location') ->> 'approx_radius_m')::int;
 begin
   update public.profiles set active_mode = 'employer' where id = v_id;
-  insert into app_private.employer_private(user_id, location, address_text) values (v_id, v_exact, 'test address');
+  insert into app_private.employer_private(user_id, location, address_text_enc, key_id) values (v_id, v_exact, app_private.seal('test address'), 1);
   insert into public.employer_profiles(user_id, business_name, business_type, area_id, public_location, location_exposure, public_radius_m)
   values (v_id, 'Test Biz ' || p_n, p_type, (select id from public.areas where name = 'Kottayam'),
           case when p_type = 'household' then app_private.place_centre(v_exact, v_rad, v_id) else v_exact end,
@@ -120,7 +120,7 @@ grant execute on function pg_temp.sqlstate_of(text) to public;
 -- (a) RLS matrix: every public table x {anon, seeker A (s12), seeker B (s11), s13 (compensation worker), s15 (backup), blocked user (s16), suspended user (s14),
 -- new employer (e1), trusted employer (e2), admin without aal2, admin with aal2, un-onboarded user}. Counts are scoped to the seed ids because the local DB is shared.
 -- ERR42501 = permission denied (no grant at all). Expectations follow ARCHITECTURE 3.2 and the policies in 20261121000300_security.sql.
-select plan(359);
+select plan(342);
 select pg_temp.as_su();
 select pg_temp.put('e1', '00000000-0000-4000-8000-000000000001'); select pg_temp.put('e2', '00000000-0000-4000-8000-000000000002'); select pg_temp.put('adm', '00000000-0000-4000-8000-000000000003');
 select pg_temp.put('s11', '00000000-0000-4000-8000-000000000011'); select pg_temp.put('s12', '00000000-0000-4000-8000-000000000012'); select pg_temp.put('s13', '00000000-0000-4000-8000-000000000013');
@@ -152,7 +152,6 @@ select pg_temp.x($q$insert into public.notifications(user_id, type, payload, ded
   ('00000000-0000-4000-8000-000000000002', 'account_notice', '{"fix":"rls"}', 'rlsfix:e2')$q$);
 select pg_temp.x($q$insert into public.reports(reporter_id, target_type, target_job_id, reason) values
   ('00000000-0000-4000-8000-000000000012', 'job', '10000000-0000-4000-8000-000000000001', 'other'), ('00000000-0000-4000-8000-000000000011', 'job', '10000000-0000-4000-8000-000000000001', 'other')$q$);
-select pg_temp.x($q$insert into public.saved_searches(user_id, name, center, radius_m) values ('00000000-0000-4000-8000-000000000012', 'fixture', st_setsrid(st_makepoint(76.52, 9.59), 4326)::geography, 5000)$q$);
 
 -- ---- the matrix: 12 personas x 19 probes ----
 select is(pg_temp.probe(p.persona, t.q), t.exp[p.i], 'RLS ' || t.tbl || ' as ' || p.persona)
@@ -166,16 +165,15 @@ from (values
   (7,  'seeker_profiles others', $q$select count(*)::text from public.seeker_profiles where user_id <> app_private.uid() and user_id = any (pg_temp.uids())$q$, array['ERR42501','0','0','0','0','0','0','0','0','0','0','0']),
   (8,  'consents own',   $q$select count(*)::text from public.consents where user_id = app_private.uid()$q$,   array['ERR42501','3','3','3','3','3','3','3','3','3','3','0']),
   (9,  'consents others',$q$select count(*)::text from public.consents where user_id <> app_private.uid() and user_id = any (pg_temp.uids())$q$, array['ERR42501','0','0','0','0','0','0','0','0','0','0','0']),
-  (10, 'employer_profiles', $q$select count(*)::text from public.employer_profiles where user_id = any ((pg_temp.uids())[1:2])$q$,   array['ERR42501','2','2','2','2','1','2','2','2','2','2','2']),
-  (11, 'jobs',           $q$select count(*)::text from public.jobs where id = any (pg_temp.jids())$q$,         array['ERR42501','4','4','4','3','3','3','5','4','3','3','3']),
+  (10, 'employer_profiles', $q$select count(*)::text from public.employer_profiles where user_id = any ((pg_temp.uids())[1:2])$q$,   array['ERR42501','1','1','2','1','1','1','2','1','1','1','0']),
+  (11, 'jobs',           $q$select count(*)::text from public.jobs where id = any (pg_temp.jids())$q$,         array['ERR42501','4','4','4','3','3','3','5','4','3','3','0']),
   (12, 'applications',   $q$select count(*)::text from public.applications where id = any (pg_temp.aids())$q$, array['ERR42501','3','3','1','1','0','0','1','7','0','0','0']),
   (13, 'compensation_records', $q$select count(*)::text from public.compensation_records where id = '30000000-0000-4000-8000-000000000001'$q$, array['ERR42501','0','0','1','0','0','0','1','0','0','0','0']),
   (14, 'reputation',     $q$select count(*)::text from public.reputation$q$,                                    array['ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501']),
   (15, 'ratings',        $q$select count(*)::text from public.ratings$q$,                                       array['ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501']),
   (16, 'reports',        $q$select count(*)::text from public.reports where reporter_id in ('00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000011')$q$, array['ERR42501','1','1','0','0','0','0','0','0','0','0','0']),
   (17, 'blocks',         $q$select count(*)::text from public.blocks where blocker_id = '00000000-0000-4000-8000-000000000016' or blocked_id = '00000000-0000-4000-8000-000000000001'$q$, array['ERR42501','0','0','0','0','1','0','0','0','0','0','0']),
-  (18, 'notifications',  $q$select count(*)::text from public.notifications where payload ->> 'fix' = 'rls'$q$, array['ERR42501','1','1','0','0','0','0','0','1','0','0','0']),
-  (19, 'saved_searches', $q$select count(*)::text from public.saved_searches where name = 'fixture'$q$,         array['ERR42501','1','0','0','0','0','0','0','0','0','0','0'])
+  (18, 'notifications',  $q$select count(*)::text from public.notifications where payload ->> 'fix' = 'rls'$q$, array['ERR42501','1','1','0','0','0','0','0','1','0','0','0'])
 ) t(ord, tbl, q, exp)
 cross join (values ('anon',1),('s12',2),('s11',3),('s13',4),('s15',5),('s16',6),('s14',7),('e1',8),('e2',9),('adm',10),('adm2',11),('raw',12)) p(persona, i)
 order by t.ord, p.i;
@@ -203,7 +201,7 @@ savepoint susp_emp;
 select pg_temp.x($q$update public.profiles set account_status = 'suspended' where id = '00000000-0000-4000-8000-000000000002'$q$);
 select is(pg_temp.probe('s11', $q$select count(*)::text from public.jobs where id = any (pg_temp.jids())$q$), '3', 'suspended employer: applicant s11 still sees J1, J3, J4 where applied (and nothing else of e2)');
 select is(pg_temp.probe('s14', $q$select count(*)::text from public.jobs where id = any (pg_temp.jids())$q$), '0', 'suspended employer: a non-applicant sees none of the jobs');
-select is(pg_temp.probe('s14', $q$select count(*)::text from public.employer_profiles where user_id = any ((pg_temp.uids())[1:2])$q$), '1', 'suspended employer storefront is hidden (only e1 left)');
+select is(pg_temp.probe('s14', $q$select count(*)::text from public.employer_profiles where user_id = any ((pg_temp.uids())[1:2])$q$), '0', 'suspended employer storefront is hidden (C11: nothing else is reachable for a non-applicant)');
 select is(pg_temp.probe('s14', $q$select public.apply_to_job('10000000-0000-4000-8000-000000000001')::text$q$), 'ERRPT404', 'cannot apply to a suspended employer job (JOB_NOT_FOUND)');
 rollback to savepoint susp_emp;
 
@@ -241,6 +239,8 @@ select is(pg_temp.probe('adm2', $q$select count(*)::text from public.application
 select is(pg_temp.probe('adm2', $q$select count(*)::text from app_private.audit_log$q$), 'ERR42501', 'admin with aal2 cannot read app_private directly');
 select is(pg_temp.probe('s12', $q$select app_private.uid()::text$q$), '00000000-0000-4000-8000-000000000012', 'uid() resolves from the JWT claims');
 select is(pg_temp.probe('anon', $q$select app_private.uid()::text$q$), 'ERR42501', 'anon cannot call any app_private helper (no execute grant)');
+
+select ok(to_regclass('public.saved_searches') is null, 'C12: saved_searches no longer exists (no probe left in the matrix)');
 
 -- ---- T-H01 storage read helpers (per object, N-06) ----
 select pg_temp.x($q$update public.employer_profiles set photo_path = '00000000-0000-4000-8000-000000000002/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp' where user_id = '00000000-0000-4000-8000-000000000002'$q$);

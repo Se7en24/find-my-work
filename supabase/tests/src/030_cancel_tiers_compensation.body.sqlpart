@@ -1,6 +1,6 @@
 -- (f) D15 tier boundaries, compensation record and posting block (T-D15, T-D1, T9, T8 un-accept tiers, T-D17a unconfirmed swap, T-D17c auto-settle, rescue).
 -- NOTE: scenarios run inside savepoints; pgTAP finish() then under-counts the results that were rolled back with them (diagnostic only; the plan line is authoritative).
-select plan(79);
+select plan(83);
 select pg_temp.put('e1', pg_temp.mk_employer(301, 'restaurant', 9.5950, 76.5300, true)::text);
 select pg_temp.put('e2', pg_temp.mk_employer(302, 'restaurant', 9.5970, 76.5320, true)::text);
 select pg_temp.put('s1', pg_temp.mk_seeker(311)::text); select pg_temp.put('s2', pg_temp.mk_seeker(312)::text); select pg_temp.put('s3', pg_temp.mk_seeker(313)::text);
@@ -91,16 +91,21 @@ rollback to savepoint amt;
 
 -- ---- emergency path (T-D1): flagged for review, does not block posting; third claim in 90 days is ordinary ----
 savepoint em;
-select is(pg_temp.cancel_at('e1', 'jJ', 5 * 3600, 'emergency_family') ->> 'under_review', 'true', 'emergency: tier 2 cancel with an emergency reason is flagged for review');
+select is(pg_temp.cancel_at('e1', 'jJ', 5 * 3600, 'emergency') ->> 'under_review', 'true', 'emergency: tier 2 cancel with an emergency reason is flagged for review');
 select is(pg_temp.sv(format($q$select count(*)::text from public.compensation_records where job_id = %L and status = 'flagged_review'$q$, pg_temp.g('jJ'))), '2', 'emergency: records are flagged_review');
 select is(pg_temp.sv(format($q$select review_status from app_private.employer_incidents where job_id = %L$q$, pg_temp.g('jJ'))), 'pending', 'emergency: incident is pending review');
+select is(pg_temp.sv(format($q$select cancel_reason_code from public.jobs where id = %L$q$, pg_temp.g('jJ'))), 'emergency', 'C7: the stored reason is the single code emergency (no medical/family split)');
+select is((select count(*)::int from information_schema.columns where table_schema = 'public' and table_name = 'jobs' and column_name = 'cancel_reason'), 0, 'C7: there is no free-text cancel reason column');
+select pg_temp.as_user(pg_temp.g('e1'));
+select throws_ok(format($$select public.cancel_job(%L, 'emergency_family')$$, pg_temp.g('jJ')), 'PT422', 'INVALID_REASON', 'C7: the old code emergency_family is refused');
+select throws_ok(format($$select public.cancel_job(%L, 'emergency_medical')$$, pg_temp.g('jJ')), 'PT422', 'INVALID_REASON', 'C7: the old code emergency_medical is refused');
 select pg_temp.at_clear(); select pg_temp.as_user(pg_temp.g('e1'));
 select is(public.post_job(pg_temp.job_json(pg_temp.gt('base')::timestamptz + interval '10 days'), gen_random_uuid()) ->> 'ok', 'true', 'emergency: posting is not blocked while under review');
 rollback to savepoint em;
 savepoint em3;
 select pg_temp.x(format($q$insert into app_private.employer_incidents(employer_id, job_id, kind, hours_before, tier, emergency_claimed, review_status)
   select %L, %L, 'job_cancel', 5, 2, true, 'upheld' from generate_series(1, 2)$q$, pg_temp.g('e1'), pg_temp.g('jJ')));
-select is(pg_temp.cancel_at('e1', 'jJ', 5 * 3600, 'emergency_medical') ->> 'under_review', 'false', 'emergency: a third claim within 90 days is treated as ordinary');
+select is(pg_temp.cancel_at('e1', 'jJ', 5 * 3600, 'emergency') ->> 'under_review', 'false', 'emergency: a third claim within 90 days is treated as ordinary');
 select is(pg_temp.sv(format($q$select count(*)::text from public.compensation_records where job_id = %L and status = 'owed'$q$, pg_temp.g('jJ'))), '2', 'emergency: ordinary records are owed');
 rollback to savepoint em3;
 

@@ -52,6 +52,8 @@ begin
     perform vault.create_secret('local-only-phone-pepper-0123456789abcdef0123456789abcdef', 'phone_pepper', 'FMW LOCAL SEED PEPPER - never use outside a local stack'); end if;
   if not exists (select 1 from vault.secrets where name = 'location_pepper') then
     perform vault.create_secret('local-only-location-pepper-fedcba9876543210fedcba9876543210', 'location_pepper', 'FMW LOCAL SEED PEPPER - never use outside a local stack'); end if;
+  if not exists (select 1 from vault.secrets where name = 'address_seal_key') then      -- C16: key for app_private.seal / unseal (addresses)
+    perform vault.create_secret('local-only-address-seal-key-00112233445566778899aabbccddeeff', 'address_seal_key', 'FMW LOCAL SEED PEPPER - never use outside a local stack'); end if;
 end $$;
 
 -- ---- runtime flag: with app.env = local this enables app_private.clock() time travel (set local app.test_now = '...') ----
@@ -132,17 +134,17 @@ begin
                                  (s12,'Binu Reliable','seeker'),(s13,'Charly Restricted','seeker'),(s14,'Divya Paused','seeker'),(s15,'Esha Backup','seeker'),
                                  (s16,'Farook Blocked','seeker')) as t(id, name, mode) loop
     update public.profiles set display_name = r.name, active_mode = r.mode::app_mode, onboarded_at = now() - interval '59 days' where id = r.id;
-    insert into app_private.profile_private(user_id, date_of_birth, age_confirmed_at, approx_location)
-      values (r.id, date '1995-01-01', now() - interval '59 days', st_setsrid(st_makepoint(76.5222, 9.5916), 4326)::geography)
-      on conflict (user_id) do update set date_of_birth = excluded.date_of_birth, age_confirmed_at = excluded.age_confirmed_at, approx_location = excluded.approx_location;
+    insert into app_private.profile_private(user_id, date_of_birth, age_confirmed_at)
+      values (r.id, date '1995-01-01', now() - interval '59 days')
+      on conflict (user_id) do update set date_of_birth = excluded.date_of_birth, age_confirmed_at = excluded.age_confirmed_at;
     insert into public.consents(user_id, doc_type, doc_version, granted, app_locale) values
       (r.id, 'terms', '0.1', true, 'en'), (r.id, 'privacy', '0.1', true, 'en'), (r.id, 'age_declaration', 'v1', true, 'en');
-    insert into public.seeker_profiles(user_id, skills, languages, bio, home_area_id, radius_km)
-      values (r.id, array['waiter','kitchen'], array['malayalam','english'], null, kott, 15) on conflict (user_id) do nothing;
+    insert into public.seeker_profiles(user_id, skills, languages, home_area_id, radius_km)
+      values (r.id, array['catering_waiter','kitchen_helper'], array['malayalam','english'], kott, 15) on conflict (user_id) do nothing;
   end loop;
 
   -- employers. 01 household (approximate, per-place published centre), 02 restaurant (exact). 02 is verified by the audited helper (skips first-job review).
-  insert into app_private.employer_private(user_id, location, address_text) values (e1, v_e1_exact, 'Local seed household, Ettumanoor'), (e2, v_e2_exact, 'Local seed hotel, Kottayam');
+  insert into app_private.employer_private(user_id, location, address_text_enc, key_id) values (e1, v_e1_exact, app_private.seal('Local seed household, Ettumanoor'), 1), (e2, v_e2_exact, app_private.seal('Local seed hotel, Kottayam'), 1);
   insert into public.employer_profiles(user_id, business_name, business_type, area_id, public_location, location_exposure, public_radius_m)
     values (e1, 'Sunil Home Help', 'household', ettu, app_private.place_centre(v_e1_exact, v_rad, e1), 'approx', v_rad),
            (e2, 'Hotel Aanandam', 'restaurant', kott, v_e2_exact, 'exact', 0);
@@ -169,9 +171,9 @@ begin
     (j6, e1, 'c0000000-0000-4000-8000-000000000006', 'loading_unloading', 'House shifting helpers', 'Move furniture to a new house.', 'per_day', 900, 900,
        d0 + interval '3 days 9 hours', d0 + interval '3 days 17 hours', app_private.place_centre(v_e1_exact, v_rad, e1), v_rad, 'approx', 'private_or_home', ettu, 2, 0, 0, 0, 'open', 'held', now(), null, null, null,
        null, null, 'first_job_review');
-  insert into app_private.job_private(job_id, location, address_hint) values
-    (j1, v_e2_exact, 'Hotel Aanandam, main road'), (j2, v_j2_exact, 'Seed house, Changanassery'), (j3, v_j3_exact, 'Canteen block, Kottayam'),
-    (j4, v_e2_exact, 'Hotel Aanandam, main road'), (j5, v_e1_exact, 'Seed house, Ettumanoor'), (j6, v_e1_exact, 'Seed house, Ettumanoor');
+  insert into app_private.job_private(job_id, location, address_hint_enc, key_id) values
+    (j1, v_e2_exact, app_private.seal('Hotel Aanandam, main road'), 1), (j2, v_j2_exact, app_private.seal('Seed house, Changanassery'), 1), (j3, v_j3_exact, app_private.seal('Canteen block, Kottayam'), 1),
+    (j4, v_e2_exact, app_private.seal('Hotel Aanandam, main road'), 1), (j5, v_e1_exact, app_private.seal('Seed house, Ettumanoor'), 1), (j6, v_e1_exact, app_private.seal('Seed house, Ettumanoor'), 1);
   insert into app_private.job_screening(job_id, score, decision, matches) select id, 0, case when moderation_status = 'held' then 'hold' else 'clear' end, '[]' from public.jobs;
 
   -- applications in every state the tests need

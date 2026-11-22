@@ -49,11 +49,11 @@ begin
   values (v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '9199999' || lpad(p_n::text, 5, '0'), now() - interval '60 days', now() - interval '60 days', now(),
           '{"provider":"phone","providers":["phone"]}', '{}', '', '', '', '', '', '', '', '');
   update public.profiles set created_at = now() - interval '60 days', display_name = 'Test ' || p_n, onboarded_at = now() - interval '59 days', active_mode = 'seeker' where id = v_id;
-  insert into app_private.profile_private(user_id, date_of_birth, age_confirmed_at, approx_location)
-    values (v_id, date '1995-01-01', now() - interval '59 days', st_setsrid(st_makepoint(76.5222, 9.5916), 4326)::geography)
-    on conflict (user_id) do update set date_of_birth = excluded.date_of_birth, age_confirmed_at = excluded.age_confirmed_at, approx_location = excluded.approx_location;
+  insert into app_private.profile_private(user_id, date_of_birth, age_confirmed_at)
+    values (v_id, date '1995-01-01', now() - interval '59 days')
+    on conflict (user_id) do update set date_of_birth = excluded.date_of_birth, age_confirmed_at = excluded.age_confirmed_at;
   insert into public.consents(user_id, doc_type, doc_version, granted, app_locale) values (v_id, 'terms', '0.1', true, 'en'), (v_id, 'privacy', '0.1', true, 'en'), (v_id, 'age_declaration', 'v1', true, 'en');
-  insert into public.seeker_profiles(user_id, skills, languages, home_area_id, radius_km) values (v_id, array['waiter'], array['malayalam'], v_kott, 15);
+  insert into public.seeker_profiles(user_id, skills, languages, home_area_id, radius_km) values (v_id, array['catering_waiter'], array['malayalam'], v_kott, 15);
   return v_id;
 end $$;
 -- employer: onboarded like a seeker, plus an employer profile; p_verified = admin-verified (skips first-job review, 60 min lead)
@@ -62,7 +62,7 @@ language plpgsql security definer as $$
 declare v_id uuid := pg_temp.mk_seeker(p_n); v_exact geography := st_setsrid(st_makepoint(p_lng, p_lat), 4326)::geography; v_rad int := (app_private.cfg('location') ->> 'approx_radius_m')::int;
 begin
   update public.profiles set active_mode = 'employer' where id = v_id;
-  insert into app_private.employer_private(user_id, location, address_text) values (v_id, v_exact, 'test address');
+  insert into app_private.employer_private(user_id, location, address_text_enc, key_id) values (v_id, v_exact, app_private.seal('test address'), 1);
   insert into public.employer_profiles(user_id, business_name, business_type, area_id, public_location, location_exposure, public_radius_m)
   values (v_id, 'Test Biz ' || p_n, p_type, (select id from public.areas where name = 'Kottayam'),
           case when p_type = 'household' then app_private.place_centre(v_exact, v_rad, v_id) else v_exact end,
@@ -133,7 +133,7 @@ grant execute on all functions in schema pg_temp to public;
 
 -- ---- structure ----
 select is((select count(*)::int from pg_tables where schemaname in ('public','app_private') and not rowsecurity), 0, 'every public and app_private table has RLS enabled');
-select is((select count(*)::int from pg_tables where schemaname = 'public'), 16, 'there are exactly 16 public tables (the RLS matrix covers all of them)');
+select is((select count(*)::int from pg_tables where schemaname = 'public'), 15, 'there are exactly 15 public tables (the RLS matrix covers all of them)');
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','app_private') and c.relkind = 'r' and c.relforcerowsecurity), 0, 'no table uses FORCE RLS (the owner bypasses by design)');
 select is((select count(*)::int from cron.job where jobname = any (array['push-kick','reputation-refresh','confirm-request','unconfirmed-flag','reminders','backup-release','job-lifecycle','fold-ratings','payment-nudges','comp-autosettle',
            'nightly-trust','nightly-reconcile','nightly-retention','nightly-purge-kick','nightly-unconfirmed-users','nightly-decay-refresh'])), 16, '16 pg_cron jobs registered');
@@ -157,7 +157,7 @@ savepoint g4c; grant select on app_private.audit_log to authenticated;
 select is((select count(*)::int from app_private.ci_gate_violations() where gate = 4 and detail = 'app_private.audit_log'), 1, 'gate 4b flags any grant on an app_private table'); rollback to savepoint g4c;
 savepoint g5; create role zz_nobypass nologin; grant zz_nobypass to postgres; grant create on schema public to zz_nobypass; alter table public.categories owner to zz_nobypass;
 select is((select count(*)::int from app_private.ci_gate_violations() where gate = 5 and detail = 'zz_nobypass'), 1, 'gate 5 flags a table owner without BYPASSRLS'); rollback to savepoint g5;
-savepoint g6; grant execute on function app_private.phone_hmac(text) to authenticated;
+savepoint g6; grant execute on function app_private.phone_hmac(text, integer) to authenticated;
 select is((select count(*)::int from app_private.ci_gate_violations() where gate = 6 and detail = 'phone_hmac'), 1, 'gate 6 flags an app_private function executable by authenticated'); rollback to savepoint g6;
 savepoint g7; create function app_private.zz_nosp() returns int language sql security definer as 'select 1';
 select is((select count(*)::int from app_private.ci_gate_violations() where gate = 7 and detail = 'app_private.zz_nosp'), 1, 'gate 7 flags a SECURITY DEFINER function without search_path'); rollback to savepoint g7;
@@ -177,7 +177,7 @@ select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute')),
           (select count(*)::int from app_private.rpc_catalogue c where c.status = 'written' and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = c.name)),
           'authenticated executes exactly the written catalogue functions');
-select ok(not has_function_privilege('authenticated', 'app_private.phone_hmac(text)', 'execute') and not has_function_privilege('anon', 'app_private.phone_hmac(text)', 'execute'), 'phone_hmac is not executable by clients');
+select ok(not has_function_privilege('authenticated', 'app_private.phone_hmac(text, integer)', 'execute') and not has_function_privilege('anon', 'app_private.phone_hmac(text, integer)', 'execute'), 'phone_hmac is not executable by clients');
 select ok(not has_function_privilege('authenticated', 'app_private.place_centre(geography,integer,uuid)', 'execute'), 'place_centre is not executable by clients');
 select ok(not has_function_privilege('authenticated', 'app_private.release_held_job(uuid,uuid)', 'execute') and not has_function_privilege('authenticated', 'app_private.set_employer_verified(uuid,boolean,uuid)', 'execute'), 'the admin helpers are not executable by clients');
 select ok(not has_column_privilege('authenticated', 'public.jobs', 'moderation_reason', 'select') and not has_column_privilege('authenticated', 'public.jobs', 'content_hash', 'select')
@@ -209,7 +209,7 @@ select throws_ok($$select public.get_public_config()$$, '42501', null, 'anon can
 select throws_ok($$select * from public.nearby_jobs(9.59, 76.52)$$, '42501', null, 'anon cannot call nearby_jobs');
 select pg_temp.as_user(pg_temp.g('s12'));
 select is(jsonb_typeof(public.get_public_config()), 'object', 'authenticated can call get_public_config');
-select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config()) k), 'features,limits,location,versions', 'get_public_config exposes only the four documented groups');
+select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config()) k), 'features,languages,limits,location,versions', 'get_public_config exposes only the documented groups (versions, features, limits, location, languages)');
 select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config() -> 'limits') k), 'cancel_tiers,compensation,jobs,lifecycle,reminders', 'get_public_config limits exclude reliability thresholds and rate limits');
 select ok(public.get_public_config()::text !~* 'pepper|secret|reliability', 'get_public_config leaks no pepper, secret or reliability threshold');
 

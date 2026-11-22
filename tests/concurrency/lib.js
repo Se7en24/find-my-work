@@ -98,13 +98,13 @@ begin
             now() - interval '60 days', now(), '{"provider":"phone","providers":["phone"]}', '{}');
     update public.profiles set created_at = now() - interval '60 days', display_name = 'Harness ' || role_ || ' ' || i, active_mode = role_::app_mode,
            onboarded_at = now() - interval '59 days' where id = u;
-    insert into app_private.profile_private(user_id, date_of_birth, age_confirmed_at, approx_location) values (u, date '1995-01-01', now() - interval '59 days', loc)
+    insert into app_private.profile_private(user_id, date_of_birth, age_confirmed_at) values (u, date '1995-01-01', now() - interval '59 days')
       on conflict (user_id) do nothing;
     insert into public.consents(user_id, doc_type, doc_version, granted, app_locale) values (u, 'terms', '0.1', true, 'en'), (u, 'privacy', '0.1', true, 'en'), (u, 'age_declaration', 'v1', true, 'en');
     if role_ = 'seeker' then
       insert into public.seeker_profiles(user_id, skills, languages, home_area_id, radius_km) values (u, array['waiter'], array['malayalam'], kott, 15) on conflict (user_id) do nothing;
     else
-      insert into app_private.employer_private(user_id, location, address_text) values (u, loc, 'harness') on conflict (user_id) do nothing;
+      insert into app_private.employer_private(user_id, location) values (u, loc) on conflict (user_id) do nothing;
       insert into public.employer_profiles(user_id, business_name, business_type, area_id, public_location, location_exposure, public_radius_m)
         values (u, 'Harness Employer ' || i, 'restaurant', kott, loc, 'exact', 0) on conflict (user_id) do nothing;
       insert into app_private.employer_trust(user_id) values (u) on conflict do nothing;
@@ -125,7 +125,7 @@ async function createJob(adm, { employer, needed, backup = 0, startInHours = 72,
              st_setsrid(st_makepoint(76.53, 9.595), 4326)::geography, 0, 'exact', 'business_premises', (select id from public.areas where name = 'Kottayam'),
              $2::int, $3::int, 'open', 'clear', now()
       returning id)
-    , jp as (insert into app_private.job_private(job_id, location, address_hint) select id, st_setsrid(st_makepoint(76.53, 9.595), 4326)::geography, 'harness' from j)
+    , jp as (insert into app_private.job_private(job_id, location) select id, st_setsrid(st_makepoint(76.53, 9.595), 4326)::geography from j)
     , js as (insert into app_private.job_screening(job_id, score, decision, matches) select id, 0, 'clear', '[]' from j)
     select id from j`, [employer, needed, backup, startInHours, durationH]);
   return r.rows[0].id;
