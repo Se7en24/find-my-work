@@ -1,5 +1,6 @@
 import 'package:find_my_work/app/providers.dart';
 import 'package:find_my_work/core/app_config.dart';
+import 'package:find_my_work/core/icons.dart';
 import 'package:find_my_work/core/mode.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,17 +78,28 @@ void main() {
     expect(find.text('Preview and post'), findsOneWidget);
   });
 
-  testWidgets('mode pill opens the mode sheet and switches back to seeker', (tester) async {
+  testWidgets('D19: top bar shows a plain mode label, tapping it does nothing', (tester) async {
     final container = await pumpApp(tester, mode: AppMode.employer);
-    expect(container.read(modeProvider), AppMode.employer);
     await tester.pumpAndSettle();
 
+    expect(find.text('Hiring'), findsOneWidget);
+    // No chevron and no switch sheet: the label is not a control.
+    expect(find.byIcon(FmwIcons.chevronDown), findsNothing);
     await tester.tap(find.text('Hiring'));
     await tester.pumpAndSettle();
-    expect(find.text('How do you want to use Find My Work?'), findsOneWidget);
+    expect(find.text('How do you want to use Find My Work?'), findsNothing);
+    expect(container.read(modeProvider), AppMode.employer);
+  });
 
-    await tester.tap(find.text('I want work'));
+  testWidgets('D19: the Me tab is the one place to switch back to seeker', (tester) async {
+    final container = await pumpApp(tester, mode: AppMode.employer);
     await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Me'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Switch to finding work'));
+    await tester.pumpAndSettle();
+
     expect(container.read(modeProvider), AppMode.seeker);
     expect(find.text('Work near you. Today.'), findsOneWidget);
     expect(find.text('Finding work'), findsOneWidget);

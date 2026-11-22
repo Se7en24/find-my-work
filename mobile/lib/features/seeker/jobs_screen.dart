@@ -15,7 +15,6 @@ import '../../widgets/fmw_snackbar.dart';
 import '../../widgets/fmw_top_bar.dart';
 import '../../widgets/job_card.dart';
 import '../../widgets/screen_frame.dart';
-import '../shell/mode_sheet.dart';
 
 /// K02 nearby jobs feed (UX 2.3), mock data only.
 class JobsScreen extends ConsumerWidget {
@@ -40,7 +39,6 @@ class JobsScreen extends ConsumerWidget {
     return ScreenFrame(
       topBar: FmwTopBar.home(
         mode: AppMode.seeker,
-        onModeTap: () => showModeSheet(context, ref),
         area: AppConfig.area,
         onBellTap: () => context.go(Routes.alerts),
       ),

@@ -224,8 +224,8 @@ class ComponentGalleryScreen extends ConsumerWidget {
               title: l.galleryTopBars,
               child: Column(
                 children: [
-                  FmwTopBar.home(mode: AppMode.seeker, onModeTap: () {}, area: l.galleryArea, onBellTap: () {}),
-                  FmwTopBar.home(mode: AppMode.employer, onModeTap: () {}, area: l.galleryArea, onBellTap: () {}),
+                  FmwTopBar.home(mode: AppMode.seeker, area: l.galleryArea, onBellTap: () {}),
+                  FmwTopBar.home(mode: AppMode.employer, area: l.galleryArea, onBellTap: () {}),
                   FmwTopBar.title(title: l.navPost, onBack: () {}),
                 ],
               ),

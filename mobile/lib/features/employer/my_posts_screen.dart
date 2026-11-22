@@ -16,7 +16,6 @@ import '../../widgets/fmw_snackbar.dart';
 import '../../widgets/fmw_top_bar.dart';
 import '../../widgets/screen_frame.dart';
 import '../../widgets/when_text.dart';
-import '../shell/mode_sheet.dart';
 
 /// E07 My Posts (employer home): own posts with confirmed and pending counts,
 /// then the masked applicant list (E08) for the first post. Mock data.
@@ -33,7 +32,6 @@ class MyPostsScreen extends ConsumerWidget {
     return ScreenFrame(
       topBar: FmwTopBar.home(
         mode: AppMode.employer,
-        onModeTap: () => showModeSheet(context, ref),
         area: AppConfig.area,
         onBellTap: () => context.go(Routes.employerAlerts),
       ),

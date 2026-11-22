@@ -15,7 +15,7 @@ class FmwTopBar extends StatelessWidget {
   const FmwTopBar.home({
     super.key,
     required this.mode,
-    required this.onModeTap,
+    this.onModeTap,
     required this.area,
     this.onBellTap,
     this.showBell = true,
@@ -101,8 +101,11 @@ class FmwTopBar extends StatelessWidget {
   }
 }
 
-/// Mode pill (5.10): seeker lime fill, ink text "Finding work"; employer blue
-/// fill, white text "Hiring"; chevron-down; tapping opens the mode sheet.
+/// Mode label (5.10, decision D19): seeker lime fill, ink text "Finding work";
+/// employer blue fill, white text "Hiring". By default it is only a label that
+/// tells the user which space they are in; the switch lives in the Me tab.
+/// Passing [onTap] makes it a button with a chevron (kept for the gallery and
+/// for a possible future shortcut), but the shipped screens do not pass it.
 class ModePill extends StatelessWidget {
   const ModePill({super.key, required this.mode, this.onTap});
 
@@ -114,9 +117,10 @@ class ModePill extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final m = FmwMode.of(mode);
     final text = mode == AppMode.seeker ? l.modeSeeker : l.modeEmployer;
+    final interactive = onTap != null;
     return Semantics(
-      button: true,
-      label: l.modePillSemantics(text),
+      button: interactive,
+      label: interactive ? l.modePillSemantics(text) : text,
       excludeSemantics: true,
       onTap: onTap,
       child: ConstrainedBox(
@@ -146,8 +150,10 @@ class ModePill extends StatelessWidget {
                       Flexible(
                         child: Text(text, style: FmwType.secondaryStrong.copyWith(color: m.onAccent)),
                       ),
-                      const SizedBox(width: FmwSpacing.s1),
-                      Icon(FmwIcons.chevronDown, size: 16, color: m.onAccent),
+                      if (interactive) ...[
+                        const SizedBox(width: FmwSpacing.s1),
+                        Icon(FmwIcons.chevronDown, size: 16, color: m.onAccent),
+                      ],
                     ],
                   ),
                 ),
