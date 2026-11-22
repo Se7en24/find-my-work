@@ -65,7 +65,7 @@ Document map: this file = design and rules. `docs/sql/01_baseline.sql` ... `07_s
 | Same-day rescue trigger | **any employer cancel or un-accept under 24 h before start** (tier 1 or above); not for an unconfirmed swap | `rescue.trigger_hours` = 24 (= `cancel_tiers.tier1_hours`) | `cancel_job`, `unaccept_worker` |
 | Rescue candidates | same IST day, start more than 45 min ahead, within max(15 km, worker radius), at most 20, only jobs of verified / established / already-cleared employers | `rescue.min_lead_minutes` = 45, `radius_m` = 15000, `max_jobs` = 20 | `find_rescue_jobs`, `nearby_jobs` rank |
 | Distance band | **2 km** wide ("about 4 to 6 km") | `location.band_km` = 2 | `nearby_jobs` |
-| Approximate circle | radius **750 m**; published centre within 0.6 x radius of the true point and **fixed per place** (reused within 50 m) | `location.approx_radius_m` = 750, `offset_max_fraction` = 0.6, `place_reuse_m` = 50 | `place_centre` |
+| Approximate circle | radius **750 m**; published centre within 0.6 x radius of the true point and **fixed per place** (reused within 75 m since 2026-11-23, because the stored point is now the snapped one) | `location.approx_radius_m` = 750, `offset_max_fraction` = 0.6, `place_reuse_m` = 50 | `place_centre` |
 | Exact address window | until job end + 6 h | `location.exact_after_end_hours` = 6 | `get_job_location` |
 | Pilot area | bounding box 9.30, 76.30 to 9.95, 76.95 | `location.pilot_bbox` | `in_pilot_area` |
 | Contact window | job `end_at` + **48 h** | `contact.window_hours_after_end` = 48 | `get_contact` |
@@ -364,7 +364,7 @@ Day's pay (D17 compensation base) = `pay_min_inr` for `per_day` and `fixed`; `pa
 
 Compensation lifecycle (`compensation_records`): `owed` -> employer taps "I paid" (`employer_marked_paid`, worker prompted) -> **worker taps "received"** (`received`) clears it; the worker may instead `waive`. **Posting block:** `post_job` (and `repost_job`) raise `COMPENSATION_OWED` while any record of that employer is `owed` or `employer_marked_paid`. Reminders every 3 days to the employer. **D17 auto-settle:** an `employer_marked_paid` record the worker never answers settles itself after 7 days (cron `comp-autosettle`, `auto_settled = true`); the worker may still tap received or waive before then. **D17 contact:** the pair keeps contact until settlement or 7 days after the record was created (2.4 exception b). `owed` records older than 30 days and a per-employer cap on compensation per 30 days are admin-queue items (S8, N-08). Stage 2 deducts automatically from the employer's payment.
 
-Emergency flag: reasons `emergency_family` / `emergency_medical` mark the incident `review_status = 'pending'` and the compensation `flagged_review`. They do not count toward the employer record and do not block posting until `admin_resolve_cancel_review` upholds (then they become `owed` and count) or waives. Abuse limit: after 2 emergency claims in 90 days, further claims are treated as ordinary. The worker is told it is under review.
+Emergency flag: reason `emergency` (one code since 2026-11-23, C7; the sheet label stays "Medical or family emergency") marks the incident `review_status = 'pending'` and the compensation `flagged_review`. They do not count toward the employer record and do not block posting until `admin_resolve_cancel_review` upholds (then they become `owed` and count) or waives. Abuse limit: after 2 emergency claims in 90 days, further claims are treated as ordinary. The worker is told it is under review.
 
 **Employer un-accept of a confirmed worker (`unaccept_worker`, D15 + D17).** Allowed at any time before start. The worker is **never penalised**.
 - *Ordinary reasons:* the worker is `released`; the first eligible backup is promoted in the same transaction; the employer record counts an `unaccept` incident at the tier by time-to-start (24 h: nothing; 8 to 24 h: logged; under 8 h: compensation 25 %; under 2 h: 50 %, same base and cap as a cancel, `cancel_tiers.unaccept_compensation` = true); the worker is marked for same-day rescue.
@@ -468,10 +468,10 @@ The operating entity (not yet decided, REALITY L-01) is the Data Fiduciary. Supa
 
 | Data | Where | Handling |
 |---|---|---|
-| Phone | `auth.users.phone` only | single copy; `get_contact`, audited; HMAC (not the number) in flags and hook logs |
+| Phone | `auth.users.phone`, `auth.identities.identity_data`, and every `auth.audit_log_entries` row (`payload.actor_username`), verified 65 of 65 locally (PII review 2026-11-23) | the first copy is read by `get_contact` (audited); account purge must delete all three explicitly; HMAC (not the number) in flags and hook logs |
 | DOB | `profile_private` | set once; never leaves the DB |
-| Seeker location | `profile_private.approx_location`, `saved_searches.center` | ~1.1 km grid by trigger; precise GPS per request, not persisted |
-| Job and business exact location, address | `job_private`, `employer_private` | API never returns them except `get_job_location` after acceptance and the owner view (D12) |
+| Seeker location | none (since 2026-11-23, C2/C12): the home area (`seeker_profiles.home_area_id`) and its `areas.centroid` are all that is used | the old `approx_location` column and the `saved_searches` table are dropped; a point sent at sign-up only picks the nearest area and is never stored |
+| Job and business exact location, address | `job_private`, `employer_private` (address text and hint stored sealed: `*_enc` bytea plus `key_id`, `app_private.seal/unseal`; since 2026-11-23); `place_centres.exact` holds the snapped cell point only | API never returns them except `get_job_location` after acceptance and the owner view (D12); the exact job data is deleted 7 days after the job unless a dispute or compensation is open (C4) |
 | Reliability ledger | `reliability_events` | derived scoring facts, retained 24 months |
 | Employer incidents, compensation | `employer_incidents`, `compensation_records` | amounts recorded, not verified; retained 24 months after settlement |
 | Identity flags | `identity_flags` | HMAC only; bans 24 months, reliability carry 12 months, age-gate fails 30 days; disclosed in the privacy notice (legitimate purpose: fraud and safety), counsel to confirm |
