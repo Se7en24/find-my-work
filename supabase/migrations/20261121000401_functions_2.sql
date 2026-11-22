@@ -184,7 +184,7 @@ begin
   select job_id into v_job_id from public.applications where id = p_application_id;
   if not found then raise exception 'NOT_FOUND' using errcode = 'PT404'; end if;
   select * into v_job from public.jobs where id = v_job_id for update;                                          -- lock order: job first
-  if v_job.employer_id <> v_uid then raise exception 'NOT_FOUND' using errcode = 'PT404'; end if;
+  if not found or v_job.employer_id <> v_uid then raise exception 'NOT_FOUND' using errcode = 'PT404'; end if;
   select * into v_app from public.applications where id = p_application_id for update;
   if v_app.status <> 'pending' then raise exception 'INVALID_STATE' using errcode = 'PT409'; end if;
   if app_private.is_blocked_either(v_uid, v_app.seeker_id) then raise exception 'NOT_FOUND' using errcode = 'PT404'; end if;     -- M-04
@@ -214,7 +214,7 @@ begin
       perform app_private.enqueue_notification(v_app.seeker_id, 'application_accepted', jsonb_build_object('job_id', v_job.id, 'application_id', v_app.id), 'acc:' || v_app.id);
       v_out := 'confirmed';
     elsif v_job.backup_filled < v_job.backup_count then
-      update public.applications set status = 'backup', backup_at = app_private.clock(), decided_at = app_private.clock(), decision_reason = 'employer' where id = v_app.id;
+      update public.applications set status = 'backup', backup_at = app_private.next_backup_at(v_job.id), decided_at = app_private.clock(), decision_reason = 'employer' where id = v_app.id;
       update public.jobs set backup_filled = backup_filled + 1 where id = v_job.id returning * into v_job;
       perform app_private.enqueue_notification(v_app.seeker_id, 'application_backup', jsonb_build_object('job_id', v_job.id, 'application_id', v_app.id), 'bk:' || v_app.id);
       v_out := 'backup';
@@ -223,6 +223,13 @@ begin
   return jsonb_build_object('application_id', v_app.id, 'outcome', v_out, 'job_id', v_job.id, 'job_status', v_job.status,
     'confirmed_count', v_job.confirmed_count, 'spots_left', v_job.needed_count - v_job.confirmed_count, 'backup_spots_left', v_job.backup_count - v_job.backup_filled);
 end $$;
+
+-- DEFECT-A fix: backup queue order must follow the order the JOB ROW LOCK was won, not the transaction start time.
+-- Caller holds FOR UPDATE on the job row, so max(backup_at) is stable here; each new standby row gets a strictly later timestamp.
+create function app_private.next_backup_at(p_job_id uuid) returns timestamptz
+language sql stable security definer set search_path = public, pg_temp as $$
+  select greatest(app_private.clock(), coalesce(max(backup_at), '-infinity'::timestamptz) + interval '1 microsecond') from public.applications where job_id = p_job_id
+$$;
 
 -- Internal. Caller holds FOR UPDATE on the job row. Skips backups that are blocked, inactive, restricted/paused, or double-booked (try-lock, M-02).
 -- v0.3: p_exclude lets unaccept_worker(unconfirmed) move the swapped-out worker to Standby without that worker being promoted straight back.
@@ -264,6 +271,7 @@ begin
   select job_id into v_job_id from public.applications where id = p_application_id and seeker_id = v_uid;
   if not found then raise exception 'NOT_FOUND' using errcode = 'PT404'; end if;
   select * into v_job from public.jobs where id = v_job_id for update;
+  if not found then raise exception 'NOT_FOUND' using errcode = 'PT404'; end if;
   select * into v_app from public.applications where id = p_application_id for update;
   if v_app.status = 'pending' then update public.applications set status = 'withdrawn' where id = v_app.id;
   elsif v_app.status = 'backup' then
@@ -397,7 +405,7 @@ begin
   select job_id into v_job_id from public.applications where id = p_application_id;
   if not found then raise exception 'NOT_FOUND' using errcode = 'PT404'; end if;
   select * into v_job from public.jobs where id = v_job_id for update;
-  if v_job.employer_id <> v_uid then raise exception 'NOT_FOUND' using errcode = 'PT404'; end if;
+  if not found or v_job.employer_id <> v_uid then raise exception 'NOT_FOUND' using errcode = 'PT404'; end if;
   select * into v_app from public.applications where id = p_application_id for update;
   if v_app.status <> 'accepted' or v_job.start_at <= v_now then raise exception 'INVALID_STATE' using errcode = 'PT409'; end if;
   v_hours := extract(epoch from (v_job.start_at - v_now)) / 3600.0; v_tier := app_private.cancel_tier(v_hours);
@@ -408,7 +416,7 @@ begin
       raise exception 'PROMPT_NOT_DELIVERED' using errcode = 'PT409'; end if;                                   -- N-14
     if v_job.backup_filled < 1 then raise exception 'NO_BACKUP_AVAILABLE' using errcode = 'PT409'; end if;
     -- 1) worker becomes a standby row now (counters untouched yet); 2) free the confirmed slot; 3) promote someone else; 4) re-count the standby slot
-    update public.applications set status = 'backup', accepted_period = null, backup_at = v_now, decided_at = v_now, decision_reason = 'swapped_unconfirmed',
+    update public.applications set status = 'backup', accepted_period = null, backup_at = app_private.next_backup_at(v_job.id), decided_at = v_now, decision_reason = 'swapped_unconfirmed',
            confirm_prompt_due_at = null, unconfirmed_flag_due_at = null, reminder_due_at = null, confirmation_requested_at = null, unconfirmed_flagged_at = null,
            reminder_sent_at = null, confirmed_at = null where id = v_app.id;
     update public.jobs set confirmed_count = confirmed_count - 1 where id = v_job.id;
