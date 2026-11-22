@@ -51,4 +51,12 @@ If PowerShell blocks a `.ps1` script, run it like this instead (example):
 | Push to the private repo (runs GitHub CI) | `git push origin main` |
 | See CI results | `gh run list --repo Se7en24/find-my-work --limit 3` |
 
+## 4. Emulator troubleshooting (seen on 2026-11-22)
+| Problem | Cause | Fix |
+|---|---|---|
+| `flutter emulators --launch Pixel_8` says "exited with code 1 during startup" | Pixel_8 is already running (Android will not start the same virtual phone twice) | Check with `adb devices` (or `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe devices`). If `emulator-5554` is listed, it is already running. |
+| Emulator is running but there is no pop-up window | It was started by Android Studio in embedded mode (`-qt-hide-window`), so the phone lives inside Android Studio's "Running Devices" panel | Either look in that panel, or stop it (`adb -s emulator-5554 emu kill`) and start a normal window: `& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Pixel_8`. To stop Studio doing it: Settings > Tools > Emulator > untick "Launch in the Running Devices tool window". |
+| Emulator window is black, or the app shows a black screen, after restarting it | A saved quick-boot snapshot from a differently launched emulator was restored with a mismatched graphics state | Cold boot with no snapshot: `& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Pixel_8 -no-snapshot-load`. Then `flutter run -d emulator-5554`. |
+| Many `Fatal signal 6 ... android.hardwar` lines in the phone log | Harmless noise in this Android image (they also appear on a clean boot) | Ignore. |
+
 Notes: the local stack listens on all network interfaces and Studio has no password, so do not run it on public Wi-Fi without a firewall. Never run `supabase config push`, `db push`, `link` or `--linked` (CI blocks them).

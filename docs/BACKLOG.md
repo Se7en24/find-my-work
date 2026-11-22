@@ -1,8 +1,16 @@
 # Stage 1 Backlog: Find My Work (FMW), Kottayam Pilot
 
-Version 0.3. Founder gates: see the section "Founder gates" near the end. Source: PRODUCT_SPEC.md v0.3 and DECISIONS.md (D1 to D17, authoritative). Numeric values come from the ARCHITECTURE.md "Canonical parameters" table. Phase per D14: build and test locally (local Supabase, Android emulator, fixed test OTP). Android first, iPhone after (D16).
+Version 0.4. Founder gates: see the section "Founder gates" near the end. Source: PRODUCT_SPEC.md v0.4 and DECISIONS.md (D1 to D20, authoritative; D19 and D20 are new since v0.3). Numeric values come from the ARCHITECTURE.md "Canonical parameters" table. Phase per D14: build and test locally (local Supabase, Android emulator, fixed test OTP). Android first, iPhone after (D16).
 
 ## Changelog
+
+### v0.4 (2026-11-22)
+- Slice 1 rewritten for D19 (one account, two spaces): sign-up path with role cards, logout/login straight to the last space, Me-tab switch with one-time setup on first switch, plain non-tappable top-bar label. Every AC now carries its proof layer ([P] pgTAP, [A] API contract, [W] widget, [M] emulator). Existing security ACs kept.
+- Explicit "NOT in slice 1" list (photos, deletion UI, ratings, real SMS, captcha, Malayalam, push, Crashlytics).
+- Employer pin picker made a separable last step of S1 (step 6): OpenStreetMap via `flutter_map` and `latlong2` (founder approval needed), OSM public tiles for development only. S1 core no longer waits for the map; S2 does.
+- S1 estimate republished with S0 done: 7 to 11 working days (core 5 to 8, pin picker 2 to 3), was 4 to 7. Overall 90 to 140 range unchanged until the S1/S2 velocity checkpoint.
+- Founder gates: G2 reworded (dev tiles now, production tile source later); new S1 gates G12 (packages), G13 (D19 setup fields). D20 noted (Crashlytics with push, not in S1).
+- Fixed note: local phone login with test OTP is built (S0 follow-up); S1 does not need to wait for it.
 
 ### v0.3 (2026-11-22)
 - D17 reconciliation. S2: lead time 120/60 min, backups default (N >= 3, N + B within cap), no skip_first_review flag (verified employer instead), photos none. S6: rating gate rewritten (ratings open at completion, paid is only a trust signal). S5a: compensation base (job minimum pay, hourly x up to 8 h) and 7-day auto-settle replace the 14-day founder resolve. S5b: "Still coming?" about 28 h before start; swapped-out worker goes to Standby, no penalty. Employer labels "New" and "Low reliability" only.
@@ -45,7 +53,7 @@ Initial 9-slice backlog.
 | Slice | Content | Estimate (working days) |
 |---|---|---|
 | S0 | Bootstrap, CI, concurrency harness, design foundation | 6 to 10 (UNDER-SIZED: realistic 10 to 15) |
-| S1 | Identity, onboarding, profiles | 4 to 7 |
+| S1 | Identity, onboarding, two spaces (D19), profiles; pin picker is a separable last step | was 4 to 7; **v0.4: 7 to 11** (core 5 to 8 plus pin picker 2 to 3) |
 | S2 | Employer posts a job (incl. two founder admin functions) | 4 to 7 |
 | S3 | Seeker feed, filters, detail (list only) | 4 to 6 |
 | S4 | Apply, accept, backups, worker cancel, un-accept, contact, "Yes, I'm coming" | 9 to 15 (UNDER-SIZED: realistic 13 to 22) |
@@ -93,36 +101,106 @@ Coverage map: F1-F6 and F33(data model) S0/S1 | F16, F30, F31, F32 and approxima
 - Given I add a string in code without an ARB key, then the lint or test fails.
 - Given the dump script, when I restore into an empty database, then row counts match.
 - Given the known unexecuted-SQL defects (REALITY_CHECK_v0.2 section 6), then each is found, fixed and covered by a test: (1) `handle_phone_confirmed` inserts a CASE of text literals into the `account_status` enum (cast needed); (2) `cancel_job` inserts a CASE into the `compensation_records.status` enum (cast needed); (3) re-apply after a confirmed cancel fails the `applications_cancel_kind_only_withdrawn` CHECK, and a second cancel of the same application records no penalty; plus the missing vault secret `phone_pepper`, the seed's `uuid_generate_v5`/`uuid_ns_url` schema qualification, the non-existent nightly functions (`reconcile_counters`, `apply_retention`, `kick_account_purge`: stub or write), the baseline privilege statements on the real local role, and a seed that is real (consents, profiles, 3 jobs, applications, one no-show job, one owed compensation).
-- Given the map decision (founder gate G2), then the chosen map package and tile source are recorded in the conventions file before S1 starts.
+- Given the map decision (founder gate G2, v0.4), then the chosen map package and tile source are recorded in the conventions file before S1 step 6 starts (not before S1).
 **NOT in slice:** any product feature, iOS, SMS provider, store accounts.
-**Exit test:** the CI log shows migrations applied plus T1 to T6 green and the defects above recorded as found and fixed. S1 does not start until this passes and gate G2 is decided.
+**Exit test:** the CI log shows migrations applied plus T1 to T6 green and the defects above recorded as found and fixed. S1 does not start until this passes. (S0 is done as of 2026-11-22; see SLICE0_LOG.md. The only S0 acceptance still open is the first CI run on GitHub.)
 
-## Slice 1: Identity (phone OTP, role, age gate, profiles)
-**Estimate:** 4 to 7 days. **Covers:** F1 to F6, F33 (consents and deletion data model). **Depends on:** S0 and the map provider decision (gate G2), because the employer profile has a pin picker.
+## Slice 1: Identity (phone OTP, age gate, consent, one account with two spaces, profiles)
+**Estimate (v0.4, S0 done):** 7 to 11 working days in total = core 5 to 8 days (steps 1 to 5) plus the separable pin picker 2 to 3 days (step 6). Honest basis: S0 already delivered the stack, shell, theme, ARB setup, crash hook, CI, local phone login with test OTP, and 1018 passing pgTAP tests that already cover onboarding, the age gate, consent, screening and the ONBOARDING_REQUIRED gate. What remains is mostly Flutter screens with all states (about 9 screens), the D19 space model (role cards, Me switch, first-switch setup, last-space routing), and the few database items marked "verify" below. The original 4 to 7 days did not include D19 or the pin picker. Confidence: medium (the screens and the setup resume rules are where it grows). Re-publish the overall range after S1 and S2 as already planned.
+**Covers:** F1 to F6 (F2 rewritten by D19), F33 (consents; deletion data model already exists, UI is S7). **Depends on:** S0 only. Steps 1 to 5 do not depend on the map decision; only step 6 does (gate G2).
+**Terms used.** A "space" is Finding work (seeker profile) or Hiring (employer profile). A space is "set up" when its profile exists. "Home space" is the one chosen at sign-up. "Last space" is the one the user was in when they last left the app; it is stored on the account (server side) so it survives logout and a new phone.
+**Proof layers (every AC carries one tag).** [P] pgTAP database test (`scripts\local\run_pgtap.ps1`). [A] API contract test: a script that calls the real local PostgREST/auth endpoints as a signed-in user and asserts status codes and response bodies (extends `tests/`). [W] Flutter widget test (`flutter test`) with a fake repository. [M] manual on the Android emulator with a short recording, only where no automated layer can prove it; each [M] says why. Anything not tagged is not accepted.
 **Stories**
-- I log in with my phone number and OTP.
-- I confirm I am 18+ and accept the terms.
-- I pick "I want work" or "I'm hiring" and can switch.
-- I fill my seeker or employer profile.
-**Acceptance**
-- Given a test number with a fixed OTP (local phase, D14), when I request an OTP and enter it, then I am logged in. Resend is available after 60 seconds. A real code expires after 300 seconds (hosted phase).
-- Given I am an employer, when I set my business location, then I drop a pin on the map from the provider chosen at gate G2 and type the address text; the pin is stored, no address search is required.
-- Given a wrong or expired OTP, then I see an error and am not logged in.
-- Given I am under 18 by DOB or untick the 18+ box, then onboarding stops and no profile is created. DOB can be set once and not edited (only an audited admin correction).
-- Given I have not accepted terms and privacy, then I cannot finish onboarding; version and timestamp are stored in `consents`.
-- Given I am a seeker, when I switch to hiring, then I complete the employer profile once; both profiles persist under one account. DOB is collected once for everyone, in onboarding.
-- Given my seeker profile, then only a coarse area (about 1 km grid) is stored; a database test asserts the stored value is snapped.
-- Given user A, when A queries user B's profile row via the API, then RLS denies it (positive and negative tests).
-- Given any app function other than onboarding, when an un-onboarded user calls it (no DOB, no consent, or old terms version), then it fails with ONBOARDING_REQUIRED. (Security C-01, H-04.)
-- Given a client attempts a direct INSERT or UPDATE on seeker_profiles or employer_profiles, then it fails; profile writes only via RPC. A user cannot set `verification_level`.
-- Given a name or text field that contains a phone number, link or reserved brand name, then the profile is rejected (shared text screen; security M-08).
-- Given a signed-in user tries to change phone or email via the auth API or set `user_metadata.role = admin`, then it has no effect (security M-18).
-- Given there is no language screen and no language setting, then all text comes from ARB files (D5).
-- Given the app name appears on screens, then it comes from the single config token (D10).
-**NOT in slice:** photos, deletion UI (S7), ratings, social login, email, Malayalam, captcha, real SMS.
+1. As a new user I sign up with my phone and OTP, confirm my age, accept the terms, choose "I want work" or "I'm hiring", fill the short profile for that space and land on Home.
+2. As a returning user I log out and log in again and go straight to the space I was last in.
+3. As a user I can deliberately switch space from the Me tab; the first time needs a short one-time setup, later switches are instant.
+4. As a user I always see which space I am in, as a plain label that cannot be tapped by mistake.
+5. As an employer I place a pin for my business on a map (last step, separable).
+
+### Steps (build and demo in this order; 1 to 5 are the slice's core, 6 can slip without blocking S2 planning but S2 cannot start without it)
+1. Welcome, phone, OTP (screens, resend timer, errors).
+2. Age and DOB, terms and privacy consent.
+3. Role cards and the profile for the chosen space; Home with the plain label.
+4. Logout and login for an existing user; last-space routing; resume of unfinished setup.
+5. Me tab switch and first-switch setup.
+6. **Employer pin picker (separable, needs gate G2 package approval).** Until it lands, the employer profile in step 3 and 5 saves business name, type and address text, and the pin is shown as "Pin not set". S2 (posting) does not start until step 6 is done.
+
+### Acceptance: sign-up path (new user)
+- S1-01 Given the app is opened signed out, then the welcome screen shows the app name from the config token and one primary "Get started" button. [W]
+- S1-02 Given a phone field, when I enter fewer than 10 digits, a number not starting with 6 to 9, or letters, then Continue stays disabled with an inline message; only Indian mobile numbers (+91) are accepted. [W]
+- S1-03 Given a test number with a fixed OTP (local phase, D14), when I request an OTP and enter the fixed code, then I am signed in and the next screen is age and DOB. [A] (auth endpoints); screen transition [W].
+- S1-04 Given I am on the OTP screen, then "Resend" is disabled with a visible countdown from 60 seconds and becomes enabled at 0; tapping it requests a new code and restarts the countdown. [W] (fake clock). Given the server, a second OTP request for the same phone inside 60 seconds is refused. [A]
+- S1-05 Given a wrong code, then I see "That code is not right" and stay signed out; a code older than 300 seconds is rejected with "That code has expired, request a new one". [A] for the wrong code and for the configured expiry value (`otp_expiry = 300` read from the auth config the local stack is running with); the real 300-second expiry of a delivered SMS code is only provable on the hosted/real-SMS phase, so locally [M] with a short note and carried to "Before real pilot". Messages [W].
+- S1-06 Given I am signed in but not onboarded, when I close and reopen the app, then I resume at the first unfinished onboarding step (no data loss for fields already saved). [W] for routing; [A] for the onboarding state returned by the server.
+- S1-07 Given the age screen, when I enter a DOB that makes me under 18, or I leave the "I am 18 or older" box unticked, then onboarding stops with a plain message, no profile is created, and the cooldown rules of the existing age gate apply (re-entry blocked for the cooldown; permanent after 3 failures). [P] (suite 080, already green: keep as regression) and [W] for the screen.
+- S1-08 Given DOB is accepted, then it is stored once through the onboarding RPC and cannot be edited afterwards by the user or by a direct write; only an audited admin correction can change it. DOB is collected once, here, for everyone. [P] (suite 080) and [A] (an update attempt through the API fails).
+- S1-09 Given I have not ticked the terms and privacy boxes, then Continue is disabled and the onboarding RPC refuses; given I accept, then a `consents` row with the version and a timestamp is stored. [P] and [W].
+- S1-10 Given the terms or privacy text links on the consent screen, then they open in-app placeholder text (lawyer text is "Before real pilot"). [W]
+- S1-11 Given onboarding (DOB and consent) is complete, then the role screen shows two big cards, "I want work" and "I'm hiring", each with one line of explanation and nothing else tappable except Back; I cannot continue without choosing. The choice sets my home space and my last space. [W] for the screen and the disabled state; [A] for the stored home and last space.
+- S1-12 Given I chose "I want work", then the seeker profile screen asks for name (shown to employers as first name plus initial, F18), skills or interests (from the seeded category list), preferred radius (default 10 km), and a coarse area picked from the seeded Kottayam area list (no map, no GPS in S1). On save I land on Home in the Finding work space. [W] and [A] (the saved row via the profile RPC).
+- S1-13 Given I chose "I'm hiring", then the employer profile screen asks for business or person name, business type (including private or home-based) and address text; the pin is added in step 6. On save I land on Home in the Hiring space. [W] and [A].
+- S1-14 Given a name or any free-text profile field that contains a phone number (including spaced digits, Malayalam or full-width digits, +91), a link, or a reserved brand name, then the profile is rejected with a field message that does not reveal the rule list. [P] (suite 090, already green: regression) and [A] for the message on the API; [W] shows the message.
+- S1-15 Given I save a profile, then the write goes only through the profile RPC; a seeker or employer cannot set `verification_level` or any server-owned field, and unknown fields are rejected. [P] and [A].
+- S1-16 Given I am quitting midway through the profile step, then nothing half-written exists, and on next login I return to that profile step (not to the role cards) with the space I chose. [W] and [A].
+- S1-17 Given Home after sign-up, then it shows the correct empty state for the space (feed and posts arrive in S2 and S3) and the plain label (see "Top bar label"). [W]
+
+### Acceptance: logout and login for an existing user
+- S1-20 Given I am on the Me tab, when I tap Log out and confirm, then my session ends, local cached user data is cleared, and I see the welcome screen. [W] and [A] (the old token no longer works).
+- S1-21 Given an existing, onboarded user with at least one profile, when they sign in with phone and OTP, then they go straight to Home in their last space, with no role cards, no age screen and no consent screen. [W] (routing with fake onboarded state) and [A] (state returned after sign-in) and [M] once end to end on the emulator (log out, log in with the test number) because the route depends on real session restore.
+- S1-22 Given a user whose accepted terms version is older than the current one, then after sign-in they see only the consent screen and then Home; every other RPC fails with ONBOARDING_REQUIRED until they accept. [P] (CONSENT_OUTDATED already covered, suite 060) and [W] for the screen.
+- S1-23 Given a banned, suspended or deleted-pending account, then sign-in does not reach Home; the user sees a neutral "This account cannot be used" message, in both spaces alike. [P] (ACCOUNT_INACTIVE, suite 060/080) and [W].
+- S1-24 Given I sign in on a second phone or after a reinstall, then I still land in my last space (it is held on the account, not on the device). [A]
+
+### Acceptance: the Me tab switch and the one-time setup (D19)
+- S1-30 Given the Me tab, then it shows a "Switch to Hiring" (or "Switch to Finding work") button for the space I am not in, with the plain label of the space I am in. There is no other switch control anywhere in the app. [W]
+- S1-31 Given I have set up both spaces, when I tap the switch button, then the space changes instantly with no extra screen and no network wait on the UI path beyond the single last-space write; the label and the tabs update; my last space is stored. [W] (state change) and [A] (last space stored); second tap back works the same.
+- S1-32 Given I have not set up the other space, when I tap the switch button, then a short one-time setup opens: business details to hire (name, business type, address text, pin in step 6), or skills and area to work. It does not ask for DOB, phone, consent or OTP again. [W]
+- S1-33 Given the one-time setup is saved, then I land in the new space (last space updated) and my other space remains unchanged; given I back out or the app is killed before saving, then I stay in the space I was in, no profile for the new space exists, and the switch button still triggers the setup next time. [W] and [A].
+- S1-34 Given I switch spaces, then no contact detail, application, post or private field of the other space is visible; each space only shows its own data. The spaces never reveal contact details to each other. [P] (RLS: seeker and employer rows read as a third user and as the same user across spaces return only what the active role's functions allow; no phone in any profile response) and [A].
+- S1-35 Given I hold both spaces, then the reliability record and ratings are kept per space (keyed by user and role); a seeker no-show does not touch my employer record and the reverse. [P] (schema and one fixture: write an event in one role, assert the other role's score and record are unchanged).
+- S1-36 Given a ban or suspension on the account, then it applies to both spaces at once (one account status; one phone hash). [P] (suite 080 auth triggers already cover the ban; add one assertion that a user with two profiles is blocked in both).
+- S1-37 Given a user with both spaces, then they cannot apply to their own jobs (OWN_JOB) from the seeker space. [P] (suite 120 already covers OWN_JOB; add the two-profile fixture as a regression; the application screen is S4).
+- S1-38 Given a user who sets up Hiring through the switch, then they are a new employer with the normal first-job review in S2 (no inherited trust from their worker record). [P] (verification level defaults to unverified on profile creation).
+- S1-39 Given I am a seeker only and never tap the switch, then the Hiring space does not exist for me and nothing about it appears except the switch button. [W]
+
+### Acceptance: top bar label (D19)
+- S1-40 Given any signed-in screen, then the top bar shows a plain label of the current space: lime "Finding work" or blue "Hiring" (D18 colours); it has no tap action, no ripple, no chevron, no semantics button role; a screen reader reads it as text (for example "Current space: Hiring"). [W] (tap does nothing, no button semantics, colour tokens, text from ARB) and [M] only for the visual colour check at the finish gate (F1).
+- S1-41 Given a font scale of 1.3 and 2.0, then the label does not truncate or overlap the top bar. [W] (golden or layout test at both scales).
+
+### Acceptance: security and data rules carried from the earlier slice 1
+- S1-50 Given user A, when A queries user B's seeker or employer profile row via the API, then RLS denies it (positive: A reads own; negative: A reads B, anon reads nothing). [P] (suite 070) and [A].
+- S1-51 Given any app function other than onboarding, when an un-onboarded user calls it (no DOB, no consent, or old terms version), then it fails with ONBOARDING_REQUIRED (PT412) (security C-01, H-04). [P] (suite 060, 21 RPCs) and [A] for one call through HTTP.
+- S1-52 Given a client attempts a direct INSERT, UPDATE or DELETE on `seeker_profiles` or `employer_profiles`, then it fails; profile writes only via RPC. [P] and [A]. Rate limit on profile updates stays as built. [P]
+- S1-53 Given a seeker profile, then only a coarse area (about 1 km grid) is stored; the stored value is snapped, and precise coordinates are never stored. [P] (assert on the stored value for a fixture input that is off-grid).
+- S1-54 Given a signed-in user tries to change phone or email via the auth API, or to set `user_metadata.role = admin`, then it has no effect (security M-18). [P] (suite 080 auth triggers, JWT user_metadata admin ignored) and [A] for the auth endpoint.
+- S1-55 Given there is no language screen and no language setting, then every string comes from the ARB files and the lint or test fails on a string added in code (D5). [W] (existing ARB lint test; also a test that no language picker widget exists).
+- S1-56 Given the app name appears on a screen, then it comes from the single config token (D10). [W]
+- S1-57 Given the crash reporter, then no phone number, name, DOB or location is attached to any report (D20 rule), and the call site in S1 screens goes through the CrashReporter interface. [W] (fake reporter records payloads; assert none contain test phone or name).
+- S1-58 Given every S1 screen, then it has empty, loading, error and offline states, works at 200% font scale, has 48dp targets and screen-reader labels, and passes the founder finish gate (F1) at 1.0x and 1.3x. [W] for states, scale and semantics; [M] for the founder sign-off (a human judgement by design).
+
+### Acceptance: step 6, employer pin picker (separable)
+- S1-60 Given the employer profile or first-switch hiring setup, when I open "Set business location", then a map (OpenStreetMap data through `flutter_map`) opens centred on Kottayam; I drag or tap to place one pin, the address text field stays required, and there is no address search and no geocoding service. [W] (with a fake tile provider; the pin position is returned) and [M] once on the emulator to see real tiles.
+- S1-61 Given I confirm the pin, then latitude and longitude go through the profile RPC and are stored; a pin outside the pilot bounding box (Kerala) is refused with a clear message. [P] and [A].
+- S1-62 Given the map tiles fail to load or there is no network, then the picker shows a clear error with Retry, and I can save the profile without the pin only as "Pin not set"; S2 posting refuses an employer with no pin (tested in S2). [W]
+- S1-63 Given the tile layer, then the OSM attribution is visible and the request carries an identifying user agent; the tile URL comes from one config value so the production provider can replace it without code changes. [W] (attribution widget present, URL read from config).
+- S1-64 Given the pin is stored, then it is not readable by other users through the API (the employer's own pin, and the public location policy for jobs is S2). [P] and [A].
+- **Package and tile conditions.** `flutter_map` and `latlong2` must be approved by the founder before they are added (gate G2). OpenStreetMap public tile servers (tile.openstreetmap.org) are for development only: low volume, attribution, identifying user agent, no bulk or production use. A production tile source and key are a "Before real pilot" item.
+
+### NOT in slice 1
+Photos (seeker, employer, job; none in the pilot, D17); account deletion UI (S7; the data model exists); ratings and reliability effects (S6; the per-space structure is only proven by fixtures); real SMS, DLT and the real 300-second code behaviour from a provider (D14; hosted phase); captcha on OTP (deferred, accepted risk); Malayalam and any language setting (D5); push notifications and the Firebase project and Crashlytics (D20, decided for later, slice 1b or 2 together with FCM); social login and email login; address search or geocoding; seeker map tab; a "Ready to hire?" prompt for reliable workers (D19 possible later); posting jobs (S2), the feed (S3), applications (S4); a drawer, pill or any second switch control; admin screens. Nothing here is added silently; record any change in the changelog.
+
+### Tests required for the slice
+Extend suites 060, 070, 080, 090, 120 with the two-profile fixtures named above (new assertions, not new suites, unless an RPC for first-switch setup or last-space needs a suite). Add `tests/api/` contract script for S1-03, 05, 15, 24, 31, 33, 50, 51, 52, 54, 61. Widget tests per screen and one routing test table (new user, unfinished onboarding, onboarded, outdated terms, inactive). CI stays green; the dump and restore script is run once on the S1 schema (SPEC 5.12).
+### Database items to verify at the start of S1 (may add a small migration; not assumed to exist)
+1. Where the last space is stored and the RPC that sets it (account-level column), and that it is returned by the post-sign-in state call.
+2. That the profile RPC can create the second space's profile for an already-onboarded user without asking for DOB or consent again (S1-32, S1-33), and creates the employer profile as unverified (S1-38).
+3. Whether the employer pin is nullable at profile creation (step 6 separation, S1-62); if not, a migration relaxes it for the profile and S2 enforces it at post time.
+4. That reliability and record tables are keyed by user and role (S1-35); if not, record it as a defect and fix before S6.
+Any of these found missing is estimated in the first day of S1 and reported, not absorbed silently.
+**Exit test:** all tagged tests green in CI, the emulator walk-through (new user to Home in both spaces, logout and login, switch with first-time setup) recorded, founder finish gate F1 signed off, pin picker either done (step 6) or explicitly moved with S2 start blocked.
 
 ## Slice 2: Employer posts a job
-**Estimate:** 4 to 7 days. **Covers:** F16, F30, F31, F32, approximate location data, and the founder's two audited admin functions (`admin_verify_employer`, `admin_approve_job`/`admin_remove_job`). **Depends on:** S0, S1.
+**Estimate:** 4 to 7 days. **Covers:** F16, F30, F31, F32, approximate location data, and the founder's two audited admin functions (`admin_verify_employer`, `admin_approve_job`/`admin_remove_job`). **Depends on:** S0, S1 including step 6 (employer pin). A user posts from the Hiring space (D19); a worker who first switches to Hiring goes through the S1 setup, then is a new employer.
 **Acceptance**
 - Given an onboarded employer, when I submit title, category, pay amount and type, date, start and end, pin, Needed (N) and optional Backups (B), then the job is saved Open (or Held, see below) and shown under "My posts". Backups default (D17): B = 1 only when N is 3 or more and N + B fits the employer's cap, else 0; visible on the form and can be turned off (D9.7). Test cases: new employer N=2 gives B=0; N=3 gives B=1; N=4 gives B=1; N=5 gives B=0 (cap 5 in total); trusted employer N=5 gives B=1.
 - Given end before start, start less than 120 minutes ahead (new employer) or less than 60 minutes ahead (trusted employer), or start more than 60 days ahead, then I see a field error and nothing is saved. Boundary tests at 119/120 minutes (new) and 59/60 minutes (trusted).
@@ -337,7 +415,7 @@ Nothing below blocks building S0 to S8 locally. All of it blocks the first real 
 | Apple Developer account, cloud Mac CI (for example Codemagic), APNs key in Firebase, TestFlight, real iPhone, review demo account, UGC rules | iPhone release (D16: after Android) | 2 to 4 weeks | After Android works |
 | Production Supabase project, automated daily backups with 14-day retention and deletion-ledger replay on restore, point-in-time recovery decision, uptime alert, crash reporting dashboard | Real data | 2 to 4 days | Pilot minus 3 weeks |
 | Monthly cost sheet (SMS at about Rs 0.15 to 0.25 per OTP, database plan, domain, map provider if billed) and budget alerts | No budget exists | 1 day | With provider quotes |
-| Map tile source and key for the employer pin picker. Decision is a local-phase gate (G2), made before S1; this row is only the production key and usage-limit check | S1 pin picker | 1 day | Decision before S1; production key at pilot minus 3 weeks |
+| Production map tile source and key for the employer pin picker (OSM public tiles are for development only). Package approval is gate G2 (S1 step 6); this row is the production provider choice, key and usage-limit check | S1 pin picker in production | 1 day | Pilot minus 3 weeks |
 | Named backup admin and support hours (suggest 9am to 9pm IST), WhatsApp support number | Single-person operations | 1 day | Pilot minus 2 weeks (gate G3) |
 | Employer supply: list of 40+ businesses, sign 20 to 30, field onboarding (2 weeks), 30 to 50 real seed jobs, employer first-post sessions | Cold start | 2 to 3 weeks of founder time | Pilot minus 3 weeks |
 | Seeker supply: 200 seekers registered before launch day through colleges, ITIs, polytechnics, WhatsApp groups | Cold start | 2 to 3 weeks | Pilot minus 3 weeks |
@@ -357,7 +435,9 @@ The points where the founder must decide or approve. Nothing here is a surprise:
 | Gate | Decision | Recommendation or default | Before | If missed |
 |---|---|---|---|---|
 | G1 | Approve this v0.3 spec and backlog as the baseline | Approve | S0 | S0 starts on unreconciled docs |
-| G2 | Map tile source and employer pin picker | OpenStreetMap-based map (`flutter_map`) with a free-tier tile key; pin only, no address search. Free, no billing account, no Google key coupling. Do not use OSM's public tile server for production | S1 | Employer profile (S1) cannot store a pin |
+| G2 | Map for the employer pin picker (S1 step 6). Approve the packages `flutter_map` and `latlong2` | OpenStreetMap data via `flutter_map`; pin only, no address search. Development uses OSM public tiles (development only: low volume, attribution, identifying user agent). A production tile provider and key are chosen at "Before real pilot", not now. Free, no billing account, no Google key coupling | S1 step 6 only (steps 1 to 5 do not wait) | Pin picker waits; employer profile saves with "Pin not set"; S2 cannot start |
+| G12 | Approve the S1 sign-up and switch design: two role cards, plain top-bar label, switch only in Me, first-switch setup fields (hire: business name, type, address text, pin; work: skills, area, radius) | As written in S1 | S1 start | Agent builds the defaults |
+| G13 | Slice 1 finish gate F1 (see B) and the Crashlytics/Firebase project (D20) timing: with push, not in S1 | Defer Firebase to S5b or earlier if the founder wants crash reports on device sooner | S5b | Local crash logger stays |
 | G3 | Named backup admin and support hours | One named person; 9am to 9pm IST | Real pilot | No cover for the single point of failure |
 | G4 | Reliability weights and ladder fixture table | Approve ARCH weights and fixtures | S6 | Ladder tests have no oracle |
 | G5 | Emergency cancel reason list | Illness, accident, bereavement, venue unavailable, other | S5a | Emergency flag cannot be built |
@@ -373,7 +453,7 @@ The points where the founder must decide or approve. Nothing here is a surprise:
 | Gate | Approval | When |
 |---|---|---|
 | F0 | Design foundation finish gate: theme tokens, type scale, components, "not generic" checklist | End of S0 |
-| F1 to F7 | Slice finish gate: every screen of S1, S2, S3, S4, S5a/S5b, S6 and S7 reviewed with all states (empty, loading, error, offline) at 1.0x and 1.3x font scale; sign-off recorded in the slice notes | End of each slice (D16) |
+| F1 to F7 | (F1 is the slice 1 finish gate, not feature F1.) Slice finish gate: every screen of S1, S2, S3, S4, S5a/S5b, S6 and S7 reviewed with all states (empty, loading, error, offline) at 1.0x and 1.3x font scale; sign-off recorded in the slice notes | End of each slice (D16) |
 | M1 | Milestone walkthrough after S4: 2 to 3 real people from Kottayam, founder present, physical low-end phone | After S4 |
 | M2 | Milestone security pass after S7: findings fixed or accepted by the founder, spot check done | After S7 |
 | O1 | Founder verifies each of the first 20 to 30 employers in person and runs `admin_verify_employer`; approves or removes each held post (from S2) | Ongoing from S2, daily in pilot |

@@ -1,10 +1,14 @@
 # Product Spec: Find My Work (FMW), hyperlocal micro-job app
 
-Version 0.3 | Launch area: Kottayam, Kerala | Platforms: Android first, iPhone after the app works (one Flutter codebase) | UI language: English only for the pilot
+Version 0.4 | Launch area: Kottayam, Kerala | Platforms: Android first, iPhone after the app works (one Flutter codebase) | UI language: English only for the pilot
 
-Authority order: DECISIONS.md (D1 to D17) wins over this file. This file wins over UX_FLOWS.md and ARCHITECTURE.md on product behaviour (ARCHITECTURE.md "Canonical parameters" table holds the numeric values; this file states the rules). Slices and acceptance criteria live in BACKLOG.md. Founder decision points are listed in BACKLOG.md "Founder gates".
+Authority order: DECISIONS.md (D1 to D20) wins over this file. This file wins over UX_FLOWS.md and ARCHITECTURE.md on product behaviour (ARCHITECTURE.md "Canonical parameters" table holds the numeric values; this file states the rules). Slices and acceptance criteria live in BACKLOG.md. Founder decision points are listed in BACKLOG.md "Founder gates".
 
 ## Changelog
+
+### v0.4 (2026-11-22)
+- D19 applied: F2 rewritten (one account, two separate spaces; home space chosen at sign-up with two role cards; plain top-bar label; deliberate switch in the Me tab; one-time setup on first switch). New section 5.13 "Spaces" holds the rules; F1, F3, F4, F5 clarified. D20 noted in 9 (Crashlytics, later). Pin picker (F5) is a separable last step of slice 1; open question 3 updated (OSM public tiles for development only).
+- Proof requirements for slice 1 live in BACKLOG.md (each AC names its test layer).
 
 ### v0.3 (2026-11-22)
 - Reconciled every D17 ruling (REALITY_CHECK_v0.2 section 3 contradictions). Rating gate: ratings open after job completion; "I was paid" is only a trust signal (F23, F40). Posting lead time 120 min new / 60 min trusted (F16). Backups default 1 only when N is 3 or more and N + B must respect the new-employer cap (F30, F47). Employers see only "New" and "Low reliability" (F24). Compensation base is the job minimum pay, hourly pay x up to 8 hours, cap Rs 300; unanswered "I received it" auto-settles after 7 days (F42). No photos in the pilot. Distance bands 2 km, circle radius 750 m. "Still coming?" about 28 h before start. Excused cancellation once per 30 days (5.10). Un-accept rules approved (5.9). Founder decisions 1 to 4 and 6 closed.
@@ -61,11 +65,11 @@ Featured posts, agency accounts, subscriptions.
 Legend: [Now] built in Stage 1 slices. [Deferred] not built until the trigger in section 12.
 
 ### 5.1 Accounts and onboarding
-- F1 [Now]. Phone number and SMS OTP login. During the local phase this uses fixed test OTP numbers (D14). OTP resend after 60 seconds.
-- F2 [Now]. Choose a role at first launch: "I want work" or "I'm hiring". One account holds both roles.
-- F3 [Now]. Age gate: 18 or older, and date of birth collected once at onboarding for everyone. DOB cannot be edited afterwards.
-- F4 [Now]. Seeker profile: name, DOB, skills/interests, preferred radius. Seeker photo is [Deferred] (see 12).
-- F5 [Now]. Employer profile: business or person name, business type (including private/home-based), address text and map pin.
+- F1 [Now]. Phone number (+91) and SMS OTP login. During the local phase this uses fixed test OTP numbers (D14). OTP resend after 60 seconds; a real code expires after 300 seconds. One phone number is one account (one identity), which is what makes ban and record rules hold (D19).
+- F2 [Now, rewritten by D19]. **One account, two separate spaces.** At first sign-up the user picks a home space with two big cards, "I want work" or "I'm hiring". The top bar shows only a plain, non-tappable label of the current space. The deliberate switch is a button in the Me tab. The first switch to a space not yet set up needs a short one-time setup; later switches are instant. Full rules in 5.13.
+- F3 [Now]. Age gate: 18 or older, and date of birth collected once at onboarding for everyone. DOB cannot be edited afterwards (audited admin correction only). Terms and privacy consent (version and timestamp) is part of the same onboarding.
+- F4 [Now]. Seeker profile (the Finding work space): name, skills/interests, preferred radius, coarse area (about 1 km grid). DOB is on the account, not asked again. Seeker photo is [Deferred] (see 12).
+- F5 [Now]. Employer profile (the Hiring space): business or person name, business type (including private/home-based), address text and map pin. The pin picker is a separable last step of slice 1 (OpenStreetMap via flutter_map; see 13, item 3).
 - F6 [Now, revised]. English only (D5). No language picker, no language switcher. Every user-facing string lives in ARB files so Malayalam can be added without rework. Screening of job text must still catch Malayalam and Manglish scam wording even though the UI is English.
 
 ### 5.2 Seeker features
@@ -163,6 +167,14 @@ Employer can un-accept a Confirmed worker at any time. The worker is never penal
 - Local phase: documented dump and restore script, tested once per slice from S1.
 - Before real pilot: automated daily backups with a stated retention (14 days) and a deletion-ledger replay on every restore (see BACKLOG "Before real pilot").
 
+### 5.13 Spaces: one account, two profiles (D19)
+- **Sign-up path.** Welcome, phone, OTP (resend 60 s, expiry 300 s), age and DOB, terms and privacy consent, role cards, profile for the chosen space, Home. Quitting midway resumes at the first unfinished step.
+- **Returning user.** Logging out and in goes straight to the last space; no role cards, age or consent screens (consent only again if the terms version changed).
+- **Top bar.** A plain label of the current space (lime "Finding work", blue "Hiring"). It is text, not a control. The only switch is a button in the Me tab.
+- **Switch.** First switch to a space that is not set up: short one-time setup (to hire: business details; to work: skills and area). DOB and verified phone are already on file and are not asked again. Backing out leaves the user where they were. Later switches are instant.
+- **Safety stays as designed.** One account status: a ban or suspension applies to both spaces. Reliability and record are kept per space. A user cannot apply to their own jobs. The two spaces never reveal contact details to each other. A person who first hires through the switch is a new employer with the normal first-job review (no trust carried over from the worker record).
+- **Possible later (not built):** a gentle "Ready to hire?" prompt for reliable workers.
+
 ## 6. Contact: one window, three exceptions, and "Yes, I'm coming" (D8, D17)
 
 ### 6.1 The window
@@ -196,7 +208,7 @@ Catering and waiter, kitchen helper, workshop assistant, automotive helper, shop
 - Personal data minimised. Seeker location coarse only. Phone number stored once in the auth system, only revealed through the contact function.
 - Automated tests on core flows and security rules; T1 to T6 concurrency tests run for real in CI from S0. T14 stays. T7 to T13 and T15 deferred.
 - Accessibility: readable text, contrast 4.5:1, 48dp tap targets, screen-reader labels.
-- Crash reporting on from day one (one tool). Product analytics opt-in; server-side data is the source of truth for section 10.
+- Crash reporting on from day one through the CrashReporter interface (local logger now; Firebase Crashlytics later with push, D20). No phone numbers, names, messages or exact locations in reports; the vendor is named in the privacy notice (data processed outside India). Product analytics opt-in; server-side data is the source of truth for section 10.
 - Design quality (D16): a dedicated visual design pass in S0 (theme tokens, type scale, spacing, components) and a finish-gate review before each slice ships. Not generic template output. Dark theme is Deferred.
 
 ## 10. Pilot success metrics
@@ -256,7 +268,7 @@ Out of scope for Stage 1: in-app payments, in-app chat, CV uploads, background c
 Closed by D17: un-accept rules, backups default, rating gate, photos (none), lead times, compensation base, labels. Full gate list with owners and timing: BACKLOG.md "Founder gates".
 1. Reliability weights (ARCH config): approve the fixture table in S6. Needed before S6.
 2. Attendance default is set by D11 (no effect, no ratings). Confirm no further nudge to workers.
-3. **Map and geocoding provider for the employer pin picker: decide before S1** (employer profile has the pin in S1). Recommendation: an OpenStreetMap-based map (Flutter `flutter_map`, OSM data) with a free-tier tile provider key for the pilot; pin picker only, no address search. Why: no card or billing account needed, no per-request cost at 20 to 30 employers, no Google/Play-signing key coupling, and the employer types the address text anyway. Caveat: OSM's own public tile server may not be used for production traffic, so the pilot needs a free-tier tile provider (check its limits); revisit only if the seeker map tab (F8) is un-deferred.
+3. **Map for the employer pin picker: decide before S1 step 6 (the last, separable step of slice 1); founder must approve the packages `flutter_map` and `latlong2`.** Recommendation: an OpenStreetMap-based map (Flutter `flutter_map`, OSM data); pin picker only, no address search. Development uses OSM public tiles (development only: low volume, attribution, identifying user agent); a production tile provider and key are chosen at "Before real pilot". Why: no card or billing account needed, no per-request cost at 20 to 30 employers, no Google/Play-signing key coupling, and the employer types the address text anyway. Caveat: OSM's own public tile server may not be used for production traffic, so the pilot needs a free-tier tile provider (check its limits); revisit only if the seeker map tab (F8) is un-deferred.
 4. Named backup admin and support hours.
 5. App name for DLT and store: "Find My Work" per D10; confirm it is final enough to register.
 6. Pay: fixed amount only plus type (working default). Minimum pay warning at Rs 60 per hour or Rs 400 per day, warn not block.

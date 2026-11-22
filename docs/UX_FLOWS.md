@@ -1,10 +1,17 @@
 # UX Flows: Find My Work (FMW), Stage 1, Kottayam
 
-Version 0.3 | Source: docs/PRODUCT_SPEC.md, docs/DECISIONS.md (D1-D17, authoritative), docs/REALITY_CHECK_v0.2.md | Status: for review
+Version 0.4 | Source: docs/PRODUCT_SPEC.md, docs/DECISIONS.md (D1-D20, authoritative; D19 drives slice 1), docs/REALITY_CHECK_v0.2.md, docs/DESIGN_SYSTEM.md, docs/WHIMSY.md, docs/BRAND.md | Status: for review
 
 Conventions: "F##" refers to spec requirement IDs. "Seeker" = worker mode, "Employer" = hiring mode. English only (D5). All user-facing strings live in ARB files (no hard-coded text). ASCII sketches show a 360 dp wide portrait phone. The app name comes from one config token (D10); "Find My Work" below is the current value. Anything tagged **[Deferred]** is out of the pilot per PRODUCT_SPEC section 12 and must not be built; it is kept only as a note for later. The last section maps every screen to the slice that builds it.
 
 ## Changelog
+
+**v0.4 (2026-11-22), slice 1 identity and D19**
+- D19 applied: one account, two spaces. Every mention of a top-bar switch pill and of tapping the pill is replaced. The top bar now shows a plain, non-tappable space label; the switch is a deliberate button in the Me tab (S20); the first switch to a space not yet set up runs a short one-time setup (S21). Sections 1.1, 1.2, 1.3, 2.3, 2.4, 3.1, 3.3 and 11.5 updated.
+- Section 2.1 rewritten as the full slice 1 specification, with wireframes and every state: S02 Welcome (now a single plain screen, not the deferred intro cards), S03 phone, S04 code (autofill, paste, 60 s resend, lockout, expiry, no network), S17 terms and privacy consent with versions, S05 date of birth with why-we-ask and a confirm sheet, S18 under 18, S06 home space role cards, S07 and S08 area, K01 seeker profile, E01 employer profile with the approximate-location rule, E19 pin picker, S20 and S10 Me and profile, S21 one-time setup, S22 log out and the returning-user login table. Section 2.2 now points to it.
+- New screens: S17, S18, S20, S21, S22, S23. The old S05 is split: consent moved to S17 and now comes before the date of birth.
+- New section 15: slice 1 copy table (every string key, English, grade 5 to 6, no "please", no exclamation marks) and a slice accessibility test list. 3.7 OTP bullet aligned to S04. Section 14 screen-to-slice table updated. Open questions 22 to 34 added with defaults.
+- Counted honestly: a new person reaches the feed in 7 screens (was claimed as 5).
 
 **v0.3 (2026-11-22)**
 - D17 reconciled across screens and flows: un-accept (worker no penalty, employer tiers apply under 24 h), unconfirmed swapped-out worker goes to Standby with no penalty, excused cancel once per 30 days (early or late), compensation base is the job minimum pay (hourly: hourly x up to 8 h), compensation contact kept for the pair until settled or 7 days, unanswered "I received it" auto-settles after 7 days, "Still coming?" at about 28 h, posting lead time 120 min new / 60 min trusted, backups default 1 only when needed workers is 3 or more, no photos, household jobs approximate pin only, 750 m circle, 2 km distance bands, ratings open after completion (paid is a trust signal only), employers see only "New" and "Low reliability", emergency employer cancel flagged for review.
@@ -31,11 +38,15 @@ Conventions: "F##" refers to spec requirement IDs. "Seeker" = worker mode, "Empl
 
 ## 1. Information architecture
 
-### 1.1 Role model and switching
-- One account, two modes (F2). The last-used mode opens on launch.
-- Mode switch lives top-left of the home tab as a pill showing the current mode ("Finding work" / "Hiring"). Tap opens a bottom sheet with two large cards and a check on the active one. Also available in Me.
-- Switching never logs out. If the other profile does not exist yet, the sheet leads into that profile's short setup.
-- Each mode has its own bottom bar and a one-word mode label at the top so users always know which mode they are in. (Colour treatment is the UI Designer's call, section 11.)
+### 1.1 One account, two spaces (D19)
+- One account, one phone number, two spaces: "Finding work" (seeker) and "Hiring" (employer). Login is by phone code, so one phone is one identity; the two spaces are never two accounts. The last-used space opens on launch.
+- **Home space.** Chosen at sign-up with two big cards, "I want work" and "I'm hiring" (S06, 2.1.7).
+- **Top bar.** Shows only a plain, non-tappable label of the current space: lime "Finding work" or blue "Hiring". No chevron, no pressed state, no sheet. It is text, not a button, for touch and for screen readers.
+- **The switch.** A deliberate button in the Me tab (S20, 2.1.11). Nowhere else.
+- **First switch to a space not yet set up** needs a short one-time setup (S21, 2.1.12): business details to hire, skills and area to work. Date of birth and the verified phone are already on file and never asked again.
+- Switching never logs out. Each space has its own bottom bar and its own top-bar label colour.
+- **Safety under D19:** a ban or suspension covers both spaces; reliability and record are kept per space; a user cannot apply to their own jobs; the two spaces never show contact details to each other; a new employer gets the normal first-job review the first time they post.
+- Possible later, not in the pilot: a gentle "Ready to hire?" prompt for reliable workers.
 
 ### 1.2 Seeker bottom tabs (4)
 | Tab | Icon | Contents |
@@ -43,7 +54,7 @@ Conventions: "F##" refers to spec requirement IDs. "Seeker" = worker mode, "Empl
 | Jobs | briefcase | Nearby list feed with distance. Same-day rescue strip when applicable. Filter chips. (No map tab in the pilot, see 2.4.) |
 | My Jobs | checklist | Segments: Pending, Confirmed, Standby, Done, Closed |
 | Alerts | bell (badge) | Notification centre (pushes and in-app list). Job-alert subscriptions are [Deferred] |
-| Me | person | Profile, reliability status, settings, help, delete account |
+| Me | person | Space switch card (S20), profile, reliability status, settings, help, log out, delete account |
 
 ### 1.3 Employer bottom tabs (4, centre action)
 | Tab | Icon | Contents |
@@ -51,7 +62,7 @@ Conventions: "F##" refers to spec requirement IDs. "Seeker" = worker mode, "Empl
 | My Posts | list | Active, Filled, Past; applicant badge per post |
 | Post (centre, raised) | plus | Post a job (blank form only; repost from past jobs is [Deferred]) |
 | Alerts | bell (badge) | Notification centre |
-| Me | person | Business profile, "Owed" status, settings, help, delete account |
+| Me | person | Space switch card (S20), business profile, "Owed" status, settings, help, log out, delete account |
 
 Labels always visible under icons. Centre Post button carries the employer's primary action.
 
@@ -61,15 +72,21 @@ Labels always visible under icons. Centre Post button carries the employer's pri
 | ID | Screen | Purpose |
 |---|---|---|
 | S01 | (retired, D5) | Language pick removed |
-| S02 | Welcome / value intro cards | **[Deferred]** intro cards. First launch goes straight to S03 |
-| S03 | Phone number entry | Mobile number, terms link |
-| S04 | OTP entry | Verify by SMS code (fixed test OTP locally, D14) |
-| S05 | Age, DOB and terms gate | Confirm 18+ with date of birth, accept terms and privacy (DOB collected once, for everyone) |
-| S06 | Role pick | "I want work" or "I'm hiring" |
-| S07 | Location permission primer + prompt | Explain why, then OS prompt |
-| S08 | Area picker (fallback) | Choose area manually if permission denied |
+| S02 | Welcome | One plain screen (mark, tagline, one button). The multi-card intro stays **[Deferred]** |
+| S03 | Phone number entry | +91 and 10 digits; no terms link (consent is S17) |
+| S04 | Code entry | 6 boxes, autofill, paste, resend 60 s, lockout (fixed test code locally, D14) |
+| S05 | Date of birth | Once only, for everyone; why we ask; confirm sheet. (Was "Age, DOB and terms"; terms moved to S17) |
+| S06 | Home space (role cards) | "I want work" or "I'm hiring"; sets the first space (D19) |
+| S07 | Location primer (sheet) | Explain why, then OS prompt (approximate only); seeker area |
+| S08 | Area picker | Choose area from a bundled list; fallback when location is denied or fails |
+| S17 | Terms and Privacy consent | Two unticked boxes, version shown; declined and updated-version states (new) |
+| S18 | Under 18 | Polite blocked screen (new) |
+| S20 | Me tab: space switch | The only place to switch space (D19) (new) |
+| S21 | One-time setup of the other space | Sheet, then K01 or E01 setup variant (new) |
+| S22 | Log out dialog | Confirm log out (new) |
+| S23 | Terms and Privacy text | Full text page opened from S17 (new) |
 | S09 | Notifications | Alerts tab |
-| S10 | Profile view/edit (role aware) | See and edit own profile |
+| S10 | Profile view/edit (role aware) | See and edit own profile for the current space; date of birth and phone read-only |
 | S11 | Settings | Notifications, blocked users, privacy, delete account. Theme and data saver rows are [Deferred] |
 | S12 | Report sheet | Pick a reason to report a job or user |
 | S13 | Blocked users | Manage blocks |
@@ -80,7 +97,7 @@ Labels always visible under icons. Centre Post button carries the employer's pri
 **Seeker**
 | ID | Screen | Purpose |
 |---|---|---|
-| K01 | Seeker profile setup | Name, skills, radius. No photo (photos [Deferred]; initials avatar only) |
+| K01 | Seeker profile setup | Name, area, optional skills and distance. No photo (photos [Deferred]; initials avatar only) |
 | K02 | Jobs feed (list) | Nearby jobs, day then nearest; same-day rescue strip |
 | K03 | Jobs map | **[Deferred]**. See 2.4 |
 | K04 | Filter sheet | Date, category, pay, distance |
@@ -103,7 +120,7 @@ Labels always visible under icons. Centre Post button carries the employer's pri
 **Employer**
 | ID | Screen | Purpose |
 |---|---|---|
-| E01 | Employer profile setup | Name, business type, address, location via E19 |
+| E01 | Employer profile setup | Business or person name, kind, address, pin via E19, home switch (approximate-location rule) |
 | E02 | My Posts | Posted jobs by status |
 | E03 | Post a job | Create in under 60 seconds; Needed and Backups steppers |
 | E04 | Repost picker | **[Deferred]** (repost templates) |
@@ -121,42 +138,530 @@ Labels always visible under icons. Centre Post button carries the employer's pri
 | E16 | Posting blocked | Explanation and path to unblock |
 | E17 | Confirmation status | "Still coming?" results and swap-in-backup (part of E08) |
 | E18 | Waiting for worker confirmation (new) | New-employer state: number locked until the worker taps "Yes, I'm coming" (part of E08) |
-| E19 | Location pin picker (new) | One-screen pin picker shared by E01 and E03 |
+| E19 | Location pin picker (new) | One-screen pin picker shared by E01 and E03; nudge buttons and area fallback |
 
 ---
 
 ## 2. Wireframes (key screens)
 
-### 2.1 Onboarding and OTP (S03, S04, S05)
+### 2.1 Slice 1: identity, onboarding and profiles (S02 to S08, S10, S17 to S23, K01, E01, E19)
+
+Everything in this section is built in slice S1 (section 14). Moments of delight in slice 1 are only W01 (mark on S02, first launch only) and W02 (code accepted on S04). Every other screen, and every error, is plain (WHIMSY section 11).
+
+#### 2.1.0 Flow map and shared rules
 
 ```
-S03 Phone               S04 OTP                  S05 Age + terms
-+------------------+    +------------------+     +------------------+
-| <                |    | <  +91 98xxx 12  |     | One last step    |
-|  Your mobile no. |    |  Enter 6-digit   |     | Date of birth    |
-|  [+91][_________]|    |  code            |     | [DD][MM][YYYY]   |
-|  We send one SMS |    |  [_][_][_][_][_][_]|   | [ ] I accept     |
-|  code. No spam.  |    |  (auto-filled)   |     |  Terms & Privacy |
-| [   Get code   ] |    |  Resend in 1:00  |     | [   Continue   ] |
-|  Terms - Privacy |    |  [Wrong number?] |     +------------------+
-+------------------+    | [    Verify    ] |
-                        +------------------+
-```
-Notes:
-- First launch opens S03 directly. The intro cards (S02) are [Deferred].
-- Phone field: numeric keypad, fixed +91, 10 digits, button enabled at 10 digits.
-- OTP: 6 boxes, numeric keypad, SMS auto-read (Android SMS Retriever, no SMS permission). Auto-submit on 6th digit. The code expires after 300 s. Resend countdown 60 s (matches the server limit), then link. Local build uses a fixed test OTP (D14).
-- S05: date of birth is collected here once, for seekers and employers. Under 18 shows a polite blocked screen. Terms checkbox not pre-ticked. DOB is not asked again anywhere.
-- Language is never asked (D5). English only.
+New user
+S02 Welcome -> S03 Phone -> S04 Code -> S17 Terms -> S05 Birth date -> S06 Home space
+   -> K01 seeker details (+ area sheet S07 / list S08)   -> K02 Jobs feed
+   -> E01 employer details (+ pin E19)                   -> E02 My Posts
 
-### 2.2 Role pick (S06)
-Two full-width cards at least 120 dp tall: "I want work" (Find jobs near me) and "I'm hiring" (Post a job, free). "You can switch any time." After pick: location primer (S07), then minimal profile (name only for seekers; business name plus pin via E19 for employers). Everything else is "Add later".
+Returning user
+S02 -> S03 -> S04 -> (first missing step, or straight to the last-used space)
+
+Later, from Me (S20): Switch -> [S21 one-time setup -> K01 or E01 setup variant] -> other space
+```
+
+**Onboarding state machine.** After every successful code check the server tells the app the first missing step, in this fixed order: consent (S17), date of birth (S05), under-18 check (S18), home space (S06), home profile (K01 or E01). The app always opens that step. A person who quits half way resumes there after the next login. Each screen saves with its own button, so nothing is ever half saved.
+
+**Why consent comes before date of birth.** The Privacy notice must be shown before we collect more personal data than the phone number. Lawyer to confirm (open question 22).
+
+**Back rules.** S04 back goes to S03 with the number kept. From S17 onward the code has been used and earlier steps are saved, so back never returns to S04 or to a saved step. System back on S17, S05 or S06 opens the dialog "Leave sign up?" (Stay, or Leave, which logs out). A setup variant (S21) uses its own discard dialog (2.1.12).
+
+**Screen count.** A new person reaches the feed in 7 screens: S02, S03, S04, S17, S05, S06, K01. Only three need typing (number, birth date, name); the code normally fills itself. No step counter is shown, because the path differs for returning users.
+
+**No chrome during onboarding.** No bottom bar and no space label until a home space exists (after S06). From K02 or E02 on, the top bar shows the plain space label (2.1.11).
+
+**Shared states (every screen below inherits these unless it says otherwise).**
+| State | What the user sees | Rule |
+|---|---|---|
+| Saving or sending | Primary button shows the loading ring, same width, no layout shift; fields and chips stay visible and are disabled | After 8 s the line "Taking longer than usual." appears under the button |
+| Failed save (server) | Inline banner above the button, danger style with icon: "Something went wrong on our side. Your details are still here. Try again." | Input kept. No snackbar for errors |
+| No network | Slim banner "No internet" at top plus the inline line "No internet. Your details are still here. Connect and try again." when a button is pressed | Every write needs a connection (3.5). The button stays enabled so the user gets the reason, not a dead control. "Back online" for 2 s after |
+| Validation | Message under the field with the circle-alert icon, danger text, never colour only | Shown when the user leaves the field or presses the button, never while still typing (exceptions are stated per screen) |
+| Account blocked or suspended | Full-screen explanation with support contact (3.7) | Applies to both spaces (D19) |
+
+**Keyboards.** Phone, code and date fields use the numeric keypad. Name fields use word capitalisation and no autocorrect. All primary buttons are in a sticky bar above the keyboard (the bar rises with the keyboard; content scrolls under it).
+
+**Text scale.** All slice 1 screens must reflow at 200 percent with nothing clipped: buttons and chips wrap to two lines, content scrolls, sticky bars never cover a field that has focus. The only fixed-geometry controls are the code boxes and the three date boxes, which clamp their digits at 1.5x (DESIGN_SYSTEM 5.8) while the labels around them keep growing.
+
+#### 2.1.1 S02 Welcome
+
+```
++--------------------------------+
+|                                |
+|         [ slip mark ]          |
+|         Find My Work           |
+|     Work near you. Today.      |
+|                                |
+|  Find day work near you. Or    |
+|  find workers for your shop,   |
+|  kitchen or farm.              |
+|  For people 18 and older.      |
+|                                |
+| [ Continue with mobile number ]|
+|        Made in Kottayam        |
++--------------------------------+
+```
+- One plain screen, not the deferred intro cards (those stay [Deferred]). Shown to anyone with no valid saved login, including after log out. A person with a valid saved login never sees it: the app opens the last-used space from cache and refreshes in place.
+- One button for new and returning people. The phone number decides which they are, and S03 never says (3.7).
+- The mark animates once on the very first launch (W01) and is static every time after.
+- States: there are none. No network does not matter here; S03 reports it when a code is requested. While the saved login is being checked the system splash stays up (up to 3 s). After 3 s with a cached login the app opens the cached home; with none, S02 shows.
+- Session ended (token revoked or expired): S02 shows with a banner "Your login ended. Enter your number to log in again."
+- A11y: focus order is the title (heading), tagline, body text, button. The mark is decorative and excluded. At 200 percent the body wraps to about 8 lines, the button label wraps to two lines and the content scrolls; the mark shrinks to at most 20 percent of the screen height. The sticky button is the only focus target besides the text.
+
+#### 2.1.2 S03 Phone entry
+
+```
++--------------------------------+
+| <                              |
+| Your mobile number             |
+| We send one SMS with a 6-digit |
+| code. We do not send ads.      |
+|                                |
+| Mobile number                  |
+| [ +91 | 9 8 7 6 5 4 3 2 1 0 ]  |
+| 10 digits                      |
+|                                |
+| [         Get code           ] |
++--------------------------------+
+```
+- The `+91` segment is fixed and not editable (DESIGN_SYSTEM 5.7). The field takes 10 digits. The label sits above the field, always visible.
+- The Terms and Privacy links are not on this screen. Tapping "Get code" is not consent; consent is S17.
+- No phone-number hint picker in the pilot (it needs a Google service and is not needed).
+
+Validation (all done on the phone, repeated on the server):
+| Input | Result |
+|---|---|
+| Letters, spaces, dashes | Not accepted by the keypad filter |
+| Paste of `+91 98765 43210`, `098765 43210` or `9876543210` | Normalised: non-digits removed, a leading `91` removed when 12 digits, a leading `0` removed when 11 digits |
+| More than 10 digits after normalising | Nothing is cut silently. Error "That is more than 10 digits. Check the number." |
+| First digit is 0 to 5 | Error at once, as soon as that first digit is typed: "Mobile numbers start with 6, 7, 8 or 9." Button disabled, the reason is the error line |
+| Fewer than 10 digits | Button disabled. The helper "10 digits" is the visible reason and is the field's accessibility hint |
+| 10 digits starting 6 to 9 | Button "Get code" enabled |
+
+States:
+- Sending: button shows the ring and "Sending code".
+- Code requested again within 60 s (for example after "Wrong number?" on S04): error "A code was sent a moment ago. Try again in {time}."
+- Rate limit (1 per 60 s, 5 per hour, 10 per day per number, ARCHITECTURE): "Too many codes for this number. Try again in {time}." with a real time (for example "45 minutes").
+- SMS provider failure: "We could not send the code. Try again in a minute."
+- No network and server error: shared states above. The typed number is kept.
+- Never reveals whether the number has an account or is banned.
+- Local build: any number in the local test table works with the fixed test code (D14). Not visible to users.
+- A11y: focus lands in the field on open and the keypad opens. Reading order: heading, body, field (read as "Mobile number, country code plus 91, 10 digits"), helper, button. Errors are announced as a live region when they appear. At 200 percent the heading wraps and the field stays 56 dp tall with the digits at body size; the sticky button wraps its label.
+
+#### 2.1.3 S04 Code entry
+
+```
++--------------------------------+
+| <  Enter the 6-digit code      |
+| Sent to +91 98765 43210        |
+| [Wrong number?]                |
+|                                |
+| [ 4 ][ 8 ][ 1 ][  ][  ][  ]    |
+| (status line, see table)       |
+|                                |
+| Resend code in 0:42            |
+| [Did not get the code?]        |
+| [          Verify          ]   |
++--------------------------------+
+```
+- Six boxes drive one hidden numeric field (OtpField, DESIGN_SYSTEM 5.8). Typing fills the next box (auto-advance); backspace moves back one box. The first box is active on open and the keypad opens.
+- **Autofill.** Android SMS Retriever with the one-time-code hint, no SMS permission. When the SMS arrives the boxes fill by themselves and the code is submitted.
+- **Paste.** Pasting any text fills the boxes from the first run of 6 digits found in it ("Your code is 481923" works). Other characters are dropped.
+- **Auto-submit.** The sixth digit sends the code. "Verify" is also there as a button for the failure states and for people who want to press it (disabled until 6 digits).
+- The number shown is the one that was sent to. "Wrong number?" goes back to S03 with the number kept.
+- Timing is kept as end timestamps, not as ticking counters, so the screen is right after the app goes to the background and comes back.
+
+| State | Boxes | Status line (icon + words) | Actions |
+|---|---|---|---|
+| Waiting | Empty, first active | none | Resend countdown "Resend code in 0:42" (60 s) |
+| Typing | Fill left to right | none | Verify enabled at 6 digits |
+| Checking | Filled, disabled | Ring + "Checking the code" | none |
+| Success (W02) | Fill lime with ink digits, one light haptic, about 440 ms, then next screen | Announced: "Code verified" | none |
+| Wrong code | Cleared, red 2 dp border, 2 short shakes (6 dp, 240 ms, none with reduce-motion), no haptic | "That code is not right. Try again." then "4 tries left" | Typing clears the error |
+| 5th wrong code (lockout) | Disabled | "Too many wrong codes. Try again in {time}." | Resend hidden. Only "Wrong number?" works. The lockout is kept by the server: reopening the app shows the same screen with the time left. Default length 15 minutes |
+| Expired (300 s) | Disabled, grey | "This code ran out. Get a new one." | "Get a new code" button shown at once if the 60 s has passed |
+| Resend available | Cleared on tap | Countdown becomes the text button "Get a new code" at 0:00 | After tap: new code sent, old code is dead, countdown restarts, announced "New code sent. Use the newest code." |
+| Resend refused (5 per hour, 10 per day) | unchanged | "Too many codes for this number. Try again in {time}." | none |
+| Not received after 30 s | unchanged | The link "Did not get the code?" appears | Opens a help sheet: check the number shown, wait up to a minute then ask for a new code, or try later |
+| No network when checking | Stay filled | Banner "No internet" + "No internet. Your code is still here. Connect and try again." | "Verify" tries again |
+| SMS or server failure | unchanged | "Something went wrong on our side. Your code is still here. Try again." | "Verify" |
+
+- No delight anywhere except W02 on success. Errors have no animation beyond the allowed shake and no haptic.
+- Local build: one fixed test code (D14).
+- A11y: the six boxes are one text field ("6 digit code, 3 entered"). Autofill and paste both work with TalkBack. Focus order: back, heading, number line, "Wrong number?", code field, status line, countdown or resend, help link, Verify. The countdown is not read every second: it announces once at the start ("You can ask for a new code in 60 seconds") and once at 0:00 ("You can ask for a new code now"). Status lines are live regions. At 200 percent the boxes narrow (never below 44 dp wide) and their digits clamp at 1.5x; everything else wraps; the heading may take three lines.
+
+#### 2.1.4 S17 Terms and Privacy consent (and S23 text viewer)
+
+```
++--------------------------------+
+| Before you start               |
+| Find My Work helps workers and |
+| employers find each other.     |
+|  - We are not the employer.    |
+|  - You and the employer settle |
+|    pay directly.               |
+|  - We keep your details to run |
+|    the app. The Privacy notice |
+|    tells you how.              |
+|                                |
+| [ ] I accept the Terms of use. |
+|     Version 1.0, 22 Nov 2026   |
+|     Read the Terms of use      |
+| [ ] I agree to the Privacy     |
+|     notice.                    |
+|     Version 1.0, 22 Nov 2026   |
+|     Read the Privacy notice    |
+|                                |
+| Tick both boxes to continue.   |
+| [      Agree and continue    ] |
+| Not now                        |
++--------------------------------+
+```
+- Two separate boxes, never pre-ticked, because agreeing to the Terms and agreeing to how data is used are different things. The whole row is the tap target (48 dp minimum).
+- **Version shown.** Each document shows its version and date, read from config (`terms_version`, `privacy_version`). The server stores which versions were accepted, the time and the app build. The local and pilot-test builds show the placeholder text until the lawyer review (BACKLOG); real users must never see placeholders.
+- "Read the Terms of use" and "Read the Privacy notice" open S23, a plain scrolling text page with the title, version and date line and no accept button. Back returns to S17 with the boxes as they were. The text is bundled in the app so it opens without internet. If the server says the version is newer than the bundled text when the user agrees, the screen shows "We updated the terms while you read. Read them again." and updates the bundled text copy from the server on the next load.
+- Button disabled until both are ticked; the visible reason is "Tick both boxes to continue."
+- **Consent declined.** "Not now" shows a plain state on the same screen: title "You need to agree to use the app", body "We cannot make an account without your agreement. We will remove your number from our system." Buttons: "Go back and read" (primary) and "Log out" (text). No illustration, no delight. Default: the unfinished account is deleted within 24 hours (open question 23).
+- **Updated documents (returning user).** If a document has a newer version than the one the user accepted, S17 appears at login with only the changed documents, title "We updated our terms", body "Read the new version, then agree to keep using the app." Declining logs the user out with the same declined state.
+- Saving errors: shared states.
+- S23 states: skeleton while a server copy loads, then text; failure "Could not open this text. Try again." with Retry. A long text is a scrolling page with headings that screen readers can jump between.
+- A11y: focus order: heading, intro, three points, Terms checkbox, "Read the Terms of use", Privacy checkbox, "Read the Privacy notice", reason line, button, "Not now". Checkboxes announce "Checkbox, not ticked, I accept the Terms of use, version 1.0". Links are read as links, with the document name. At 200 percent the page scrolls; the button bar stays pinned and wraps to two lines. Text links keep 48 dp height.
+
+#### 2.1.5 S05 Date of birth (once only)
+
+```
++--------------------------------+
+| Your date of birth             |
+| We ask once, to check that you |
+| are 18 or older.               |
+|                                |
+|  Day     Month     Year        |
+| [ DD ]   [ MM ]   [ YYYY ]     |
+|                                |
+| [i] Why we ask                 |
+|  Find My Work is for people 18 |
+|  and older. We use your date   |
+|  of birth only to check your   |
+|  age. Other people never see   |
+|  it. You cannot change it later|
+|                                |
+| [         Continue         ]   |
++--------------------------------+
+
+Confirm sheet
++--------------------------------+
+| Is this right?                 |
+| 14 March 2001                  |
+| You cannot change your date of |
+| birth after this.              |
+| [      Yes, save it        ]   |
+| [        Change it         ]   |
++--------------------------------+
+```
+- Three numeric boxes (day 2 digits, month 2, year 4). Typing the last digit of a box moves to the next. Backspace on an empty box moves back. No calendar picker: a picker means scrolling through many years on a cheap phone.
+- The "Why we ask" note is always visible, not hidden behind a tap, with the info icon and the heading word.
+- Asked once, for everyone, in either space. It is never shown again, and S10 shows it only as "Saved. It cannot be changed." (D19: already on file when the other space is set up.)
+- **Validation** (on Continue, or when all 8 digits are in):
+  | Input | Message |
+  |---|---|
+  | A box empty | "Enter the day, month and year." |
+  | Not a real date (31 Feb, month 13, day 0) | "That date does not exist. Check the day and month." |
+  | In the future | "That date has not happened yet. Check the year." |
+  | Year more than 100 years ago | "Check the year." |
+- **Confirm sheet.** After a valid date, the sheet repeats it with the month spelled out ("14 March 2001") so a swapped day and month is easy to see. "Yes, save it" saves; "Change it" closes the sheet with the boxes as they were. The sheet cannot be dismissed by tapping outside while the save is running.
+- On save the server computes the age on the IST date and answers either "18 or older" (go on to S06) or "under 18" (S18). The date is stored either way, so a refused person cannot try again with a different date.
+- A genuine typing mistake after saving is corrected only by support in the pilot (open question 24).
+- States: saving, failed save, no network: shared states.
+- A11y: three labelled fields (Day, Month, Year) in one group named "Date of birth"; each reads its hint ("Day, 2 digits"). Auto-advance is announced by focus moving, not by extra speech. Errors are live regions and name the field when one box is the cause. The confirm sheet announces "Is this right? 14 March 2001" on open and returns focus to Continue on close. At 200 percent the labels wrap above the boxes, the boxes keep their fixed width and clamp digits at 1.5x, and the note wraps below.
+
+#### 2.1.6 S18 Under 18
+
+```
++--------------------------------+
+| (i)                            |
+| You must be 18 or older        |
+| Find My Work is for people 18  |
+| and older. We cannot make an   |
+| account for you now. You can   |
+| use the app once you turn 18.  |
+| Log in again then.             |
+| [          Log out         ]   |
++--------------------------------+
+```
+- Calm and polite. Status icon only, no illustration, no blame, no lecture (WHIMSY section 11).
+- Back does nothing (no earlier screen can change the answer). The only action is "Log out".
+- Logging in again before the 18th birthday shows this screen again. After the birthday the same login goes straight on to the next missing step; nothing is asked twice.
+- A11y: the heading takes focus when the screen opens and is announced. At 200 percent the text wraps and scrolls; the button is pinned.
+
+#### 2.1.7 S06 Home space (role cards)
+
+```
++--------------------------------+
+| What do you want to do first?  |
+| +----------------------------+ |
+| | I want work             [v]| |
+| | Find jobs near me          | |
+| +----------------------------+ |
+| +----------------------------+ |
+| | I'm hiring                 | |
+| | Post a job, free           | |
+| +----------------------------+ |
+| You can use the other side     |
+| later. Open Me and tap the switch button. |
+|                                |
+| Pick one to continue.          |
+| [         Continue         ]   |
++--------------------------------+
+```
+- The two cards reuse the mode sheet card as built (`_ModeCard` in `mode_sheet.dart`): title in title2, body in body, at least 120 dp tall, the selected card gets the mode fill (lime for work, blue tint for hiring), a 2 dp border and a check. Engineering extracts the card into a shared widget. The mode sheet itself is no longer opened from the top bar (D19), and is not used anywhere in the pilot.
+- Neither card is selected on arrival. Tapping selects (a mistaken tap costs nothing); "Continue" confirms. Reason line shown while nothing is picked: "Pick one to continue."
+- The card is chosen as the home space and sets the first space the user lands in. Nothing about the choice is permanent: D19 lets the user set up and switch to the other side from Me.
+- Copy replaces "You can switch any time." (it said the switch can be done anywhere) with the sentence above, which says where the switch is.
+- No stamp or animation on selection beyond the standard chip colour change. The space label then appears in the top bar of the first real screen.
+- Save failure and no network: shared states; the selection is kept.
+- A11y: the two cards are one single-choice group, announced "Choose where to start, 2 choices", each as "I want work, Find jobs near me, not selected" (selected state on the chosen one). Focus order: heading, card 1, card 2, note, reason line, Continue. At 200 percent card text wraps and the cards grow; they never clip.
+
+#### 2.1.8 S07 Location primer, S08 Area picker (seeker area)
+
+```
+S07 sheet (from the Area row in K01)     S08 Area picker
++------------------------------+        +------------------------------+
+| Find jobs near you           |        | < Choose your area           |
+| We use your location once    |        | Pick the junction nearest    |
+| to find your area. We save   |        | you: Collectorate, Baker     |
+| the area, not your exact     |        | Junction, Nagampadam or      |
+| spot.                        |        | Thirunakkara.                |
+| [  Use my location  ]        |        | ( ) Baker Junction           |
+| [ Choose my area myself ]    |        | (o) Collectorate             |
++------------------------------+        | ( ) Nagampadam ...           |
+                                        | [        Save area        ]  |
+                                        +------------------------------+
+```
+- The app asks for approximate location only. It reads it once, picks the nearest area from the area list, and throws the reading away. It stores the area and the area's centre point, never the position. (D12 spirit; engineering to confirm in ARCHITECTURE.)
+- Location results:
+  | Result | What happens |
+  |---|---|
+  | Allowed, found within 10 s | K01 shows the nearest area in the Area row with "Change" |
+  | More than 40 km from Kottayam | S08 opens with "You seem to be outside Kottayam. Choose an area." |
+  | Denied, or services off | S08 opens with "Choose your area to see jobs near you." No repeated prompts, no pushing to settings |
+  | No fix in 10 s | S08 opens with "We could not find your location. Choose your area." |
+- While finding: sheet shows the ring and "Finding your area".
+- S08 is one single-choice list. The area list is bundled with the app, so S08 always works with no internet. Rows are 56 dp, the chosen row has the check. "Save area" is disabled until one is chosen, with the reason "Choose an area to continue."
+- Load failure (only if the list comes from the server): "Could not load the areas. Try again." with Retry.
+- No empty state.
+- A11y: sheet announces its title on open and returns focus to the Area row on close. S08 is a radio group, "Choose your area, 20 choices". Focus order: heading, helper text, list rows, Save area. At 200 percent rows wrap and grow.
+
+#### 2.1.9 K01 Seeker profile (first setup)
+
+```
++--------------------------------+
+| Your details                   |
+| Your name                      |
+| [ Arun Kumar              ]    |
+| Employers see "Arun K." until  |
+| they confirm you.              |
+| Your area                      |
+| [ Thirunakkara          >  ]   |
+| We save your area, not your    |
+| exact spot.                    |
+| Skills        Optional. Pick 5 |
+| (Waiter)(Kitchen)(Workshop)    |
+| (Vehicle)(Shop)(Delivery)      |
+| (Events)(Loading)(Farm)        |
+| (Cleaning)(Other)              |
+| How far will you go?           |
+| (2 km)(5 km)(10 km)(15)(25)    |
+| Optional. You can change this. |
+|                                |
+| [         Continue         ]   |
++--------------------------------+
+```
+- Required: name and area. Optional: skills and distance. A skip line is not needed because optional fields simply stay empty. The reason line while disabled: "Enter your name and choose your area to continue."
+- **Name rules.** 2 to 40 characters, letters, spaces, dots, apostrophes and hyphens, no digits, spaces trimmed. Messages: "Enter your name." (empty), "Use letters only." (digits or symbols), "That name is too long. Use up to 40 letters." (over 40), "This name cannot be used. Enter your own name." (the server's reserved-name and screening rules; no reason is given).
+- **Area row.** Opens S07 (location sheet), which ends in S08 if needed. Shows the area name once chosen, with the chevron.
+- **Skills.** The same 11 categories as the job categories (2.5), written in worker words: Waiter or catering, Kitchen helper, Workshop helper, Vehicle helper, Shop helper, Delivery, Event work, Loading, Farm work, Cleaning, Other. Multi-select, up to 5. At 5 the other chips are disabled with the visible line "You can pick up to 5." Selected chips carry the check and a thicker border (DESIGN_SYSTEM 5.2).
+- **Distance.** Single-select chips 2, 5, 10, 15, 25 km, default 10 km (Q15). Shown as selected from the start so the default is visible.
+- **Setup variant (S21).** Title "Set up finding work"; the line "Your number and age are already saved." sits under the title; the button reads "Save and switch"; nothing is prefilled from the other side.
+- **Onboarding variant.** Back opens "Leave sign up?" (2.1.0). After Continue the user lands on K02 with the home space label in the top bar.
+- States: saving, failed save, no network, name error: shared states. Profile fetch for S10 edit shows skeleton fields while loading.
+- A11y: focus order: heading, name field, name helper, Area row, area helper, Skills group, Distance group, reason line, button. Skills read as one group "Skills, optional, pick up to 5, 2 picked" with each chip as a checkbox; Distance reads as "How far will you go, 5 choices, 10 kilometres selected". Chips wrap onto rows (no horizontal scroll) so every chip is reachable by swipe and by switch access. At 200 percent each chip may take two lines; rows wrap; the sticky button wraps.
+
+#### 2.1.10 E01 Employer profile and E19 pin picker
+
+```
+E01                                        E19 Pin picker
++--------------------------------+        +------------------------------+
+| Your hiring details            |        | < Set your location          |
+| Business or your name          |        | +--------------------------+ |
+| [ Hotel Anand            ]     |        | |       [ map tiles ]      | |
+| Workers see this name on your  |        | |          (pin)           | |
+| jobs.                          |        | |                  [+][-]  | |
+| What kind of employer are you? |        | +--------------------------+ |
+| (Hotel or restaurant)(Caterer) |        | [ Use my current location ]  |
+| (Workshop)(Shop)(Farm)         |        | Near Thirunakkara            |
+| (Event organiser)(Household)   |        | Move the map so the pin is   |
+| (Other)                        |        | on your door.                |
+| Address                        |        | Move pin with buttons        |
+| [ Main Rd, Thirunakkara  ]     |        | [     Confirm location    ]  |
+| Street, building and area.     |        +------------------------------+
+| Pin on the map                 |
+| [ Pin set near Thirunakkara >] |
+| [ ] This place is also my home |
+| [i] Workers will see this      |
+|  address before they apply.    |
+| [i] Your first job is checked  |
+|  before workers see it.        |
+| [         Continue         ]   |
++--------------------------------+
+```
+**E01 fields.**
+- Business or person name: required, 2 to 60 characters; letters, digits, spaces and `. , & ' -`. Messages: "Enter a name." and "That name is too long. Use up to 60 letters." Same screening and reserved-name rule as K01 ("This name cannot be used. Enter your own name.").
+- Employer type: required single choice among Hotel or restaurant, Caterer, Workshop, Shop, Farm, Event organiser, Household, Other. If none is chosen when Continue is pressed: "Pick one."
+- Address: required, 5 to 120 characters, two lines, helper "Street, building and area." Error "Enter your address."
+- Pin: required, set in E19. The row reads "Set the pin" until done, then "Pin set near {area}". Error "Set the pin to continue."
+- Switch "This place is also my home": shown for every type except Household (which is always a home, so the switch is hidden and treated as on). Default off.
+- Reason line while disabled: "Fill in the name, kind, address and pin to continue."
+
+**The approximate-location rule (D12, D17), shown to the employer here and obeyed from S2 on.**
+| Setting | What workers see before they are confirmed | Note on this screen |
+|---|---|---|
+| Household, or "This place is also my home" on | A circle on the map and a distance band only. The exact address opens after acceptance | "Workers see only an approximate area until you confirm them. Your exact address stays private." |
+| Hotel or restaurant, Workshop, Shop, Farm, with the switch off | The exact address of the premises | "Workers will see this address before they apply." |
+| Caterer, Event organiser or Other, with the switch off | The exact address of this base, unless a job sets its own place in E03 | The premises note above plus "Each job can use its own place when you post." |
+- The employer's own screens always show the exact pin. The circle's centre is a fixed offset stored per job (S2), so it cannot be found by moving around (D12).
+- Household name: workers see the first name and one letter of the last name ("Arun K."), not the full name, with the helper "Workers see your first name and one letter of your last name." (open question 25).
+- New employer note: "Your first job is checked before workers see it. This usually takes a short while." (D17; founder-verified employers skip it.) Shown once here as an info row; repeated at the first post.
+- **Setup variant (S21).** Title "Set up hiring", the intro line "Your number and age are already saved." and the button "Save and switch" (D19).
+
+**E19 Pin picker.** One screen shared with E03 in slice 2.
+- A map with a fixed pin in the centre; dragging moves the map. Zoom buttons (+ and -, 48 dp) in addition to pinch. "Use my current location" asks for approximate location, then centres the map there. No address search (BACKLOG G2). A line under the map names the nearest area from the bundled area list: "Near {area}".
+- "Move pin with buttons" opens four arrow buttons (north, south, east, west) that move the pin 50 m each, so a screen-reader user, a switch user or anyone who cannot drag can place it. A short link "Choose my area instead" sets the pin to the area's centre through S08.
+- "Confirm location" returns the pin to E01. It is always enabled once a pin exists.
+| State | What the user sees |
+|---|---|
+| Tiles loading | Grey map block with "Map is loading" (no spinner on the map); controls usable |
+| Tiles failed or no network | "The map did not load. You can choose your area instead." with the S08 list as the fallback; the pin then equals the area centre |
+| Finding location | Ring in the button and "Finding your location" |
+| Permission denied or location off | "Location is off for this app. Move the map by hand." The map and buttons still work |
+| No fix in 10 s | "We could not find your location. Move the map by hand." |
+| Fix is rough (worse than about 100 m) | Pin placed, line "Your location is not exact. Move the pin to your door." |
+| Pin is more than 40 km from Kottayam | Line "This is outside Kottayam. Find My Work works in Kottayam for now." Confirm still works (open question 26) |
+- Saving the E01 form: shared states.
+- A11y (E01): focus order: heading, name, name helper, type group, address, address helper, pin row, home switch, info rows, button. The type group is single-choice ("What kind of employer are you, 8 choices"). Info rows are read after the control they explain. At 200 percent chips wrap to many rows and the address field grows to four lines.
+- A11y (E19): the map is one element: "Map. The pin is near Thirunakkara." (updated live when it moves). The nudge buttons and "Choose my area instead" give a full non-drag path. Focus order: back, map, zoom in, zoom out, Use my current location, area line, Move pin with buttons, Choose my area instead, Confirm location. At 200 percent the map height shrinks to keep the buttons and Confirm on screen without scrolling the map itself.
+
+#### 2.1.11 S20 Me tab: the space switch, and S10 profile
+
+```
++--------------------------------+
+| Finding work            [bell] |   top bar: plain label, not a button
+|--------------------------------|
+| [mark] Arun K.                 |
+|        You are finding work    |
+|                                |
+| +----------------------------+ |
+| | Hiring side                | |
+| | Not set up yet. Set up     | |
+| | takes about a minute.      | |
+| | [  Set up hiring  ]        | |
+| +----------------------------+ |
+| The two sides are kept apart.  |
+| You cannot apply to your own   |
+| jobs.                          |
+|                                |
+| Profile              >         |
+| Safety               >         |
+| Help                 >         |
+| Settings             >         |
+| [Log out]                      |
+| Jobs  MyJobs  Alerts  [Me]     |
++--------------------------------+
+```
+**Top bar label (D19).** The top bar of every home tab shows the current space as plain text with a fill (lime "Finding work", blue "Hiring"). It has no chevron, no pressed state and no tap action. TalkBack reads it as plain text ("Finding work"), not as a button. It never opens the mode sheet.
+
+**The switch.** A deliberate button on the Me tab inside the "other side" card. It cannot be reached by accident from any other screen.
+| Other side is | Card says | Button | What happens on tap |
+|---|---|---|---|
+| Set up | "Hiring side. Set up and ready." | "Switch to hiring" (or "Switch to finding work") | The label and bar colours cross-fade (150 ms) and the user lands on the first tab of the other space (Jobs or My Posts). A short snackbar: "You are now hiring." The server is told the last-used space; a failed notice is retried quietly, the switch itself works offline |
+| Not set up | "Hiring side. Not set up yet. Set up takes about a minute." | "Set up hiring" (or "Set up finding work") | Opens the one-time setup (2.1.12) |
+- No confirmation dialog for a plain switch: it is reversible and nothing is lost.
+- Switching is never blocked by reliability limits, a posting block (E16) or open jobs on either side. A ban or suspension covers both spaces (D19) and shows the full-screen explanation instead.
+- Active booked jobs, applications, posts and notices stay where they are. Alerts show the current space only.
+- Safety rules kept (D19): one phone means one identity; reliability and record are kept per space; a user cannot apply to their own jobs; the two spaces never show contact details to each other; a new employer gets the normal first-job review.
+- Not in the pilot: a "Ready to hire?" prompt for reliable workers (D19, later).
+- Slice 5b note: a push meant for the other space opens a small sheet "This is about your {space}. Switch to see it." with "Switch" and "Not now". It never switches by itself (open question 27).
+- No badge or count for the other side in slice 1; the card shows only set up or not.
+
+**S10 Profile (Me, then Profile).** Shows the current space's profile for edit. Seeker: name, area, skills, distance, the same fields and rules as K01. Employer: name, type, address, pin (E19), home switch, same rules as E01. Read-only rows for both: "Date of birth: Saved. It cannot be changed." and "Mobile number: {number}. Verified." with the line "To change your number, write to support." (number change is not in the pilot). The sticky button "Save changes" is enabled only when something changed. Success: snackbar "Changes saved." States: skeleton while loading, failed save, no network (shared states). Changing the household or premises setting affects only future posts; jobs already posted keep how they were shown.
+- A11y (S20, S10): focus order: top bar label, header, card title, card status, switch button, kept-apart note, Profile, Safety, Help, Settings, Log out. The switch button announces its result: "Now hiring. My Posts." At 200 percent the card text wraps, the button label wraps to two lines, and the header row stacks the mark above the name.
+
+#### 2.1.12 S21 One-time setup of the other space
+
+```
+Sheet                                 Then a full screen
++------------------------------+     +------------------------------+
+| Set up hiring                |     | < Set up hiring              |
+| This takes about a minute.   |     | Your number and age are      |
+| Your number and age are      |     | already saved.               |
+| already saved.               |     | (E01 fields)                 |
+| [      Start setup      ]    |     | [   Save and switch   ]      |
+| [        Not now        ]    |     +------------------------------+
++------------------------------+
+```
+- Needed once per space, on the first switch to a space that has no profile. Date of birth and the verified phone are never asked again.
+- **To hiring:** E01 setup variant (name, kind, address, pin). **To finding work:** K01 setup variant (name, area, optional skills and distance). Fields start empty; nothing is copied between spaces.
+- "Save and switch" saves the profile and the switch in one step. On success the user lands on the first tab of the new space and sees the snackbar "Saved. You are now hiring." (or "Saved. You are now finding work."). No celebration.
+- "Not now" closes the sheet and nothing changes. Leaving the setup screen with typed input opens a dialog: "Leave setup?" / "What you typed will not be saved." / "Keep editing" (primary) / "Leave". Leaving returns to Me in the same space.
+- If the app is closed mid-setup nothing is saved and the card on Me still says "Not set up yet."
+- Failure to save: shared states; the user stays on the form and the space does not change.
+- First switch to Hiring also shows the new-employer first-job note (2.1.10).
+- A11y: the sheet announces its title on open; Start setup takes focus first; closing returns focus to the card's button. The setup screens follow K01 and E01 notes.
+
+#### 2.1.13 S22 Log out, and returning-user login
+
+```
+Dialog
++------------------------------+
+| Log out?                     |
+| You will need a new code to  |
+| log in again. Your profile   |
+| and jobs stay saved.         |
+| [       Log out       ]      |
+| [   Stay logged in    ]      |
++------------------------------+
+```
+- Log out is the text button at the bottom of Me. It opens this dialog (a dialog is allowed for log out, DESIGN_SYSTEM 5.12). "Stay logged in" is the same size and weight as "Log out" and is the first focus.
+- On "Log out": the session ends on this phone, cached lists and profile data on the phone are cleared, and S02 shows. The phone number is not remembered or prefilled on the next login (shared phones are common).
+- Log out always works, even with no internet: the phone signs out at once and tells the server later. A failed notice is never shown to the user.
+- Nothing is deleted on the server. Jobs, reliability, ratings and both profiles stay.
+
+**Returning-user login.** Same screens: S02, S03, S04. After the code is accepted the server says where to go:
+| Account state | Goes to |
+|---|---|
+| Everything done | The last-used space, first tab. No consent or profile questions |
+| No consent, or a newer Terms or Privacy version than accepted | S17 (update variant for a newer version) |
+| No date of birth | S05 |
+| Under 18 | S18 |
+| No home space chosen | S06 |
+| Home profile missing | K01 or E01 for the home space |
+| Other space not set up | Nothing: it only shows as "Not set up yet" in Me |
+| Banned or suspended | Full-screen explanation (3.7), after the code is checked. The number is proven at that point |
+| Marked for deletion (7-day grace) | Handled in slice 7 (S15); not reachable in slice 1 |
+- Before the code is checked nothing about the number is revealed. A banned, new or returning number gets the same S03 and S04 messages.
+- Login on a second phone ends nothing on the first phone in the pilot. Each phone has its own session.
+- A11y (S22): the dialog announces its title and body on open; focus starts on "Stay logged in" and returns to the Log out button when closed. At 200 percent the two buttons stack and the dialog scrolls inside the screen.
+- A11y (returning flows): every redirect announces the new screen's heading; no screen traps the back button except where this section says so.
+
+### 2.2 Role pick: see S06 in 2.1.7
+The old text lived here. The cards, the "I want work" and "I'm hiring" wording and the first-profile step are now specified in 2.1.7, 2.1.9 and 2.1.10.
 
 ### 2.3 Nearby jobs feed (K02), list only
 
 ```
 +--------------------------------+
-| [Finding work v]   Kottayam [bell]|
+| Finding work       Kottayam [bell]|
 | (Today)(Tomorrow)(This week)(Date) [Filters 2]|
 |--------------------------------|
 | SAME-DAY WORK FOR YOU   (rescue)|   <- only after an employer cancel / un-accept under 24 h, 3.8
@@ -183,7 +688,7 @@ Two full-width cards at least 120 dp tall: "I want work" (Find jobs near me) and
 
 ### 2.4 Map: deferred
 The seeker Map tab and K03 are [Deferred] (SPEC section 12). Pilot is list feed with distance only. Notes for later only:
-- A List | Map segmented control under the mode pill in K02, same filters for both, list fallback when tiles fail, approximate jobs drawn as the stored circle (not a pin).
+- A List | Map segmented control under the top bar in K02, same filters for both, list fallback when tiles fail, approximate jobs drawn as the stored circle (not a pin).
 - The employer pin picker (E19) is **not** deferred: employers need it to set their location. It is first needed in **S1** (E01 captures lat/lng for the employer profile) and reused in **S2** (E03 can set a different location per job, for example a household job). The map provider (or a no-tiles fallback) must therefore be chosen before S1 starts. E19 is one screen: map or coordinate view, "use my current location" button, editable address text, a "Confirm location" button. The provider is a build decision, not a UX one.
 - Job detail shows the approximate-area circle as a simple drawn graphic with no map provider needed (section 6).
 
@@ -595,11 +1100,11 @@ Rows: icon, one-line title, context line, relative time, unread dot; tap deep-li
 ## 3. Core user flows
 
 ### 3.1 Seeker: sign up to first application
-1. Open app; phone (S03), SMS, OTP auto-fill (S04). (No intro cards, S02 deferred.)
-2. DOB, 18+ and terms (S05).
-3. Pick "I want work" (S06).
-4. Location primer (S07); denied leads to the area picker (S08).
-5. Name only (K01); "Skip the rest, add later". Lands on feed (K02) within 5 screens of install.
+1. Open app; Welcome (S02), phone (S03), SMS, code auto-fill (S04). (The multi-card intro stays deferred; S02 is one plain screen.)
+2. Terms and Privacy consent (S17), then date of birth (S05), see 2.1.4 and 2.1.5.
+3. Pick the home space "I want work" (S06). The top bar will show the plain label "Finding work" (D19).
+4. Seeker details (K01): name and area (the area row opens the location primer S07; denied or failed leads to the area picker S08). Skills and distance are optional ("Add later").
+5. Lands on feed (K02) in 7 screens from install (S02, S03, S04, S17, S05, S06, K01); only three need typing. To hire later: Me, then "Set up hiring" (S20, S21).
 6. Browse, filter, open job (K05), Apply (K06), Send. Notification permission asked with a reason.
 7. Application appears under My Jobs > Pending.
 8. Profile completion nudge (skills) is a non-blocking card. No gate before apply. No photo step (deferred).
@@ -618,7 +1123,7 @@ Rows: icon, one-line title, context line, relative time, unread dot; tap deep-li
 8. If the job auto-completes (7.2): "This job was closed automatically" with no rating, no reliability effect, plus a "Report a problem" link.
 
 ### 3.3 Employer: sign up to first post
-S03 to S06 ("I'm hiring"), employer profile (E01: business name, type, location via E19, address text), empty My Posts with "Post your first job", E03, post. An unverified employer's first post is always held for review (E06); employers the founder has verified skip review (D17). After post: "We will tell you when people apply". First post of a new employer shows the one-time notes on lead time, late-cancel compensation, and the worker-number unlock (2.9).
+S02 to S06 (home space "I'm hiring"), employer profile (E01: business or person name, type, address text, pin via E19, with the approximate-location rule for household jobs), empty My Posts with "Post your first job", E03, post. An unverified employer's first post is always held for review (E06); employers the founder has verified skip review (D17). After post: "We will tell you when people apply". First post of a new employer shows the one-time notes on lead time, late-cancel compensation, and the worker-number unlock (2.9).
 
 ### 3.4 Employer: hire to close
 1. Push "Arun applied". Open E08.
@@ -655,7 +1160,7 @@ S03 to S06 ("I'm hiring"), employer profile (E01: business name, type, location 
 ### 3.7 Error states
 Principle: say what happened, what is safe, what to do, in one or two short lines, keeping the user's input.
 - **No network:** slim banner "No internet", cached content stays readable. All writes need connection (3.5). "Back online" for 2 s.
-- **OTP:** wrong code (shake, 5 attempts shown), code expired after 300 s, not received after 30 s opens help sheet (Check number, Resend after 60 s, Try later), provider failure "Try again in a minute". Never reveals whether a number is registered or banned beyond a generic message.
+- **Code (OTP):** every state is specified in 2.1.3 (S04): wrong code with tries left, lockout after 5 wrong codes, expiry after 300 s, resend countdown 60 s and the 1 per minute, 5 per hour, 10 per day limits, not received after 30 s opens the help sheet, no network, provider failure "We could not send the code. Try again in a minute." Never reveals whether a number is registered or banned before the code is checked.
 - **Job filled while applying:** if both confirmed and backup spots are full, sheet "Sorry, spots are full" with "See similar jobs"; no application created.
 - **Applicant withdrew (employer side):** card collapses to "Withdrawn"; Accept on a just-withdrawn applicant says "Arun withdrew this application" and does nothing.
 - **Confirmed worker leaves:** not via Withdraw; they use "Cancel my attendance" (K13).
@@ -881,7 +1386,7 @@ Other moments to give distinct tone (not celebration): cancel with a late warnin
 - **Reliability meter** (S16): five labelled steps, supportive tone, no numbers.
 - **Post-a-job form controls**: category grid, rupee amount input with hint chips, steppers for Needed/Backups with cap line, time pickers sized for thumbs.
 - **Location pin picker** (E19).
-- **Mode switch** (Finding work / Hiring), and the bottom bar with the raised Post button.
+- **Space label** (plain, non-tappable, lime "Finding work" or blue "Hiring", D19), the **space switch card** in the Me tab (S20), and the bottom bar with the raised Post button.
 - **Empty and error states**, with a consistent illustration language (not stock art).
 - **OTP boxes and phone field**, **skeleton cards**, **same-day rescue strip**, **compensation list rows**, **rating star and tag input**.
 
@@ -917,6 +1422,19 @@ Before each slice ships, a design review checks the slice's screens against 11.3
 | 19 | Promoted worker free decline window | 2 hours and only if more than 24 h before start; after that the normal cancel flow applies |
 | 20 | Do we show "One cancel in 30 days is excused" in K13 before the cancel? | Yes, supportive and honest; revisit if it increases cancels |
 | 21 | Should paid reminders go at completion + 24 h? | Yes, inside the contact window; the +3 day reminder then only offers Report |
+| 22 | Slice 1: consent before the date of birth? | Yes, consent (S17) first, so the Privacy notice is shown before more personal data is asked. Lawyer to confirm at the DPDP review |
+| 23 | Slice 1: what happens to a person who declines the terms? | Signed out; the unfinished account and number are removed within 24 hours; screen says so (S17). Lawyer to confirm |
+| 24 | Slice 1: date of birth typed wrongly and already saved | Cannot be changed in the app (D19, F3). Support may correct it after checking an ID. Out of app |
+| 25 | Slice 1: how does a household employer appear to workers? | First name plus one letter of the last name ("Arun K."), not the full name or the home address, until confirmed |
+| 26 | Slice 1: a pin more than 40 km from Kottayam | Warn and allow; the launch area is Kottayam (D1) but blocking could stop a real nearby job. Revisit after the pilot |
+| 27 | Slice 5b: a push for the other space | Opens a sheet "This is about your {space}. Switch to see it." with Switch and Not now. Never switches by itself (D19: the switch is deliberate) |
+| 28 | Slice 1: lockout after 5 wrong codes | 15 minutes, kept by the server. The provider and hosted auth settings may decide the real number |
+| 29 | Slice 1: a person who is under 18 now | Date and phone kept so they cannot retry with a different date; login works automatically after the 18th birthday. Lawyer to confirm retention |
+| 30 | Slice 1: remember the phone number after log out? | No. Phones are often shared; nothing is prefilled |
+| 31 | Slice 1: crash reports (D20) and analytics consent | Not asked as a separate box. Crash reports carry no names, numbers or exact places and are named in the Privacy notice; analytics stay off and opt-in later |
+| 32 | Slice 1: changing the phone number | Not in the pilot. S10 says to write to support |
+| 33 | Slice 1: after a plain switch, where does the user land? | The first tab of the new space (Jobs or My Posts), with the label colour change and a one-line snackbar |
+| 34 | Slice 1: a badge on Me when the other side has news | No. The Me card only says set up or not set up; notices stay with their own space |
 
 ---
 
@@ -929,7 +1447,7 @@ Everything below is not built in the pilot (PRODUCT_SPEC section 12, D17). If an
 | Photos (seeker and job) | K01 photo, E09, 2.6, 2.10, 4.5 | Initials avatar; category icons only |
 | Dark theme and theme setting | S11 row, 10.2, 11.6 | Light only; colours as tokens |
 | Repost templates / one-tap repost | E04, 1.3, 3.4 step 8 | Blank E03 each time (last pay value remembered) |
-| Intro cards | S02, 3.1 | First launch goes to S03 |
+| Intro cards (multi-card value intro) | 3.1 | S02 is one plain Welcome screen with one button; the cards are not built |
 | Offline write queue | 3.5, 3.7, 10.4 | Cached reads only; writes need connection |
 | Saved searches and job alerts | K11, K12, K04, 2.3 | Not shown |
 | Seeker map | K03, 2.4 | List with distance bands |
@@ -947,22 +1465,28 @@ Slice names follow BACKLOG v0.2 as read in REALITY_CHECK_v0.2 (S0 bootstrap and 
 | Screen | Name | Slice | Notes |
 |---|---|---|---|
 | S01 | Language pick | none | Retired (D5) |
-| S02 | Intro cards | none | [Deferred] |
-| S03 | Phone entry | S1 | |
-| S04 | OTP entry | S1 | Test OTP locally (D14) |
-| S05 | Age, DOB, terms | S1 | |
-| S06 | Role pick | S1 | |
-| S07 | Location primer | S1 | |
-| S08 | Area picker | S1 | |
+| S02 | Welcome | S1 | One plain screen (the multi-card intro stays [Deferred]). Spec 2.1.1 |
+| S03 | Phone entry | S1 | +91, 10 digits. Spec 2.1.2 |
+| S04 | Code entry | S1 | Test code locally (D14). Spec 2.1.3 |
+| S05 | Date of birth | S1 | Once only, confirm sheet. Spec 2.1.5. Terms moved out to S17 |
+| S06 | Home space (role cards) | S1 | D19. Spec 2.1.7. Reuses the mode sheet card |
+| S07 | Location primer (sheet) | S1 | Spec 2.1.8 |
+| S08 | Area picker | S1 | Bundled area list. Spec 2.1.8 |
+| S17 | Terms and Privacy consent | S1 | Versions shown, declined and updated states. Spec 2.1.4 |
+| S18 | Under 18 | S1 | Spec 2.1.6 |
+| S20 | Me tab: space switch | S1 | Switch button and top-bar label rules (D19). Spec 2.1.11. The "Ready to hire?" prompt is later |
+| S21 | One-time setup of the other space | S1 | Sheet plus K01 or E01 setup variant. Spec 2.1.12 |
+| S22 | Log out dialog | S1 | Spec 2.1.13 |
+| S23 | Terms and Privacy text | S1 | Bundled text; real legal text after lawyer review (BACKLOG) |
 | S09 | Notifications (Alerts tab) | S5b | Empty state shell can ship earlier |
-| S10 | Profile view/edit | S1 | Reliability row added in S6 |
-| S11 | Settings | S1 | Shell in S1; notification toggles S5b; blocked users and delete rows S7 |
+| S10 | Profile view/edit | S1 | Both spaces; read-only date of birth and phone. Spec 2.1.11. Reliability row added in S6 |
+| S11 | Settings | S1 | Shell in S1 (the Me tab row only; no logic in slice 1); notification toggles S5b; blocked users and delete rows S7 |
 | S12 | Report sheet | S7 | Report links shown earlier go to a stub until S7 |
 | S13 | Blocked users | S7 | |
 | S14 | Help / safety tips | S4 | Static content; first apply links to it |
 | S15 | Delete account | S7 | |
 | S16 | Reliability status | S6 | |
-| K01 | Seeker profile setup | S1 | No photo |
+| K01 | Seeker profile setup | S1 | Name, area, optional skills and distance; setup variant for S21. No photo. Spec 2.1.9 |
 | K02 | Jobs feed | S3 | Rescue strip added in S5b |
 | K03 | Jobs map | none | [Deferred] |
 | K04 | Filter sheet | S3 | |
@@ -981,7 +1505,7 @@ Slice names follow BACKLOG v0.2 as read in REALITY_CHECK_v0.2 (S0 bootstrap and 
 | K17 | Promoted from Standby | S4 | Push delivery in S5b |
 | K18 | Re-confirm changed job | S5a | |
 | K19 | Yes, I'm coming | S4 | Needed for S4 contact acceptance criteria with new employers |
-| E01 | Employer profile setup | S1 | Uses E19 |
+| E01 | Employer profile setup | S1 | Uses E19; approximate-location rule; setup variant for S21. Spec 2.1.10 |
 | E02 | My Posts | S2 | |
 | E03 | Post a job | S2 | Steppers and cap rules; per-job location via E19 |
 | E04 | Repost picker | none | [Deferred] |
@@ -999,9 +1523,300 @@ Slice names follow BACKLOG v0.2 as read in REALITY_CHECK_v0.2 (S0 bootstrap and 
 | E16 | Posting blocked | S5a | |
 | E17 | Confirmation status | S5b | Remind, swap to Standby |
 | E18 | Waiting for worker confirmation | S4 | Part of E08 (new-employer state) |
-| E19 | Location pin picker | S1 | Reused in S2 (E03) |
+| E19 | Location pin picker | S1 | Reused in S2 (E03). Nudge buttons and area fallback. Spec 2.1.10 |
 
 Every screen above maps to exactly one in-scope slice or is marked none with its deferral. Where a screen's states are completed by a later slice, the first slice builds it and the note says which slice finishes the state.
+
+## 15. Slice 1 copy table (English, D5)
+
+Rules applied to every string: grade 5 to 6, sentences of 16 words or fewer, active voice, "code" never "OTP", no "please", no exclamation marks (the two allowed ones are Confirmed and Promoted, which are not in slice 1), no emoji, no "Welcome", "Oops" or "Let's get started" (BRAND 2.5). Every string is a whole sentence in the strings file with placeholders, never joined from pieces. Voice per BRAND 2.2 and 2.3: onboarding is light and brisk; every error says what happened, what is safe and what to do, in plain words, and has no delight (WHIMSY 11). Keys marked **existing** are already in `mobile/lib/l10n` and keep their text unless "change" is stated. Placeholders: `{phone}` formatted as "+91 98765 43210", `{time}` a plain time left such as "0:40", "15 minutes" or "2 hours", `{area}` an area name, `{date}` such as "14 March 2001", `{version}` such as "1.0".
+
+### 15.1 Common
+
+| Key | English | Notes |
+|---|---|---|
+| commonContinue | Continue | Primary button on most onboarding screens |
+| commonTryAgain | Try again | |
+| commonRetry | Retry | Under skeletons and failed loads |
+| commonClose | Close | |
+| commonNoInternet | No internet | Slim banner heading |
+| commonBackOnline | Back online | 2 s banner |
+| commonNoInternetKept | No internet. Your details are still here. Connect and try again. | BRAND sample 20 |
+| commonServerError | Something went wrong on our side. Your details are still here. Try again. | |
+| commonSlow | Taking longer than usual. | After 8 s |
+| commonSaving | Saving | Button loading text |
+| commonLoading | Loading | existing |
+| topBarBack | Back | existing |
+| commonMasked | Employers see "{name}" until they confirm you. | Name helper; `{name}` is first name plus initial, computed |
+
+### 15.2 S02 Welcome
+
+| Key | English | Notes |
+|---|---|---|
+| welcomeTagline | Work near you. Today. | WHIMSY W01 |
+| welcomeBody | Find day work near you. Or find workers for your shop, kitchen or farm. | |
+| welcomeAge | For people 18 and older. | |
+| welcomeCta | Continue with mobile number | |
+| welcomeMade | Made in Kottayam | |
+| welcomeSessionEnded | Your login ended. Enter your number to log in again. | Banner when a saved login stops working |
+
+### 15.3 S03 Phone
+
+| Key | English | Notes |
+|---|---|---|
+| phoneTitle | Your mobile number | |
+| phoneBody | We send one SMS with a 6-digit code. We do not send ads. | |
+| phoneLabel | Mobile number | |
+| phoneHelper | 10 digits | The visible reason the button is off |
+| phoneSemantics | Mobile number, country code plus 91, 10 digits | Accessibility label |
+| phoneCta | Get code | |
+| phoneSending | Sending code | |
+| phoneErrStart | Mobile numbers start with 6, 7, 8 or 9. | Shown at the first digit |
+| phoneErrLong | That is more than 10 digits. Check the number. | After paste |
+| phoneErrWait | A code was sent a moment ago. Try again in {time}. | |
+| phoneErrLimit | Too many codes for this number. Try again in {time}. | |
+| phoneErrSms | We could not send the code. Try again in a minute. | |
+
+### 15.4 S04 Code
+
+| Key | English | Notes |
+|---|---|---|
+| otpTitle | Enter the 6-digit code | |
+| otpSentTo | Sent to {phone} | |
+| otpWrongNumber | Wrong number? | Text button |
+| otpSemantics | (existing, "6 digit code, {count} entered") | existing |
+| otpError | That code is not right. Try again. | existing |
+| otpTriesLeft | {count, plural, =1{1 try left} other{{count} tries left}} | Shown under the error |
+| otpChecking | Checking the code | |
+| otpVerified | Code verified | Spoken only |
+| otpExpired | This code ran out. Get a new one. | |
+| otpLocked | Too many wrong codes. Try again in {time}. | |
+| otpResendIn | Resend code in {time} | |
+| otpResend | Get a new code | |
+| otpResendA11yStart | You can ask for a new code in 60 seconds. | Spoken only |
+| otpResendA11yReady | You can ask for a new code now. | Spoken only |
+| otpResent | New code sent. Use the newest code. | |
+| otpNotReceived | Did not get the code? | Link and help sheet title |
+| otpHelpCheck | Check that {phone} is your number. | |
+| otpHelpWait | Codes can take up to a minute. Wait, then ask for a new one. | |
+| otpHelpLater | Still nothing? Try again later. | |
+| otpVerify | Verify | |
+| otpOffline | No internet. Your code is still here. Connect and try again. | |
+| otpServerError | Something went wrong on our side. Your code is still here. Try again. | |
+
+### 15.5 S17 Terms and Privacy, S23 text viewer
+
+| Key | English | Notes |
+|---|---|---|
+| consentTitle | Before you start | |
+| consentIntro | {appName} helps workers and employers find each other. | |
+| consentPoint1 | We are not the employer. | |
+| consentPoint2 | You and the employer settle pay directly. | D3 |
+| consentPoint3 | We keep your details to run the app. The Privacy notice tells you how. | |
+| consentTermsCheck | I accept the Terms of use. | Not pre-ticked |
+| consentPrivacyCheck | I agree to the Privacy notice. | Not pre-ticked |
+| consentVersion | Version {version}, {date} | Under each check |
+| consentReadTerms | Read the Terms of use | |
+| consentReadPrivacy | Read the Privacy notice | |
+| consentTickBoth | Tick both boxes to continue. | Visible reason |
+| consentCta | Agree and continue | |
+| consentDecline | Not now | |
+| consentUpdatedTitle | We updated our terms | Returning user, newer version |
+| consentUpdatedBody | Read the new version, then agree to keep using the app. | |
+| consentStale | We updated the terms while you read. Read them again. | |
+| consentDeclinedTitle | You need to agree to use the app | |
+| consentDeclinedBody | We cannot make an account without your agreement. We will remove your number from our system. | Subject to open question 23 |
+| consentDeclinedBack | Go back and read | |
+| legalLoadError | Could not open this text. Try again. | |
+| legalVersionLine | Version {version}, {date} | Top of S23 |
+
+### 15.6 S05 Date of birth, S18 Under 18
+
+| Key | English | Notes |
+|---|---|---|
+| dobTitle | Your date of birth | |
+| dobIntro | We ask once, to check that you are 18 or older. | |
+| dobDay / dobMonth / dobYear | Day / Month / Year | Labels above the boxes |
+| dobHintDay / dobHintMonth / dobHintYear | DD / MM / YYYY | Hints inside the boxes |
+| dobWhyTitle | Why we ask | Info note heading |
+| dobWhyBody | Find My Work is for people 18 and older. We use your date of birth only to check your age. Other people never see it. You cannot change it later. | `{appName}` placeholder |
+| dobCta | Continue | |
+| dobErrIncomplete | Enter the day, month and year. | |
+| dobErrDate | That date does not exist. Check the day and month. | |
+| dobErrFuture | That date has not happened yet. Check the year. | |
+| dobErrYear | Check the year. | |
+| dobConfirmTitle | Is this right? | |
+| dobConfirmDate | {date} | Month spelled out |
+| dobConfirmBody | You cannot change your date of birth after this. | |
+| dobConfirmYes | Yes, save it | |
+| dobConfirmNo | Change it | |
+| under18Title | You must be 18 or older | |
+| under18Body | Find My Work is for people 18 and older. We cannot make an account for you now. You can use the app once you turn 18. Log in again then. | |
+| under18Cta | Log out | |
+
+### 15.7 S06 Home space (role cards), top-bar label
+
+| Key | English | Notes |
+|---|---|---|
+| spaceTitle | What do you want to do first? | |
+| modeSeekerTitle | I want work | existing |
+| modeSeekerBody | Find jobs near me | existing |
+| modeEmployerTitle | I'm hiring | existing |
+| modeEmployerBody | Post a job, free | existing |
+| spaceNote | You can use the other side later. Open Me and tap the switch button. | **Replaces** modeSwitchNote ("You can switch any time.") |
+| spacePick | Pick one to continue. | Visible reason |
+| spaceGroupSemantics | Choose where to start, 2 choices | Spoken only |
+| modeSeeker | Finding work | existing; top-bar label text |
+| modeEmployer | Hiring | existing; top-bar label text |
+| spaceLabelSemantics | Current side: {space} | Top-bar label is read as text, not as a button |
+| onboardingLeaveTitle | Leave sign up? | Dialog on back from S17, S05, S06 |
+| onboardingLeaveBody | You can finish later. You will need a new code to log in. | |
+| onboardingLeaveStay | Stay | |
+| onboardingLeaveGo | Leave | |
+
+### 15.8 S07 and S08 Area
+
+| Key | English | Notes |
+|---|---|---|
+| areaPrimerTitle | Find jobs near you | |
+| areaPrimerBody | We use your location once to find your area. We save the area, not your exact spot. | |
+| areaPrimerUse | Use my location | |
+| areaPrimerChoose | Choose my area myself | |
+| areaFinding | Finding your area | |
+| areaFailed | We could not find your location. Choose your area. | |
+| areaFar | You seem to be outside Kottayam. Choose an area. | |
+| areaDenied | Choose your area to see jobs near you. | |
+| areaPickerTitle | Choose your area | |
+| areaPickerHelper | Pick the junction nearest you: Collectorate, Baker Junction, Nagampadam or Thirunakkara. | WHIMSY EE05 |
+| areaPickerNeed | Choose an area to continue. | Visible reason |
+| areaSave | Save area | |
+| areaLoadError | Could not load the areas. Try again. | Only if the list is served |
+| areaGroupSemantics | Choose your area, {count} choices | Spoken only |
+
+### 15.9 K01 Seeker profile
+
+| Key | English | Notes |
+|---|---|---|
+| seekerProfileTitle | Your details | |
+| seekerNameLabel | Your name | |
+| seekerNameHelper | Employers see "{name}" until they confirm you. | Uses commonMasked |
+| seekerNameErrEmpty | Enter your name. | |
+| seekerNameErrChars | Use letters only. | |
+| seekerNameErrLong | That name is too long. Use up to 40 letters. | |
+| seekerNameErrReserved | This name cannot be used. Enter your own name. | |
+| seekerAreaLabel | Your area | |
+| seekerAreaNone | Choose your area | |
+| seekerAreaHelper | We save your area, not your exact spot. | |
+| seekerSkillsLabel | Skills | |
+| seekerSkillsHelper | Optional. Pick up to 5. | |
+| seekerSkillsMax | You can pick up to 5. | Visible when 5 are picked |
+| seekerSkillsSemantics | Skills, optional, pick up to 5, {count} picked | Spoken only |
+| skillWaiter / skillKitchen / skillWorkshop / skillVehicle / skillShop / skillDelivery / skillEvent / skillLoading / skillFarm / skillCleaning / skillOther | Waiter or catering / Kitchen helper / Workshop helper / Vehicle helper / Shop helper / Delivery / Event work / Loading / Farm work / Cleaning / Other | The 11 categories of 2.5 in worker words |
+| seekerRadiusLabel | How far will you go? | |
+| seekerRadiusHelper | Optional. You can change this later. | |
+| seekerRadiusKm | {km} km | Chips 2, 5, 10, 15, 25 |
+| seekerNeed | Enter your name and choose your area to continue. | Visible reason |
+
+### 15.10 E01 Employer profile, E19 Pin picker
+
+| Key | English | Notes |
+|---|---|---|
+| employerProfileTitle | Your hiring details | |
+| employerNameLabel | Business or your name | |
+| employerNameHelper | Workers see this name on your jobs. | |
+| employerNameHelperHome | Workers see your first name and one letter of your last name. | Household or "my home" on |
+| employerNameErrEmpty | Enter a name. | |
+| employerNameErrLong | That name is too long. Use up to 60 letters. | |
+| employerTypeLabel | What kind of employer are you? | |
+| employerTypeHotel / Caterer / Workshop / Shop / Farm / Events / Household / Other | Hotel or restaurant / Caterer / Workshop / Shop / Farm / Event organiser / Household / Other | |
+| employerTypeNeed | Pick one. | |
+| employerAddressLabel | Address | |
+| employerAddressHelper | Street, building and area. | |
+| employerAddressErr | Enter your address. | |
+| employerPinLabel | Pin on the map | |
+| employerPinNone | Set the pin | |
+| employerPinSet | Pin set near {area} | |
+| employerPinErr | Set the pin to continue. | |
+| employerHomeSwitch | This place is also my home | |
+| employerNotePremises | Workers will see this address before they apply. | |
+| employerNoteHome | Workers see only an approximate area until you confirm them. Your exact address stays private. | D12 |
+| employerNoteEachJob | Each job can use its own place when you post. | Caterer, Event organiser, Other |
+| employerNoteReview | Your first job is checked before workers see it. This usually takes a short while. | D17 |
+| employerNeed | Fill in the name, kind, address and pin to continue. | Visible reason |
+| pinTitle | Set your location | |
+| pinHelp | Move the map so the pin is on your door. | |
+| pinUseMine | Use my current location | |
+| pinNear | Near {area} | |
+| pinConfirm | Confirm location | |
+| pinLoading | Map is loading | |
+| pinTilesFail | The map did not load. You can choose your area instead. | |
+| pinChooseArea | Choose my area instead | |
+| pinFinding | Finding your location | |
+| pinPermission | Location is off for this app. Move the map by hand. | |
+| pinGpsFail | We could not find your location. Move the map by hand. | |
+| pinInexact | Your location is not exact. Move the pin to your door. | |
+| pinFar | This is outside Kottayam. Find My Work works in Kottayam for now. | |
+| pinNudge | Move pin with buttons | |
+| pinMoveNorth / pinMoveSouth / pinMoveEast / pinMoveWest | Move north / Move south / Move east / Move west | Each moves 50 m |
+| pinZoomIn / pinZoomOut | Zoom in / Zoom out | |
+| pinSemantics | Map. The pin is near {area}. | Live |
+
+### 15.11 S20 Me, S21 Setup, S22 Log out, S10 Profile
+
+| Key | English | Notes |
+|---|---|---|
+| meYouAreFinding | You are finding work | existing |
+| meYouAreHiring | You are hiring | existing |
+| meSwitchToHiring | Switch to hiring | existing; button when Hiring is set up |
+| meSwitchToFinding | Switch to finding work | existing; button when Finding work is set up |
+| meSetupHiring | Set up hiring | Button when Hiring is not set up |
+| meSetupFinding | Set up finding work | Button when Finding work is not set up |
+| spaceCardHiring | Hiring side | Card title |
+| spaceCardFinding | Finding work side | Card title |
+| spaceCardNotSet | Not set up yet. Set up takes about a minute. | |
+| spaceCardReady | Set up and ready. | |
+| spaceKeptApart | The two sides are kept apart. You cannot apply to your own jobs. | |
+| spaceNowHiring | You are now hiring. | Snackbar after a plain switch |
+| spaceNowFinding | You are now finding work. | Snackbar after a plain switch |
+| spaceSwitchedA11y | Now {space}. {firstTab}. | Spoken only |
+| setupTitleHiring | Set up hiring | Sheet and screen title |
+| setupTitleFinding | Set up finding work | |
+| setupIntro | This takes about a minute. Your number and age are already saved. | |
+| setupSavedLine | Your number and age are already saved. | Line at the top of the setup screens |
+| setupStart | Start setup | |
+| setupLater | Not now | |
+| setupSave | Save and switch | Button on the setup screens |
+| setupSavedHiring | Saved. You are now hiring. | Snackbar |
+| setupSavedFinding | Saved. You are now finding work. | Snackbar |
+| setupLeaveTitle | Leave setup? | Dialog |
+| setupLeaveBody | What you typed will not be saved. | |
+| setupLeaveStay | Keep editing | |
+| setupLeaveGo | Leave | |
+| meLogout | Log out | existing; text button |
+| logoutTitle | Log out? | Dialog |
+| logoutBody | You will need a new code to log in again. Your profile and jobs stay saved. | |
+| logoutConfirm | Log out | |
+| logoutStay | Stay logged in | |
+| profileDobRow | Date of birth | S10 read-only |
+| profileDobValue | Saved. It cannot be changed. | |
+| profilePhoneRow | Mobile number | S10 read-only |
+| profilePhoneValue | {phone}. Verified. | |
+| profilePhoneHelp | To change your number, write to support. | |
+| profileSave | Save changes | |
+| profileSaved | Changes saved. | Snackbar |
+
+Notes for engineering: `modeSwitchNote` is retired (replaced by `spaceNote`); `modeSheetTitle` is no longer used by any screen. The strings above must be added to the ARB file, with `{appName}` read from the single config token (D10).
+
+### 15.12 Accessibility checks that apply to the whole slice
+
+These repeat the per-screen notes (2.1.1 to 2.1.13) as a test list for the slice finish gate (D16):
+1. At 1.0x, 1.3x and 2.0x text scale, every S1 screen: no clipped text, no overlapping controls, the primary button visible, no horizontal scrolling.
+2. TalkBack walkthrough of the full new-user path S02 to K02 and the full employer path S02 to E02, finishing every screen with only swipe and double tap, including E19 with the nudge buttons and no drag.
+3. The code field accepts the SMS Retriever fill and a paste, and both are announced; TalkBack never reads the digits as six separate fields.
+4. Every error and every disabled primary button has its reason as visible text, not colour and not dimming alone.
+5. The top-bar space label reads as text, never as a button, and has no touch target.
+6. Reduce-motion on: W01 and W02 become instant, the shake on a wrong code is dropped, nothing else changes.
+7. Grayscale screenshot: selected cards, chips and radio rows are told apart by the check and the border, not by colour.
 
 ---
 
