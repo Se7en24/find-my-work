@@ -1,0 +1,161 @@
+import 'package:flutter/material.dart';
+
+import '../core/icons.dart';
+import '../core/mode.dart';
+import '../core/tokens.dart';
+import '../core/typography.dart';
+import '../l10n/app_localizations.dart';
+import 'fmw_ink_well.dart';
+
+/// Top bar (design system 5.10). Flat paper, at least 56 dp (grows with text
+/// scale; never a fixed-height text container). Two variants:
+/// [FmwTopBar.home] with the mode pill, area and bell, and [FmwTopBar.title]
+/// with a back target and a title.
+class FmwTopBar extends StatelessWidget {
+  const FmwTopBar.home({
+    super.key,
+    required this.mode,
+    required this.onModeTap,
+    required this.area,
+    this.onBellTap,
+    this.showBell = true,
+  }) : title = null,
+       onBack = null;
+
+  const FmwTopBar.title({super.key, required this.title, this.onBack})
+    : mode = null,
+      onModeTap = null,
+      area = null,
+      onBellTap = null,
+      showBell = false;
+
+  final String? title;
+  final VoidCallback? onBack;
+  final AppMode? mode;
+  final VoidCallback? onModeTap;
+  final String? area;
+  final VoidCallback? onBellTap;
+  final bool showBell;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: FmwSizes.topBar),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: FmwSizes.screenMargin, vertical: FmwSpacing.s1),
+        child: title != null
+            ? Row(
+                children: [
+                  if (onBack != null)
+                    Semantics(
+                      button: true,
+                      label: l.topBarBack,
+                      excludeSemantics: true,
+                      onTap: onBack,
+                      child: FmwInkWell(
+                        onTap: onBack,
+                        overlay: FmwColors.pressOverlayOnLight,
+                        builder: (context, _) => const SizedBox(
+                          width: FmwSizes.tapTarget,
+                          height: FmwSizes.tapTarget,
+                          child: Icon(FmwIcons.back, size: FmwSizes.icon, color: FmwColors.ink),
+                        ),
+                      ),
+                    ),
+                  Expanded(child: Text(title!, style: FmwType.title3)),
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: ModePill(mode: mode!, onTap: onModeTap),
+                    ),
+                  ),
+                  const SizedBox(width: FmwSpacing.s2),
+                  // The area name yields to the mode pill when text is scaled up.
+                  if (area != null && MediaQuery.textScalerOf(context).scale(14) <= 14 * 1.4)
+                    Text(area!, maxLines: 1, style: FmwType.secondary),
+                  if (showBell)
+                    Semantics(
+                      button: true,
+                      label: l.navAlerts,
+                      excludeSemantics: true,
+                      onTap: onBellTap,
+                      child: FmwInkWell(
+                        onTap: onBellTap,
+                        overlay: FmwColors.pressOverlayOnLight,
+                        builder: (context, _) => const SizedBox(
+                          width: FmwSizes.tapTarget,
+                          height: FmwSizes.tapTarget,
+                          child: Icon(FmwIcons.alerts, size: FmwSizes.icon, color: FmwColors.ink),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// Mode pill (5.10): seeker lime fill, ink text "Finding work"; employer blue
+/// fill, white text "Hiring"; chevron-down; tapping opens the mode sheet.
+class ModePill extends StatelessWidget {
+  const ModePill({super.key, required this.mode, this.onTap});
+
+  final AppMode mode;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final m = FmwMode.of(mode);
+    final text = mode == AppMode.seeker ? l.modeSeeker : l.modeEmployer;
+    return Semantics(
+      button: true,
+      label: l.modePillSemantics(text),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: FmwSizes.tapTarget),
+        child: Center(
+          widthFactor: 1,
+          child: FmwInkWell(
+            onTap: onTap,
+            radius: FmwRadii.pill,
+            builder: (context, pressed) => ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: FmwSizes.chipVisual),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: pressed ? m.accentPressed : m.accent,
+                  borderRadius: BorderRadius.circular(FmwRadii.pill),
+                  // Mark the pill edge so it reads on paper without relying on lime.
+                  border: Border.all(
+                    color: mode == AppMode.seeker ? FmwColors.ink : m.accent,
+                    width: FmwBorders.control,
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: FmwSpacing.s3, vertical: FmwSpacing.s1),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(text, style: FmwType.secondaryStrong.copyWith(color: m.onAccent)),
+                      ),
+                      const SizedBox(width: FmwSpacing.s1),
+                      Icon(FmwIcons.chevronDown, size: 16, color: m.onAccent),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

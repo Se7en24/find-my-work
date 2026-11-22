@@ -1,0 +1,367 @@
+{
+  "@@locale": "en",
+  "appTitle": "{appName}",
+  "@appTitle": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "navJobs": "Jobs",
+  "navMyJobs": "My Jobs",
+  "navAlerts": "Alerts",
+  "navMe": "Me",
+  "navMyPosts": "My Posts",
+  "navPost": "Post",
+  "alertsBadgeSemantics": "{count, plural, =0{No new alerts} =1{1 new alert} other{{count} new alerts}}",
+  "@alertsBadgeSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "topBarBack": "Back",
+  "modeSeeker": "Finding work",
+  "modeEmployer": "Hiring",
+  "modePillSemantics": "{mode}. Tap to switch.",
+  "@modePillSemantics": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "modeSheetTitle": "How do you want to use {appName}?",
+  "@modeSheetTitle": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "modeSeekerTitle": "I want work",
+  "modeSeekerBody": "Find jobs near me",
+  "modeEmployerTitle": "I'm hiring",
+  "modeEmployerBody": "Post a job, free",
+  "modeSwitchNote": "You can switch any time.",
+  "commonLoading": "Loading",
+  "sheetClose": "Close",
+  "snackUndo": "Undo",
+  "noteWord": "Note",
+  "markSemantics": "Find My Work mark: a work slip with a location dot",
+  "moneyRs": "Rs",
+  "moneySemantics": "{amount} rupees",
+  "@moneySemantics": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payPerDay": "/ day",
+  "payPerHour": "/ hour",
+  "payFixed": "fixed",
+  "payPerDaySpoken": "per day",
+  "payPerHourSpoken": "per hour",
+  "payFixedSpoken": "fixed pay",
+  "timeToday": "Today",
+  "timeTomorrow": "Tomorrow",
+  "whenSemantics": "{day}, {from} to {to}",
+  "@whenSemantics": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingSemantics": "rating {rating}, {count} ratings",
+  "@ratingSemantics": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jobsHeader": "Work near you. Today.",
+  "filterToday": "Today",
+  "filterThisWeek": "This week",
+  "jobStartingSoon": "Starting soon",
+  "jobDistanceKm": "{km} km",
+  "@jobDistanceKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "jobDistanceKmSpoken": "{km} kilometres",
+  "@jobDistanceKmSpoken": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "jobDistanceBand": "about {low} to {high} km",
+  "@jobDistanceBand": {
+    "placeholders": {
+      "low": {
+        "type": "int"
+      },
+      "high": {
+        "type": "int"
+      }
+    }
+  },
+  "jobDistanceBandSpoken": "about {low} to {high} kilometres",
+  "@jobDistanceBandSpoken": {
+    "placeholders": {
+      "low": {
+        "type": "int"
+      },
+      "high": {
+        "type": "int"
+      }
+    }
+  },
+  "jobSpotsLeft": "{count, plural, =1{1 spot left} other{{count} spots left}}",
+  "@jobSpotsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackDetailLater": "Job details come in a later slice.",
+  "snackLater": "This screen is not built yet.",
+  "snackShellOnly": "This is the app shell. Nothing was posted.",
+  "snackAccepted": "{name} accepted (shell only).",
+  "@snackAccepted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "snackRejected": "{name} rejected (shell only).",
+  "@snackRejected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "emptyFeedTitle": "No jobs match",
+  "emptyFeedBody": "Try removing a filter.",
+  "categoryCatering": "Catering",
+  "categoryKitchen": "Kitchen helper",
+  "categoryWorkshop": "Workshop",
+  "categoryAutomotive": "Automotive helper",
+  "categoryShop": "Shop assistant",
+  "categoryDelivery": "Delivery",
+  "categoryEvent": "Event staff",
+  "categoryLoading": "Loading",
+  "categoryFarm": "Farm",
+  "categoryCleaning": "Cleaning",
+  "categoryOther": "Other",
+  "statusPending": "Pending",
+  "statusConfirmed": "Confirmed",
+  "statusStandby": "Standby #{n}",
+  "@statusStandby": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "statusWaiting": "Waiting",
+  "statusDone": "Done",
+  "statusClosed": "Closed",
+  "statusNew": "New",
+  "statusLowReliability": "Low reliability",
+  "statusOwed": "Owed Rs {amount}",
+  "@statusOwed": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "statusReceived": "Received",
+  "emptyMyJobsTitle": "No jobs yet",
+  "emptyMyJobsBody": "Jobs you apply for will show up here.",
+  "emptyMyJobsAction": "Find jobs",
+  "emptyAlertsTitle": "Nothing new",
+  "emptyAlertsBody": "We will tell you when something changes.",
+  "emptyEmployerAlertsTitle": "No alerts yet",
+  "emptyEmployerAlertsBody": "You will see replies to your posts here.",
+  "alertNew": "New",
+  "meYouAreFinding": "You are finding work",
+  "meYouAreHiring": "You are hiring",
+  "meSwitchToHiring": "Switch to hiring",
+  "meSwitchToFinding": "Switch to finding work",
+  "meProfile": "Profile",
+  "meSafety": "Safety",
+  "meHelp": "Help",
+  "meSettings": "Settings",
+  "meLogout": "Log out",
+  "meGallery": "Component gallery (debug)",
+  "postsWaitingHeader": "Waiting for your reply: {title}",
+  "@postsWaitingHeader": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "postsConfirmedOf": "Confirmed {done} of {total}",
+  "@postsConfirmedOf": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "postsPendingCount": "{count} waiting",
+  "@postsPendingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applicantAccept": "Accept",
+  "applicantReject": "Reject",
+  "applicantLocked": "Number opens when they say yes",
+  "postTitle": "Post a job",
+  "postWhatWork": "What work?",
+  "postJobTitle": "Title",
+  "postJobTitleHint": "Waiter / server",
+  "postWhen": "When",
+  "postPay": "Pay",
+  "postPayHintChip": "Rs {amount}",
+  "@postPayHintChip": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "postWorkersNeeded": "Workers needed",
+  "postBackups": "Backup workers",
+  "postBackupsNote": "Backups cover no-shows. They are told only if needed.",
+  "postCapLine": "You can book {total} people in total. {booked} booked.",
+  "@postCapLine": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "booked": {
+        "type": "int"
+      }
+    }
+  },
+  "postCapReached": "You have reached the limit of {total} people for new employers",
+  "@postCapReached": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "postBackupsAutoNote": "Backups set to 0: new employers can book {total} people in total",
+  "@postBackupsAutoNote": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "postPreview": "Preview and post",
+  "stepperIncrease": "More {label}",
+  "@stepperIncrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "stepperDecrease": "Fewer {label}",
+  "@stepperDecrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "otpSemantics": "{length} digit code, {count} entered",
+  "@otpSemantics": {
+    "placeholders": {
+      "length": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "otpError": "That code is not right. Try again.",
+  "galleryTitle": "Component gallery",
+  "galleryIntro": "Debug only. Every component and state, in both modes where the accent matters.",
+  "galleryButtons": "Buttons",
+  "galleryPrimary": "Primary button",
+  "gallerySecondary": "Secondary button",
+  "galleryText": "Text button",
+  "gallerySerious": "Serious: cancel job",
+  "galleryDisabled": "Disabled",
+  "galleryDisabledReason": "Spots full",
+  "galleryLoading": "Loading",
+  "galleryDefault": "Default",
+  "gallerySelected": "Selected",
+  "galleryError": "Error",
+  "galleryChips": "Filter chips",
+  "galleryStatusPills": "Status pills",
+  "galleryJobCards": "Job cards",
+  "galleryGreyedReason": "Starts within 24 hours. Not open to you right now",
+  "galleryApplicantCard": "Applicant card",
+  "galleryAcceptDisabled": "Spots and backups are full",
+  "galleryTextFields": "Text fields",
+  "galleryHint": "Placeholder hint",
+  "galleryHelper": "Helper text",
+  "galleryErrorMessage": "Enter an amount of at least Rs 400",
+  "galleryOtp": "OTP input",
+  "galleryStepper": "Stepper",
+  "galleryStepperAtCap": "At the limit",
+  "galleryMoneyTime": "Rupees, time, rating",
+  "galleryNav": "Bottom navigation",
+  "galleryTopBars": "Top bars",
+  "galleryArea": "Kottayam",
+  "gallerySheetsSnacks": "Sheet and snackbar",
+  "galleryOpenSheet": "Open bottom sheet",
+  "gallerySheetTitle": "Cancel this job?",
+  "gallerySheetBody": "If you cancel within 24 hours, your reliability goes down. Nothing is owed.",
+  "gallerySheetAction": "Yes, cancel job",
+  "galleryShowSnack": "Show snackbar",
+  "gallerySnackMessage": "Arun K. accepted",
+  "galleryAlertRows": "Alert rows",
+  "galleryEmptyState": "Empty state",
+  "gallerySkeleton": "Skeleton loader",
+  "galleryMark": "Mark",
+  "galleryType": "Type scale",
+  "galleryTypeSample": "Work near you",
+  "galleryTypeDigits": "Rs 1,250  4:30 PM  0123456789"
+}
