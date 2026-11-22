@@ -1,6 +1,6 @@
 -- (h) N-01 place_centre determinism, N-02 first-job hold, D17d backups default/cap, D17e lead times, H-08 mass assignment, post_job rules,
 -- T-N03 age gate, onboarding, auth triggers (identity change, ban, reliability carry T-N10).
-select plan(99);
+select plan(100);
 select pg_temp.as_su();
 create function pg_temp.mk_phone_user(p_n int, p_phone text) returns uuid language plpgsql security definer as $$
 declare v_id uuid := ('00000000-0000-4000-8000-' || lpad(p_n::text, 12, '0'))::uuid;
@@ -195,9 +195,10 @@ select throws_ok(format($$update app_private.profile_private set date_of_birth =
 select pg_temp.as_user(pg_temp.g('u3'));
 select is(public.upsert_seeker_profile(array['waiter'], array['malayalam'], 'Experienced helper', null, 12) ->> 'ok', 'true', 'upsert_seeker_profile works after onboarding');
 select is(public.upsert_seeker_profile(array['waiter'], array['malayalam'], 'call 98765 43210', null, 12) ->> 'code', 'TEXT_REJECTED', 'upsert_seeker_profile rejects a phone number in the bio');
-select is(public.set_active_mode('employer') ->> 'has_employer_profile', 'false', 'set_active_mode reports there is no employer profile yet');
+select throws_ok($$select public.set_active_mode('employer')$$, 'PT412', 'NEEDS_SETUP', 'D19: set_active_mode to an unset-up space is NEEDS_SETUP, not a silent success');
+select throws_ok($$select public.upsert_employer_profile('Home Help Anu', 'household', 'House 1', 9.5700, 76.5500, null)$$, 'PT412', 'NEEDS_SETUP', 'D19: the edit RPC does not create a space');
+select is(public.setup_space('employer', '{"business_name":"Home Help Anu","business_type":"household","address_text":"House 1","lat":9.57,"lng":76.55}') ->> 'ok', 'true', 'D19: setup_space creates the employer space');
 select throws_ok($$select public.upsert_employer_profile('Shop', 'bogus', null, 9.59, 76.52, null)$$, 'PT422', 'INVALID_BUSINESS_TYPE', 'upsert_employer_profile validates the business type');
-select is(public.upsert_employer_profile('Home Help Anu', 'household', 'House 1', 9.5700, 76.5500, null) ->> 'ok', 'true', 'upsert_employer_profile for a household succeeds');
 select is((select location_exposure || ':' || public_radius_m from public.employer_profiles where user_id = pg_temp.g('u3')), 'approx:750', 'N-18: a household profile is published approximate');
 select is((select st_astext(public_location) from public.employer_profiles where user_id = pg_temp.g('u3')), pg_temp.sv(format($q$select st_astext(public_location) from public.jobs where id = %L$q$, pg_temp.g('ja'))), 'T-N01: the employer profile centre equals the job centre at the same place');
 select is(public.upsert_employer_profile('Home Help Anu', 'shop', 'Shop 1', 9.5700, 76.5500, null) ->> 'ok', 'true', 'N-18: switching to a shop');

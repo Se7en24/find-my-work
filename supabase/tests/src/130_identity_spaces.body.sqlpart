@@ -1,0 +1,247 @@
+-- (j) Slice 1 identity, D19: one account, two spaces. Home-space onboarding for both spaces, age gate, consent versions, NEEDS_SETUP -> setup_space -> instant switch,
+-- DOB set once, ONBOARDING_REQUIRED, own-job apply, no cross-space contact, snapped location, rejected names, RPC-only profile writes, get_me, whole-account ban.
+select plan(146);
+select pg_temp.as_su();
+
+create function pg_temp.mk_phone_user(p_n int, p_phone text) returns uuid language plpgsql security definer as $$
+declare v_id uuid := ('00000000-0000-4000-8000-' || lpad(p_n::text, 12, '0'))::uuid;
+begin
+  insert into auth.users(id, instance_id, aud, role, phone, phone_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data,
+                         confirmation_token, recovery_token, email_change_token_new, email_change, phone_change, phone_change_token, email_change_token_current, reauthentication_token)
+  values (v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', p_phone, now(), now(), now(),
+          '{"provider":"phone","providers":["phone"]}', '{}', '', '', '', '', '', '', '', '');
+  return v_id;
+end $$;
+grant execute on function pg_temp.mk_phone_user(int, text) to public;
+-- message|hint of the error a statement raises (as the impersonated caller)
+create function pg_temp.err(p_sql text) returns text language plpgsql as $$
+declare m text; h text;
+begin execute p_sql; return 'ok';
+exception when others then get stacked diagnostics m = message_text, h = pg_exception_hint; return sqlstate || '|' || m || '|' || coalesce(h, ''); end $$;
+grant execute on function pg_temp.err(text) to public;
+create function pg_temp.me(p_k text) returns jsonb language plpgsql as $$ begin perform pg_temp.as_user(pg_temp.g(p_k)); return public.get_me(); end $$;
+grant execute on function pg_temp.me(text) to public;
+-- a user with phone and accepted consent, ready to onboard
+create function pg_temp.fresh(p_k text, p_n int, p_phone text) returns void language plpgsql as $$
+begin
+  perform pg_temp.as_su();
+  perform pg_temp.put(p_k, pg_temp.mk_phone_user(p_n, p_phone)::text);
+  perform pg_temp.as_user(pg_temp.g(p_k));
+  perform public.accept_terms('0.1', '0.1', true);
+end $$;
+grant execute on function pg_temp.fresh(text, int, text) to public;
+
+-- ================= 1. not yet onboarded: get_me, gate on every other RPC =================
+select pg_temp.as_su();
+select pg_temp.put('a', pg_temp.mk_phone_user(1301, '919999900721')::text);
+select is(pg_temp.me('a') ->> 'next_step', 'accept_terms', 'get_me: a brand-new user must accept the terms first');
+select is(pg_temp.me('a') -> 'terms_to_accept' ->> 'terms_version', '0.1', 'get_me: tells the app which terms version to accept');
+select is((pg_temp.me('a') ->> 'onboarded')::boolean, false, 'get_me: not onboarded');
+select is(pg_temp.me('a') -> 'active_mode', 'null'::jsonb, 'get_me: no active mode before onboarding');
+select is(pg_temp.me('a') -> 'spaces', '{"seeker": false, "employer": false}'::jsonb, 'get_me: no space exists yet');
+select pg_temp.as_user(pg_temp.g('a'));
+select is(pg_temp.sqlstate_of(format($$select %s$$, c)), 'PT412', 'ONBOARDING_REQUIRED path: PT412 from ' || split_part(c, '(', 1))
+  from unnest(array[$$public.set_active_mode('seeker')$$, $$public.set_active_mode('employer')$$,
+    $$public.setup_space('employer', '{"business_name":"Shop One","business_type":"shop","lat":9.59,"lng":76.52}'::jsonb)$$,
+    $$public.update_profile('Newname')$$, $$public.upsert_seeker_profile(null, null, null, null, null)$$, $$public.apply_to_job(gen_random_uuid())$$,
+    $$public.post_job('{}'::jsonb, gen_random_uuid())$$]) c;
+select is(pg_temp.err($$select public.set_active_mode('seeker')$$), 'PT412|ONBOARDING_REQUIRED|', 'set_active_mode before onboarding: message is ONBOARDING_REQUIRED');
+select throws_ok($$select public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.59, 76.52)$$, 'PT412', 'CONSENT_REQUIRED', 'onboarding before accepting terms is CONSENT_REQUIRED');
+select throws_ok($$select public.accept_terms('0.0', '0.1', true)$$, 'PT409', 'VERSION_MISMATCH', 'accept_terms with an old version is VERSION_MISMATCH');
+select throws_ok($$select public.accept_terms('0.1', '0.1', false)$$, 'PT422', 'AGE_DECLARATION_REQUIRED', 'accept_terms without the 18+ declaration is refused');
+select is(public.accept_terms('0.1', '0.1', true) ->> 'ok', 'true', 'accept_terms with the current versions');
+select is(pg_temp.me('a') ->> 'next_step', 'complete_onboarding', 'get_me: after the terms the next step is onboarding');
+select is(pg_temp.me('a') -> 'terms_to_accept', 'null'::jsonb, 'get_me: nothing left to accept');
+
+-- ================= 2. age gate under 18 =================
+select pg_temp.as_user(pg_temp.g('a'));
+select is(public.complete_onboarding('seeker', 'Anu Test', (current_date - interval '17 years 11 months')::date, null, 9.59, 76.52, array['waiter'], 10) ->> 'code', 'AGE_NOT_ELIGIBLE', 'age gate: 17 years 11 months is AGE_NOT_ELIGIBLE (returned, HTTP 200)');
+select is(pg_temp.me('a') ->> 'next_step', 'age_blocked', 'get_me: next_step age_blocked after a failed age gate');
+select is(pg_temp.me('a') ->> 'onboarded', 'false', 'age gate: the failed user is not onboarded');
+select is(public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.59, 76.52, array['waiter'], 10) ->> 'code', 'AGE_NOT_ELIGIBLE', 'age gate: a correct DOB straight after is still refused');
+select is(pg_temp.sv(format($q$select count(*)::text from public.seeker_profiles where user_id = %L$q$, pg_temp.g('a'))) || pg_temp.sv(format($q$select count(*)::text from public.employer_profiles where user_id = %L$q$, pg_temp.g('a'))), '00', 'age gate: no space was created for the refused user');
+select pg_temp.as_su();
+select pg_temp.put('a18', pg_temp.mk_phone_user(1302, '919999900722')::text);
+select pg_temp.as_user(pg_temp.g('a18')); select public.accept_terms('0.1', '0.1', true);
+select is(public.complete_onboarding('seeker', 'Exactly Eighteen', (current_date - interval '18 years')::date, null, 9.59, 76.52, array['waiter'], 10) ->> 'ok', 'true', 'age gate: exactly 18 today passes');
+
+-- ================= 3. seeker home space =================
+select pg_temp.fresh('s', 1303, '919999900723');
+select pg_temp.as_user(pg_temp.g('s'));
+select is(public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.5916, 76.5222, array['waiter','cook'], 12) ->> 'ok', 'true', 'seeker home onboarding succeeds');
+select is((public.get_me()) ->> 'active_mode', 'seeker', 'get_me: active mode is the home space');
+select is((public.get_me()) -> 'spaces', '{"seeker": true, "employer": false}'::jsonb, 'get_me: only the seeker space exists');
+select is((public.get_me()) -> 'seeker' -> 'skills', '["waiter", "cook"]'::jsonb, 'get_me: seeker summary carries the skills given at onboarding');
+select is((public.get_me()) -> 'seeker' ->> 'radius_km', '12', 'get_me: and the radius');
+select is((public.get_me()) -> 'employer', 'null'::jsonb, 'get_me: no employer summary');
+select is((public.get_me()) ->> 'next_step', 'home', 'get_me: next step is home');
+select ok(not (public.get_me() ?| array['date_of_birth','dob','phone','phone_e164','location','lat','lng','approx_location']), 'get_me: leaks no DOB, phone or coordinates');
+select is(pg_temp.sv(format($q$select count(*)::text from public.employer_profiles where user_id = %L$q$, pg_temp.g('s'))), '0', 'a seeker home onboarding creates no employer profile');
+select is(pg_temp.sv(format($q$select (abs(st_x(approx_location::geometry) / 0.01 - round(st_x(approx_location::geometry) / 0.01)) < 1e-6 and abs(st_y(approx_location::geometry) / 0.01 - round(st_y(approx_location::geometry) / 0.01)) < 1e-6)::text from app_private.profile_private where user_id = %L$q$, pg_temp.g('s'))), 'true', 'seeker location is snapped to the 0.01 degree grid');
+select is(pg_temp.sv(format($q$select round(st_x(approx_location::geometry)::numeric, 2)::text || ',' || round(st_y(approx_location::geometry)::numeric, 2)::text from app_private.profile_private where user_id = %L$q$, pg_temp.g('s'))), '76.52,9.59', 'the exact 9.5916, 76.5222 is stored only as 76.52, 9.59');
+select throws_ok($$select public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.59, 76.52)$$, 'PT409', 'ALREADY_ONBOARDED', 'a second onboarding is ALREADY_ONBOARDED');
+select pg_temp.as_su();
+select throws_ok(format($$update app_private.profile_private set date_of_birth = date '1985-05-05' where user_id = %L$$, pg_temp.g('s')), 'PT409', 'DOB_IMMUTABLE', 'the date of birth cannot be edited (trigger)');
+select is(pg_temp.sv(format($q$select date_of_birth::text from app_private.profile_private where user_id = %L$q$, pg_temp.g('s'))), '1990-01-01', 'the stored date of birth is unchanged');
+select pg_temp.as_user(pg_temp.g('s'));
+select is(pg_temp.err($$select public.setup_space('employer', '{"date_of_birth":"1985-05-05","business_name":"Shop One","business_type":"shop","lat":9.59,"lng":76.52}'::jsonb)$$), 'PT422|UNKNOWN_FIELD|date_of_birth', 'setup_space does not take a date of birth (UNKNOWN_FIELD)');
+select is(pg_temp.err($$select public.setup_space('seeker', '{"skills":["x"],"radius_km":5}'::jsonb)$$), 'PT409|ALREADY_SET_UP|seeker', 'setup_space for the home space is ALREADY_SET_UP');
+select is((select count(*)::int from public.consents where user_id = pg_temp.g('s') and doc_type = 'age_declaration'), 1, 'consent rows are not re-asked: still one age declaration');
+
+-- ================= 4. NEEDS_SETUP -> setup_space -> instant switch =================
+select is(pg_temp.err($$select public.set_active_mode('employer')$$), 'PT412|NEEDS_SETUP|employer', 'set_active_mode to an unset-up space: PT412 NEEDS_SETUP, hint employer');
+select is((public.get_me()) ->> 'active_mode', 'seeker', 'a refused switch leaves the active mode unchanged');
+select is(pg_temp.err($$select public.upsert_employer_profile('Shop One', 'shop', null, 9.59, 76.52, null)$$), 'PT412|NEEDS_SETUP|employer', 'the edit RPC does not create the space either');
+select is(pg_temp.err($$select public.setup_space('employer', '{"business_type":"shop","lat":9.59,"lng":76.52}'::jsonb)$$), 'PT422|INVALID_NAME|', 'setup_space: business name is required');
+select is(pg_temp.err($$select public.setup_space('employer', '{"business_name":"Shop One","business_type":"bogus","lat":9.59,"lng":76.52}'::jsonb)$$), 'PT422|INVALID_BUSINESS_TYPE|', 'setup_space: business type is validated');
+select is(pg_temp.err($$select public.setup_space('employer', '{"business_name":"Shop One","business_type":"shop"}'::jsonb)$$), 'PT422|INVALID_LOCATION|', 'setup_space: the location pin is required');
+select is(pg_temp.err($$select public.setup_space('employer', '{"business_name":"Shop One","business_type":"shop","lat":28.6,"lng":77.2}'::jsonb)$$), 'PT422|OUTSIDE_PILOT_AREA|', 'setup_space: the pin must be inside the pilot area');
+select is(public.setup_space('employer', '{"business_name":"Call 98765 43210","business_type":"shop","lat":9.59,"lng":76.52}'::jsonb) ->> 'code', 'TEXT_REJECTED', 'setup_space: a phone number in the business name is TEXT_REJECTED');
+select is(public.setup_space('employer', '{"business_name":"Shop One","business_type":"shop","address_text":"see www.example.com","lat":9.59,"lng":76.52}'::jsonb) ->> 'code', 'TEXT_REJECTED', 'setup_space: a link in the address is TEXT_REJECTED');
+select is(pg_temp.sv(format($q$select count(*)::text from public.employer_profiles where user_id = %L$q$, pg_temp.g('s'))), '0', 'rejected setups leave no employer profile behind');
+select is(public.setup_space('employer', '{"business_name":"Shop One","business_type":"shop","address_text":"Market Road","lat":9.5950,"lng":76.5300}'::jsonb) ->> 'ok', 'true', 'setup_space creates the employer space');
+select is((public.get_me()) ->> 'active_mode', 'employer', 'after setup the user is in the new space');
+select is((public.get_me()) -> 'spaces', '{"seeker": true, "employer": true}'::jsonb, 'get_me: both spaces exist');
+select is((public.get_me()) -> 'employer' ->> 'business_name', 'Shop One', 'get_me: employer summary');
+select is((public.get_me()) -> 'employer' ->> 'location_exposure', 'exact', 'get_me: business premises are published exact');
+select is(pg_temp.err($$select public.setup_space('employer', '{"business_name":"Shop Two","business_type":"shop","lat":9.59,"lng":76.52}'::jsonb)$$), 'PT409|ALREADY_SET_UP|employer', 'setup is one-time: a second setup is ALREADY_SET_UP');
+select is(public.set_active_mode('seeker') ->> 'mode', 'seeker', 'switch to the set-up space is instant');
+select is((public.get_me()) ->> 'active_mode', 'seeker', 'get_me returns the last active space (seeker)');
+select is(public.set_active_mode('employer') ->> 'mode', 'employer', 'and back');
+select is((public.get_me()) ->> 'active_mode', 'employer', 'get_me returns the last active space (employer)');
+select is((public.get_me()) ->> 'display_name', 'Anu Test', 'setup_space does not change the personal name');
+select is(pg_temp.sv(format($q$select date_of_birth::text from app_private.profile_private where user_id = %L$q$, pg_temp.g('s'))), '1990-01-01', 'setup_space did not touch the date of birth');
+
+-- ================= 5. employer home space, then the seeker space later =================
+select pg_temp.fresh('e', 1304, '919999900724');
+select pg_temp.as_user(pg_temp.g('e'));
+select is(pg_temp.err($$select public.complete_onboarding('employer', 'Ravi Kumar', date '1985-03-04', null, 9.5950, 76.5300)$$), 'PT422|INVALID_NAME|', 'employer home onboarding needs the business name');
+select is(pg_temp.err($$select public.complete_onboarding('employer', 'Ravi Kumar', date '1985-03-04', null, null, null, null, null, 'Kumar Caterers', 'caterer')$$), 'PT422|INVALID_LOCATION|', 'employer home onboarding needs the location pin');
+select is(pg_temp.err($$select public.complete_onboarding('employer', 'Ravi Kumar', date '1985-03-04', null, 9.5950, 76.5300, null, null, 'Kumar Caterers', 'bogus')$$), 'PT422|INVALID_BUSINESS_TYPE|', 'employer home onboarding validates the business type');
+select is(public.complete_onboarding('employer', 'Ravi Kumar', date '1985-03-04', null, 9.5950, 76.5300, null, null, 'Call 98765 43210 now', 'caterer') ->> 'code', 'TEXT_REJECTED', 'employer onboarding: a phone number in the business name is rejected');
+select is(pg_temp.sv(format($q$select coalesce(onboarded_at::text, 'null') || '|' || coalesce((select date_of_birth::text from app_private.profile_private where user_id = id), 'null') from public.profiles where id = %L$q$, pg_temp.g('e'))), 'null|null', 'a rejected onboarding leaves the account un-onboarded and the DOB unset');
+select is(public.complete_onboarding('employer', 'Ravi Kumar', date '1985-03-04', null, 9.5950, 76.5300, null, null, 'Kumar Caterers', 'caterer', 'Bus stand road') ->> 'ok', 'true', 'employer home onboarding succeeds');
+select is((public.get_me()) ->> 'active_mode', 'employer', 'get_me: the employer home space is active');
+select is((public.get_me()) -> 'spaces', '{"seeker": false, "employer": true}'::jsonb, 'get_me: only the employer space exists');
+select is(pg_temp.sv(format($q$select count(*)::text from public.seeker_profiles where user_id = %L$q$, pg_temp.g('e'))), '0', 'an employer home onboarding creates NO seeker profile');
+select is(pg_temp.sv(format($q$select coalesce(approx_location::text, 'null') from app_private.profile_private where user_id = %L$q$, pg_temp.g('e'))), 'null', 'the employer pin is not stored as a seeker location');
+select is(pg_temp.err($$select public.set_active_mode('seeker')$$), 'PT412|NEEDS_SETUP|seeker', 'employer home: switching to seeker is NEEDS_SETUP, hint seeker');
+select is(pg_temp.err($$select public.apply_to_job(gen_random_uuid())$$), 'PT412|SEEKER_PROFILE_REQUIRED|', 'employer home: apply_to_job needs the seeker space');
+select is(pg_temp.err($$select public.setup_space('seeker', '{"skills":[],"radius_km":10}'::jsonb)$$), 'PT422|INVALID_SKILLS|', 'seeker setup needs at least one skill');
+select is(pg_temp.err($$select public.setup_space('seeker', '{"skills":["a","b","c","d","e","f","g","h","i","j","k","l","m"],"radius_km":10}'::jsonb)$$), 'PT422|INVALID_SKILLS|', 'seeker setup: 13 skills is INVALID_SKILLS');
+select is(pg_temp.err($$select public.setup_space('seeker', '{"skills":["waiter"],"radius_km":99}'::jsonb)$$), 'PT422|INVALID_RADIUS|', 'seeker setup: radius 99 is INVALID_RADIUS');
+select is(pg_temp.err($$select public.setup_space('seeker', '{"skills":["waiter"]}'::jsonb)$$), 'PT422|INVALID_RADIUS|', 'seeker setup: the radius is required');
+select is(public.setup_space('seeker', '{"skills":["waiter"],"radius_km":8,"bio":"call me 98765 43210"}'::jsonb) ->> 'code', 'TEXT_REJECTED', 'seeker setup: a phone number in the bio is TEXT_REJECTED');
+select is(pg_temp.sv(format($q$select count(*)::text from public.seeker_profiles where user_id = %L$q$, pg_temp.g('e'))), '0', 'rejected seeker setup leaves no seeker profile');
+select is(public.setup_space('seeker', '{"skills":["waiter","driver"],"radius_km":8,"lat":9.5916,"lng":76.5222}'::jsonb) ->> 'mode', 'seeker', 'seeker setup succeeds and the user is now in the seeker space');
+select is(pg_temp.sv(format($q$select round(st_x(approx_location::geometry)::numeric, 2)::text || ',' || round(st_y(approx_location::geometry)::numeric, 2)::text from app_private.profile_private where user_id = %L$q$, pg_temp.g('e'))), '76.52,9.59', 'seeker setup stores the coarse location snapped to 0.01 degree');
+select is(pg_temp.sv(format($q$select date_of_birth::text from app_private.profile_private where user_id = %L$q$, pg_temp.g('e'))), '1985-03-04', 'the DOB from onboarding is untouched by the second setup');
+
+-- ================= 6. names and text, edits =================
+select pg_temp.fresh('n', 1305, '919999900725');
+select pg_temp.as_user(pg_temp.g('n'));
+select is(public.complete_onboarding('seeker', 'Call 9876543210', date '1990-01-01', null, 9.59, 76.52) ->> 'code', 'TEXT_REJECTED', 'name with a phone number: TEXT_REJECTED');
+select is(public.complete_onboarding('seeker', 'Anu wa.me/919876543210', date '1990-01-01', null, 9.59, 76.52) ->> 'code', 'TEXT_REJECTED', 'name with a wa.me link: TEXT_REJECTED');
+select is(public.complete_onboarding('seeker', 'visit www.jobs.example', date '1990-01-01', null, 9.59, 76.52) ->> 'code', 'TEXT_REJECTED', 'name with a web link: TEXT_REJECTED');
+select is(pg_temp.err($$select public.complete_onboarding('seeker', repeat('x', 61), date '1990-01-01', null, 9.59, 76.52)$$), 'PT422|INVALID_NAME|', 'a 61 character name is INVALID_NAME');
+select is(pg_temp.sv(format($q$select (onboarded_at is null)::text || '|' || age_gate_failures from public.profiles p join app_private.profile_private pp on pp.user_id = p.id where p.id = %L$q$, pg_temp.g('n'))), 'true|0', 'rejected names do not count as an age-gate failure and do not onboard');
+select is(public.complete_onboarding('seeker', 'Sreeja Nair', date '1990-01-01', null, 9.59, 76.52) ->> 'ok', 'true', 'a normal name onboards afterwards (seeker without skills uses defaults)');
+select is(public.update_profile('Sreeja K Nair') ->> 'ok', 'true', 'update_profile changes the name');
+select is(public.update_profile('Call 98765 43210') ->> 'code', 'TEXT_REJECTED', 'update_profile: phone number rejected');
+select is(public.update_profile('t.me/somebody') ->> 'code', 'TEXT_REJECTED', 'update_profile: link rejected');
+select is((public.get_me()) ->> 'display_name', 'Sreeja K Nair', 'the rejected edits did not change the stored name');
+select is(pg_temp.err($$select public.upsert_seeker_profile(array['a','b','c','d','e','f','g','h','i','j','k','l','m'], null, null, null, 10)$$), 'PT422|INVALID_SKILLS|', 'upsert_seeker_profile: 13 skills is INVALID_SKILLS (was a raw 23514)');
+select is(pg_temp.err($$select public.upsert_seeker_profile(array['waiter'], null, null, null, 99)$$), 'PT422|INVALID_RADIUS|', 'upsert_seeker_profile: radius 99 is INVALID_RADIUS (was a raw 23514)');
+select is(pg_temp.err($$select public.upsert_seeker_profile(array['waiter'], null, null, 99999, 10)$$), 'PT422|INVALID_AREA|', 'upsert_seeker_profile: unknown area is INVALID_AREA (was a raw 23503)');
+select is(public.upsert_seeker_profile(array['waiter'], array['malayalam'], null, null, 9) ->> 'ok', 'true', 'upsert_seeker_profile edits an existing space');
+
+-- ================= 7. consent versions =================
+select pg_temp.as_su();
+select pg_temp.x($q$update app_private.app_config set value = jsonb_set(value, '{terms_version}', '"0.2"') where key = 'versions'$q$);
+select pg_temp.as_user(pg_temp.g('s'));
+select is(pg_temp.err($$select public.set_active_mode('seeker')$$), 'PT412|CONSENT_OUTDATED|', 'new terms version: set_active_mode is CONSENT_OUTDATED');
+select is(pg_temp.err($$select public.update_profile('Anu Test')$$), 'PT412|CONSENT_OUTDATED|', 'new terms version: update_profile is CONSENT_OUTDATED');
+select is(pg_temp.err($$select public.setup_space('seeker', '{"skills":["x"],"radius_km":5}'::jsonb)$$), 'PT412|CONSENT_OUTDATED|', 'new terms version: setup_space is CONSENT_OUTDATED');
+select is((public.get_me()) -> 'terms_to_accept', '{"terms_version": "0.2", "privacy_version": "0.1"}'::jsonb, 'get_me: names the version to accept');
+select is((public.get_me()) ->> 'next_step', 'accept_terms', 'get_me: next step is accept_terms for an onboarded user with outdated consent');
+select is((public.get_me()) ->> 'onboarded', 'true', 'get_me: still onboarded, and the spaces are still listed');
+select is(pg_temp.err($$select public.accept_terms('0.1', '0.1', true)$$), 'PT409|VERSION_MISMATCH|', 'accepting the old version is VERSION_MISMATCH');
+select is(public.accept_terms('0.2', '0.1', true) ->> 'ok', 'true', 'accept_terms with the new version');
+select is(public.update_profile('Anu Test') ->> 'ok', 'true', 'after re-accepting, RPCs work again');
+select is((public.get_me()) -> 'terms_to_accept', 'null'::jsonb, 'get_me: nothing left to accept');
+select pg_temp.as_su();
+select pg_temp.x($q$update app_private.app_config set value = jsonb_set(value, '{terms_version}', '"0.1"') where key = 'versions'$q$);
+select pg_temp.x(format($q$insert into public.consents(user_id, doc_type, doc_version, granted, app_locale, created_at) values (%L, 'terms', '0.1', true, 'en', now() + interval '1 second')$q$, pg_temp.g('s')));
+
+-- ================= 8. own job, cross-space contact =================
+select pg_temp.as_su();
+select pg_temp.x(format($q$select app_private.set_employer_verified(%L, false, null)$q$, pg_temp.g('s')));
+select pg_temp.as_user(pg_temp.g('s'));
+select is(public.set_active_mode('employer') ->> 'ok', 'true', 'dual user switches to the employer space');
+select is(public.post_job(pg_temp.job_json(now() + interval '3 days', 8, 2, 0), gen_random_uuid()) ->> 'ok', 'true', 'the employer space posts a job');
+select pg_temp.put('ownjob', pg_temp.sv(format($q$select id::text from public.jobs where employer_id = %L$q$, pg_temp.g('s'))));
+select is(public.set_active_mode('seeker') ->> 'ok', 'true', 'the same user switches to the seeker space');
+select is(pg_temp.err(format($$select public.apply_to_job(%L)$$, pg_temp.gt('ownjob'))), 'PT403|OWN_JOB|', 'a user cannot apply to their own job from the other space (OWN_JOB)');
+select pg_temp.as_su();
+select is(pg_temp.err(format($$insert into public.applications(job_id, seeker_id) values (%L, %L)$$, pg_temp.gt('ownjob'), pg_temp.g('s'))), 'PT403|OWN_JOB|', 'even a direct insert of a self application is refused (trigger)');
+select is(pg_temp.sv($q$select count(*)::text from public.applications a join public.jobs j on j.id = a.job_id where a.seeker_id = j.employer_id$q$), '0', 'no application exists anywhere between a user and their own job');
+select pg_temp.as_user(pg_temp.g('s'));
+select is(pg_temp.err(format($$select public.get_contact(%L)$$, gen_random_uuid())), 'PT404|NOT_FOUND|', 'get_contact for an unknown application is NOT_FOUND');
+select is(pg_temp.sv($q$select count(*)::text from app_private.contact_reveals where viewer_id = subject_id$q$), '0', 'no contact reveal has the same viewer and subject');
+-- a different account still works normally (own space does not block others)
+select pg_temp.as_su();
+select pg_temp.put('other', pg_temp.mk_seeker(1306)::text);
+select is(pg_temp.apply('other', 'ownjob') ->> 'ok', 'true', 'another account can apply to that job');
+select pg_temp.as_su();
+select is(pg_temp.err(format($$update public.applications set seeker_id = %L where job_id = %L$$, pg_temp.g('s'), pg_temp.gt('ownjob'))), 'PT403|OWN_JOB|', 're-pointing an application at the job owner is refused');
+
+-- ================= 9. ban and suspension cover the whole account =================
+select pg_temp.as_su();
+select pg_temp.x(format($q$update public.profiles set account_status = 'banned' where id = %L$q$, pg_temp.g('s')));
+select pg_temp.as_user(pg_temp.g('s'));
+select is(pg_temp.sqlstate_of($$select public.set_active_mode('seeker')$$) || pg_temp.sqlstate_of($$select public.set_active_mode('employer')$$) || pg_temp.sqlstate_of($$select public.update_profile('Zed')$$), 'PT403PT403PT403', 'banned: both spaces and the profile RPCs give ACCOUNT_INACTIVE');
+select is(pg_temp.err($$select public.apply_to_job(gen_random_uuid())$$), 'PT403|ACCOUNT_INACTIVE|', 'banned: the seeker space is closed');
+select is(pg_temp.err($$select public.post_job('{}'::jsonb, gen_random_uuid())$$), 'PT403|ACCOUNT_INACTIVE|', 'banned: the employer space is closed');
+select is(public.get_me() ->> 'account_status', 'banned', 'get_me: reports banned so the app can show the right screen');
+select is(public.get_me() ->> 'can_use_app', 'false', 'get_me: can_use_app false');
+select is(public.get_me() ->> 'next_step', 'blocked', 'get_me: next_step blocked');
+select is(pg_temp.err(format($$select public.apply_to_job(%L)$$, pg_temp.gt('ownjob'))), 'PT403|ACCOUNT_INACTIVE|', 'banned account cannot apply');
+select pg_temp.as_su();
+select pg_temp.put('third', pg_temp.mk_seeker(1307)::text);
+select is(pg_temp.err(format($$select pg_temp.apply('third', 'ownjob')$$)), 'PT404|JOB_NOT_FOUND|', 'the jobs of a banned user are not applicable (employer space closed too)');
+select pg_temp.x(format($q$update public.profiles set account_status = 'active', suspended_until = now() + interval '2 days' where id = %L$q$, pg_temp.g('s')));
+select pg_temp.as_user(pg_temp.g('s'));
+select is(pg_temp.err($$select public.set_active_mode('seeker')$$), 'PT403|ACCOUNT_INACTIVE|', 'suspended: the switch is refused');
+select is(public.get_me() ->> 'can_use_app', 'false', 'get_me: a suspended account cannot use the app');
+
+-- ================= 10. record per space =================
+select pg_temp.as_su();
+select pg_temp.x(format($q$insert into app_private.reliability_events(user_id, kind, event_at) values (%L, 'no_show', now())$q$, pg_temp.g('e')));
+select pg_temp.x(format($q$select app_private.mark_dirty(%L, 'seeker')$q$, pg_temp.g('e')));
+select pg_temp.x($q$select app_private.refresh_dirty()$q$);
+select is(pg_temp.sv(format($q$select count(*)::text from public.reputation where user_id = %L and role = 'seeker' and no_shows = 1$q$, pg_temp.g('e'))), '1', 'a no-show is recorded on the seeker space');
+select is(pg_temp.sv(format($q$select count(*)::text from public.reputation where user_id = %L and role = 'employer' and (no_shows > 0 or scored_events > 0)$q$, pg_temp.g('e'))), '0', 'and does not touch the employer record of the same account');
+
+-- ================= 11. profile writes are RPC-only =================
+select pg_temp.as_user(pg_temp.g('n'));
+select is(pg_temp.sqlstate_of($$insert into public.profiles(id) values (gen_random_uuid())$$), '42501', 'direct INSERT on profiles is refused');
+select is(pg_temp.sqlstate_of($$update public.profiles set display_name = 'Hacker'$$), '42501', 'direct UPDATE of the name is refused');
+select is(pg_temp.sqlstate_of($$update public.profiles set active_mode = 'employer'$$), '42501', 'direct UPDATE of active_mode is refused');
+select is(pg_temp.sqlstate_of($$update public.profiles set onboarded_at = null$$), '42501', 'direct UPDATE of onboarded_at is refused');
+select is(pg_temp.sqlstate_of($$insert into public.employer_profiles(user_id, business_name, business_type, public_location, location_exposure) values (gen_random_uuid(), 'Zz', 'shop', st_makepoint(76.5, 9.5)::geography, 'exact')$$), '42501', 'direct INSERT on employer_profiles is refused');
+select is(pg_temp.sqlstate_of($$update public.employer_profiles set verification_level = 'verified'$$), '42501', 'a user cannot verify themselves');
+select is(pg_temp.sqlstate_of($$update public.seeker_profiles set radius_km = 50$$), '42501', 'direct UPDATE on seeker_profiles is refused');
+select is(pg_temp.sqlstate_of($$delete from public.seeker_profiles$$), '42501', 'direct DELETE on seeker_profiles is refused');
+select is(pg_temp.sqlstate_of($$select date_of_birth from app_private.profile_private$$), '42501', 'the date of birth table is not readable');
+select is(pg_temp.sqlstate_of($$update app_private.profile_private set date_of_birth = date '2000-01-01'$$), '42501', 'the date of birth table is not writable');
+select is(pg_temp.sqlstate_of($$select public.complete_onboarding(null, 'x', date '1990-01-01', null, null, null)$$), 'PT422', 'complete_onboarding with a null mode is INVALID_MODE');
+select is(pg_temp.sqlstate_of($$select app_private.write_seeker_profile(auth.uid(), null, null, null, null, null)$$), '42501', 'the internal write helpers are not callable by users');
+select is(pg_temp.sqlstate_of($$select app_private.write_employer_profile(auth.uid(), 'Aa', 'shop', null, 9.5, 76.5, null)$$), '42501', 'nor the employer helper');
+
+-- ================= 12. the age-gate failure follows the phone, not the account =================
+select pg_temp.as_su();
+select pg_temp.x(format($q$insert into app_private.identity_flags(phone_hmac, kind, expires_at) values (app_private.phone_hmac('+919999900799'), 'age_gate_fail', now() + interval '20 days')$q$));
+select pg_temp.put('re', pg_temp.mk_phone_user(1308, '919999900799')::text);
+select is(pg_temp.me('re') ->> 'next_step', 'age_blocked', 'get_me: a re-created account on a phone with a live age-gate flag is age_blocked at once');
+select pg_temp.as_user(pg_temp.g('re')); select public.accept_terms('0.1', '0.1', true);
+select is(public.complete_onboarding('seeker', 'Anu Test', date '1990-01-01', null, 9.59, 76.52) ->> 'code', 'AGE_NOT_ELIGIBLE', 'and onboarding agrees with get_me');

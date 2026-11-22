@@ -19,6 +19,8 @@ try {
   $pattern = '(?s)\[auth\.sms\.twilio\]\s*enabled = false\s*account_sid = ""\s*message_service_sid = ""'
   if ($base -notmatch $pattern) { throw 'Could not find the [auth.sms.twilio] block to patch; check supabase/config.toml.' }
   $base = [regex]::Replace($base, $pattern, "[auth.sms.twilio]`nenabled = true`naccount_sid = `"AC00000000000000000000000000000000`"`nmessage_service_sid = `"MG00000000000000000000000000000000`"")
+  # Local only: allow a second OTP request for the same test phone after 1 s instead of 60 s (tests/api logs the same user in twice).
+  $base = [regex]::Replace($base, '(?s)(\[auth\.sms\].*?max_frequency\s*=\s*)"60s"', '$1"1s"')
   $merged = $base + "`n" + (Get-Content 'supabase\local\config.local.toml' -Raw)
   Set-Content $cfg $merged -Encoding utf8 -NoNewline
   npx supabase start
