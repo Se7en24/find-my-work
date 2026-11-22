@@ -8,7 +8,7 @@ if (Test-Path $dockerBin) { $env:PATH = "$dockerBin;$env:PATH" }
 $c = 'supabase_db_app'     # container name = supabase_db_<project_id>
 if (-not (docker ps --filter "name=$c" --format '{{.Names}}')) { throw "Local DB container $c is not running. Run scripts\local\dev_up.ps1 first." }
 
-npx supabase db reset --local          # never --linked; the committed config has no seed
+npx supabase db reset --local          # local stack only (no hosted target); the committed config has no seed
 if ($LASTEXITCODE -ne 0) { throw 'db reset failed' }
 
 docker exec -i $c psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -c "alter database postgres set app.env = 'local'"

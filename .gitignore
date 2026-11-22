@@ -18,3 +18,6 @@ supabase/local/*.secret*
 *.jks
 *.keystore
 node_modules/
+
+# Local database dumps (may contain personal data)
+backups/
