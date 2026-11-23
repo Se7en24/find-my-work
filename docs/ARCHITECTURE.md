@@ -908,3 +908,9 @@ Deferred out of the pilot (in the catalogue with `in_scope = false`, no slice): 
 **Written for S0 and S1 in v0.3** (no longer in the list): `get_public_config` (S0); `update_profile`, `set_active_mode` (S1). Also written because earlier slices need them: `app_private.release_held_job`, `app_private.set_employer_verified` (S2), `fold_visible_ratings`, `auto_settle_compensation`, `reconcile_counters`, `apply_retention` (short-lived data only), `kick_account_purge`.
 
 **Internal functions still without a body:** `purge_user` (S7, deletes by `owner_id` in `place_centres`, sets `app.purge = 'on'` for the ledger, writes `identity_flags` carry and `deletion_ledger`), the 24-month part of `apply_retention` (S7, counsel figures), `match_saved_searches` (Deferred); Edge Functions `account-purge`, `photo-reencode`, `push-dispatcher`, `account-delete`, `send-sms-hook` (S5b, S7, hosted).
+
+---
+
+## Appendix: Slice 2 backend facts (2026-11-24)
+
+Facts only; the log with request and response shapes is `docs/SLICE0_LOG.md` section "Slice 2 backend 2026-11-24". New tables (RLS on, no policy): `app_private.activity_days (user_id, day, role)` primary key, `app_private.employer_verification_records (employer_id, decision, reason_code, note, actor_id)`. New columns: `categories.label_en` (not null), `job_screening.pay_flag`. New config key `pay` (also in `get_public_config().limits.pay`). New enum value `notification_type.job_published`. Admin functions live in `public`, are in `rpc_catalogue` (slice S2), check `app_private.assert_admin(min_role)` (`is_admin()` at `aal2`, no app profile needed) first and write one audit row per state change (details: ids, codes and booleans only). `app_private.verify_employer_core` is the audited verification step; `set_employer_verified(employer, assisted, actor)` keeps its three-argument signature and calls it. A removed job (`moderation_status = removed`) does not count toward a new employer's active-post cap.

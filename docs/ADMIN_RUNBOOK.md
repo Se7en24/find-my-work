@@ -1,0 +1,164 @@
+# Admin runbook (Studio fallback)
+
+Status: written 2026-11-24 with the Slice 2 backend. This is the **fallback** until the admin website exists (D23). It is for the founder on the **local** stack only. Every snippet below is executed by `tests/api/post_job.test.js` (the block text is read from this file), so this page cannot rot unnoticed.
+
+Two kinds of things only: **saved read-only queries** (Q1 to Q3) and **one audited function call per action** (V, X, P, A, R, plus category and un-verify calls). Nothing here changes data with an UPDATE. A mistake is corrected by another audited call, never by editing a table in Studio.
+
+## 0. Where and what you need
+
+- Studio SQL editor: <http://127.0.0.1:54323> (project is local, no password). The local stack must be running (`.\scripts\local\dev_up.ps1`).
+- An **admin id**: the `auth.users.id` of an account that has a row in `app_private.admin_roles` (seed admin: `00000000-0000-4000-8000-000000000003`, or the one made in section 5).
+- Replace the placeholders `<ADMIN_ID>`, `<EMPLOYER_ID>`, `<JOB_ID>` in each snippet with real ids (copy them from Q1 and Q2).
+- The call snippets set the admin claims **by hand** (`aal2` is claimed, not proven). That is fine on a local stack with test data, and the audit row carries the real admin id. It proves no second factor. Real `aal2` sign-in is the admin website (TOTP) and a "before real pilot" item. A refused call rolls back with its transaction and is not logged.
+
+## 1. Saved read-only queries
+
+Run these as they are (Studio runs them as the database owner). Phones are masked; no address or exact point is ever selected.
+
+**Q1 Employers waiting for verification** (oldest first)
+```sql
+-- @snippet Q1
+select e.user_id as employer_id, e.display_label, e.business_name, e.business_type,
+       app_private.mask_phone(u.phone) as phone_masked, p.created_at as signed_up,
+       (select count(*) from public.jobs j where j.employer_id = e.user_id and j.moderation_status = 'held' and j.status = 'open') as held_jobs
+  from public.employer_profiles e
+  join public.profiles p on p.id = e.user_id
+  left join auth.users u on u.id = e.user_id
+ where e.verification_level <> 'verified'
+   and coalesce((select r.decision from app_private.employer_verification_records r where r.employer_id = e.user_id order by r.id desc limit 1), '') <> 'rejected'
+ order by p.created_at;
+```
+
+**Q2 Held jobs, soonest start first** (what to approve or remove)
+```sql
+-- @snippet Q2
+select j.id as job_id, j.title, j.description, j.requirements, c.label_en as category, j.pay_type, j.pay_min_inr as amount_inr, s.pay_flag,
+       j.start_at at time zone 'Asia/Kolkata' as start_ist, s.score as screening_score, s.matches as screening_matches,
+       e.display_label as employer, e.business_name, app_private.mask_phone(u.phone) as phone_masked, e.verification_level
+  from public.jobs j
+  join public.employer_profiles e on e.user_id = j.employer_id
+  join public.categories c on c.slug = j.category_slug
+  left join app_private.job_screening s on s.job_id = j.id
+  left join auth.users u on u.id = j.employer_id
+ where j.moderation_status = 'held' and j.status = 'open' and j.start_at > now()
+ order by j.start_at, j.id;
+```
+
+**Q3 Recent audit rows** (newest 30; ids and codes only)
+```sql
+-- @snippet Q3
+select id, created_at at time zone 'Asia/Kolkata' as at_ist, actor_kind, actor_id, action, target_type, target_id, details
+  from app_private.audit_log order by id desc limit 30;
+```
+
+## 2. The claims wrapper (how every action below works)
+
+Each action is one transaction: set the claims, switch to the `authenticated` role, call one function, commit. The function checks `is_admin()` at `aal2` itself, so a wrong id or a missing claim is refused with `FORBIDDEN`.
+
+```sql
+-- @snippet CLAIMS
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+set local role authenticated;
+-- one call goes here
+commit;
+```
+
+If a call raises an error Studio shows it and the transaction is rolled back; nothing was written.
+
+## 3. Actions
+
+**V Verify an employer after meeting them** (`true` on the last argument = you helped them sign up, metric M11)
+```sql
+-- @snippet V
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+set local role authenticated;
+select public.admin_verify_employer('<EMPLOYER_ID>', true, 'met in person', true);
+commit;
+```
+Effects: their next post skips review and may start 60 minutes ahead; the business pin is published exact; a worker's number is shown on acceptance (slice 4). Already-held posts **stay held** until you approve them (A). The note (64 characters, no phone numbers) is stored in a private record; the audit row only says a note exists. Repeating the call changes nothing (`"changed": false`). To take verification back: `select public.admin_verify_employer('<EMPLOYER_ID>', false);`.
+
+**X Reject an employer** (declines to verify; no ban; they can still post, their posts stay held). Reason: `not_met`, `cannot_confirm_business`, `duplicate_account`, `unsuitable_business`, `other`.
+```sql
+-- @snippet X
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+set local role authenticated;
+select public.admin_reject_employer('<EMPLOYER_ID>', 'not_met', 'could not reach them');
+commit;
+```
+
+**P Show one employer's phone number** (only for verifying; 30 per hour; recorded; refused for an already verified employer)
+```sql
+-- @snippet P
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+set local role authenticated;
+select public.admin_reveal_phone('<EMPLOYER_ID>', 'verify');
+commit;
+```
+
+**A Approve a held job** (it goes live; the employer gets a "published" notification)
+```sql
+-- @snippet A
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+set local role authenticated;
+select public.admin_approve_job('<JOB_ID>');
+commit;
+```
+If the start time has already passed the answer is `{"ok": false, "code": "JOB_STARTED"}` and nothing changes; the job expires by itself. A job that is already live answers `"changed": false`; a removed job answers `INVALID_STATE`.
+
+**R Remove a job** (reasons: `scam_fee`, `off_platform_contact`, `adult`, `duplicate`, `wrong_category`, `other`; the employer sees only a generic "not published" and no reason)
+```sql
+-- @snippet R
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+set local role authenticated;
+select public.admin_remove_job('<JOB_ID>', 'scam_fee');
+commit;
+```
+Anyone already on the job is released without any penalty or compensation and is told the job was cancelled.
+
+**C Add or change a category** (no app release needed; a slug never changes once it exists; switching off hides it from pickers but old jobs and skills keep working; "other" cannot be switched off)
+```sql
+-- @snippet C
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+set local role authenticated;
+select public.admin_upsert_category('painting', 'Painting helper', 85, true);
+commit;
+```
+
+## 4. The daily routine (pilot)
+
+1. Q1: anyone new who has met you? Run P (if you need to match the phone) and V.
+2. Q2: every held job, soonest start first. A for fine ones, R with a reason for the rest. A held job whose start passes first expires by itself ("Expired before review").
+3. Q3: confirm the rows are there.
+
+Not possible yet, on purpose: ban and restore, reading a sealed address, reports and disputes (slices 7 and 8).
+
+## 5. Create a local admin test user (tested)
+
+```powershell
+cd C:\Users\LENOVO\Desktop\app
+$env:PATH = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin;" + $env:PATH
+node scripts\local\create_admin_user.js            # admin@local.test, password printed, TOTP key printed
+node scripts\local\create_admin_user.js --code     # the current 6-digit code for that key
+node scripts\local\create_admin_user.js --email me@local.test --role moderator
+```
+The script refuses to run against anything that is not 127.0.0.1, creates the auth user, the `admin_roles` row and a verified TOTP factor, signs in with the code and proves the session is `aal2`. The key is kept in `backups/local-admin-totp.json` (ignored by git, test data). Use the printed key in any authenticator app to sign in to the admin website locally.
+
+Manual equivalent for an account that already exists (Studio SQL editor): `insert into app_private.admin_roles(user_id, role) values ('<USER_ID>', 'admin');` (role `admin` or `moderator`; moderators cannot manage categories or read the audit log). To switch an admin off: `update app_private.admin_roles set revoked_at = now() where user_id = '<USER_ID>';`.
+
+## 6. Errors you may see
+
+| Message | Meaning |
+|---|---|
+| `FORBIDDEN` | the claims are wrong, not `aal2`, or the id is not an active admin |
+| `NOT_FOUND` | no such employer or job |
+| `INVALID_STATE` | a removed job cannot be approved; a verified employer cannot be rejected or revealed |
+| `JOB_STARTED` (answer, not an error) | the start passed; nothing changed |
+| `INVALID_REASON`, `INVALID_NOTE`, `INVALID_PURPOSE` | fix the code or shorten the note; nothing was written |
+| `RATE_LIMITED` | more than 30 phone reveals in an hour |
