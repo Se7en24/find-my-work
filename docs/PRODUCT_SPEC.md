@@ -1,10 +1,16 @@
 # Product Spec: Find My Work (FMW), hyperlocal micro-job app
 
-Version 0.4 | Launch area: Kottayam, Kerala | Platforms: Android first, iPhone after the app works (one Flutter codebase) | UI language: English only for the pilot
+Version 0.5 | Launch area: Kottayam, Kerala | Platforms: Android first, iPhone after the app works (one Flutter codebase) | UI language: English only for the pilot
 
-Authority order: DECISIONS.md (D1 to D20) wins over this file. This file wins over UX_FLOWS.md and ARCHITECTURE.md on product behaviour (ARCHITECTURE.md "Canonical parameters" table holds the numeric values; this file states the rules). Slices and acceptance criteria live in BACKLOG.md. Founder decision points are listed in BACKLOG.md "Founder gates".
+Authority order: DECISIONS.md (D1 to D22) wins over this file. This file wins over UX_FLOWS.md and ARCHITECTURE.md on product behaviour (ARCHITECTURE.md "Canonical parameters" table holds the numeric values; this file states the rules). Slices and acceptance criteria live in BACKLOG.md. Founder decision points are listed in BACKLOG.md "Founder gates".
 
 ## Changelog
+
+### v0.5 (2026-11-23), slice 2 planning and D22 wording
+- F16 rewritten for the real post form: one pay amount and type, pay floor warning and high-side guard, category from the same slug list as seeker skills, place chosen as "my business place" or "a different place", private places need an address note, no photo, no repost.
+- F30, F31, F32 made exact: what "held" means for the employer, the founder's verify and approve/remove procedure (Supabase Studio plus audited functions, no admin app), what screening looks at, what is never public (address, household name, exact pin). Employers are not browsable.
+- D22 wording applied: F4 (skills are category slugs, languages a fixed list, no bio, no stored seeker location, area only), F5 (address text is stored sealed), 5.11 (household label "Home in <area>", exact pin only for a verified employer or after the first job is released, exact job address deleted 7 days after the job), section 9 (personal data bullet: phone in three places, location minimised).
+- 5.7 gains the exact founder procedure and its honest limit (claims snippet locally, real second-factor sign-in before the pilot).
 
 ### v0.4 (2026-11-22)
 - D19 applied: F2 rewritten (one account, two separate spaces; home space chosen at sign-up with two role cards; plain top-bar label; deliberate switch in the Me tab; one-time setup on first switch). New section 5.13 "Spaces" holds the rules; F1, F3, F4, F5 clarified. D20 noted in 9 (Crashlytics, later). Pin picker (F5) is a separable last step of slice 1; open question 3 updated (OSM public tiles for development only).
@@ -68,8 +74,8 @@ Legend: [Now] built in Stage 1 slices. [Deferred] not built until the trigger in
 - F1 [Now]. Phone number (+91) and SMS OTP login. During the local phase this uses fixed test OTP numbers (D14). OTP resend after 60 seconds; a real code expires after 300 seconds. One phone number is one account (one identity), which is what makes ban and record rules hold (D19).
 - F2 [Now, rewritten by D19]. **One account, two separate spaces.** At first sign-up the user picks a home space with two big cards, "I want work" or "I'm hiring". The top bar shows only a plain, non-tappable label of the current space. The deliberate switch is a button in the Me tab. The first switch to a space not yet set up needs a short one-time setup; later switches are instant. Full rules in 5.13.
 - F3 [Now]. Age gate: 18 or older, and date of birth collected once at onboarding for everyone. DOB cannot be edited afterwards (audited admin correction only). Terms and privacy consent (version and timestamp) is part of the same onboarding.
-- F4 [Now]. Seeker profile (the Finding work space): name, skills/interests, preferred radius, coarse area (about 1 km grid). DOB is on the account, not asked again. Seeker photo is [Deferred] (see 12).
-- F5 [Now]. Employer profile (the Hiring space): business or person name, business type (including private/home-based), address text and map pin. The pin picker is a separable last step of slice 1 (OpenStreetMap via flutter_map; see 13, item 3).
+- F4 [Now, wording changed by D22 C2, C5]. Seeker profile (the Finding work space): name, skills (picked from the job category list, stored as category slugs), languages (a fixed list), preferred radius, and a town-level area picked from the Kottayam area list. No free-text bio and no stored seeker coordinates (the area and its centre are all that is used). DOB is on the account, not asked again. Seeker photo is [Deferred] (see 12).
+- F5 [Now, wording changed by D22 C10, C16]. Employer profile (the Hiring space): business or person name, business type (including private/home-based), address text (stored sealed, never shown back to other users) and map pin. Other users see a household employer only as "Home in <area>"; the real name is shown to an accepted worker only. The pin picker is a separable last step of slice 1 (OpenStreetMap via flutter_map; see 13, item 3).
 - F6 [Now, revised]. English only (D5). No language picker, no language switcher. Every user-facing string lives in ARB files so Malayalam can be added without rework. Screening of job text must still catch Malayalam and Manglish scam wording even though the UI is English.
 
 ### 5.2 Seeker features
@@ -87,7 +93,12 @@ Legend: [Now] built in Stage 1 slices. [Deferred] not built until the trigger in
 - F40 [Now]. "I was paid" confirmation (D3). See 5.4.
 
 ### 5.3 Employer features
-- F16 [Now]. Post a job: title, category, description, pay amount and type, date, start and end time, location pin, Needed (N), Backups (B), requirements. Start must be at least 120 minutes ahead for a new employer and 60 minutes ahead for a trusted employer, and within 60 days. Pay is a fixed amount plus type; the job minimum pay field is what compensation uses (F42). Job photo is [Deferred] with seeker photos.
+- F16 [Now]. Post a job from the Hiring space: title, category (the same list as seeker skills), description, optional requirements, pay, date, start and end time, place, Needed (N), Backups (B).
+  - **Time.** Start must be at least 120 minutes ahead for a new employer and 60 minutes ahead for a trusted employer, and within 60 days; end after start; a new employer's job is at most 24 hours. Times are IST.
+  - **Pay.** One fixed amount plus a type (per day, per hour, fixed total); no ranges, no "negotiable". The amount is the compensation base (F42). A soft warning (never a block) shows below Rs 400 per day or Rs 60 per hour ("fewer people may apply") and is also flagged for the founder; a "check the amount" prompt shows above Rs 2 000 per day or Rs 400 per hour; above Rs 50 000 is refused.
+  - **Headcount.** Needed (N) and Backups (B) with the D17 defaults in F47; a new employer's N + B is at most 5.
+  - **Place.** "My business place" (the server reuses the employer's saved pin and address; the app never reads them back) or "A different place" (pin picker plus an address note). A private place (a home, or any site that is not the employer's business premises) always needs a pin and an address note. The address note is stored sealed, is never returned by any API and never appears in a notification; it is shown only to a Confirmed worker after acceptance and is deleted 7 days after the job (5.11).
+  - **After publishing** the employer sees the post in My Posts as Live (open) or Under review (held, see F30). No photo (Deferred), no repost or template (F17), no edit in the first slice (F20 arrives later); a post nobody has taken can be cancelled by its owner (recommended for slice 2, founder gate G17 in BACKLOG).
 - F17 [Deferred]. Job templates and repost.
 - F18 [Now]. Applicant list: name (first name plus initial until accepted), reliability band, rating, completed-job count. No raw cancel or no-show counts.
 - F19 [Now, rewritten by D9]. Accept or reject. Accepts up to N become Confirmed. Further accepts up to B become Backups in order of acceptance time. A filled job stays open for standby applicants while backup places remain. Remaining pending applicants stay pending until the employer rejects them or the job ends.
@@ -112,15 +123,17 @@ Legend: [Now] built in Stage 1 slices. [Deferred] not built until the trigger in
 ### 5.6 Trust and safety
 - F28 [Now]. Report a job or user with a reason.
 - F29 [Now]. Block a user. The blocked party must not learn of it (error looks the same as a closed job).
-- F30 [Now]. Phone-verified employer before posting. Posting limits from one table (ARCH): new employer 2 per day, normal 5 per day, max 3 active jobs, new employers Needed plus Backups at most 5 in total, new-employer duration at most 24h. Minimum lead time 120 minutes (new) / 60 minutes (trusted). The first job of an unverified employer is always reviewed (held). The founder verifies the first 20 to 30 employers in person (D17) so their posts skip review; only the founder can do this, through the audited admin function in 5.7.
-- F31 [Now]. Automatic keyword screening of job text and profile text, held posts reviewed by the founder.
-- F32 [Now]. Contact details never public.
+- F30 [Now]. Phone-verified employer before posting. Posting limits from one table (ARCH): new employer 2 per rolling day, normal 5 per day, max 3 active jobs (a held job counts), new employers Needed plus Backups at most 5 in total, new-employer duration at most 24h. Minimum lead time 120 minutes (new) / 60 minutes (trusted). The first job of an unverified employer is always reviewed (held), and so is every later job of that employer until the founder approves one. The founder verifies the first 20 to 30 employers in person (D17) so their posts skip review; only the founder can do this, through the audited admin function in 5.7.
+  - **What the employer sees while a post is held:** the post in My Posts with the chip "Under review" and the text "We check every new employer's first post, usually within a day. You will see it go live in My Posts." No edit, no applicants, nothing a seeker can act on. If the start time passes before review, the post expires and the employer is told to post again. A removed post shows "Not published" with no reason code. A held or removed post is invisible to every other user.
+- F31 [Now]. Automatic keyword screening of job title, description, requirements and the address note, and of profile text (phone numbers in any digit form, links, fee and scam wording in English, Manglish and Malayalam). A block returns "cannot be published" without naming the rule; a hold goes to the founder queue (5.7); a pay below the floor or above the guard adds a flag to that queue. The founder reviews text, never a sealed address.
+- F32 [Now]. Contact details never public. Neither is the exact job address: other users see only a distance band and a 750 m circle for private places; a household employer is shown only as "Home in <area>"; employers cannot be browsed or listed, a seeker sees an employer only through that employer's open job or their own application (D22 C10, C11).
 - F33 [Now]. Terms and privacy accepted at signup with version and timestamp. In-app account deletion with 7-day grace.
 - Captcha on OTP is [Deferred] (accepted abuse risk; per-phone limits, +91 only, daily SMS budget alert).
 
 ### 5.7 Admin
 - F34 to F38 [Deferred as a web app]. In the pilot the founder uses Supabase Studio plus saved SQL views (pilot metrics, held queue, reports queue) and admin functions, each writing to the audit log. Build the admin web app when a second moderator exists. Founder is the only admin and names a backup (open decision).
 - **Who does what before S8 (D17):** the founder, and only the founder, (a) creates verified employers (`admin_verify_employer`, called in Supabase Studio after meeting the employer in person; sets the employer to verified so their posts skip first-post review and get the "trusted" lead time and "gets the number on acceptance" behaviour), and (b) approves or removes held posts (`admin_approve_job`, `admin_remove_job`). These two functions are built in S2, not S8, are audited (who, what, when, reason), and are callable only by the allow-listed admin account. S8 adds ban/restore, the SQL views and the metrics.
+- **Exact procedure (slice 2, no admin app).** The founder works in Supabase Studio (SQL editor). Reading is saved read-only queries (employers waiting for verification, held jobs with the soonest start first, recent audit rows). Acting is one audited function call per action from a documented snippet in `docs/ADMIN_RUNBOOK.md`: `admin_verify_employer(employer, assisted_onboarding, note)` after meeting the employer, `admin_approve_job(job)` or `admin_remove_job(job, reason_code)` for a held post. Four functions in all (with `get_my_admin_role`). The founder never edits tables by hand and never reads a sealed address. **Honest limit:** in the local phase the snippet sets the admin sign-in claims by hand (test data only); a real second-factor admin sign-in is a before-pilot item.
 
 ### 5.8 Cancellations, backups and rescue
 - F39 Worker cancel (D6). A Confirmed worker can cancel from "My jobs". Kind is recorded as early (24h or more before start) or late (under 24h). Late cancels lower reliability more. The first cancel in any 30 days is excused, early or late (D17, see 5.10). If a backup exists the first backup is promoted automatically (D9.3); otherwise the spot reopens and the job returns to the feed. Contact is revoked immediately. Employer is told.
@@ -158,10 +171,10 @@ Employer can un-accept a Confirmed worker at any time. The worker is never penal
 - Backup release credit is small and positive. Backups are never penalised for employer cancel. D11 auto-completed jobs have no effect.
 
 ### 5.11 Location privacy (D12)
-- Private or home-based jobs show an approximate circle (radius 750 m) and a distance band in uniform 2 km steps ("about 4 to 6 km away"). The circle centre is a fixed offset stored once per job, never re-randomised. Household jobs are allowed with the approximate pin only (D17).
-- Business premises (workshop, restaurant, shop) may show the exact address.
-- Exact address and address hint unlock on acceptance for Confirmed workers only, from acceptance until job end + 6 hours (exception A in section 6.3).
-- Seeker location is stored only as a coarse area (grid about 1 km); precise GPS is used per request and not stored.
+- Private or home-based jobs show an approximate circle (radius 750 m) and a distance band in uniform 2 km steps ("about 4 to 6 km away"). The circle centre is a fixed offset per place (one centre for every post at the same place), never re-randomised. Household jobs are allowed with the approximate pin only (D17). A household employer is shown to everyone as "Home in <area>"; the real name is shown to an accepted worker only (D22 C10).
+- Business premises (workshop, restaurant, shop) may show the exact address, but only for an employer the founder has verified or whose first job the founder has released; until then their pin is shown as the approximate circle (D22 C10).
+- Exact address and address hint unlock on acceptance for Confirmed workers only, from acceptance until job end + 6 hours (exception A in section 6.3). The address note is stored sealed, and the exact point and note are deleted 7 days after the job is completed or cancelled unless a dispute or compensation is open (D22 C4, C16); the employer enters the address for each private job (or reuses the saved profile place).
+- Seeker location is not stored: only the town-level area (and its centre) is used; a point sent at sign-up only picks the nearest area (D22 C2).
 
 ### 5.12 Backup of data (operations)
 - Local phase: documented dump and restore script, tested once per slice from S1.
@@ -205,7 +218,7 @@ Catering and waiter, kitchen helper, workshop assistant, automotive helper, shop
 ## 9. Non-functional requirements
 - Reference device: one named low-end Android phone (2 GB RAM) and the Android emulator; reference network: throttled 4G (about 1.6 Mbps down, 150 ms RTT). Feed first page of 20 items under 2 seconds p75 on that profile with 1,000 jobs. Post form: p95 frame time under 32 ms at 200% font scale.
 - Access control in the database (row-level security and RPC-only writes), not only in the app. CI fails on: table without RLS, public function executable by anon, direct write grants on application tables.
-- Personal data minimised. Seeker location coarse only. Phone number stored once in the auth system, only revealed through the contact function.
+- Personal data minimised. Seeker location is not stored (area only). Job addresses are stored sealed and deleted 7 days after the job. The phone number lives in the auth system (users, identities and the auth audit log, which purge must all clear) and is only revealed through the contact function (D22).
 - Automated tests on core flows and security rules; T1 to T6 concurrency tests run for real in CI from S0. T14 stays. T7 to T13 and T15 deferred.
 - Accessibility: readable text, contrast 4.5:1, 48dp tap targets, screen-reader labels.
 - Crash reporting on from day one through the CrashReporter interface (local logger now; Firebase Crashlytics later with push, D20). No phone numbers, names, messages or exact locations in reports; the vendor is named in the privacy notice (data processed outside India). Product analytics opt-in; server-side data is the source of truth for section 10.

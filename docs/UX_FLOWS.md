@@ -1,10 +1,17 @@
 # UX Flows: Find My Work (FMW), Stage 1, Kottayam
 
-Version 0.4 | Source: docs/PRODUCT_SPEC.md, docs/DECISIONS.md (D1-D20, authoritative; D19 drives slice 1), docs/REALITY_CHECK_v0.2.md, docs/DESIGN_SYSTEM.md, docs/WHIMSY.md, docs/BRAND.md | Status: for review
+Version 0.5 | Source: docs/PRODUCT_SPEC.md, docs/DECISIONS.md (D1-D22, authoritative; D19 drives slice 1, D17, D21 and D22 drive slice 2), docs/SLICE0_LOG.md (API and PII changes), docs/REALITY_CHECK_v0.2.md, docs/DESIGN_SYSTEM.md, docs/WHIMSY.md, docs/BRAND.md | Status: for review
 
 Conventions: "F##" refers to spec requirement IDs. "Seeker" = worker mode, "Employer" = hiring mode. English only (D5). All user-facing strings live in ARB files (no hard-coded text). ASCII sketches show a 360 dp wide portrait phone. The app name comes from one config token (D10); "Find My Work" below is the current value. Anything tagged **[Deferred]** is out of the pilot per PRODUCT_SPEC section 12 and must not be built; it is kept only as a note for later. The last section maps every screen to the slice that builds it.
 
 ## Changelog
+
+**v0.5 (2026-11-23), slice 2 employer posts a job**
+- Section 2.9 rewritten as the full slice 2 specification: one scrolling form with category smart defaults (all 11 categories), pay type per day, per hour or whole job, date and 30-minute time sheet, pin reuse with "My saved place" or "Another place" (E19), headcount and backup steppers, requirement chips, landmark (sealed, deleted 7 days after the job), draft saved on the phone, preview (E05), success with W08 only on a clear result, the held first-job state (E06, no delight), the minimal posting block (E16), My Posts (E02) on real data with every state, E07 detail, and the edit and cancel entry points by slice. Also a map of every `post_job` and `cancel_job` result to its screen and message (2.9.2), accessibility notes (2.9.8) and a widget-test state list (2.9.9).
+- Corrected: the old stepper rule disabled "+" on Workers needed at the cap, which made the "untouched backup drops by one" rule unreachable and trapped a new employer at 4 workers plus 1 backup. New rule in 2.9.1: "+" on Needed stays on while Needed is below the cap and moves an untouched backup; only a touched backup blocks it, with a visible reason.
+- Corrected: a household employer is shown to workers as "Home in {area}" (D22 C10), not "first name and one letter". Question 25, the E01 notes and the key employerNameHelperHome are updated. A business pin is shown to workers exact only when the employer is verified or has had a first job cleared; every other case is an approximate circle (D21, D22).
+- The pay floor is a client warning only (the server does not enforce it). Time pickers are a 30-minute slot sheet, because the system dial cannot grey out slots.
+- New section 16: slice 2 copy table. Section 14 updated (E02, E03, E05, E06, E07, E11 light and E16 minimal in S2). Open questions 35 to 49 added with defaults.
 
 **v0.4 (2026-11-22), slice 1 identity and D19**
 - D19 applied: one account, two spaces. Every mention of a top-bar switch pill and of tapping the pill is replaced. The top bar now shows a plain, non-tappable space label; the switch is a deliberate button in the Me tab (S20); the first switch to a space not yet set up runs a short one-time setup (S21). Sections 1.1, 1.2, 1.3, 2.3, 2.4, 3.1, 3.3 and 11.5 updated.
@@ -531,7 +538,7 @@ E01                                        E19 Pin picker
 | Hotel or restaurant, Workshop, Shop, Farm, with the switch off | The exact address of the premises | "Workers will see this address before they apply." |
 | Caterer, Event organiser or Other, with the switch off | The exact address of this base, unless a job sets its own place in E03 | The premises note above plus "Each job can use its own place when you post." |
 - The employer's own screens always show the exact pin. The circle's centre is a fixed offset stored per job (S2), so it cannot be found by moving around (D12).
-- Household name: workers see the first name and one letter of the last name ("Arun K."), not the full name, with the helper "Workers see your first name and one letter of your last name." (open question 25).
+- Household name: workers see "Home in {area}" (or "Private home" with no area), never the person's name or address (D22 C10; supersedes open question 25). The helper is "Workers see Home in {area}, not your name."
 - New employer note: "Your first job is checked before workers see it. This usually takes a short while." (D17; founder-verified employers skip it.) Shown once here as an info row; repeated at the first post.
 - **Setup variant (S21).** Title "Set up hiring", the intro line "Your number and age are already saved." and the button "Save and switch" (D19).
 
@@ -787,39 +794,324 @@ Category list (one list, matches PRODUCT_SPEC section 7; the seed data in docs/s
 - Done shows "Rate" and "I was paid?" until answered; they are independent (rating does not wait for payment).
 - Compensation card (K15) appears pinned at the top of My Jobs when owed.
 
-### 2.9 Post a job (E03), under 60 seconds
+### 2.9 Slice 2: an employer posts a job (E03, E05, E06, E07, E02, E16 minimal, E19 reused)
+
+Built in slice S2 (section 14). The only moment of delight is W08 on a real, published success. The preview, every error, the held screen and the posting block are plain (WHIMSY section 11). Server facts come from `post_job` and `cancel_job` (SLICE0_LOG, PII changes 2026-11-23). The app never branches on error text, only on the `message` code and `hint`.
+
+#### 2.9.0 Flow map and shared rules
 
 ```
-+--------------------------------+
-| <  Post a job                  |
-| What work?  [icon grid of 11]  |
-| Title  [Waiter / server     ]  |
-| When (Today)(Tomorrow)(Pick)   |
-| Start [9:00 AM]  End [5:00 PM] |
-| Pay [Rs 800 ] (per day)(per hour)(fixed)|
-| Workers needed   [-]  3  [+]   |
-| Backup workers   [-]  1  [+]   |  <- visible, not buried
-|   "Backups cover no-shows.     |
-|    They are told only if needed"|
-|   "You can book 5 people in    |
-|    total. 4 booked."           |
-| Where  [pin] My shop, Kottayam |
-|        [Change location] (E19) |
-| > Details & requirements       |
-| [        Preview and post    ] |
+Post tab / "Post a job"
+   |
+   v
+E03 form (one scrolling page, draft saved on this phone)
+   | tap "Preview and post": client checks every field, shows all problems at once
+   v
+E05 preview (read only, "Edit" goes back with everything kept)
+   | tap "Post job" -> post_job
+   +--> ok, moderation clear ........ Success (W08) ---> My Posts (E02)
+   +--> ok, moderation held ......... E06 held (no delight) ---> My Posts (E02)
+   +--> ok:false POLICY ............. back to E03, text fields marked
+   +--> error code .................. back to E03 or E05, see 2.9.2
+```
+
+- **Entry.** The centre Post tab (1.3) and the "Post your first job" button in an empty My Posts. Both open E03. The tab is the same for new and trusted employers.
+- **One page, not a wizard.** E03 is one scrolling form with six groups in a fixed order: What work, When, Pay, How many people, Where, Details. The server needs 12 values; the category fills most of them (2.9.1), so a returning employer posts in about 30 seconds and a new one in under 60 (the old budget stands).
+- **When errors show.** Not while typing. A field shows its error when the user leaves it after typing in it, and all errors show when "Preview and post" is tapped. This is the one screen where the primary button is **not** disabled with a reason line (the slice 1 pattern, 2.1.0), because 12 reasons on a long form are noise. Instead a top banner counts the problems ("Fix 2 things to continue"), the page scrolls to the first one, focus moves to it, and each problem has its own message under its field.
+- **Writes need a connection (3.5).** Edits on the form and the preview work offline. Only "Post job" needs a connection. Offline: the button shows the inline "No internet" line, the job stays on screen, and nothing is queued.
+- **No double posts.** The form creates one request id when it opens and keeps it inside the draft. Every "Post job" tap for the same job sends that same id, so a retry after a timeout cannot make a second job (the server returns the first job with `replayed`). A new id is made only after success, a held result, or when the user chooses "Start over".
+- **Counts against the new-employer limits.** A new employer may post 2 jobs a day and have 3 open at once (config). A blocked-by-screening attempt counts toward the daily 2 (the server counts it). The form never shows the remaining count, because the app cannot know it (open question 35); it explains the limit only when the limit is hit.
+
+#### 2.9.1 E03 Post a job
+
+```
+E03 (top of page)                        E03 (middle)
++--------------------------------+      +--------------------------------+
+| <  Post a job                  |      | Pay                            |
+|--------------------------------|      | Rs [ 800        ]              |
+| (!) Fix 2 things to continue   |      | (Rs 700)(Rs 800)(Rs 1000)      |
+| What work?                     |      | (per day)(per hour)(whole job) |
+| [Waiter][Kitchen][Workshop]... |      | [i] One fixed amount. No ranges|
+| Pick the closest kind of work. |      |                                |
+| We fill in the rest.           |      | How many people                |
+| Title                          |      | Workers needed   [-]  3  [+]   |
+| [ Waiter / server        ]     |      | Backup workers   [-]  1  [+]   |
+| When                           |      | Backups cover no-shows. They   |
+| (Today)(Tomorrow)(Pick a date) |      | are told only if needed.       |
+| Starts [ 4:00 PM  v]           |      | [people] You can book 5 in     |
+| Ends   [ 10:00 PM v]           |      | total. 4 booked.               |
+| New employers can post at least|      |                                |
+| 2 hours ahead.                 |      | Where                          |
++--------------------------------+      | (My saved place)(Another place)|
+                                         | Near Thirunakkara  [Change]    |
+E03 (bottom)                             | [i] Workers see an area about  |
++--------------------------------+      | 750 m wide until you confirm   |
+| Landmark or directions (opt.)  |      | them.                          |
+| [ Opposite the bus stand  ]    |      +--------------------------------+
+| Only workers you confirm see   |
+| this. We delete the exact place|
+| 7 days after the job.          |
+| > Details and requirements     |
+|   Details [ Help serve guests ]|
+|   Do not add phone numbers or  |
+|   links. ...                   |
+|   Good to know (chips)         |
+| [ Preview and post ]           |
 +--------------------------------+
 ```
-- Defaults: date tomorrow; times by category; pay empty for new employers with hint chips ("Rs 700", "Rs 800", "Rs 1000") from static config; last value for returning employers.
-- **Backups default (D17):** Backups start at 1 only when Workers needed is 3 or more; for 1 or 2 workers it starts at 0. Employer can set 0 to turn backups off (D9.7). Workers needed is at least 1.
-- **No hidden rejection (steppers prevent invalid combinations):** new employers have a total cap on Needed plus Backups (config, currently 5 per the new-employer limits). The cap is shown as a live line under the steppers ("You can book 5 people in total. 4 booked."). Rules: (1) the + on either stepper is disabled when Needed + Backups equals the cap, with the helper text "You have reached the limit of 5 people for new employers"; (2) if the employer raises Workers needed and the untouched default backup would break the cap, Backups drops by 1 with a visible inline note ("Backups set to 0: new employers can book 5 people in total") and a screen-reader announcement; once the employer has touched the Backups stepper, nothing changes it automatically. Trusted employers see a higher cap from config and the same behaviour. The server still enforces the cap, but a normal user never meets its error.
-- Start time must be at least the lead time from now (120 minutes for new employers, 60 minutes for trusted employers) and within 60 days. The time picker greys out earlier slots and the helper text says why ("New employers can post at least 2 hours ahead"). Past or too-soon times are never submitted.
-- Warn (do not block) if pay is below the configured floor (Rs 60/hour, Rs 400/day). Pay is a fixed amount; no ranges, no "Negotiable".
-- Location: employer profile pin by default (set with E19 in E01). "Change location" opens E19 for this job only; this is where a household or home-based job sets its own pin. For household or home-based work the employer sees "Seekers will see an approximate area until you confirm them" (D12). Household jobs are allowed with approximate pin only (D17).
-- Preview (E05) shows the post as seekers see it, including the approximate area. Reminder at first post: "Pay is settled directly with workers. If you cancel late, you may owe them compensation" (D3, D15), linking to the plain rules. New employers also see: "You see a worker's number after they tap 'Yes, I'm coming'. Verified employers see it at once." (2.11).
-- Posting blocked state: E16 replaces the Post button (section 7.5).
-- Draft auto-saved locally (the draft is on the device only; it is not a write queue). Rate limit reached: friendly message with when you can post again. Held posts go to E06: "We are checking your post. This usually takes a short while." never accusatory. The first post of an unverified employer is always reviewed (D17); the founder verifies the first 20 to 30 employers in person so their posts skip review.
-- Timing budget: about 30 s returning, under 60 s new.
-- No photo upload ([Deferred]).
+
+**Smart defaults.** Choosing a category fills only fields the user has not touched. A touched field is never overwritten, and switching category after touching only changes the untouched ones. One quiet line appears once under the category grid after the first fill: "Filled in from {category}. Change anything." (no animation, announced once). Starter values below are config (a static JSON in the app, later server config), not marketplace data; the founder reviews them before the pilot (open question 46). All pay chips are at or above the floor.
+
+| Category slug | Title suggestion (grey hint, also tap to use) | Start to end | Pay type | Pay chips (Rs) | Details default | Requirement chips shown first |
+|---|---|---|---|---|---|---|
+| catering_waiter | Waiter / server | 4:00 PM to 10:00 PM | per day | 700, 800, 1000 | Help serve guests at an event. | Neat clothes, Experience needed |
+| kitchen_helper | Kitchen helper | 8:00 AM to 4:00 PM | per day | 600, 700, 800 | Help in the kitchen with cutting and cleaning. | Experience needed, Can work late |
+| workshop_assistant | Workshop assistant | 9:00 AM to 6:00 PM | per day | 600, 700, 800 | Help in the workshop. | Own tools, Experience needed |
+| automotive_helper | Vehicle workshop helper | 9:00 AM to 6:00 PM | per day | 600, 700, 800 | Help with vehicle repair work. | Own tools, Experience needed |
+| shop_assistant | Shop assistant | 9:00 AM to 7:00 PM | per day | 500, 600, 700 | Help customers and keep the shop tidy. | Neat clothes |
+| delivery | Delivery helper | 10:00 AM to 6:00 PM | per day | 500, 600, 700 | Deliver items in and near Kottayam. | Own transport |
+| event_staff | Event helper | 3:00 PM to 10:00 PM | per day | 600, 800, 1000 | Help set up and run an event. | Neat clothes, Can work late |
+| loading_unloading | Loading and unloading | 8:00 AM to 2:00 PM | per day | 700, 800, 1000 | Load and unload goods. | Can lift heavy things |
+| farm_field | Farm worker | 7:00 AM to 1:00 PM | per day | 600, 700, 800 | Help with work in the field. | Experience needed |
+| cleaning | Cleaning helper | 9:00 AM to 1:00 PM | per day | 400, 500, 600 | Clean the place and keep it tidy. | none first |
+| other | (empty, hint "Say the job in a few words") | 9:00 AM to 5:00 PM | per day | none (no chips) | empty | none first |
+
+- The date defaults to Tomorrow. Pay is empty for a new employer (chips shown). A returning employer gets their last amount as an extra first chip, per category. The pay type defaults from the table.
+- The title suggestion is a hint inside the empty field, plus a tap target that fills it. The title is never filled silently, so the employer always chooses the words.
+- The details default is real text in the field (editable, deletable). If the employer clears it, an empty string is sent (the server accepts it).
+- **Chosen category is required.** Nothing is pre-selected on a new form. Error: "Pick a kind of work."
+
+**Fields and rules.**
+
+| Field | Rule (client) | Server value |
+|---|---|---|
+| Category | one of the 11 category slugs (the same slugs as skills, D22) | `category_slug` |
+| Title | 3 to 80 characters after trimming. Letters, digits, spaces and common marks. Shown count only past 70 | `title` |
+| Date | Today, Tomorrow or a calendar date within 60 days. Today is disabled with a reason when no start slot is left today ("Too late to post for today.") | with times: `start_at`, `end_at` as timestamptz, India time sent with offset |
+| Start, End | one date, two times. End at or before start means the job ends the next day, shown as "Ends tomorrow at 2:00 AM". Equal start and end is an error. Never more than 24 hours. Start at least the lead time from now (120 min new, 60 min trusted) and within 60 days | `start_at`, `end_at` |
+| Pay | digits only, 1 to 100000, one fixed amount (no ranges, no "Negotiable"). Sent as both min and max | `pay_type`, `pay_min_inr`, `pay_max_inr` (equal) |
+| Workers needed | 1 or more, within the cap (2.9.1 steppers) | `needed_count` |
+| Backups | 0 or more, within the cap. Always sent explicitly, so what the user sees is what the server stores | `backup_count` |
+| Place | saved place (default) or another place, via E19 | `lat`, `lng`, `site_kind`, `area_id` (nearest area) |
+| Landmark | optional, up to 200 characters | `address_hint` (sealed, D22) |
+| Details | optional, up to 2000 characters | `description` ("" if empty) |
+| Requirement chips | zero or more from a fixed list. No gender, age, caste, religion or photo chips, ever (open question 11) | `requirements` (open question 36) |
+
+**Pay type.** Three single-choice chips: "per day", "per hour", "for the whole job" (fixed). Changing the type keeps the amount and re-runs the floor warning.
+
+**Pay below the floor is a warning, never a block.** Floor is Rs 400 a day or Rs 60 an hour (config; the server does not enforce it). When the amount is below it, an inline warning row (info colour, icon plus words, not red) appears under the chips: "This is less than Rs 400 a day. Workers may skip it. You can still post." A whole-job amount has no floor. The warning shows again on the preview and does not stop posting. Above Rs 100000 is an error ("That is too high. Enter up to Rs 100000.").
+
+**Start and end times.**
+- A tap on Starts or Ends opens a bottom sheet (E03 time sheet) with a list of 30-minute slots, 48 dp rows, the selected row marked with a check and the word "Selected". Slots before the earliest allowed start are shown but disabled with the word "Too soon" (the reason is on screen, not only grey). The sheet opens scrolled to the current value. A system time dial is not used because it cannot grey out slots and is hard with a screen reader (open question 41).
+- Helper under the times: "New employers can post at least 2 hours ahead." Trusted employers see "1 hour". The lead time and the employer tier come from the server (open question 35). Until the app knows the tier it uses the stricter 120 minutes.
+- If the user picked a start that later becomes too soon (the form sat open), the field shows "Start time is too soon. The earliest is {time}." with a button "Use {time}". Nothing is submitted with a time that is too soon.
+- Ends slots start from the start time, then wrap past midnight with "tomorrow" shown on those rows.
+
+**Steppers (workers needed, backups): no invalid combination, ever.** Uses FmwStepper. Cap is read from config and tier: total of Needed plus Backups is at most 5 for a new employer, 100 for a trusted one. This replaces and corrects the earlier rule 1, which disabled "+" on Needed at the cap and so made rule 2 unreachable (a new employer going from 4 workers with 1 default backup to 5 workers was stuck).
+1. Needed starts at 1 (after the category fill, 1; there is no per-category headcount). Backups start at 1 only when Needed is 3 or more and the total fits the cap; otherwise 0. The default is "untouched" until the user taps the Backups stepper.
+2. Needed "-": allowed down to 1. If Backups is untouched, the default is recomputed (below 3 workers it goes back to 0, with no note).
+3. Needed "+": enabled while Needed is below the cap. If the total would pass the cap: if Backups is untouched, Backups drops by 1 and an info row says "Backups set to {n}: new employers can book {total} people in total" (also announced). If Backups was touched, "+" is **disabled** with the line "Lower backups first to add more workers."
+4. Backups "+": enabled while Needed plus Backups is below the cap. At the cap it is disabled and the line says "You have reached the limit of {total} people for new employers." (trusted employers see no such line until 100.)
+5. Backups "-": allowed down to 0 (D9.7: backups can be turned off). The first tap marks Backups as touched.
+6. The live line "You can book {total} people in total. {booked} booked." is always visible under the steppers. The server also checks the cap, but a normal user never meets that error (2.9.2).
+7. Every change is announced as one sentence: "{needed} workers needed. {backups} backups." plus any note.
+
+**Where (reuse of the profile pin and E19).**
+- Two choices, single select, "My saved place" (default) and "Another place". Under them: "Near {area}" and a "Change place" button. Saved place uses the pin from the employer profile (E01) with no map shown. "Another place" opens E19 (the same pin picker from slice 1, same states, same nudge buttons and area fallback) for this job only; Confirm returns here.
+- After "Another place", one more required choice appears: "What kind of place is it?" with "A business or shop" and "A home or private place". Nothing is selected (error "Pick one."). For "My saved place" the kind comes from the profile: a Household employer, or one who turned on "This place is also my home", is "A home or private place"; the choice is hidden.
+- **What workers see (the line under the place; D12, D21, D22).** The pin is exact only when the place is a business **and** the employer is verified or has had a first job cleared. Otherwise workers see an approximate circle of about 750 m and a distance band. The employer's own screens always show the exact pin.
+
+| Place | Employer state | Line shown under the place | Workers see before they are confirmed |
+|---|---|---|---|
+| Business or shop | verified, or first job cleared | "Workers see this place on the map before they apply." | The exact place |
+| Business or shop | new, first job not cleared | "Your first job shows an area. After we check it, a business can show its exact place." | An area of about 750 m and a band |
+| A home or private place (also every Household employer) | any | "Workers see only an area until you confirm them. Your exact address stays private." | An area of about 750 m and a band |
+- Public name on the job. A Household employer is shown as "Home in {area}" (or "Private home" with no area), never the person's name. The preview shows it (2.9.3). Slice 1 text that promised "first name and one letter" is superseded (D22 C10); see changelog.
+- **Landmark.** Optional single line, up to 200 characters, with the helper "Only workers you confirm see this. We delete the exact place 7 days after the job." It is stored sealed. Confirmed workers see the pin and this note. The profile address is not copied into the job today (open question 37).
+- The server rejects a pin outside Kottayam (`OUTSIDE_PILOT_AREA`). E19 already warns past 40 km and allows it; here the server is stricter, so the error in 2.9.2 sends the user back to "Change place".
+
+**Details and requirements.** A collapsed section whose closed state shows its summary ("Help serve guests at an event. 2 requirements"). Open: the Details field (multi-line, up to 2000) with the fixed helper "Do not add phone numbers or links. Workers get your contact after you confirm them." and a chip group "Good to know": Experience needed, Own transport, Neat clothes, Can lift heavy things, Own tools, Food provided, Can work late (the category's chips first). The section opens by itself when the server marks the text.
+
+**Draft (device only).**
+- Every change is saved to the phone (fields, request id, time of last change). Leaving the form (back or system back) never asks "discard?": it shows the snackbar "Draft saved on this phone." The Post tab then reopens the draft with the line "Your draft is back." and a "Start over" text button.
+- A draft older than 7 days is dropped. A saved date that has passed becomes Tomorrow with "Your date had passed. Pick a new date." Log out and delete account clear it (phones are shared, question 30).
+- A draft never contains an exact address (the form has none; the landmark is the only free text and it is deleted with the draft).
+
+#### 2.9.2 Server errors: where each one lands
+
+All 12 values are checked on the phone first, so most codes below appear only when the phone's information is stale or the limit is the server's alone. Every message says what happened, what is safe (the job is kept) and what to do. None has delight, a haptic or a shake of the whole page (a field may use the standard border change).
+
+| Server result | Meaning | Where it shows | Message key | Action |
+|---|---|---|---|---|
+| `START_OUT_OF_RANGE` (PT422), too soon | Start earlier than now plus the lead time | E03 Starts field (back from E05) | postErrLead | "Use {time}" button |
+| `START_OUT_OF_RANGE`, too far | Start more than 60 days ahead | E03 date row | postErrHorizon | Pick a date |
+| pay below floor | Not a server code. Client warning only | Inline warning on E03 and E05 | postPayWarnDay, postPayWarnHour | None, posting allowed |
+| `RATE_LIMITED` (PT429, hint `post_job`) | The daily post limit (2 new, 5 trusted) | Banner on E05, button stays | postErrRate | Close; the draft stays |
+| `TOO_MANY_ACTIVE_JOBS` (PT429) | A new employer already has 3 open or filled jobs | Banner on E05 | postErrActive | "See my posts" |
+| `POLICY` (HTTP 200, `ok:false`, `moderation:blocked`) | Text rejected by screening | E03: banner plus Title and Details marked, Details section opens | postErrPolicy | Edit the text; counts toward the daily limit |
+| held (HTTP 200, `ok:true`, `moderation:held`) | Held for review, not an error | E06 | see 2.9.5 | None needed |
+| `NEW_EMPLOYER_LIMIT` hint `slots:5` | Needed plus Backups over the new cap | E03 steppers | postErrNewSlots | Steppers already prevent it |
+| `NEW_EMPLOYER_LIMIT` hint `hours` | Longer than 24 hours | E03 times | postErrNewHours | Change the end time |
+| `INVALID_COUNTS` hint `needed_count` / `backup_count` | Counts out of range | E03 steppers | postErrCounts | Steppers already prevent it |
+| `OUTSIDE_PILOT_AREA` (PT422) | Pin outside the pilot area | E03 Where | postErrArea | "Change place" |
+| `EMPLOYER_PROFILE_REQUIRED` (PT412) | No hiring profile | Full-height state on E05 | postErrProfile | "Set up hiring" (S21) |
+| `COMPENSATION_OWED` (PT403) | Owed compensation blocks posting (D15) | Full screen E16 (2.9.6) | owedTitle, owedBody | Read how it works |
+| `ONBOARDING_REQUIRED`, `CONSENT_OUTDATED` (PT412) | Setup or new terms needed | Route to the slice 1 screen (S17 or onboarding). The draft is kept | none (slice 1 copy) | Continue, then come back |
+| `ACCOUNT_INACTIVE` (PT403) | Banned, suspended or being deleted | The full-screen account explanation (3.7) | existing | Contact support |
+| `INVALID_PAYLOAD`, `UNKNOWN_FIELD` (PT422) | App bug, never the user's fault | Generic banner, crash report with the code only | commonServerError | Retry |
+| 401, session ended | Login expired | Slice 1 session-ended path; the draft is kept | welcomeSessionEnded | Log in |
+| No network, timeout, 5xx | The call did not finish | Banner on E05 | commonNoInternetKept or postErrSlow | "Try again" with the same request id |
+
+- Raw database check errors (a 2-letter title, an end before the start) must never reach a user. The phone prevents them; the backend should still map them to codes (open question 43).
+- **Timeout.** After 15 seconds with no answer, the button returns and the banner says "We are not sure the job was sent. Tap Post job again. It will not post twice." The second tap uses the same id.
+- A screen reader hears the banner as a live region and focus moves to it.
+
+#### 2.9.3 E05 Preview
+
+```
+E05
++--------------------------------+
+| <  Check your job              |
+| This is how workers see it.    |
+| +----------------------------+ |
+| | [icon] Waiter / server     | |
+| | Home in Kottayam           | |   <- employer label, never the real name
+| | Sat 23 Nov, 4:00 to 10 PM  | |
+| | Rs 800 per day             | |
+| | Area near Thirunakkara     | |   <- or "Near ..." when exact
+| | 3 workers needed, 1 backup | |
+| +----------------------------+ |
+| Details: Help serve guests...  |
+| Good to know: Neat clothes     |
+| [i] Your first job is checked  |
+|  before workers see it. This   |
+|  usually takes less than a day.|
+| [i] Pay is settled directly... |
+| [i] You see a worker's number  |
+|  after they tap "Yes, I'm..."  |
+| [        Post job           ]  |
+| [          Edit             ]  |
++--------------------------------+
+```
+- The card is the same job card the seeker will see (job_card widget), built from the form and `get_me.employer.display_label`. The place line follows the table in 2.9.1: "Area near {area}" with the circle word for approximate, "Near {area}" for exact. Landmark and details are shown below the card as read-only rows (the landmark row says "Only confirmed workers see this").
+- The pay warning (below the floor) repeats here as an info row. It does not block.
+- **One-time notes on a first post only** (the employer has no job yet): the first-job check, the compensation note, and the number-unlock note. They are plain info rows (never a checkbox or a dialog; the compensation rule is also on the Help page). From the second job on only the notes that still apply stay: a new employer whose earlier job is still under review sees "Jobs from new employers are checked until your first job is cleared."; a trusted employer sees none.
+- Number note by tier: new employer "You see a worker's number after they tap 'Yes, I'm coming'."; trusted "You see a worker's number as soon as you confirm them."
+- **Stale start.** If the start time is now earlier than the lead time (the user paused on this screen), "Post job" is replaced by the banner "The start time is now too soon." and a "Change time" button that opens E03 at that field.
+- "Post job" shows a loading label ("Posting") and is disabled during the call; "Edit" is disabled too. The button label is always "Post job", even for a held first job, because the app cannot be sure a job will be held (screening can hold a trusted employer's job too).
+
+#### 2.9.4 Success: the one moment of delight (W08)
+
+- **Trigger.** Server returns `ok:true` with `moderation:"clear"`. Nothing else plays W08: not held, not blocked, not an error, not a "replayed" answer for a job whose success the user already saw on this device.
+- **Screen.** The preview card settles onto the "notice board" with the blue stub dot (W08), the title "Posted." and the line "We will tell you when people apply." Buttons: "See my posts" (primary), and "Post another job" (text button). One `lightImpact`. Reduced motion: the final state at once.
+- A first post adds nothing more here. The one-time notes were already read on the preview (a change from WHIMSY W08, which put them on this screen; open question 47).
+- Then My Posts (2.9.7) opens with the new job on top. The draft and request id are cleared.
+- Announcement: "Job posted." once.
+
+#### 2.9.5 E06 Held first job (no delight)
+
+For a new employer the first job is always held, and every later job is held too until a first job is released. Any employer's job can also be held by the text check. The employer sees the same neutral screen for both and is never told why (never accusatory, and the rules stay private).
+
+```
+E06
++--------------------------------+
+| (clock)                        |   plain icon, no motion
+| We are checking your job       |
+| We check the first job of every|
+| new employer before workers see|
+| it. Your job is saved.         |
+| This usually takes less than a |
+| day. We will tell you when it  |
+| is done.                       |
+| You do not need to post it     |
+| again.                         |
+| [      See my posts        ]   |
++--------------------------------+
+```
+- **What the employer sees.** The title, a body that says what is happening, how long it may take, that the job is saved, and that reposting is not needed. One button, "See my posts". The job appears in My Posts with the pill "Under review" and in the detail screen (E07) with the banner "Under review. Workers cannot see this job yet."
+- **How long.** Copy says "less than a day". Today the review is manual (admin SQL until S8; the founder verifies the first 20 to 30 employers in person, who skip it). The sentence is one string with the time in it so it can change without a code change (open question 38).
+- **What the employer can do while waiting.** Open the job. Cancel it (2.9.7). Post another job: it is accepted and also held, and the preview already says so. Edit is not available until slice S5a. Nothing here can speed the check up; there is no "contact us" button on this screen, and Help has the support line.
+- **Notifications** (the in-app Alerts list in S2; push delivery arrives in S5b):
+  - Held: title "We are checking your job", body "We will tell you when workers can see it."
+  - Released: title "Your job is up", body "Workers near you can see it now." (needs a notification type; open question 39)
+  - Removed or not allowed (`job_removed`): title "We could not put your job up", body "Open the app to see what to change."
+  - Push text carries no job title, no address and no pay.
+- **When the job is released.** The pill changes to "Open", the held banner disappears, no animation, no W08 (the employer may not even have the app open). A banner on My Posts, "Your job is up", is allowed until the next visit.
+- No haptic, no illustration, no sound on this screen.
+
+#### 2.9.6 E16 Posting blocked (minimal version in S2)
+
+Reached only through the server error `COMPENSATION_OWED`. Compensation cannot exist before slice S5a, so slice S2 builds a small static version; S5a replaces it with the full screen (7.5) and checks it before the form opens.
+- Full-height, plain: title "You cannot post right now", body "A worker is owed money for a job you cancelled late. You can post again when they say they got it." One button "How this works" (opens Help). In S5a the button becomes "See who is owed" (E15). No threat language. Existing posts stay visible. The draft is kept.
+
+#### 2.9.7 My Posts (E02) on real data, E07 job detail, edit and cancel
+
+**My Posts (E02).** The app's mock names this screen E07 in its file comment; the ids here are E02 for the list and E07 for one job's detail (1.4). Reads the employer's own jobs. Segments (a chip row, like My Jobs): **Active** (open, and under review), **Filled**, **Past** (ended, expired, cancelled). Each card shows the category icon, title, when, a status pill (icon plus word, never colour alone), and "Confirmed {n} of {total}  {n} waiting" (zero in S2 because applying is slice S4). The mock's waiting-applicants list is removed until S4.
+
+```
+E02 (loaded)                       E02 (empty)                  E02 (error with cache)
++--------------------------+      +------------------------+   +---------------------------+
+| My Posts                 |      | My Posts               |   | My Posts                  |
+| (Active)(Filled)(Past)   |      |                        |   | (!) We could not load your|
+| +----------------------+ |      |   [empty icon]         |   | posts. [Retry]            |
+| | Waiter / server      | |      | Post your first job    |   | Updated 12 min ago        |
+| | Sat 4 PM  [Open]     | |      | It is free. It takes   |   | (cached cards stay)       |
+| | Confirmed 0 of 3     | |      | about a minute.        |   +---------------------------+
+| +----------------------+ |      | [   Post a job    ]    |
+| | Kitchen helper       | |      +------------------------+
+| | Sun 8 AM [Under      | |
+| |          review]     | |
++--------------------------+
+```
+| State | What the user sees |
+|---|---|
+| Loading, first time | Three skeleton cards; segments shown; no blocking spinner |
+| Loading with cache | Cached cards with "Updated {time} ago", refreshed in place |
+| After 8 s | "Taking longer than usual. Retry" under the skeletons |
+| Empty (no jobs at all) | The empty state above with the "Post a job" button |
+| Empty segment | "Nothing here yet." and no button |
+| Error, no cache | Full state: "We could not load your posts. Retry." with "Retry" |
+| Error, with cache | The error banner above the cached cards |
+| Just posted | New card on top. No animation beyond W08 on the success screen |
+| Held | Pill "Under review". Tap opens E07 |
+| Cancelled | Moves to Past with the pill "Cancelled" |
+| Offline | "No internet" banner; cached cards readable; Post tab still opens the form |
+- Order: soonest start first in Active; most recent first in Past. Pages of 20.
+- Needs from the data layer: id, title, category, start, end, status, moderation status, needed, confirmed, backups, waiting count. The employer reads their own jobs; the waiting count is 0 until S4.
+
+**E07 Job detail (own post).** Read only in S2. Shows the same card as the preview, the status pill and banner, "Confirmed 0 of 3, Backups 0 of 1", the place and what workers see (the same line as 2.9.1), the landmark ("Only confirmed workers see this"), and the date posted. Held: banner "Under review. Workers cannot see this job yet."
+
+**Edit and cancel entry points.**
+| Action | Slice | In slice S2 |
+|---|---|---|
+| Edit (E10) | S5a | No edit button. The detail screen says "Need to change something? Cancel this job and post it again." only while the job has no workers |
+| Cancel a job with nobody confirmed (E11, light) | **S2** (open question 40) | "Cancel job" button on E07, shown only while Confirmed is 0 and there are no backups. Opens a bottom sheet |
+| Cancel with confirmed workers, tiers, owed amounts (E11 full) | S5a | Not shown. If a job has a confirmed worker before S5a ships, the button is hidden and the line says "To cancel this job, contact support." |
+| Mark attendance, rate, repost | S5a, S6, deferred | Not shown |
+- **Cancel sheet (E11 light).** Title "Cancel this job?", body "Workers will not see it any more. It costs you nothing because no one is confirmed." A required single choice "Why are you cancelling?": I do not need workers now, Bad weather, The place is not available, I found someone else, Medical or family emergency, Another reason. Buttons "Cancel job" (danger) and "Keep job". On success the snackbar "Job cancelled." and the card moves to Past. Errors: `INVALID_STATE` "This job cannot be cancelled now.", `NOT_FOUND` "We could not find this job.", no network as usual. The reason is stored as a code only; no note is asked in S2 (the server screens a note but no longer stores it, C7).
+- A cancelled new-employer job stops counting toward the 3 open jobs.
+
+#### 2.9.8 Accessibility (slice 2)
+
+- **E03 focus order:** back, error banner (if any), category group, category helper, title, title helper or error, date group (Today, Tomorrow, Pick a date), Starts, Ends, lead helper, pay field, pay chips, pay type group, pay warning, Workers needed stepper, Backups stepper, cap line and notes, Where group, Change place, kind group (when shown), what-workers-see line, landmark, Details section header, Details field, requirement chips, Preview and post.
+- **Groups.** Category, date, pay type and kind are single-choice radio groups ("What work, 11 choices"); requirement chips are a multi-select group. A selected chip is announced "selected", never by colour alone.
+- **Steppers.** FmwStepper exposes value, "Increase" and "Decrease" actions (swipe up and down in TalkBack), and states why a button is off ("Workers needed. Plus is off. Lower backups first to add more workers."). Each change is spoken as one sentence (2.9.1 rule 7). Long press repeat stays but never skips the cap. The 48 dp buttons and the 8 dp gap hold at 200 percent.
+- **Date and time.** "Pick a date" opens the platform calendar, which is screen-reader friendly and has a typed-date mode; dates outside 60 days are disabled and spoken as unavailable. The time sheet is a list: each row reads "4:00 PM", "4:00 PM, selected" or "4:00 PM, too soon, not available". The sheet title is spoken on open, focus lands on the selected row, and Close returns focus to the Starts or Ends button.
+- **200 percent text.** Category chips wrap to many rows. Stepper rows change to a stacked layout (label above, buttons below) once the label would wrap, minimum height 64 dp kept. The pay field grows to its own full-width row with chips below. The error banner sticks to the top of the scroll area, not a fixed bar. Nothing is clipped and nothing scrolls sideways (chips wrap on this screen).
+- **Errors.** Each field error is linked to its field and read after the field label. On a failed preview tap focus moves to the first problem and the banner count is spoken ("Fix 2 things to continue."). Warnings (pay) are read as "Note".
+- **E05.** Focus order: back, intro, card (one element: all card lines in one sentence), details row, notes, Post job, Edit. The notes are not hidden behind a link.
+- **Success and held.** Success announces "Job posted." and focus lands on the title; held announces "We are checking your job." and focus lands on the title. Neither has a timed element.
+- **E02.** Cards are one element each with a summary label (title, when, status, counts). Segments are a radio group. The empty state button is first in focus order after the heading.
+- **Cancel sheet.** The reason list is a radio group; "Cancel job" is the last element and is disabled until a reason is chosen, with the visible line "Choose a reason to continue."
+- Targets 48 dp, contrast per DESIGN_SYSTEM, no information by colour alone (status pills, warnings and errors carry an icon and words).
+
+#### 2.9.9 State list for widget tests (slice 2)
+
+E03: (1) fresh form, nothing selected; (2) each of 11 categories fills the table's defaults; (3) a touched title and a touched time are not overwritten by a later category change; (4) title 2 and 81 characters; (5) pay empty, 0, 100001, below the floor per day and per hour (warning shown, preview still reachable), whole job (no warning); (6) date Today disabled when no slot is left; (7) start inside the lead time (slots disabled, "Too soon" word present), end at or before the start (next-day label, equal is an error); (8) steppers: default 1 only when Needed is 3 or more, cap 5: 4 workers plus 1 default backup then "+" on Needed drops the backup with a note, touched backups then "+" disabled with the "Lower backups first" line, Backups "+" disabled at the cap, trusted cap 100; (9) each Where choice and each of the three exposure lines, the hidden kind choice for a Household employer; (10) E19 returns a pin and the area name updates; (11) landmark at 200 and 201 characters; (12) details section opens on a text error; (13) draft saved on leave, restored with the "Your draft is back." line, "Start over" clears it, a draft with a past date resets to Tomorrow, a draft of 8 days is dropped; (14) error banner counts problems and focus goes to the first; (15) 200 percent text on every state above with no overflow.
+E05: (16) preview card shows the display label ("Home in {area}" for a Household employer, the business name otherwise); (17) first-post notes present and absent; new versus trusted number note; (18) stale start replaces the button with the banner; (19) "Post job" sends the same request id on a second tap.
+Results: (20) clear result: W08 plays (and does not play in reduced motion beyond the final state), draft cleared; (21) held result: E06 shown and **no** W08, no haptic; (22) POLICY: back on E03 with the fields marked, no W08; (23) each error code row in 2.9.2 maps to its message and place; (24) offline: input kept, no queue; (25) timeout: "not sure" banner, same id on retry; (26) `COMPENSATION_OWED` opens E16 with the draft kept; (27) consent or onboarding outdated routes away and returns with the draft.
+E02 and E07: (28) loading, loading with cache, slow, empty, empty segment, error with and without cache, offline; (29) each status pill (Open, Under review, Filled, Cancelled, Ended) with icon plus word; (30) segments put each job in the right place; (31) E07 held banner, cancel button only when no one is confirmed; (32) cancel sheet needs a reason, success moves the card to Past, each cancel error code.
+Whole slice: (33) no string in the slice-2 screens is hard-coded (the existing no-hardcoded-strings test); (34) every string in section 16 exists in the strings file; (35) no exclamation mark, no "please" in any slice-2 string.
 
 ### 2.10 Applicant list and accept (E08)
 
@@ -1123,7 +1415,7 @@ Rows: icon, one-line title, context line, relative time, unread dot; tap deep-li
 8. If the job auto-completes (7.2): "This job was closed automatically" with no rating, no reliability effect, plus a "Report a problem" link.
 
 ### 3.3 Employer: sign up to first post
-S02 to S06 (home space "I'm hiring"), employer profile (E01: business or person name, type, address text, pin via E19, with the approximate-location rule for household jobs), empty My Posts with "Post your first job", E03, post. An unverified employer's first post is always held for review (E06); employers the founder has verified skip review (D17). After post: "We will tell you when people apply". First post of a new employer shows the one-time notes on lead time, late-cancel compensation, and the worker-number unlock (2.9).
+S02 to S06 (home space "I'm hiring"), employer profile (E01: business or person name, type, address text, pin via E19, with the approximate-location rule for household jobs), empty My Posts with "Post your first job", E03, preview (E05), post. An unverified employer's first post is always held for review (E06); employers the founder has verified skip review (D17). A clear post ends on "Posted. We will tell you when people apply." (W08). The one-time notes on the first-job check, late-cancel compensation and the worker-number unlock are on the preview (2.9.3).
 
 ### 3.4 Employer: hire to close
 1. Push "Arun applied". Open E08.
@@ -1152,7 +1444,7 @@ S02 to S06 (home space "I'm hiring"), employer profile (E01: business or person 
 | Feed, filters too narrow | "No jobs match these filters" | "Clear filters" |
 | My Jobs segment | "Nothing here yet" (segment specific) | "Find jobs" |
 | Standby, empty | "Backups are told when a spot opens" | none |
-| My Posts empty | "Post your first job. It is free" | "Post a job" |
+| My Posts empty | "Post your first job. It is free. It takes about a minute." | "Post a job" |
 | Applicants empty | "No applicants yet. Most jobs get replies within a few hours" | "Edit pay" |
 | Alerts empty | "Nothing new yet" | none |
 | Location denied | "Choose your area to see jobs" | Area picker |
@@ -1425,7 +1717,7 @@ Before each slice ships, a design review checks the slice's screens against 11.3
 | 22 | Slice 1: consent before the date of birth? | Yes, consent (S17) first, so the Privacy notice is shown before more personal data is asked. Lawyer to confirm at the DPDP review |
 | 23 | Slice 1: what happens to a person who declines the terms? | Signed out; the unfinished account and number are removed within 24 hours; screen says so (S17). Lawyer to confirm |
 | 24 | Slice 1: date of birth typed wrongly and already saved | Cannot be changed in the app (D19, F3). Support may correct it after checking an ID. Out of app |
-| 25 | Slice 1: how does a household employer appear to workers? | First name plus one letter of the last name ("Arun K."), not the full name or the home address, until confirmed |
+| 25 | Slice 1: how does a household employer appear to workers? | **Superseded by D22 C10:** "Home in {area}" or "Private home"; the real name only to an accepted worker. Not the first name |
 | 26 | Slice 1: a pin more than 40 km from Kottayam | Warn and allow; the launch area is Kottayam (D1) but blocking could stop a real nearby job. Revisit after the pilot |
 | 27 | Slice 5b: a push for the other space | Opens a sheet "This is about your {space}. Switch to see it." with Switch and Not now. Never switches by itself (D19: the switch is deliberate) |
 | 28 | Slice 1: lockout after 5 wrong codes | 15 minutes, kept by the server. The provider and hosted auth settings may decide the real number |
@@ -1435,6 +1727,21 @@ Before each slice ships, a design review checks the slice's screens against 11.3
 | 32 | Slice 1: changing the phone number | Not in the pilot. S10 says to write to support |
 | 33 | Slice 1: after a plain switch, where does the user land? | The first tab of the new space (Jobs or My Posts), with the label colour change and a one-line snackbar |
 | 34 | Slice 1: a badge on Me when the other side has news | No. The Me card only says set up or not set up; notices stay with their own space |
+| 35 | Slice 2: how does the app know the employer tier (new or trusted), the posts left today and the lead time? | `get_me.employer` should return the tier (not returned today). Until then the app assumes the stricter new-employer lead (120 min) and cap (5), and never shows "posts left". Backend to add the tier, and a lead or horizon hint to `START_OUT_OF_RANGE` |
+| 36 | Slice 2: how are requirement chips stored? | `requirements` is one text field. The app sends the chosen English phrases joined by "; " and the seeker screen splits on "; ". Backend confirms the text is screened |
+| 37 | Slice 2: the profile address is sealed and not returned to the app, and `post_job` does not copy it, so a confirmed worker would get only the pin and the landmark | Backend copies the profile address into the job's sealed hint when the landmark is empty. Without it, the landmark is the only text a confirmed worker sees |
+| 38 | Slice 2: how long does a first-job check take? | Copy says "less than a day", in one string. Founder to confirm what he can keep to while review is manual |
+| 39 | Slice 2: a notification when a held job is released | Backend adds a type (for example `job_published`). Today only `job_held` and `job_removed` exist. Until then My Posts shows the changed pill and nothing is pushed |
+| 40 | Slice 2: cancel a job when nobody is confirmed | Yes, in S2 (light E11, reason required, no fee text). A mistyped job otherwise holds one of the 3 open slots of a new employer with no way out. Edit stays in S5a |
+| 41 | Slice 2: time picker | A list of 30-minute slots in a sheet. Finer times (for example 6:15) are not offered in the pilot |
+| 42 | Slice 2: should the server enforce the pay floor? | No for the pilot: warn only (Rs 400 a day, Rs 60 an hour). The server stores any amount from Rs 1 to Rs 100000 |
+| 43 | Slice 2: database check errors | A 2-letter title, an end before the start, or a pay above Rs 100000 would reach the user as a raw 23514 error. The phone prevents all three; backend to map them to stable codes anyway |
+| 44 | Slice 2: does a text-blocked post count toward the 2 posts a day for a new employer? | Today yes (the count is kept when the call returns `POLICY`). Suggest the backend does not count a blocked post. Default now: it counts and the copy does not mention it |
+| 45 | Slice 2: a second job while the first is still under review | Allowed, and also held (the server holds every job until one is released). The preview says so |
+| 46 | Slice 2: starter pay chips and times per category | The values in 2.9.1 are placeholders from config. Founder to review before the pilot; none is below the floor |
+| 47 | Slice 2: where do the one-time notes (first-job check, compensation, number unlock) appear? | On the preview, before posting, as plain rows. WHIMSY W08 puts them on the success screen; the success screen now shows only "Posted. We will tell you when people apply." |
+| 48 | Slice 2: a job's location exposure after posting | `post_job` should return `location_exposure` so the app does not infer it for the preview and E07. Until then it is inferred from the employer's `location_exposure`, the place kind and the employer type |
+| 49 | Slice 2: the landmark text | `address_hint` is not screened for phone numbers or links today. Backend to screen it, since a confirmed worker sees it and it is free text |
 
 ---
 
@@ -1506,24 +1813,24 @@ Slice names follow BACKLOG v0.2 as read in REALITY_CHECK_v0.2 (S0 bootstrap and 
 | K18 | Re-confirm changed job | S5a | |
 | K19 | Yes, I'm coming | S4 | Needed for S4 contact acceptance criteria with new employers |
 | E01 | Employer profile setup | S1 | Uses E19; approximate-location rule; setup variant for S21. Spec 2.1.10 |
-| E02 | My Posts | S2 | |
-| E03 | Post a job | S2 | Steppers and cap rules; per-job location via E19 |
+| E02 | My Posts | S2 | Real data: loading, cache, empty, error, segments Active, Filled, Past. Applicant counts stay 0 until S4. Spec 2.9.7. (The app file comment calls this screen E07; E07 is the job detail) |
+| E03 | Post a job | S2 | Smart defaults, steppers and cap rules, 30-minute time sheet, per-job location via E19, draft on the phone. Spec 2.9.1 |
 | E04 | Repost picker | none | [Deferred] |
-| E05 | Post preview and publish | S2 | |
-| E06 | Post held for review | S2 | Approval via admin SQL until S8 |
-| E07 | Employer job detail | S2 | Edit and cancel entries wired in S5a |
+| E05 | Post preview and publish | S2 | Includes the success state with W08 (clear result only). Spec 2.9.3 and 2.9.4 |
+| E06 | Post held for review | S2 | No delight. Approval via admin SQL until S8. Spec 2.9.5 |
+| E07 | Employer job detail | S2 | Read only in S2, plus Cancel for a job with nobody confirmed (light E11). Edit (E10) and full cancel (E11) in S5a. Spec 2.9.7 |
 | E08 | Applicant list | S4 | |
 | E09 | Applicant profile | S4 | |
 | E10 | Edit job | S5a | |
-| E11 | Cancel job sheet | S5a | |
+| E11 | Cancel job sheet | S2 light, S5a full | S2: reason only, for a job with nobody confirmed. S5a: tiers and owed amounts |
 | E12 | Mark attendance | S5a | |
 | E13 | Rate workers | S6 | |
 | E14 | Un-accept worker | S4 | Tiers and compensation (S5a) apply when under 24 h |
 | E15 | Compensation owed | S5a | Contact exception, auto-settle after 7 days |
-| E16 | Posting blocked | S5a | |
+| E16 | Posting blocked | S2 minimal, S5a full | S2: static screen reached only by the `COMPENSATION_OWED` error. S5a: full screen with owed amounts, checked before the form opens. Spec 2.9.6 |
 | E17 | Confirmation status | S5b | Remind, swap to Standby |
 | E18 | Waiting for worker confirmation | S4 | Part of E08 (new-employer state) |
-| E19 | Location pin picker | S1 | Reused in S2 (E03). Nudge buttons and area fallback. Spec 2.1.10 |
+| E19 | Location pin picker | S1 | Reused unchanged in S2 for "Another place" (E03). Nudge buttons and area fallback. Spec 2.1.10 |
 
 Every screen above maps to exactly one in-scope slice or is marked none with its deferral. Where a screen's states are completed by a later slice, the first slice builds it and the note says which slice finishes the state.
 
@@ -1724,7 +2031,7 @@ Rules applied to every string: grade 5 to 6, sentences of 16 words or fewer, act
 | employerProfileTitle | Your hiring details | |
 | employerNameLabel | Business or your name | |
 | employerNameHelper | Workers see this name on your jobs. | |
-| employerNameHelperHome | Workers see your first name and one letter of your last name. | Household or "my home" on |
+| employerNameHelperHome | Workers see "Home in {area}", not your name. | Household or "my home" on. Changed in v0.5 (D22 C10); `{area}` is the chosen area |
 | employerNameErrEmpty | Enter a name. | |
 | employerNameErrLong | That name is too long. Use up to 60 letters. | |
 | employerTypeLabel | What kind of employer are you? | |
@@ -1821,3 +2128,205 @@ These repeat the per-screen notes (2.1.1 to 2.1.13) as a test list for the slice
 ---
 
 Next steps: UI Designer step from section 11 (tokens and components), then a usability test with 5 seekers and 5 employers in Kottayam on low-end Android phones before the post-a-job, K19 and cancel flows are locked.
+
+---
+
+## 16. Slice 2 copy table (English, D5)
+
+Same rules as section 15: grade 5 to 6, 16 words or fewer, active voice, no "please", no exclamation marks, no emoji, whole sentences with placeholders, never joined from pieces. Voice per BRAND 2.2 and 2.3: the form is brisk and businesslike; every error says what happened, what is safe and what to do; the held and error screens have no delight (WHIMSY 11). Keys marked **existing** are in `mobile/lib/l10n/app_en.arb`. Placeholders: `{lead}` a plain time ("2 hours", "1 hour"), `{time}` a clock time ("4:00 PM"), `{area}` an area name, `{total}`, `{booked}`, `{count}`, `{n}` numbers, `{floor}` and `{max}` rupee amounts without the "Rs", `{category}` the category name, `{date}` such as "Sat 23 Nov", `{radius}` metres (750).
+
+### 16.1 E03 form
+
+| Key | English | Notes |
+|---|---|---|
+| postTitle | Post a job | existing |
+| postWhatWork | What work? | existing |
+| postCategoryHelper | Pick the closest kind of work. We fill in the rest. | |
+| postFilledFrom | Filled in from {category}. Change anything. | Once, after the first fill |
+| postCategoryErr | Pick a kind of work. | |
+| postJobTitle | Title | existing |
+| postJobTitleHint | Waiter / server | existing; the hint changes with the category (table in 2.9.1, keys postTitleHint_<slug>) |
+| postTitleHint_catering_waiter / kitchen_helper / workshop_assistant / automotive_helper / shop_assistant / delivery / event_staff / loading_unloading / farm_field / cleaning / other | Waiter / server; Kitchen helper; Workshop assistant; Vehicle workshop helper; Shop assistant; Delivery helper; Event helper; Loading and unloading; Farm worker; Cleaning helper; Say the job in a few words | One key per category |
+| postTitleErrShort | Enter a title with at least 3 letters. | |
+| postTitleErrLong | That title is too long. Use up to 80 letters. | |
+| postWhen | When | existing |
+| timeToday / timeTomorrow | Today / Tomorrow | existing |
+| postDatePick | Pick a date | |
+| postDateHelper | You can post up to 60 days ahead. | |
+| postTodayLate | Too late to post for today. | Reason under the disabled Today chip |
+| postStarts | Starts | |
+| postEnds | Ends | |
+| postStartSheet | Start time | |
+| postEndSheet | End time | |
+| postSlotSelected | Selected | |
+| postSlotTooSoon | Too soon | Word on a disabled slot |
+| postSlotTomorrow | {time} tomorrow | Row after midnight |
+| postLeadHelper | New employers can post at least {lead} ahead. | Trusted employers get the same string with their lead time |
+| postEndsNextDay | Ends tomorrow at {time} | |
+| postEndErr | Pick an end time after the start time. | |
+| postStartErrSoon | Start time is too soon. The earliest is {time}. | |
+| postUseEarliest | Use {time} | Button |
+| postStartErrFar | That is too far ahead. Pick a date within 60 days. | |
+| postPay | Pay | existing |
+| postPayHintChip | Rs {amount} | existing |
+| postPayHelper | One fixed amount. No ranges. | |
+| postPayTypeLabel | Pay is | |
+| postPayDay | per day | |
+| postPayHour | per hour | |
+| postPayFixed | for the whole job | |
+| postPayErrEmpty | Enter the pay. | |
+| postPayErrMax | That is too high. Enter up to Rs {max}. | |
+| postPayWarnDay | This is less than Rs {floor} a day. Workers may skip it. You can still post. | Warning, not an error |
+| postPayWarnHour | This is less than Rs {floor} an hour. Workers may skip it. You can still post. | Warning |
+| postWorkersNeeded | Workers needed | existing |
+| postBackups | Backup workers | existing |
+| postBackupsNote | Backups cover no-shows. They are told only if needed. | existing |
+| postCapLine | You can book {total} people in total. {booked} booked. | existing |
+| postCapReached | You have reached the limit of {total} people for new employers | existing; add a final full stop in the file |
+| postBackupsAutoNote | Backups set to {n}: new employers can book {total} people in total | existing; add a full stop |
+| postBackupsLowerFirst | Lower backups first to add more workers. | When Needed plus is off |
+| postCountsAnnounce | {needed} workers needed. {backups} backups. | Spoken only |
+| stepperIncrease / stepperDecrease | More {label} / Fewer {label} | existing |
+| postWhere | Where | |
+| postWhereSaved | My saved place | |
+| postWhereOther | Another place | |
+| postWhereNear | Near {area} | |
+| postWhereChange | Change place | |
+| postKindLabel | What kind of place is it? | |
+| postKindBusiness | A business or shop | |
+| postKindHome | A home or private place | |
+| postKindErr | Pick one. | |
+| postExpoExact | Workers see this place on the map before they apply. | |
+| postExpoFirst | Your first job shows an area. After we check it, a business can show its exact place. | |
+| postExpoApprox | Workers see only an area until you confirm them. Your exact address stays private. | Same as employerNoteHome |
+| postHintLabel | Landmark or directions (optional) | |
+| postHintHelper | Only workers you confirm see this. We delete the exact place 7 days after the job. | |
+| postHintErrLong | Use up to 200 letters. | |
+| postDetails | Details and requirements | Section header |
+| postDetailsSummary | {count, plural, =0{No requirements} =1{1 requirement} other{{count} requirements}} | Closed summary line after the text |
+| postDescLabel | Details | |
+| postDescHelper | Do not add phone numbers or links. Workers get your contact after you confirm them. | Always shown |
+| postDescErrLong | That is too long. Use up to 2000 letters. | |
+| postReqLabel | Good to know | Chip group |
+| postReqExperience | Experience needed | |
+| postReqTransport | Own transport | |
+| postReqNeat | Neat clothes | |
+| postReqLift | Can lift heavy things | |
+| postReqTools | Own tools | |
+| postReqFood | Food provided | |
+| postReqLate | Can work late | |
+| postFixCount | {count, plural, =1{Fix 1 thing to continue} other{Fix {count} things to continue}} | Top banner |
+| postPreview | Preview and post | existing |
+| postDraftBack | Your draft is back. | |
+| postDraftStartOver | Start over | |
+| postDraftSaved | Draft saved on this phone. | Snackbar |
+| postDraftDateGone | Your date had passed. Pick a new date. | |
+
+### 16.2 E05 Preview, success, held
+
+| Key | English | Notes |
+|---|---|---|
+| previewTitle | Check your job | |
+| previewIntro | This is how workers see it. | |
+| previewAreaLine | Area near {area} | Approximate place |
+| previewNearLine | Near {area} | Exact place |
+| previewNeeded | {count, plural, =1{1 worker needed} other{{count} workers needed}} | |
+| previewBackups | {count, plural, =0{No backups} =1{1 backup} other{{count} backups}} | |
+| previewLandmarkNote | Only confirmed workers see this. | Under the landmark row |
+| previewNoteFirst | Your first job is checked before workers see it. This usually takes less than a day. | Same text as heldUsually plus the lead-in; first post only |
+| previewNoteStillChecked | Jobs from new employers are checked until your first job is cleared. | Second job while the first is under review |
+| previewNoteComp | Pay is settled directly with workers. If you cancel late, you may owe them compensation. | First post only |
+| previewNoteNumberNew | You see a worker's number after they tap "Yes, I'm coming". | New employer |
+| previewNoteNumberTrusted | You see a worker's number as soon as you confirm them. | Trusted employer |
+| previewStale | The start time is now too soon. | Replaces the button |
+| previewChangeTime | Change time | |
+| previewPost | Post job | |
+| previewPosting | Posting | |
+| previewEdit | Edit | |
+| postedTitle | Posted. | W08 |
+| postedBody | We will tell you when people apply. | W08 |
+| postedSeePosts | See my posts | |
+| postedAnother | Post another job | |
+| postedSpoken | Job posted. | Spoken only |
+| heldTitle | We are checking your job | E06, no delight |
+| heldBody | We check the first job of every new employer before workers see it. Your job is saved. | |
+| heldUsually | This usually takes less than a day. We will tell you when it is done. | Time lives in this one string |
+| heldNoRepost | You do not need to post it again. | |
+| heldSeePosts | See my posts | |
+| heldBanner | Under review. Workers cannot see this job yet. | E07 banner |
+| notifHeldTitle | We are checking your job | Push and Alerts row |
+| notifHeldBody | We will tell you when workers can see it. | |
+| notifReleasedTitle | Your job is up | Needs a type (open question 39) |
+| notifReleasedBody | Workers near you can see it now. | |
+| notifRemovedTitle | We could not put your job up | job_removed |
+| notifRemovedBody | Open the app to see what to change. | |
+| postsReleasedBanner | Your job is up. | My Posts, until the next visit |
+
+### 16.3 Errors (2.9.2)
+
+| Key | English | Notes |
+|---|---|---|
+| postErrLead | Start time is too soon. New employers can post at least {lead} ahead. The earliest is {time}. | START_OUT_OF_RANGE |
+| postErrHorizon | That is too far ahead. Pick a date within 60 days. | START_OUT_OF_RANGE, far |
+| postErrRate | You have reached today's limit for new jobs. Try again tomorrow. Your job is saved here. | RATE_LIMITED |
+| postErrActive | You have {count} open jobs. Cancel one to post another. | TOO_MANY_ACTIVE_JOBS |
+| postErrPolicy | We cannot post this job as written. Change the title or details and try again. | POLICY |
+| postErrMarked | Check this text. | Under a marked field |
+| postErrNewSlots | New employers can book {total} people in total. Lower the numbers. | NEW_EMPLOYER_LIMIT slots |
+| postErrNewHours | New employers can post jobs up to {hours} hours long. Shorten the time. | NEW_EMPLOYER_LIMIT hours |
+| postErrCounts | Check the number of workers and backups. | INVALID_COUNTS |
+| postErrArea | This place is outside Kottayam. Find My Work works in Kottayam for now. Choose another place. | OUTSIDE_PILOT_AREA |
+| postErrProfile | Finish your hiring details first. | EMPLOYER_PROFILE_REQUIRED |
+| postErrProfileCta | Set up hiring | |
+| postErrSlow | We are not sure the job was sent. Tap Post job again. It will not post twice. | Timeout |
+| commonNoInternetKept | No internet. Your details are still here. Connect and try again. | existing, offline and network failure |
+| commonServerError | Something went wrong on our side. Your details are still here. Try again. | existing, INVALID_PAYLOAD and 5xx |
+| owedTitle | You cannot post right now | E16 minimal |
+| owedBody | A worker is owed money for a job you cancelled late. You can post again when they say they got it. | |
+| owedCta | How this works | S5a: "See who is owed" |
+
+### 16.4 My Posts, job detail, cancel
+
+| Key | English | Notes |
+|---|---|---|
+| navMyPosts | My Posts | existing |
+| myPostsSegActive / Filled / Past | Active / Filled / Past | |
+| myPostsEmptyTitle | Post your first job | |
+| myPostsEmptyBody | It is free. It takes about a minute. | |
+| myPostsEmptyCta | Post a job | |
+| myPostsEmptySeg | Nothing here yet. | |
+| myPostsLoadError | We could not load your posts. Retry. | Button "Retry" is commonRetry |
+| myPostsUpdated | Updated {time} ago | |
+| statusOpen | Open | Pill |
+| statusHeld | Under review | Pill |
+| statusFilled | Filled | Pill |
+| statusCancelled | Cancelled | Pill |
+| statusEnded | Ended | Pill |
+| postsConfirmedOf | Confirmed {done} of {total} | existing |
+| postsPendingCount | {count} waiting | existing |
+| jobDetailNoEdit | Need to change something? Cancel this job and post it again. | While no workers |
+| jobDetailCancelSupport | To cancel this job, contact support. | Confirmed workers, before S5a |
+| jobDetailPosted | Posted {date} | |
+| cancelButton | Cancel job | Danger |
+| cancelTitle | Cancel this job? | |
+| cancelBody | Workers will not see it any more. It costs you nothing because no one is confirmed. | |
+| cancelReasonLabel | Why are you cancelling? | |
+| cancelReasonNone | I do not need workers now | no_longer_needed |
+| cancelReasonWeather | Bad weather | weather |
+| cancelReasonVenue | The place is not available | venue_unavailable |
+| cancelReasonElsewhere | I found someone else | found_worker_elsewhere |
+| cancelReasonEmergency | Medical or family emergency | emergency |
+| cancelReasonOther | Another reason | other |
+| cancelNeedReason | Choose a reason to continue. | Visible reason while off |
+| cancelKeep | Keep job | |
+| cancelDone | Job cancelled. | Snackbar |
+| cancelErrState | This job cannot be cancelled now. | INVALID_STATE |
+| cancelErrNotFound | We could not find this job. | NOT_FOUND |
+
+### 16.5 Slice 2 accessibility checks (in addition to 2.9.8)
+
+1. Every stepper change is spoken once as one sentence, including the note that moved a backup.
+2. A disabled "+" always has its reason as visible text, not only a grey button.
+3. Pay warnings and status pills carry an icon and a word.
+4. Success, held and error banners are live regions; none has a timed element; none plays a haptic except the W08 `lightImpact`.
+5. At 200 percent no screen in 2.9 clips, overlaps or scrolls sideways.
