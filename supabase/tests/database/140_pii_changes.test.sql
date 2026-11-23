@@ -77,7 +77,8 @@ create function pg_temp.job_json(p_start timestamptz, p_hours numeric default 8,
 language sql immutable as $$
   select jsonb_strip_nulls(jsonb_build_object('title', p_title, 'description', 'Helper description for a test job.', 'category_slug', 'catering_waiter', 'pay_type', 'per_day',
     'pay_min_inr', p_pay, 'pay_max_inr', p_pay, 'start_at', p_start, 'end_at', p_start + make_interval(secs => (p_hours * 3600)::int), 'lat', p_lat, 'lng', p_lng,
-    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup)) $$;
+    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup,
+    'address_hint', case when p_kind = 'private_or_home' then 'Behind the temple gate' end))   -- S2: a private place needs a landmark (INVALID_ADDRESS) $$;
 
 -- action wrappers: impersonate the actor (keys are ctx keys), act, leave the role in place
 create function pg_temp.post(p_emp text, p_jk text, p_payload jsonb) returns jsonb language plpgsql as $$
@@ -380,7 +381,7 @@ select is((select count(*)::int from information_schema.columns where table_sche
 select is((select count(*)::int from information_schema.columns where table_schema = 'app_private' and data_type = 'bytea' and ((table_name = 'employer_private' and column_name = 'address_text_enc') or (table_name = 'job_private' and column_name = 'address_hint_enc'))), 2, 'C16: the sealed columns exist (bytea)');
 select is(pg_temp.sv(format($q$select (address_hint_enc is not null and key_id = 1 and encode(address_hint_enc, 'escape') not like '%%Back gate%%')::text from app_private.job_private where job_id = %L$q$, pg_temp.g('rc6'))), 'true', 'C16: post_job stores the hint sealed with key_id 1');
 select throws_ok(format($$update app_private.employer_private set key_id = null where user_id = %L$$, pg_temp.g('v')), '23514', null, 'C16: a sealed value must carry its key_id');
-select is((select string_agg(proname::text, ',' order by proname) from pg_proc where pronamespace = 'public'::regnamespace and prosrc like '%app_private.unseal(%'), 'get_job_location', 'C16: only get_job_location reads sealed addresses');
+select is((select string_agg(proname::text, ',' order by proname) from pg_proc where pronamespace = 'public'::regnamespace and prosrc like '%app_private.unseal(%'), 'get_job_location,post_job', 'C16: only get_job_location (to a confirmed worker) and post_job (copies the saved place into a new job, never returns it) read sealed addresses');
 select is((select string_agg(proname::text, ',' order by proname) from pg_proc where pronamespace in ('public'::regnamespace, 'app_private'::regnamespace) and prosrc like '%app_private.seal(%'), 'post_job,write_employer_profile', 'C16: only the writers seal them');
 
 -- ======================= gates =======================

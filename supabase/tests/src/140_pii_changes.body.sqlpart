@@ -261,7 +261,7 @@ select is((select count(*)::int from information_schema.columns where table_sche
 select is((select count(*)::int from information_schema.columns where table_schema = 'app_private' and data_type = 'bytea' and ((table_name = 'employer_private' and column_name = 'address_text_enc') or (table_name = 'job_private' and column_name = 'address_hint_enc'))), 2, 'C16: the sealed columns exist (bytea)');
 select is(pg_temp.sv(format($q$select (address_hint_enc is not null and key_id = 1 and encode(address_hint_enc, 'escape') not like '%%Back gate%%')::text from app_private.job_private where job_id = %L$q$, pg_temp.g('rc6'))), 'true', 'C16: post_job stores the hint sealed with key_id 1');
 select throws_ok(format($$update app_private.employer_private set key_id = null where user_id = %L$$, pg_temp.g('v')), '23514', null, 'C16: a sealed value must carry its key_id');
-select is((select string_agg(proname::text, ',' order by proname) from pg_proc where pronamespace = 'public'::regnamespace and prosrc like '%app_private.unseal(%'), 'get_job_location', 'C16: only get_job_location reads sealed addresses');
+select is((select string_agg(proname::text, ',' order by proname) from pg_proc where pronamespace = 'public'::regnamespace and prosrc like '%app_private.unseal(%'), 'get_job_location,post_job', 'C16: only get_job_location (to a confirmed worker) and post_job (copies the saved place into a new job, never returns it) read sealed addresses');
 select is((select string_agg(proname::text, ',' order by proname) from pg_proc where pronamespace in ('public'::regnamespace, 'app_private'::regnamespace) and prosrc like '%app_private.seal(%'), 'post_job,write_employer_profile', 'C16: only the writers seal them');
 
 -- ======================= gates =======================

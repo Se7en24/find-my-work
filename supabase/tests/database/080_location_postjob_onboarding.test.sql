@@ -77,7 +77,8 @@ create function pg_temp.job_json(p_start timestamptz, p_hours numeric default 8,
 language sql immutable as $$
   select jsonb_strip_nulls(jsonb_build_object('title', p_title, 'description', 'Helper description for a test job.', 'category_slug', 'catering_waiter', 'pay_type', 'per_day',
     'pay_min_inr', p_pay, 'pay_max_inr', p_pay, 'start_at', p_start, 'end_at', p_start + make_interval(secs => (p_hours * 3600)::int), 'lat', p_lat, 'lng', p_lng,
-    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup)) $$;
+    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup,
+    'address_hint', case when p_kind = 'private_or_home' then 'Behind the temple gate' end))   -- S2: a private place needs a landmark (INVALID_ADDRESS) $$;
 
 -- action wrappers: impersonate the actor (keys are ctx keys), act, leave the role in place
 create function pg_temp.post(p_emp text, p_jk text, p_payload jsonb) returns jsonb language plpgsql as $$
@@ -147,7 +148,7 @@ select pg_temp.put('h2', pg_temp.mk_employer(1002, 'household', 9.5702, 76.5501,
 select is((pg_temp.post('h1', 'ja', pg_temp.job_json(now() + interval '3 days', 4, 1, 0, 800, 'private_or_home', 9.5700, 76.5500, 'Home job A'))) ->> 'ok', 'true', 'T-N01: post at the pin (1)');
 select pg_temp.post('h1', 'jb', pg_temp.job_json(now() + interval '4 days', 4, 1, 0, 800, 'private_or_home', 9.5700, 76.5500, 'Home job B'));
 select pg_temp.post('h1', 'jc', pg_temp.job_json(now() + interval '5 days', 4, 1, 0, 800, 'private_or_home', 9.5703, 76.5502, 'Home job C'));
-select pg_temp.post('h1', 'jd', pg_temp.job_json(now() + interval '6 days', 4, 1, 0, 800, 'business_premises', 9.5700, 76.5500, 'Home job D (premises flag ignored for household)'));
+select pg_temp.post('h1', 'jd', pg_temp.job_json(now() + interval '6 days', 4, 1, 0, 800, 'business_premises', 9.5700, 76.5500, 'Home job D (premises flag ignored for household)') || '{"address_hint":"Behind the temple gate"}');
 select pg_temp.post('h2', 'je', pg_temp.job_json(now() + interval '3 days', 4, 1, 0, 800, 'private_or_home', 9.5701, 76.5500, 'Second account same address'));
 select is(pg_temp.sv(format($q$select count(distinct st_astext(public_location))::text from public.jobs where id in (%L, %L, %L, %L, %L)$q$, pg_temp.g('ja'), pg_temp.g('jb'), pg_temp.g('jc'), pg_temp.g('jd'), pg_temp.g('je'))), '1', 'T-N01: 5 posts (edits of the pin within 50 m, a reposted address, a second account) give one distinct public_location');
 select is(pg_temp.sv(format($q$select count(distinct st_astext(public_location))::text from public.employer_profiles where user_id in (%L, %L)$q$, pg_temp.g('h1'), pg_temp.g('h2'))), '1', 'T-N01: the employer profiles at that place publish the same centre');

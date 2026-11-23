@@ -77,7 +77,8 @@ create function pg_temp.job_json(p_start timestamptz, p_hours numeric default 8,
 language sql immutable as $$
   select jsonb_strip_nulls(jsonb_build_object('title', p_title, 'description', 'Helper description for a test job.', 'category_slug', 'catering_waiter', 'pay_type', 'per_day',
     'pay_min_inr', p_pay, 'pay_max_inr', p_pay, 'start_at', p_start, 'end_at', p_start + make_interval(secs => (p_hours * 3600)::int), 'lat', p_lat, 'lng', p_lng,
-    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup)) $$;
+    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup,
+    'address_hint', case when p_kind = 'private_or_home' then 'Behind the temple gate' end))   -- S2: a private place needs a landmark (INVALID_ADDRESS) $$;
 
 -- action wrappers: impersonate the actor (keys are ctx keys), act, leave the role in place
 create function pg_temp.post(p_emp text, p_jk text, p_payload jsonb) returns jsonb language plpgsql as $$
@@ -210,7 +211,7 @@ select throws_ok($$select * from public.nearby_jobs(9.59, 76.52)$$, '42501', nul
 select pg_temp.as_user(pg_temp.g('s12'));
 select is(jsonb_typeof(public.get_public_config()), 'object', 'authenticated can call get_public_config');
 select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config()) k), 'features,languages,limits,location,versions', 'get_public_config exposes only the documented groups (versions, features, limits, location, languages)');
-select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config() -> 'limits') k), 'cancel_tiers,compensation,jobs,lifecycle,reminders', 'get_public_config limits exclude reliability thresholds and rate limits');
+select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config() -> 'limits') k), 'cancel_tiers,compensation,jobs,lifecycle,pay,reminders', 'get_public_config limits exclude reliability thresholds and rate limits');
 select ok(public.get_public_config()::text !~* 'pepper|secret|reliability', 'get_public_config leaks no pepper, secret or reliability threshold');
 
 -- ---- H-04: un-onboarded user fails every RPC with PT412 (except the onboarding trio) ----
