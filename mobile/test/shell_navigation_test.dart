@@ -1,11 +1,11 @@
 import 'package:find_my_work/app/providers.dart';
-import 'package:find_my_work/core/app_config.dart';
 import 'package:find_my_work/core/icons.dart';
 import 'package:find_my_work/core/mode.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
+import 'support/fakes.dart';
 
 void main() {
   setUpAll(loadAnekFont);
@@ -34,7 +34,7 @@ void main() {
 
     await tester.tap(find.text('Me'));
     await tester.pumpAndSettle();
-    expect(find.text(AppConfig.appName), findsOneWidget);
+    expect(find.text(testName), findsOneWidget);
     expect(find.text('Switch to hiring'), findsOneWidget);
 
     await tester.tap(find.text('Jobs'));

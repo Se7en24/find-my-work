@@ -5,21 +5,26 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../app/router.dart';
-import '../../core/app_config.dart';
+import '../../app/session.dart';
 import '../../core/icons.dart';
+import '../../core/labels.dart';
 import '../../core/mode.dart';
 import '../../core/tokens.dart';
 import '../../core/typography.dart';
+import '../../data/identity/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/fmw_button.dart';
 import '../../widgets/fmw_ink_well.dart';
 import '../../widgets/fmw_mark.dart';
+import '../../widgets/fmw_sheet.dart';
 import '../../widgets/fmw_snackbar.dart';
 import '../../widgets/fmw_top_bar.dart';
+import '../../widgets/leave_dialog.dart';
 import '../../widgets/screen_frame.dart';
 
-/// Me tab, shared by both modes. Holds the mode switch and, in debug builds
-/// only, the entry to the component gallery.
+/// Me tab, shared by both spaces, on real data (get_me). It holds the one
+/// switch control of the app (D19), the profile summary and Log out. In debug
+/// builds only it also holds the entry to the component gallery.
 class MeScreen extends ConsumerWidget {
   const MeScreen({super.key});
 
@@ -27,9 +32,66 @@ class MeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final mode = ref.watch(modeProvider);
+    final me = ref.watch(sessionProvider.select((s) => s.me));
+    final areas = ref.watch(areasProvider).value ?? const <Area>[];
     final seeker = mode == AppMode.seeker;
+    final other = mode.other;
+    final otherReady = me?.hasSpace(other) ?? false;
 
     void later() => showFmwSnack(context, l.snackLater);
+
+    Future<void> switchOrSetUp() async {
+      final messenger = ScaffoldMessenger.of(context);
+      final ok = ref.read(sessionProvider.notifier).switchSpace(other);
+      if (ok) {
+        showFmwSnackOn(messenger, other == AppMode.employer ? l.spaceNowHiring : l.spaceNowFinding);
+        return;
+      }
+      final start = await showFmwSheet<bool>(
+        context: context,
+        title: other == AppMode.employer ? l.setupTitleHiring : l.setupTitleFinding,
+        builder: (_) => Text(l.setupIntro, style: FmwType.body),
+        actions: [
+          FmwButton(label: l.setupStart, onPressed: () => Navigator.of(context).pop(true)),
+          const SizedBox(height: FmwSpacing.s2),
+          FmwButton(label: l.setupLater, kind: FmwButtonKind.text, onPressed: () => Navigator.of(context).pop(false)),
+        ],
+      );
+      if (start == true && context.mounted) context.push(Routes.setupFor(other));
+    }
+
+    Future<void> logout() async {
+      final go = await showFmwConfirm(
+        context,
+        title: l.logoutTitle,
+        body: l.logoutBody,
+        stayLabel: l.logoutStay,
+        goLabel: l.logoutConfirm,
+      );
+      if (go) await ref.read(sessionProvider.notifier).logout();
+    }
+
+    final summary = <String>[];
+    if (me != null) {
+      if (seeker && me.seeker != null) {
+        final s = me.seeker!;
+        final area = areas.where((a) => a.id == s.areaId).map((a) => a.name).firstOrNull;
+        if (area != null) summary.add(l.meSummaryArea(area));
+        final skills = [for (final slug in s.skills) ?skillLabel(l, slug)];
+        if (skills.isNotEmpty) summary.add(l.meSummarySkills(skills.join(', ')));
+        summary.add(l.meSummaryRadius(s.radiusKm));
+      } else if (!seeker && me.employer != null) {
+        final e = me.employer!;
+        summary.add(l.meSummaryBusiness(e.businessName, e.type?.label(l) ?? ''));
+        final area = areas.where((a) => a.id == e.areaId).map((a) => a.name).firstOrNull;
+        if (area != null) summary.add(l.meSummaryArea(area));
+      }
+    }
+
+    final otherTitle = other == AppMode.employer ? l.spaceCardHiring : l.spaceCardFinding;
+    final switchLabel = otherReady
+        ? (other == AppMode.employer ? l.meSwitchToHiring : l.meSwitchToFinding)
+        : (other == AppMode.employer ? l.meSetupHiring : l.meSetupFinding);
 
     return ScreenFrame(
       topBar: FmwTopBar.title(title: l.navMe),
@@ -44,20 +106,41 @@ class MeScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(AppConfig.appName, style: FmwType.title2),
+                    Text(me?.displayName ?? '', style: FmwType.title2),
                     Text(seeker ? l.meYouAreFinding : l.meYouAreHiring, style: FmwType.secondary),
+                    for (final line in summary) Text(line, style: FmwType.secondary),
                   ],
                 ),
               ),
             ],
           ),
           const SizedBox(height: FmwSpacing.s4),
-          FmwButton(
-            label: seeker ? l.meSwitchToHiring : l.meSwitchToFinding,
-            kind: FmwButtonKind.secondary,
-            icon: FmwIcons.swap,
-            onPressed: () => ref.read(modeProvider.notifier).set(seeker ? AppMode.employer : AppMode.seeker),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: FmwColors.card,
+              borderRadius: BorderRadius.circular(FmwRadii.md),
+              border: Border.all(color: FmwColors.hairline, width: FmwBorders.control),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(FmwSpacing.s4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(otherTitle, style: FmwType.bodyStrong),
+                  Text(otherReady ? l.spaceCardReady : l.spaceCardNotSet, style: FmwType.secondary),
+                  const SizedBox(height: FmwSpacing.s3),
+                  FmwButton(
+                    label: switchLabel,
+                    kind: FmwButtonKind.secondary,
+                    icon: FmwIcons.swap,
+                    onPressed: switchOrSetUp,
+                  ),
+                ],
+              ),
+            ),
           ),
+          const SizedBox(height: FmwSpacing.s2),
+          Text(l.spaceKeptApart, style: FmwType.secondary),
           const SizedBox(height: FmwSpacing.s6),
           DecoratedBox(
             decoration: BoxDecoration(color: FmwColors.sage, borderRadius: BorderRadius.circular(FmwRadii.md)),
@@ -78,7 +161,7 @@ class MeScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: FmwSpacing.s4),
-          FmwButton(label: l.meLogout, kind: FmwButtonKind.text, icon: FmwIcons.logout, onPressed: later),
+          FmwButton(label: l.meLogout, kind: FmwButtonKind.text, icon: FmwIcons.logout, onPressed: logout),
         ],
       ),
     );

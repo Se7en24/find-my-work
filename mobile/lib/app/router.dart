@@ -3,16 +3,33 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/mode.dart';
+import '../data/identity/models.dart';
+import '../features/auth/blocked_screen.dart';
+import '../features/auth/code_screen.dart';
+import '../features/auth/load_error_screen.dart';
+import '../features/auth/phone_screen.dart';
+import '../features/auth/splash_screen.dart';
+import '../features/auth/under18_screen.dart';
+import '../features/auth/welcome_screen.dart';
 import '../features/employer/employer_alerts_screen.dart';
 import '../features/employer/my_posts_screen.dart';
 import '../features/employer/post_screen.dart';
 import '../features/gallery/component_gallery_screen.dart';
+import '../features/map/pin_picker_screen.dart';
 import '../features/me/me_screen.dart';
+import '../features/me/setup_screen.dart';
+import '../features/onboarding/area_picker_screen.dart';
+import '../features/onboarding/consent_screen.dart';
+import '../features/onboarding/dob_screen.dart';
+import '../features/onboarding/legal_text_screen.dart';
+import '../features/onboarding/onboarding_profile_screen.dart';
+import '../features/onboarding/role_screen.dart';
 import '../features/seeker/alerts_screen.dart';
 import '../features/seeker/jobs_screen.dart';
 import '../features/seeker/my_jobs_screen.dart';
 import '../features/shell/app_shell.dart';
 import 'providers.dart';
+import 'session.dart';
 
 abstract final class Routes {
   // Seeker
@@ -25,6 +42,24 @@ abstract final class Routes {
   static const post = '/post';
   static const employerAlerts = '/employer/alerts';
   static const employerMe = '/employer/me';
+  // Sign in and sign up
+  static const splash = '/splash';
+  static const welcome = '/welcome';
+  static const phone = '/phone';
+  static const code = '/code';
+  static const consent = '/consent';
+  static const dob = '/onboarding/dob';
+  static const role = '/onboarding/role';
+  static const profile = '/onboarding/profile';
+  static const under18 = '/under-18';
+  static const blocked = '/blocked';
+  static const loadError = '/load-error';
+  static const area = '/area';
+  static const pin = '/pin';
+  static const legalTerms = '/legal/terms';
+  static const legalPrivacy = '/legal/privacy';
+  static const setupSeeker = '/setup/seeker';
+  static const setupEmployer = '/setup/employer';
   // Shared, debug only
   static const gallery = '/gallery';
 
@@ -33,8 +68,45 @@ abstract final class Routes {
 
   static const _employerPaths = {posts, post, employerAlerts, employerMe};
   static const _seekerPaths = {jobs, myJobs, alerts, me};
+  static const _signedOutPaths = {welcome, phone, code};
+  static const _onboardingPaths = {dob, role, profile, area, pin, legalTerms, legalPrivacy};
+  static const _preHomePaths = {splash, welcome, phone, code, consent, dob, role, profile, under18, blocked, loadError};
 
   static String homeFor(AppMode m) => m == AppMode.seeker ? seekerHome : employerHome;
+
+  static String setupFor(AppMode m) => m == AppMode.seeker ? setupSeeker : setupEmployer;
+
+  /// Where the session says the user belongs, or null to stay on [path].
+  /// Pure, so the whole routing table is tested without a widget tree.
+  static String? sessionRedirect(SessionState s, OnboardingDraft draft, String path) {
+    switch (s.phase) {
+      case SessionPhase.restoring:
+        return path == splash ? null : splash;
+      case SessionPhase.signedOut:
+        return _signedOutPaths.contains(path) ? null : welcome;
+      case SessionPhase.loadFailed:
+        return path == loadError ? null : loadError;
+      case SessionPhase.signedIn:
+        final me = s.me;
+        if (me == null) return path == splash ? null : splash;
+        if (s.under18) return path == under18 ? null : under18;
+        switch (me.nextStep) {
+          case NextStep.blocked:
+            return path == blocked ? null : blocked;
+          case NextStep.ageBlocked:
+            return path == under18 ? null : under18;
+          case NextStep.acceptTerms:
+            return path == consent || path.startsWith('/legal/') ? null : consent;
+          case NextStep.completeOnboarding:
+            if ((path == role || path == profile) && draft.dateOfBirth == null) return dob;
+            if (path == profile && draft.mode == null) return role;
+            return _onboardingPaths.contains(path) ? null : dob;
+          case NextStep.home:
+            if (_preHomePaths.contains(path)) return homeFor(me.activeMode ?? AppMode.seeker);
+            return null;
+        }
+    }
+  }
 
   /// Returns the home route when [path] belongs to the other mode, else null.
   static String? redirectFor(AppMode mode, String path) {
@@ -44,18 +116,45 @@ abstract final class Routes {
   }
 }
 
-/// Router with two tab shells (seeker, employer). Switching mode only changes
-/// [modeProvider]; the redirect then lands the user on the other mode's home.
+/// Router with two tab shells (seeker, employer) and the sign-in and sign-up
+/// screens. Everything is decided by [Routes.sessionRedirect] (what the
+/// server says in get_me) and then by the active mode.
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen<AppMode>(modeProvider, (_, _) => refresh.value++);
+  ref.listen<SessionState>(sessionProvider, (_, _) => refresh.value++);
+  ref.listen<OnboardingDraft>(onboardingDraftProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
   final router = GoRouter(
-    initialLocation: Routes.seekerHome,
+    initialLocation: Routes.splash,
     refreshListenable: refresh,
-    redirect: (context, state) => Routes.redirectFor(ref.read(modeProvider), state.uri.path),
+    redirect: (context, state) {
+      final path = state.uri.path;
+      final session = ref.read(sessionProvider);
+      final bySession = Routes.sessionRedirect(session, ref.read(onboardingDraftProvider), path);
+      if (bySession != null) return bySession;
+      if (session.phase != SessionPhase.signedIn) return null;
+      return Routes.redirectFor(ref.read(modeProvider), path);
+    },
     routes: [
+      GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
+      GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
+      GoRoute(path: Routes.phone, builder: (_, _) => const PhoneScreen()),
+      GoRoute(path: Routes.code, builder: (_, _) => const CodeScreen()),
+      GoRoute(path: Routes.consent, builder: (_, _) => const ConsentScreen()),
+      GoRoute(path: Routes.dob, builder: (_, _) => const DobScreen()),
+      GoRoute(path: Routes.role, builder: (_, _) => const RoleScreen()),
+      GoRoute(path: Routes.profile, builder: (_, _) => const OnboardingProfileScreen()),
+      GoRoute(path: Routes.under18, builder: (_, _) => const Under18Screen()),
+      GoRoute(path: Routes.blocked, builder: (_, _) => const BlockedScreen()),
+      GoRoute(path: Routes.loadError, builder: (_, _) => const LoadErrorScreen()),
+      GoRoute(path: Routes.area, builder: (_, _) => const AreaPickerScreen()),
+      GoRoute(path: Routes.pin, builder: (_, state) => PinPickerScreen(initial: state.extra as GeoPoint?)),
+      GoRoute(path: Routes.legalTerms, builder: (_, _) => const LegalTextScreen(doc: LegalDoc.terms)),
+      GoRoute(path: Routes.legalPrivacy, builder: (_, _) => const LegalTextScreen(doc: LegalDoc.privacy)),
+      GoRoute(path: Routes.setupSeeker, builder: (_, _) => const SetupScreen(mode: AppMode.seeker)),
+      GoRoute(path: Routes.setupEmployer, builder: (_, _) => const SetupScreen(mode: AppMode.employer)),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(navigationShell: shell, mode: AppMode.seeker),
         branches: [

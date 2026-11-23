@@ -17,6 +17,8 @@ class OtpField extends StatefulWidget {
     this.onChanged,
     this.hasError = false,
     this.enabled = true,
+    this.success = false,
+    this.autofocus = false,
     this.length = 6,
   });
 
@@ -25,6 +27,12 @@ class OtpField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final bool hasError;
   final bool enabled;
+
+  /// W02: boxes fill with lime and ink digits (the code was verified).
+  final bool success;
+
+  /// Opens the keypad as soon as the field is shown.
+  final bool autofocus;
   final int length;
 
   @override
@@ -89,6 +97,7 @@ class _OtpFieldState extends State<OtpField> {
                     child: TextField(
                       controller: _controller,
                       focusNode: _focus,
+                      autofocus: widget.autofocus,
                       enabled: widget.enabled,
                       autofillHints: const [AutofillHints.oneTimeCode],
                       keyboardType: TextInputType.number,
@@ -115,6 +124,7 @@ class _OtpFieldState extends State<OtpField> {
                           active: _focus.hasFocus && widget.enabled && i == text.length.clamp(0, widget.length - 1),
                           error: widget.hasError,
                           enabled: widget.enabled,
+                          success: widget.success,
                         ),
                       ],
                     ],
@@ -136,6 +146,7 @@ class _Box extends StatelessWidget {
     required this.active,
     required this.error,
     required this.enabled,
+    this.success = false,
   });
 
   final double width;
@@ -143,6 +154,7 @@ class _Box extends StatelessWidget {
   final bool active;
   final bool error;
   final bool enabled;
+  final bool success;
 
   @override
   Widget build(BuildContext context) {
@@ -163,12 +175,12 @@ class _Box extends StatelessWidget {
       height: FmwSizes.otpBoxH,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: enabled ? FmwColors.card : FmwColors.disabledBg,
+        color: success ? FmwColors.lime : (enabled ? FmwColors.card : FmwColors.disabledBg),
         borderRadius: BorderRadius.circular(FmwRadii.md),
         border: Border.all(color: border, width: bw),
       ),
       child: char != null
-          ? Text(char!, style: FmwType.otp.copyWith(color: enabled ? FmwColors.ink : FmwColors.disabledFg))
+          ? Text(char!, style: FmwType.otp.copyWith(color: (enabled || success) ? FmwColors.ink : FmwColors.disabledFg))
           : (active ? const SizedBox(width: 2, height: 28, child: ColoredBox(color: FmwColors.ink)) : null),
     );
   }

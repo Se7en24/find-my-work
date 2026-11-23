@@ -36,6 +36,10 @@ abstract final class FmwIcons {
   static const IconData offline = LucideIcons.wifiOff;
   static const IconData gallery = LucideIcons.layoutGrid;
   static const IconData swap = LucideIcons.refreshCw;
+  static const IconData arrowUp = LucideIcons.arrowUp;
+  static const IconData arrowDown = LucideIcons.arrowDown;
+  static const IconData arrowLeft = LucideIcons.arrowLeft;
+  static const IconData arrowRight = LucideIcons.arrowRight;
 
   static IconData forCategory(JobCategory c) => switch (c) {
     JobCategory.catering => LucideIcons.utensils,

@@ -1,67 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/providers.dart';
-import '../../core/app_config.dart';
-import '../../core/icons.dart';
-import '../../core/mode.dart';
-import '../../core/tokens.dart';
-import '../../core/typography.dart';
-import '../../l10n/app_localizations.dart';
-import '../../widgets/fmw_ink_well.dart';
-import '../../widgets/fmw_sheet.dart';
+import '../core/icons.dart';
+import '../core/mode.dart';
+import '../core/tokens.dart';
+import '../core/typography.dart';
+import 'fmw_ink_well.dart';
 
-/// Opens the mode sheet (UX 2.2 role pick, design system 5.10): two large
-/// cards, check on the active one. Choosing one flips [modeProvider].
-Future<void> showModeSheet(BuildContext context, WidgetRef ref) {
-  final l = AppLocalizations.of(context);
-  return showFmwSheet<void>(
-    context: context,
-    title: l.modeSheetTitle(AppConfig.appName),
-    builder: (sheetContext) => _ModeChoices(ref: ref),
-  );
-}
-
-class _ModeChoices extends StatelessWidget {
-  const _ModeChoices({required this.ref});
-  final WidgetRef ref;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final current = ref.read(modeProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _ModeCard(
-          title: l.modeSeekerTitle,
-          body: l.modeSeekerBody,
-          selected: current == AppMode.seeker,
-          mode: AppMode.seeker,
-          onTap: () => _pick(context, AppMode.seeker),
-        ),
-        const SizedBox(height: FmwSpacing.s3),
-        _ModeCard(
-          title: l.modeEmployerTitle,
-          body: l.modeEmployerBody,
-          selected: current == AppMode.employer,
-          mode: AppMode.employer,
-          onTap: () => _pick(context, AppMode.employer),
-        ),
-        const SizedBox(height: FmwSpacing.s3),
-        Text(l.modeSwitchNote, style: FmwType.secondary),
-      ],
-    );
-  }
-
-  void _pick(BuildContext context, AppMode mode) {
-    ref.read(modeProvider.notifier).set(mode);
-    Navigator.of(context).pop();
-  }
-}
-
-class _ModeCard extends StatelessWidget {
-  const _ModeCard({
+/// Role card (UX 2.1.7, design system 5.10): title in title2, body in body, at
+/// least 120 dp tall. The selected card takes the mode fill (lime for work,
+/// blue tint for hiring), a 2 dp border and a check, so selection never rests
+/// on colour alone. Shared by the sign-up role screen (extracted from the old
+/// mode sheet, which is retired by D19).
+class FmwModeCard extends StatelessWidget {
+  const FmwModeCard({
+    super.key,
     required this.title,
     required this.body,
     required this.selected,
@@ -81,6 +33,7 @@ class _ModeCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
+      inMutuallyExclusiveGroup: true,
       label: '$title, $body',
       excludeSemantics: true,
       onTap: onTap,

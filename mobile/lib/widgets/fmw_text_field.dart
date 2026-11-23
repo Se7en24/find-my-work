@@ -24,6 +24,11 @@ class FmwTextField extends StatelessWidget {
     this.keyboardType,
     this.onChanged,
     this.large = false,
+    this.autofocus = false,
+    this.focusNode,
+    this.maxLines = 1,
+    this.textCapitalization = TextCapitalization.none,
+    this.plainText = false,
   });
 
   final String label;
@@ -40,6 +45,13 @@ class FmwTextField extends StatelessWidget {
 
   /// 20 sp tabular text (pay fields).
   final bool large;
+  final bool autofocus;
+  final FocusNode? focusNode;
+  final int maxLines;
+  final TextCapitalization textCapitalization;
+
+  /// No autocorrect or suggestions (names).
+  final bool plainText;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +70,13 @@ class FmwTextField extends StatelessWidget {
           child: TextField(
             controller: controller,
             enabled: enabled,
+            autofocus: autofocus,
+            focusNode: focusNode,
+            maxLines: maxLines,
+            minLines: maxLines > 1 ? maxLines : null,
+            textCapitalization: textCapitalization,
+            autocorrect: !plainText,
+            enableSuggestions: !plainText,
             onChanged: onChanged,
             style: textStyle,
             keyboardType: digitsOnly ? TextInputType.number : keyboardType,

@@ -112,6 +112,13 @@ class ModePill extends StatelessWidget {
   final AppMode mode;
   final VoidCallback? onTap;
 
+  /// A plain label has no ink well at all (D19, S1-40): no ripple, no focus
+  /// ring, no tap target. Only the opt-in button variant is interactive.
+  Widget _wrap(bool interactive, {required Widget Function(BuildContext, bool) builder}) {
+    if (!interactive) return Builder(builder: (context) => builder(context, false));
+    return FmwInkWell(onTap: onTap, radius: FmwRadii.pill, builder: builder);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -120,16 +127,15 @@ class ModePill extends StatelessWidget {
     final interactive = onTap != null;
     return Semantics(
       button: interactive,
-      label: interactive ? l.modePillSemantics(text) : text,
+      label: interactive ? l.modePillSemantics(text) : l.spaceLabelSemantics(text),
       excludeSemantics: true,
       onTap: onTap,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: FmwSizes.tapTarget),
         child: Center(
           widthFactor: 1,
-          child: FmwInkWell(
-            onTap: onTap,
-            radius: FmwRadii.pill,
+          child: _wrap(
+            interactive,
             builder: (context, pressed) => ConstrainedBox(
               constraints: const BoxConstraints(minHeight: FmwSizes.chipVisual),
               child: DecoratedBox(

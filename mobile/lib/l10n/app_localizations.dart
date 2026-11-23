@@ -163,12 +163,6 @@ abstract class AppLocalizations {
   /// **'{mode}. Tap to switch.'**
   String modePillSemantics(String mode);
 
-  /// No description provided for @modeSheetTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'How do you want to use {appName}?'**
-  String modeSheetTitle(String appName);
-
   /// No description provided for @modeSeekerTitle.
   ///
   /// In en, this message translates to:
@@ -192,12 +186,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Post a job, free'**
   String get modeEmployerBody;
-
-  /// No description provided for @modeSwitchNote.
-  ///
-  /// In en, this message translates to:
-  /// **'You can switch any time.'**
-  String get modeSwitchNote;
 
   /// No description provided for @commonLoading.
   ///
@@ -769,12 +757,6 @@ abstract class AppLocalizations {
   /// **'{length} digit code, {count} entered'**
   String otpSemantics(int length, int count);
 
-  /// No description provided for @otpError.
-  ///
-  /// In en, this message translates to:
-  /// **'That code is not right. Try again.'**
-  String get otpError;
-
   /// No description provided for @galleryTitle.
   ///
   /// In en, this message translates to:
@@ -1038,6 +1020,1344 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rs 1,250  4:30 PM  0123456789'**
   String get galleryTypeDigits;
+
+  /// No description provided for @commonContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get commonContinue;
+
+  /// No description provided for @commonRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get commonRetry;
+
+  /// No description provided for @commonNoInternetKept.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Your details are still here. Connect and try again.'**
+  String get commonNoInternetKept;
+
+  /// No description provided for @commonServerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on our side. Your details are still here. Try again.'**
+  String get commonServerError;
+
+  /// No description provided for @commonSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Taking longer than usual.'**
+  String get commonSlow;
+
+  /// No description provided for @configErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This build is missing its setup'**
+  String get configErrorTitle;
+
+  /// No description provided for @configErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The app needs the Supabase publishable key. Start it with --dart-define=SUPABASE_PUBLISHABLE_KEY=<key>. The key is never stored in the code.'**
+  String get configErrorBody;
+
+  /// No description provided for @loadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not open your account'**
+  String get loadErrorTitle;
+
+  /// No description provided for @loadErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Connect and try again.'**
+  String get loadErrorOffline;
+
+  /// No description provided for @loadErrorServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on our side. Try again.'**
+  String get loadErrorServer;
+
+  /// No description provided for @timeMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
+  String timeMinutes(int count);
+
+  /// No description provided for @timeHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String timeHours(int count);
+
+  /// No description provided for @errRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'You have tried this too many times today. Try again tomorrow.'**
+  String get errRateLimited;
+
+  /// No description provided for @errAccountInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'This account cannot be used.'**
+  String get errAccountInactive;
+
+  /// No description provided for @blockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This account cannot be used'**
+  String get blockedTitle;
+
+  /// No description provided for @blockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot use this account right now. Your profile and jobs are not shown.'**
+  String get blockedBody;
+
+  /// No description provided for @welcomeTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Work near you. Today.'**
+  String get welcomeTagline;
+
+  /// No description provided for @welcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Find day work near you. Or find workers for your shop, kitchen or farm.'**
+  String get welcomeBody;
+
+  /// No description provided for @welcomeAge.
+  ///
+  /// In en, this message translates to:
+  /// **'For people 18 and older.'**
+  String get welcomeAge;
+
+  /// No description provided for @welcomeCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with mobile number'**
+  String get welcomeCta;
+
+  /// No description provided for @welcomeMade.
+  ///
+  /// In en, this message translates to:
+  /// **'Made in {area}'**
+  String welcomeMade(String area);
+
+  /// No description provided for @welcomeSessionEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your login ended. Enter your number to log in again.'**
+  String get welcomeSessionEnded;
+
+  /// No description provided for @phoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your mobile number'**
+  String get phoneTitle;
+
+  /// No description provided for @phoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We send one SMS with a 6-digit code. We do not send ads.'**
+  String get phoneBody;
+
+  /// No description provided for @phoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number'**
+  String get phoneLabel;
+
+  /// No description provided for @phoneHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'10 digits'**
+  String get phoneHelper;
+
+  /// No description provided for @phoneSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number, country code plus 91, 10 digits'**
+  String get phoneSemantics;
+
+  /// No description provided for @phoneCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Get code'**
+  String get phoneCta;
+
+  /// No description provided for @phoneSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending code'**
+  String get phoneSending;
+
+  /// No description provided for @phoneErrStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile numbers start with 6, 7, 8 or 9.'**
+  String get phoneErrStart;
+
+  /// No description provided for @phoneErrLong.
+  ///
+  /// In en, this message translates to:
+  /// **'That is more than 10 digits. Check the number.'**
+  String get phoneErrLong;
+
+  /// No description provided for @phoneErrWait.
+  ///
+  /// In en, this message translates to:
+  /// **'A code was sent a moment ago. Try again in {time}.'**
+  String phoneErrWait(String time);
+
+  /// No description provided for @phoneErrLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many codes for this number. Try again in {time}.'**
+  String phoneErrLimit(String time);
+
+  /// No description provided for @phoneErrSms.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not send the code. Try again in a minute.'**
+  String get phoneErrSms;
+
+  /// No description provided for @otpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code'**
+  String get otpTitle;
+
+  /// No description provided for @otpSentTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {phone}'**
+  String otpSentTo(String phone);
+
+  /// No description provided for @otpWrongNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong number?'**
+  String get otpWrongNumber;
+
+  /// No description provided for @otpError.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is not right. Try again.'**
+  String get otpError;
+
+  /// No description provided for @otpTriesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 try left} other{{count} tries left}}'**
+  String otpTriesLeft(int count);
+
+  /// No description provided for @otpChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the code'**
+  String get otpChecking;
+
+  /// No description provided for @otpVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Code verified'**
+  String get otpVerified;
+
+  /// No description provided for @otpExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This code ran out. Get a new one.'**
+  String get otpExpired;
+
+  /// No description provided for @otpLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong codes. Try again in {time}.'**
+  String otpLocked(String time);
+
+  /// No description provided for @otpResendIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code in {time}'**
+  String otpResendIn(String time);
+
+  /// No description provided for @otpResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a new code'**
+  String get otpResend;
+
+  /// No description provided for @otpResendA11yStart.
+  ///
+  /// In en, this message translates to:
+  /// **'You can ask for a new code in 60 seconds.'**
+  String get otpResendA11yStart;
+
+  /// No description provided for @otpResent.
+  ///
+  /// In en, this message translates to:
+  /// **'New code sent. Use the newest code.'**
+  String get otpResent;
+
+  /// No description provided for @otpNotReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not get the code?'**
+  String get otpNotReceived;
+
+  /// No description provided for @otpHelpCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that {phone} is your number.'**
+  String otpHelpCheck(String phone);
+
+  /// No description provided for @otpHelpWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Codes can take up to a minute. Wait, then ask for a new one.'**
+  String get otpHelpWait;
+
+  /// No description provided for @otpHelpLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Still nothing? Try again later.'**
+  String get otpHelpLater;
+
+  /// No description provided for @otpVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get otpVerify;
+
+  /// No description provided for @otpOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Your code is still here. Connect and try again.'**
+  String get otpOffline;
+
+  /// No description provided for @otpServerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on our side. Your code is still here. Try again.'**
+  String get otpServerError;
+
+  /// No description provided for @consentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you start'**
+  String get consentTitle;
+
+  /// No description provided for @consentIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'{appName} helps workers and employers find each other.'**
+  String consentIntro(String appName);
+
+  /// No description provided for @consentPoint1.
+  ///
+  /// In en, this message translates to:
+  /// **'We are not the employer.'**
+  String get consentPoint1;
+
+  /// No description provided for @consentPoint2.
+  ///
+  /// In en, this message translates to:
+  /// **'You and the employer settle pay directly.'**
+  String get consentPoint2;
+
+  /// No description provided for @consentPoint3.
+  ///
+  /// In en, this message translates to:
+  /// **'We keep your details to run the app. The Privacy notice tells you how.'**
+  String get consentPoint3;
+
+  /// No description provided for @consentTermsCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'I accept the Terms of use.'**
+  String get consentTermsCheck;
+
+  /// No description provided for @consentPrivacyCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to the Privacy notice.'**
+  String get consentPrivacyCheck;
+
+  /// No description provided for @consentVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String consentVersion(String version);
+
+  /// No description provided for @consentReadTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the Terms of use'**
+  String get consentReadTerms;
+
+  /// No description provided for @consentReadPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the Privacy notice'**
+  String get consentReadPrivacy;
+
+  /// No description provided for @consentTickBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick both boxes to continue.'**
+  String get consentTickBoth;
+
+  /// No description provided for @consentCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree and continue'**
+  String get consentCta;
+
+  /// No description provided for @consentDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get consentDecline;
+
+  /// No description provided for @consentUpdatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We updated our terms'**
+  String get consentUpdatedTitle;
+
+  /// No description provided for @consentUpdatedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the new version, then agree to keep using the app.'**
+  String get consentUpdatedBody;
+
+  /// No description provided for @consentStale.
+  ///
+  /// In en, this message translates to:
+  /// **'We updated the terms while you read. Read them again.'**
+  String get consentStale;
+
+  /// No description provided for @consentDeclinedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You need to agree to use the app'**
+  String get consentDeclinedTitle;
+
+  /// No description provided for @consentDeclinedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We cannot make an account without your agreement. We will remove your number from our system.'**
+  String get consentDeclinedBody;
+
+  /// No description provided for @consentDeclinedBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back and read'**
+  String get consentDeclinedBack;
+
+  /// No description provided for @legalTermsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of use'**
+  String get legalTermsTitle;
+
+  /// No description provided for @legalPrivacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy notice'**
+  String get legalPrivacyTitle;
+
+  /// No description provided for @legalPlaceholderNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Placeholder text for testing. The final text is written with a lawyer before real users join.'**
+  String get legalPlaceholderNote;
+
+  /// No description provided for @legalTermsText.
+  ///
+  /// In en, this message translates to:
+  /// **'{appName} is a service that helps people find day work and helps employers find workers.\n\nWe are not the employer. You and the employer agree the work and settle the pay between you.\n\nYou must be 18 or older. Do not share false details. Do not ask for money to give work.\n\nWe may stop an account that breaks these rules.'**
+  String legalTermsText(String appName);
+
+  /// No description provided for @legalPrivacyText.
+  ///
+  /// In en, this message translates to:
+  /// **'We keep your mobile number, your name, your date of birth and the details you add to your profile.\n\nWe use your date of birth only to check that you are 18 or older. Other people never see it.\n\nWe do not sell your details. We keep them to run {appName}.\n\nYou can ask us to delete your account.'**
+  String legalPrivacyText(String appName);
+
+  /// No description provided for @legalVersionLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String legalVersionLine(String version);
+
+  /// No description provided for @dobTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your date of birth'**
+  String get dobTitle;
+
+  /// No description provided for @dobIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'We ask once, to check that you are 18 or older.'**
+  String get dobIntro;
+
+  /// No description provided for @dobDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get dobDay;
+
+  /// No description provided for @dobMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get dobMonth;
+
+  /// No description provided for @dobYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get dobYear;
+
+  /// No description provided for @dobHintDay.
+  ///
+  /// In en, this message translates to:
+  /// **'DD'**
+  String get dobHintDay;
+
+  /// No description provided for @dobHintMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'MM'**
+  String get dobHintMonth;
+
+  /// No description provided for @dobHintYear.
+  ///
+  /// In en, this message translates to:
+  /// **'YYYY'**
+  String get dobHintYear;
+
+  /// No description provided for @dobGroupSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth'**
+  String get dobGroupSemantics;
+
+  /// No description provided for @dobWhyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why we ask'**
+  String get dobWhyTitle;
+
+  /// No description provided for @dobWhyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{appName} is for people 18 and older. We use your date of birth only to check your age. Other people never see it. You cannot change it later.'**
+  String dobWhyBody(String appName);
+
+  /// No description provided for @dobCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get dobCta;
+
+  /// No description provided for @dobErrIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the day, month and year.'**
+  String get dobErrIncomplete;
+
+  /// No description provided for @dobErrDate.
+  ///
+  /// In en, this message translates to:
+  /// **'That date does not exist. Check the day and month.'**
+  String get dobErrDate;
+
+  /// No description provided for @dobErrFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'That date has not happened yet. Check the year.'**
+  String get dobErrFuture;
+
+  /// No description provided for @dobErrYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the year.'**
+  String get dobErrYear;
+
+  /// No description provided for @dobConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this right?'**
+  String get dobConfirmTitle;
+
+  /// No description provided for @dobConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot change your date of birth after this.'**
+  String get dobConfirmBody;
+
+  /// No description provided for @dobConfirmYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, save it'**
+  String get dobConfirmYes;
+
+  /// No description provided for @dobConfirmNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Change it'**
+  String get dobConfirmNo;
+
+  /// No description provided for @under18Title.
+  ///
+  /// In en, this message translates to:
+  /// **'You must be 18 or older'**
+  String get under18Title;
+
+  /// No description provided for @under18Body.
+  ///
+  /// In en, this message translates to:
+  /// **'{appName} is for people 18 and older. We cannot make an account for you now. You can use the app once you turn 18. Log in again then.'**
+  String under18Body(String appName);
+
+  /// No description provided for @spaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you want to do first?'**
+  String get spaceTitle;
+
+  /// No description provided for @spaceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You can use the other side later. Open Me and tap the switch button.'**
+  String get spaceNote;
+
+  /// No description provided for @spacePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one to continue.'**
+  String get spacePick;
+
+  /// No description provided for @spaceGroupSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where to start, 2 choices'**
+  String get spaceGroupSemantics;
+
+  /// No description provided for @spaceLabelSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Current side: {space}'**
+  String spaceLabelSemantics(String space);
+
+  /// No description provided for @onboardingLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave sign up?'**
+  String get onboardingLeaveTitle;
+
+  /// No description provided for @onboardingLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can finish later. You will need a new code to log in.'**
+  String get onboardingLeaveBody;
+
+  /// No description provided for @onboardingLeaveStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay'**
+  String get onboardingLeaveStay;
+
+  /// No description provided for @onboardingLeaveGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get onboardingLeaveGo;
+
+  /// No description provided for @areaPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your area'**
+  String get areaPickerTitle;
+
+  /// No description provided for @areaPickerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the town nearest you.'**
+  String get areaPickerBody;
+
+  /// No description provided for @areaPickerNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an area to continue.'**
+  String get areaPickerNeed;
+
+  /// No description provided for @areaSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save area'**
+  String get areaSave;
+
+  /// No description provided for @areaLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the areas. Try again.'**
+  String get areaLoadError;
+
+  /// No description provided for @areaGroupSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your area, {count} choices'**
+  String areaGroupSemantics(int count);
+
+  /// No description provided for @seekerProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your details'**
+  String get seekerProfileTitle;
+
+  /// No description provided for @seekerNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get seekerNameLabel;
+
+  /// No description provided for @seekerNameHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Employers see \"{name}\" until they confirm you.'**
+  String seekerNameHelper(String name);
+
+  /// No description provided for @seekerNameErrEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name.'**
+  String get seekerNameErrEmpty;
+
+  /// No description provided for @seekerNameErrChars.
+  ///
+  /// In en, this message translates to:
+  /// **'Use letters only.'**
+  String get seekerNameErrChars;
+
+  /// No description provided for @seekerNameErrLong.
+  ///
+  /// In en, this message translates to:
+  /// **'That name is too long. Use up to 40 letters.'**
+  String get seekerNameErrLong;
+
+  /// No description provided for @seekerNameErrReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'This name cannot be used. Enter your own name.'**
+  String get seekerNameErrReserved;
+
+  /// No description provided for @seekerAreaLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your area'**
+  String get seekerAreaLabel;
+
+  /// No description provided for @seekerAreaNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your area'**
+  String get seekerAreaNone;
+
+  /// No description provided for @seekerAreaHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'We save your area, not your exact spot.'**
+  String get seekerAreaHelper;
+
+  /// No description provided for @seekerSkillsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills'**
+  String get seekerSkillsLabel;
+
+  /// No description provided for @seekerSkillsHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Pick up to 5.'**
+  String get seekerSkillsHelper;
+
+  /// No description provided for @seekerSkillsHelperSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least 1. Pick up to 5.'**
+  String get seekerSkillsHelperSetup;
+
+  /// No description provided for @seekerSkillsMax.
+  ///
+  /// In en, this message translates to:
+  /// **'You can pick up to 5.'**
+  String get seekerSkillsMax;
+
+  /// No description provided for @seekerSkillsSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills, optional, pick up to 5, {count} picked'**
+  String seekerSkillsSemantics(int count);
+
+  /// No description provided for @skillCateringWaiter.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiter or catering'**
+  String get skillCateringWaiter;
+
+  /// No description provided for @skillKitchenHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Kitchen helper'**
+  String get skillKitchenHelper;
+
+  /// No description provided for @skillWorkshopAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Workshop helper'**
+  String get skillWorkshopAssistant;
+
+  /// No description provided for @skillAutomotiveHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle helper'**
+  String get skillAutomotiveHelper;
+
+  /// No description provided for @skillShopAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop helper'**
+  String get skillShopAssistant;
+
+  /// No description provided for @skillDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get skillDelivery;
+
+  /// No description provided for @skillEventStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Event work'**
+  String get skillEventStaff;
+
+  /// No description provided for @skillLoadingUnloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get skillLoadingUnloading;
+
+  /// No description provided for @skillFarmField.
+  ///
+  /// In en, this message translates to:
+  /// **'Farm work'**
+  String get skillFarmField;
+
+  /// No description provided for @skillCleaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleaning'**
+  String get skillCleaning;
+
+  /// No description provided for @skillOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get skillOther;
+
+  /// No description provided for @seekerRadiusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'How far will you go?'**
+  String get seekerRadiusLabel;
+
+  /// No description provided for @seekerRadiusHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. You can change this later.'**
+  String get seekerRadiusHelper;
+
+  /// No description provided for @seekerRadiusKm.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km'**
+  String seekerRadiusKm(int km);
+
+  /// No description provided for @seekerRadiusSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'How far will you go, 5 choices, {km} kilometres selected'**
+  String seekerRadiusSemantics(int km);
+
+  /// No description provided for @seekerNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name and choose your area to continue.'**
+  String get seekerNeed;
+
+  /// No description provided for @seekerNeedSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your area and pick a skill to continue.'**
+  String get seekerNeedSetup;
+
+  /// No description provided for @employerProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your hiring details'**
+  String get employerProfileTitle;
+
+  /// No description provided for @employerNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Business or your name'**
+  String get employerNameLabel;
+
+  /// No description provided for @employerNameHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Workers see this name on your jobs.'**
+  String get employerNameHelper;
+
+  /// No description provided for @employerNameHelperHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Workers see your first name and one letter of your last name.'**
+  String get employerNameHelperHome;
+
+  /// No description provided for @employerNameErrEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name.'**
+  String get employerNameErrEmpty;
+
+  /// No description provided for @employerNameErrLong.
+  ///
+  /// In en, this message translates to:
+  /// **'That name is too long. Use up to 60 letters.'**
+  String get employerNameErrLong;
+
+  /// No description provided for @employerTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What kind of employer are you?'**
+  String get employerTypeLabel;
+
+  /// No description provided for @employerTypeSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'What kind of employer are you, 8 choices'**
+  String get employerTypeSemantics;
+
+  /// No description provided for @employerTypeHotel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hotel or restaurant'**
+  String get employerTypeHotel;
+
+  /// No description provided for @employerTypeCaterer.
+  ///
+  /// In en, this message translates to:
+  /// **'Caterer'**
+  String get employerTypeCaterer;
+
+  /// No description provided for @employerTypeWorkshop.
+  ///
+  /// In en, this message translates to:
+  /// **'Workshop'**
+  String get employerTypeWorkshop;
+
+  /// No description provided for @employerTypeShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop'**
+  String get employerTypeShop;
+
+  /// No description provided for @employerTypeFarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Farm'**
+  String get employerTypeFarm;
+
+  /// No description provided for @employerTypeEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Event organiser'**
+  String get employerTypeEvents;
+
+  /// No description provided for @employerTypeHousehold.
+  ///
+  /// In en, this message translates to:
+  /// **'Household'**
+  String get employerTypeHousehold;
+
+  /// No description provided for @employerTypeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get employerTypeOther;
+
+  /// No description provided for @employerAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get employerAddressLabel;
+
+  /// No description provided for @employerAddressHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Street, building and area.'**
+  String get employerAddressHelper;
+
+  /// No description provided for @employerAddressErr.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your address.'**
+  String get employerAddressErr;
+
+  /// No description provided for @employerAddressErrLong.
+  ///
+  /// In en, this message translates to:
+  /// **'That address is too long. Use up to 120 letters.'**
+  String get employerAddressErrLong;
+
+  /// No description provided for @employerPinLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin on the map'**
+  String get employerPinLabel;
+
+  /// No description provided for @employerPinNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the pin'**
+  String get employerPinNone;
+
+  /// No description provided for @employerPinSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin set near {area}'**
+  String employerPinSet(String area);
+
+  /// No description provided for @employerNotePremises.
+  ///
+  /// In en, this message translates to:
+  /// **'Workers will see this address before they apply.'**
+  String get employerNotePremises;
+
+  /// No description provided for @employerNoteHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Workers see only an approximate area until you confirm them. Your exact address stays private.'**
+  String get employerNoteHome;
+
+  /// No description provided for @employerNoteEachJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Each job can use its own place when you post.'**
+  String get employerNoteEachJob;
+
+  /// No description provided for @employerNoteReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first job is checked before workers see it. This usually takes a short while.'**
+  String get employerNoteReview;
+
+  /// No description provided for @employerNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the name, kind, address and pin to continue.'**
+  String get employerNeed;
+
+  /// No description provided for @pinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set your location'**
+  String get pinTitle;
+
+  /// No description provided for @pinHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the map so the pin is on your door.'**
+  String get pinHelp;
+
+  /// No description provided for @pinNear.
+  ///
+  /// In en, this message translates to:
+  /// **'Near {area}'**
+  String pinNear(String area);
+
+  /// No description provided for @pinConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm location'**
+  String get pinConfirm;
+
+  /// No description provided for @pinLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Map is loading'**
+  String get pinLoading;
+
+  /// No description provided for @pinTilesFail.
+  ///
+  /// In en, this message translates to:
+  /// **'The map did not load. You can choose your area instead.'**
+  String get pinTilesFail;
+
+  /// No description provided for @pinChooseArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose my area instead'**
+  String get pinChooseArea;
+
+  /// No description provided for @pinFar.
+  ///
+  /// In en, this message translates to:
+  /// **'This is outside {area}. {appName} works in {area} for now.'**
+  String pinFar(String area, String appName);
+
+  /// No description provided for @pinNudge.
+  ///
+  /// In en, this message translates to:
+  /// **'Move pin with buttons'**
+  String get pinNudge;
+
+  /// No description provided for @pinMoveNorth.
+  ///
+  /// In en, this message translates to:
+  /// **'Move north'**
+  String get pinMoveNorth;
+
+  /// No description provided for @pinMoveSouth.
+  ///
+  /// In en, this message translates to:
+  /// **'Move south'**
+  String get pinMoveSouth;
+
+  /// No description provided for @pinMoveEast.
+  ///
+  /// In en, this message translates to:
+  /// **'Move east'**
+  String get pinMoveEast;
+
+  /// No description provided for @pinMoveWest.
+  ///
+  /// In en, this message translates to:
+  /// **'Move west'**
+  String get pinMoveWest;
+
+  /// No description provided for @pinZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get pinZoomIn;
+
+  /// No description provided for @pinZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get pinZoomOut;
+
+  /// No description provided for @pinSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Map. The pin is near {area}.'**
+  String pinSemantics(String area);
+
+  /// No description provided for @mapAttribution.
+  ///
+  /// In en, this message translates to:
+  /// **'© OpenStreetMap contributors'**
+  String get mapAttribution;
+
+  /// No description provided for @meSetupHiring.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up hiring'**
+  String get meSetupHiring;
+
+  /// No description provided for @meSetupFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up finding work'**
+  String get meSetupFinding;
+
+  /// No description provided for @spaceCardHiring.
+  ///
+  /// In en, this message translates to:
+  /// **'Hiring side'**
+  String get spaceCardHiring;
+
+  /// No description provided for @spaceCardFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding work side'**
+  String get spaceCardFinding;
+
+  /// No description provided for @spaceCardNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up yet. Set up takes about a minute.'**
+  String get spaceCardNotSet;
+
+  /// No description provided for @spaceCardReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up and ready.'**
+  String get spaceCardReady;
+
+  /// No description provided for @spaceKeptApart.
+  ///
+  /// In en, this message translates to:
+  /// **'The two sides are kept apart. You cannot apply to your own jobs.'**
+  String get spaceKeptApart;
+
+  /// No description provided for @spaceNowHiring.
+  ///
+  /// In en, this message translates to:
+  /// **'You are now hiring.'**
+  String get spaceNowHiring;
+
+  /// No description provided for @spaceNowFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'You are now finding work.'**
+  String get spaceNowFinding;
+
+  /// No description provided for @setupTitleHiring.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up hiring'**
+  String get setupTitleHiring;
+
+  /// No description provided for @setupTitleFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up finding work'**
+  String get setupTitleFinding;
+
+  /// No description provided for @setupIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'This takes about a minute. Your number and age are already saved.'**
+  String get setupIntro;
+
+  /// No description provided for @setupSavedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your number and age are already saved.'**
+  String get setupSavedLine;
+
+  /// No description provided for @setupStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start setup'**
+  String get setupStart;
+
+  /// No description provided for @setupLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get setupLater;
+
+  /// No description provided for @setupSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and switch'**
+  String get setupSave;
+
+  /// No description provided for @setupSavedHiring.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. You are now hiring.'**
+  String get setupSavedHiring;
+
+  /// No description provided for @setupSavedFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. You are now finding work.'**
+  String get setupSavedFinding;
+
+  /// No description provided for @setupLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave setup?'**
+  String get setupLeaveTitle;
+
+  /// No description provided for @setupLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you typed will not be saved.'**
+  String get setupLeaveBody;
+
+  /// No description provided for @setupLeaveStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get setupLeaveStay;
+
+  /// No description provided for @setupLeaveGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get setupLeaveGo;
+
+  /// No description provided for @logoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out?'**
+  String get logoutTitle;
+
+  /// No description provided for @logoutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You will need a new code to log in again. Your profile and jobs stay saved.'**
+  String get logoutBody;
+
+  /// No description provided for @logoutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get logoutConfirm;
+
+  /// No description provided for @logoutStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay logged in'**
+  String get logoutStay;
+
+  /// No description provided for @meSummaryArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Area: {area}'**
+  String meSummaryArea(String area);
+
+  /// No description provided for @meSummarySkills.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills: {skills}'**
+  String meSummarySkills(String skills);
+
+  /// No description provided for @meSummaryRadius.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {km} km'**
+  String meSummaryRadius(int km);
+
+  /// No description provided for @meSummaryBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {type}'**
+  String meSummaryBusiness(String name, String type);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

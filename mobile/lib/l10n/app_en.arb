@@ -33,19 +33,10 @@
       }
     }
   },
-  "modeSheetTitle": "How do you want to use {appName}?",
-  "@modeSheetTitle": {
-    "placeholders": {
-      "appName": {
-        "type": "String"
-      }
-    }
-  },
   "modeSeekerTitle": "I want work",
   "modeSeekerBody": "Find jobs near me",
   "modeEmployerTitle": "I'm hiring",
   "modeEmployerBody": "Post a job, free",
-  "modeSwitchNote": "You can switch any time.",
   "commonLoading": "Loading",
   "sheetClose": "Close",
   "snackUndo": "Undo",
@@ -319,7 +310,6 @@
       }
     }
   },
-  "otpError": "That code is not right. Try again.",
   "galleryTitle": "Component gallery",
   "galleryIntro": "Debug only. Every component and state, in both modes where the accent matters.",
   "galleryButtons": "Buttons",
@@ -363,5 +353,451 @@
   "galleryMark": "Mark",
   "galleryType": "Type scale",
   "galleryTypeSample": "Work near you",
-  "galleryTypeDigits": "Rs 1,250  4:30 PM  0123456789"
+  "galleryTypeDigits": "Rs 1,250  4:30 PM  0123456789",
+  "commonContinue": "Continue",
+  "commonRetry": "Retry",
+  "commonNoInternetKept": "No internet. Your details are still here. Connect and try again.",
+  "commonServerError": "Something went wrong on our side. Your details are still here. Try again.",
+  "commonSlow": "Taking longer than usual.",
+  "configErrorTitle": "This build is missing its setup",
+  "configErrorBody": "The app needs the Supabase publishable key. Start it with --dart-define=SUPABASE_PUBLISHABLE_KEY=<key>. The key is never stored in the code.",
+  "loadErrorTitle": "We could not open your account",
+  "loadErrorOffline": "No internet. Connect and try again.",
+  "loadErrorServer": "Something went wrong on our side. Try again.",
+  "timeMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@timeMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHours": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@timeHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "errRateLimited": "You have tried this too many times today. Try again tomorrow.",
+  "errAccountInactive": "This account cannot be used.",
+  "blockedTitle": "This account cannot be used",
+  "blockedBody": "You cannot use this account right now. Your profile and jobs are not shown.",
+  "welcomeTagline": "Work near you. Today.",
+  "welcomeBody": "Find day work near you. Or find workers for your shop, kitchen or farm.",
+  "welcomeAge": "For people 18 and older.",
+  "welcomeCta": "Continue with mobile number",
+  "welcomeMade": "Made in {area}",
+  "@welcomeMade": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeSessionEnded": "Your login ended. Enter your number to log in again.",
+  "phoneTitle": "Your mobile number",
+  "phoneBody": "We send one SMS with a 6-digit code. We do not send ads.",
+  "phoneLabel": "Mobile number",
+  "phoneHelper": "10 digits",
+  "phoneSemantics": "Mobile number, country code plus 91, 10 digits",
+  "phoneCta": "Get code",
+  "phoneSending": "Sending code",
+  "phoneErrStart": "Mobile numbers start with 6, 7, 8 or 9.",
+  "phoneErrLong": "That is more than 10 digits. Check the number.",
+  "phoneErrWait": "A code was sent a moment ago. Try again in {time}.",
+  "@phoneErrWait": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneErrLimit": "Too many codes for this number. Try again in {time}.",
+  "@phoneErrLimit": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneErrSms": "We could not send the code. Try again in a minute.",
+  "otpTitle": "Enter the 6-digit code",
+  "otpSentTo": "Sent to {phone}",
+  "@otpSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "otpWrongNumber": "Wrong number?",
+  "otpError": "That code is not right. Try again.",
+  "otpTriesLeft": "{count, plural, =1{1 try left} other{{count} tries left}}",
+  "@otpTriesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "otpChecking": "Checking the code",
+  "otpVerified": "Code verified",
+  "otpExpired": "This code ran out. Get a new one.",
+  "otpLocked": "Too many wrong codes. Try again in {time}.",
+  "@otpLocked": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "otpResendIn": "Resend code in {time}",
+  "@otpResendIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "otpResend": "Get a new code",
+  "otpResendA11yStart": "You can ask for a new code in 60 seconds.",
+  "otpResent": "New code sent. Use the newest code.",
+  "otpNotReceived": "Did not get the code?",
+  "otpHelpCheck": "Check that {phone} is your number.",
+  "@otpHelpCheck": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "otpHelpWait": "Codes can take up to a minute. Wait, then ask for a new one.",
+  "otpHelpLater": "Still nothing? Try again later.",
+  "otpVerify": "Verify",
+  "otpOffline": "No internet. Your code is still here. Connect and try again.",
+  "otpServerError": "Something went wrong on our side. Your code is still here. Try again.",
+  "consentTitle": "Before you start",
+  "consentIntro": "{appName} helps workers and employers find each other.",
+  "@consentIntro": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "consentPoint1": "We are not the employer.",
+  "consentPoint2": "You and the employer settle pay directly.",
+  "consentPoint3": "We keep your details to run the app. The Privacy notice tells you how.",
+  "consentTermsCheck": "I accept the Terms of use.",
+  "consentPrivacyCheck": "I agree to the Privacy notice.",
+  "consentVersion": "Version {version}",
+  "@consentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "consentReadTerms": "Read the Terms of use",
+  "consentReadPrivacy": "Read the Privacy notice",
+  "consentTickBoth": "Tick both boxes to continue.",
+  "consentCta": "Agree and continue",
+  "consentDecline": "Not now",
+  "consentUpdatedTitle": "We updated our terms",
+  "consentUpdatedBody": "Read the new version, then agree to keep using the app.",
+  "consentStale": "We updated the terms while you read. Read them again.",
+  "consentDeclinedTitle": "You need to agree to use the app",
+  "consentDeclinedBody": "We cannot make an account without your agreement. We will remove your number from our system.",
+  "consentDeclinedBack": "Go back and read",
+  "legalTermsTitle": "Terms of use",
+  "legalPrivacyTitle": "Privacy notice",
+  "legalPlaceholderNote": "Placeholder text for testing. The final text is written with a lawyer before real users join.",
+  "legalTermsText": "{appName} is a service that helps people find day work and helps employers find workers.\n\nWe are not the employer. You and the employer agree the work and settle the pay between you.\n\nYou must be 18 or older. Do not share false details. Do not ask for money to give work.\n\nWe may stop an account that breaks these rules.",
+  "@legalTermsText": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "legalPrivacyText": "We keep your mobile number, your name, your date of birth and the details you add to your profile.\n\nWe use your date of birth only to check that you are 18 or older. Other people never see it.\n\nWe do not sell your details. We keep them to run {appName}.\n\nYou can ask us to delete your account.",
+  "@legalPrivacyText": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "legalVersionLine": "Version {version}",
+  "@legalVersionLine": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "dobTitle": "Your date of birth",
+  "dobIntro": "We ask once, to check that you are 18 or older.",
+  "dobDay": "Day",
+  "dobMonth": "Month",
+  "dobYear": "Year",
+  "dobHintDay": "DD",
+  "dobHintMonth": "MM",
+  "dobHintYear": "YYYY",
+  "dobGroupSemantics": "Date of birth",
+  "dobWhyTitle": "Why we ask",
+  "dobWhyBody": "{appName} is for people 18 and older. We use your date of birth only to check your age. Other people never see it. You cannot change it later.",
+  "@dobWhyBody": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "dobCta": "Continue",
+  "dobErrIncomplete": "Enter the day, month and year.",
+  "dobErrDate": "That date does not exist. Check the day and month.",
+  "dobErrFuture": "That date has not happened yet. Check the year.",
+  "dobErrYear": "Check the year.",
+  "dobConfirmTitle": "Is this right?",
+  "dobConfirmBody": "You cannot change your date of birth after this.",
+  "dobConfirmYes": "Yes, save it",
+  "dobConfirmNo": "Change it",
+  "under18Title": "You must be 18 or older",
+  "under18Body": "{appName} is for people 18 and older. We cannot make an account for you now. You can use the app once you turn 18. Log in again then.",
+  "@under18Body": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "spaceTitle": "What do you want to do first?",
+  "spaceNote": "You can use the other side later. Open Me and tap the switch button.",
+  "spacePick": "Pick one to continue.",
+  "spaceGroupSemantics": "Choose where to start, 2 choices",
+  "spaceLabelSemantics": "Current side: {space}",
+  "@spaceLabelSemantics": {
+    "placeholders": {
+      "space": {
+        "type": "String"
+      }
+    }
+  },
+  "onboardingLeaveTitle": "Leave sign up?",
+  "onboardingLeaveBody": "You can finish later. You will need a new code to log in.",
+  "onboardingLeaveStay": "Stay",
+  "onboardingLeaveGo": "Leave",
+  "areaPickerTitle": "Choose your area",
+  "areaPickerBody": "Pick the town nearest you.",
+  "areaPickerNeed": "Choose an area to continue.",
+  "areaSave": "Save area",
+  "areaLoadError": "Could not load the areas. Try again.",
+  "areaGroupSemantics": "Choose your area, {count} choices",
+  "@areaGroupSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seekerProfileTitle": "Your details",
+  "seekerNameLabel": "Your name",
+  "seekerNameHelper": "Employers see \"{name}\" until they confirm you.",
+  "@seekerNameHelper": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "seekerNameErrEmpty": "Enter your name.",
+  "seekerNameErrChars": "Use letters only.",
+  "seekerNameErrLong": "That name is too long. Use up to 40 letters.",
+  "seekerNameErrReserved": "This name cannot be used. Enter your own name.",
+  "seekerAreaLabel": "Your area",
+  "seekerAreaNone": "Choose your area",
+  "seekerAreaHelper": "We save your area, not your exact spot.",
+  "seekerSkillsLabel": "Skills",
+  "seekerSkillsHelper": "Optional. Pick up to 5.",
+  "seekerSkillsHelperSetup": "Pick at least 1. Pick up to 5.",
+  "seekerSkillsMax": "You can pick up to 5.",
+  "seekerSkillsSemantics": "Skills, optional, pick up to 5, {count} picked",
+  "@seekerSkillsSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "skillCateringWaiter": "Waiter or catering",
+  "skillKitchenHelper": "Kitchen helper",
+  "skillWorkshopAssistant": "Workshop helper",
+  "skillAutomotiveHelper": "Vehicle helper",
+  "skillShopAssistant": "Shop helper",
+  "skillDelivery": "Delivery",
+  "skillEventStaff": "Event work",
+  "skillLoadingUnloading": "Loading",
+  "skillFarmField": "Farm work",
+  "skillCleaning": "Cleaning",
+  "skillOther": "Other",
+  "seekerRadiusLabel": "How far will you go?",
+  "seekerRadiusHelper": "Optional. You can change this later.",
+  "seekerRadiusKm": "{km} km",
+  "@seekerRadiusKm": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "seekerRadiusSemantics": "How far will you go, 5 choices, {km} kilometres selected",
+  "@seekerRadiusSemantics": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "seekerNeed": "Enter your name and choose your area to continue.",
+  "seekerNeedSetup": "Choose your area and pick a skill to continue.",
+  "employerProfileTitle": "Your hiring details",
+  "employerNameLabel": "Business or your name",
+  "employerNameHelper": "Workers see this name on your jobs.",
+  "employerNameHelperHome": "Workers see your first name and one letter of your last name.",
+  "employerNameErrEmpty": "Enter a name.",
+  "employerNameErrLong": "That name is too long. Use up to 60 letters.",
+  "employerTypeLabel": "What kind of employer are you?",
+  "employerTypeSemantics": "What kind of employer are you, 8 choices",
+  "employerTypeHotel": "Hotel or restaurant",
+  "employerTypeCaterer": "Caterer",
+  "employerTypeWorkshop": "Workshop",
+  "employerTypeShop": "Shop",
+  "employerTypeFarm": "Farm",
+  "employerTypeEvents": "Event organiser",
+  "employerTypeHousehold": "Household",
+  "employerTypeOther": "Other",
+  "employerAddressLabel": "Address",
+  "employerAddressHelper": "Street, building and area.",
+  "employerAddressErr": "Enter your address.",
+  "employerAddressErrLong": "That address is too long. Use up to 120 letters.",
+  "employerPinLabel": "Pin on the map",
+  "employerPinNone": "Set the pin",
+  "employerPinSet": "Pin set near {area}",
+  "@employerPinSet": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "employerNotePremises": "Workers will see this address before they apply.",
+  "employerNoteHome": "Workers see only an approximate area until you confirm them. Your exact address stays private.",
+  "employerNoteEachJob": "Each job can use its own place when you post.",
+  "employerNoteReview": "Your first job is checked before workers see it. This usually takes a short while.",
+  "employerNeed": "Fill in the name, kind, address and pin to continue.",
+  "pinTitle": "Set your location",
+  "pinHelp": "Move the map so the pin is on your door.",
+  "pinNear": "Near {area}",
+  "@pinNear": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "pinConfirm": "Confirm location",
+  "pinLoading": "Map is loading",
+  "pinTilesFail": "The map did not load. You can choose your area instead.",
+  "pinChooseArea": "Choose my area instead",
+  "pinFar": "This is outside {area}. {appName} works in {area} for now.",
+  "@pinFar": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      },
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "pinNudge": "Move pin with buttons",
+  "pinMoveNorth": "Move north",
+  "pinMoveSouth": "Move south",
+  "pinMoveEast": "Move east",
+  "pinMoveWest": "Move west",
+  "pinZoomIn": "Zoom in",
+  "pinZoomOut": "Zoom out",
+  "pinSemantics": "Map. The pin is near {area}.",
+  "@pinSemantics": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "mapAttribution": "© OpenStreetMap contributors",
+  "meSetupHiring": "Set up hiring",
+  "meSetupFinding": "Set up finding work",
+  "spaceCardHiring": "Hiring side",
+  "spaceCardFinding": "Finding work side",
+  "spaceCardNotSet": "Not set up yet. Set up takes about a minute.",
+  "spaceCardReady": "Set up and ready.",
+  "spaceKeptApart": "The two sides are kept apart. You cannot apply to your own jobs.",
+  "spaceNowHiring": "You are now hiring.",
+  "spaceNowFinding": "You are now finding work.",
+  "setupTitleHiring": "Set up hiring",
+  "setupTitleFinding": "Set up finding work",
+  "setupIntro": "This takes about a minute. Your number and age are already saved.",
+  "setupSavedLine": "Your number and age are already saved.",
+  "setupStart": "Start setup",
+  "setupLater": "Not now",
+  "setupSave": "Save and switch",
+  "setupSavedHiring": "Saved. You are now hiring.",
+  "setupSavedFinding": "Saved. You are now finding work.",
+  "setupLeaveTitle": "Leave setup?",
+  "setupLeaveBody": "What you typed will not be saved.",
+  "setupLeaveStay": "Keep editing",
+  "setupLeaveGo": "Leave",
+  "logoutTitle": "Log out?",
+  "logoutBody": "You will need a new code to log in again. Your profile and jobs stay saved.",
+  "logoutConfirm": "Log out",
+  "logoutStay": "Stay logged in",
+  "meSummaryArea": "Area: {area}",
+  "@meSummaryArea": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "meSummarySkills": "Skills: {skills}",
+  "@meSummarySkills": {
+    "placeholders": {
+      "skills": {
+        "type": "String"
+      }
+    }
+  },
+  "meSummaryRadius": "Up to {km} km",
+  "@meSummaryRadius": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "meSummaryBusiness": "{name}, {type}",
+  "@meSummaryBusiness": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      }
+    }
+  }
 }

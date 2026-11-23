@@ -1,13 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
+import 'app/session.dart';
 import 'core/crash_reporter.dart';
+import 'core/env.dart';
+import 'data/identity/supabase_backend.dart';
+import 'features/auth/config_error_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Slice 0: errors stay on the device. Swap LogCrashReporter for a vendor
-  // reporter (after the founder picks one and approves the package) here.
-  installCrashHandlers(LogCrashReporter());
-  runApp(const ProviderScope(child: FmwApp()));
+  // Slice 1: errors stay on the device (LogCrashReporter). D20 picks Firebase
+  // Crashlytics later; it is a one-file swap here.
+  final reporter = LogCrashReporter();
+  installCrashHandlers(reporter);
+
+  if (!Env.hasPublishableKey) {
+    runApp(const ConfigErrorApp());
+    return;
+  }
+  try {
+    await Supabase.initialize(url: Env.supabaseUrl, publishableKey: Env.supabasePublishableKey);
+  } catch (_) {
+    runApp(const ConfigErrorApp());
+    return;
+  }
+  final backend = SupabaseBackend(Supabase.instance.client);
+  runApp(
+    ProviderScope(
+      overrides: [
+        authRepositoryProvider.overrideWithValue(backend),
+        identityApiProvider.overrideWithValue(backend),
+        crashReporterProvider.overrideWithValue(reporter),
+      ],
+      child: const FmwApp(),
+    ),
+  );
 }
