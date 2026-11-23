@@ -105,6 +105,8 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
             controller: _controller,
             prefixText: '+91',
             digitsOnly: true,
+            plainText: true,
+            textInputAction: TextInputAction.done,
             autofocus: true,
             enabled: !_sending,
             helper: l.phoneHelper,

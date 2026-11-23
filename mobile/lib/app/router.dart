@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/mode.dart';
+import '../core/secure_window.dart';
 import '../data/identity/models.dart';
 import '../features/auth/blocked_screen.dart';
 import '../features/auth/code_screen.dart';
@@ -140,21 +141,21 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
       GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
-      GoRoute(path: Routes.phone, builder: (_, _) => const PhoneScreen()),
-      GoRoute(path: Routes.code, builder: (_, _) => const CodeScreen()),
+      GoRoute(path: Routes.phone, builder: (_, _) => const SecureScreen(child: PhoneScreen())),
+      GoRoute(path: Routes.code, builder: (_, _) => const SecureScreen(child: CodeScreen())),
       GoRoute(path: Routes.consent, builder: (_, _) => const ConsentScreen()),
-      GoRoute(path: Routes.dob, builder: (_, _) => const DobScreen()),
+      GoRoute(path: Routes.dob, builder: (_, _) => const SecureScreen(child: DobScreen())),
       GoRoute(path: Routes.role, builder: (_, _) => const RoleScreen()),
-      GoRoute(path: Routes.profile, builder: (_, _) => const OnboardingProfileScreen()),
+      GoRoute(path: Routes.profile, builder: (_, _) => const SecureScreen(child: OnboardingProfileScreen())),
       GoRoute(path: Routes.under18, builder: (_, _) => const Under18Screen()),
       GoRoute(path: Routes.blocked, builder: (_, _) => const BlockedScreen()),
       GoRoute(path: Routes.loadError, builder: (_, _) => const LoadErrorScreen()),
-      GoRoute(path: Routes.area, builder: (_, _) => const AreaPickerScreen()),
-      GoRoute(path: Routes.pin, builder: (_, state) => PinPickerScreen(initial: state.extra as GeoPoint?)),
+      GoRoute(path: Routes.area, builder: (_, _) => const SecureScreen(child: AreaPickerScreen())),
+      GoRoute(path: Routes.pin, builder: (_, state) => SecureScreen(child: PinPickerScreen(initial: state.extra as GeoPoint?))),
       GoRoute(path: Routes.legalTerms, builder: (_, _) => const LegalTextScreen(doc: LegalDoc.terms)),
       GoRoute(path: Routes.legalPrivacy, builder: (_, _) => const LegalTextScreen(doc: LegalDoc.privacy)),
-      GoRoute(path: Routes.setupSeeker, builder: (_, _) => const SetupScreen(mode: AppMode.seeker)),
-      GoRoute(path: Routes.setupEmployer, builder: (_, _) => const SetupScreen(mode: AppMode.employer)),
+      GoRoute(path: Routes.setupSeeker, builder: (_, _) => const SecureScreen(child: SetupScreen(mode: AppMode.seeker))),
+      GoRoute(path: Routes.setupEmployer, builder: (_, _) => const SecureScreen(child: SetupScreen(mode: AppMode.employer))),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(navigationShell: shell, mode: AppMode.seeker),
         branches: [

@@ -360,7 +360,7 @@
   "commonServerError": "Something went wrong on our side. Your details are still here. Try again.",
   "commonSlow": "Taking longer than usual.",
   "configErrorTitle": "This build is missing its setup",
-  "configErrorBody": "The app needs the Supabase publishable key. Start it with --dart-define=SUPABASE_PUBLISHABLE_KEY=<key>. The key is never stored in the code.",
+  "configErrorBody": "The app needs the Supabase publishable key and, in a release build, a SUPABASE_URL that starts with https. Start it with --dart-define=SUPABASE_PUBLISHABLE_KEY=<key> and --dart-define=SUPABASE_URL=https://<project>.supabase.co. The key is never stored in the code.",
   "loadErrorTitle": "We could not open your account",
   "loadErrorOffline": "No internet. Connect and try again.",
   "loadErrorServer": "Something went wrong on our side. Try again.",

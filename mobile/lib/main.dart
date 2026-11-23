@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -16,7 +17,8 @@ Future<void> main() async {
   final reporter = LogCrashReporter();
   installCrashHandlers(reporter);
 
-  if (!Env.hasPublishableKey) {
+  // F-04: no key, or (release only) a backend URL that is not https.
+  if (!Env.isConfigValid(url: Env.supabaseUrl, hasKey: Env.hasPublishableKey, release: kReleaseMode)) {
     runApp(const ConfigErrorApp());
     return;
   }

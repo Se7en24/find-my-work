@@ -29,6 +29,7 @@ class FmwTextField extends StatelessWidget {
     this.maxLines = 1,
     this.textCapitalization = TextCapitalization.none,
     this.plainText = false,
+    this.textInputAction,
   });
 
   final String label;
@@ -50,8 +51,12 @@ class FmwTextField extends StatelessWidget {
   final int maxLines;
   final TextCapitalization textCapitalization;
 
-  /// No autocorrect or suggestions (names).
+  /// For personal data (name, phone, address): no autocorrect, no suggestions
+  /// and no keyboard learning (Android IME no-personalized-learning flag), so
+  /// the keyboard never stores what was typed (PII_SECURITY_NOTES F-11).
   final bool plainText;
+
+  final TextInputAction? textInputAction;
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +82,8 @@ class FmwTextField extends StatelessWidget {
             textCapitalization: textCapitalization,
             autocorrect: !plainText,
             enableSuggestions: !plainText,
+            enableIMEPersonalizedLearning: !plainText,
+            textInputAction: textInputAction,
             onChanged: onChanged,
             style: textStyle,
             keyboardType: digitsOnly ? TextInputType.number : keyboardType,

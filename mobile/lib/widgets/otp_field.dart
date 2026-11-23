@@ -101,6 +101,10 @@ class _OtpFieldState extends State<OtpField> {
                       enabled: widget.enabled,
                       autofillHints: const [AutofillHints.oneTimeCode],
                       keyboardType: TextInputType.number,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      enableIMEPersonalizedLearning: false,
+                      textInputAction: TextInputAction.done,
                       inputFormatters: [
                         FilteringTextInputFormatter.digitsOnly,
                         LengthLimitingTextInputFormatter(widget.length),

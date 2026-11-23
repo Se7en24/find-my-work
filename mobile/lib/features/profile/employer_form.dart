@@ -215,6 +215,8 @@ class _EmployerProfileFormState extends ConsumerState<EmployerProfileForm> {
           controller: _address,
           focusNode: _addressFocus,
           maxLines: 2,
+          plainText: true,
+          textInputAction: TextInputAction.done,
           enabled: !_saving,
           error: addressError,
           helper: l.employerAddressHelper,

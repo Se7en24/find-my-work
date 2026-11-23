@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../core/icons.dart';
 import '../../core/mode.dart';
+import '../../core/secure_window.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/fmw_bottom_bar.dart';
 
@@ -15,6 +16,9 @@ class AppShell extends ConsumerWidget {
 
   final StatefulNavigationShell navigationShell;
   final AppMode mode;
+
+  /// Me is the last tab in both modes.
+  static const int _meIndex = 3;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,7 +44,10 @@ class AppShell extends ConsumerWidget {
             FmwNavItem(icon: FmwIcons.me, label: l.navMe),
           ];
 
-    return Scaffold(
+    // The Me tab shows the phone number; the other tabs are not sensitive.
+    return SecureScreen(
+      active: navigationShell.currentIndex == _meIndex,
+      child: Scaffold(
       body: navigationShell,
       bottomNavigationBar: FmwBottomBar(
         items: items,
@@ -48,6 +55,7 @@ class AppShell extends ConsumerWidget {
         raisedIndex: mode == AppMode.employer ? 1 : null,
         onTap: (i) => navigationShell.goBranch(i, initialLocation: i == navigationShell.currentIndex),
       ),
+    ),
     );
   }
 }

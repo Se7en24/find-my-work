@@ -552,7 +552,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get configErrorBody =>
-      'The app needs the Supabase publishable key. Start it with --dart-define=SUPABASE_PUBLISHABLE_KEY=<key>. The key is never stored in the code.';
+      'The app needs the Supabase publishable key and, in a release build, a SUPABASE_URL that starts with https. Start it with --dart-define=SUPABASE_PUBLISHABLE_KEY=<key> and --dart-define=SUPABASE_URL=https://<project>.supabase.co. The key is never stored in the code.';
 
   @override
   String get loadErrorTitle => 'We could not open your account';
