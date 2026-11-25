@@ -1,10 +1,16 @@
 # Product Spec: Find My Work (FMW), hyperlocal micro-job app
 
-Version 0.5 | Launch area: Kottayam, Kerala | Platforms: Android first, iPhone after the app works (one Flutter codebase) | UI language: English only for the pilot
+Version 0.6 | Launch area: Kottayam, Kerala | Platforms: Android first, iPhone after the app works (one Flutter codebase) | UI language: English only for the pilot
 
-Authority order: DECISIONS.md (D1 to D22) wins over this file. This file wins over UX_FLOWS.md and ARCHITECTURE.md on product behaviour (ARCHITECTURE.md "Canonical parameters" table holds the numeric values; this file states the rules). Slices and acceptance criteria live in BACKLOG.md. Founder decision points are listed in BACKLOG.md "Founder gates".
+Authority order: DECISIONS.md (D1 to D25) wins over this file. This file wins over UX_FLOWS.md and ARCHITECTURE.md on product behaviour (ARCHITECTURE.md "Canonical parameters" table holds the numeric values; this file states the rules). Slices and acceptance criteria live in BACKLOG.md. Founder decision points are listed in BACKLOG.md "Founder gates".
 
 ## Changelog
+
+### v0.6 (2026-11-25), slice 3 planning (the worker's real feed) and D23 wording
+- F7, F9, F10 made exact for slice 3: the feed is real data (the mock is removed), its single order (rescue boost, IST day, nearest), what a card and the detail show, what they never show, the filters (date chips, category chips from the database table, pay type with an optional minimum, distance), thin-supply behaviour for 0 to 3 jobs, offline cache and the 2-second budget with how it is measured. "This week" becomes "Next 7 days"; the pay filter is a pay type, not a range across types.
+- 5.11 clarified: for exact business premises the exact POINT and a 100 m distance may show, but the address TEXT and landmark note stay sealed until acceptance (D22 C16); the household label and the approximate circle are restated for the feed and the detail; the seeker's location input is the saved area only, no GPS in the pilot build (new deferred row in section 12 with what adding it needs).
+- Section 7: the category list is the seeded starting set; it lives in the database and the admin can add categories without an app release (D23). Section 9: how the feed budget is measured. Section 13: new item 10 (seeker GPS).
+- Authority line updated to D1 to D25.
 
 ### v0.5 (2026-11-23), slice 2 planning and D22 wording
 - F16 rewritten for the real post form: one pay amount and type, pay floor warning and high-side guard, category from the same slug list as seeker skills, place chosen as "my business place" or "a different place", private places need an address note, no photo, no repost.
@@ -79,10 +85,10 @@ Legend: [Now] built in Stage 1 slices. [Deferred] not built until the trigger in
 - F6 [Now, revised]. English only (D5). No language picker, no language switcher. Every user-facing string lives in ARB files so Malayalam can be added without rework. Screening of job text must still catch Malayalam and Manglish scam wording even though the UI is English.
 
 ### 5.2 Seeker features
-- F7 [Now]. Nearby jobs feed ordered by IST day, then distance (ARCH rule), page size 20. Shows title, pay, date/time, distance band, employer rating. Same-day rescue jobs rank first for the affected worker (F44).
+- F7 [Now]. Nearby jobs feed on real data. **Order (one, fixed, server side):** same-day rescue jobs first for the affected worker (F44, trusted employers only), then IST day (soonest day first), then nearest (published point, 100 m steps). Page size 20, loaded as you scroll, pull to refresh. **Listed:** jobs that are open (or filled with a free standby place, shown as "open for standby"), cleared by moderation, starting at least 30 minutes ahead, within the worker's distance, of an active employer, and not the worker's own. Held, removed, cancelled, expired and started jobs are never listed and look the same as a job that never existed. **A card shows:** title, category, pay and pay type, day and time, distance (a 2 km band for approximate places, 100 m steps for exact premises), places left and standby places left, the employer label and rating ("New" until ratings exist). **Thin supply (a pilot with 0 to 3 jobs):** a count when the page is not full; with fewer than 4 jobs in range at the default distance a "Farther away" section adds up to 5 more at the widest distance; a distance the worker chose is respected ("Show farther" is offered); with 0 jobs anywhere an honest empty state with Refresh and Change area (no invented jobs, no saved-search or alert prompt). **Offline:** the last first page is shown, labelled with when it was saved, for up to 24 hours, and cleared at logout. **Location input:** the worker's saved area only (5.11); the feed never asks for GPS.
 - F8 [Deferred]. Seeker map tab. Employers still get a pin picker.
-- F9 [Now]. Filters: date (today, tomorrow, this week, pick date), category, pay range, distance, pay type (per day, per hour, fixed).
-- F10 [Now]. Job detail: description, pay and pay type, schedule, approximate or exact location (5.11), headcount, spots left, standby availability, employer profile and rating.
+- F9 [Now]. Filters, combined with AND, with one "Clear all": date (Today, Tomorrow, Next 7 days, pick a date; days are IST), category (chips read from the database category table, any of several), pay (per day, per hour or whole job, plus an optional minimum amount that applies only to the chosen type), distance (5, 10, 25 km, anywhere in Kottayam; default is the worker's saved distance). There is no sort selector.
+- F10 [Now]. Job detail (worker view): description, requirements if any, pay and pay type, schedule (IST), places left and standby places left, the location treatment (5.11: a distance band and a 750 m map circle for approximate places, the exact point on the map and the distance for exact premises; never the street address text, never the exact point of a private place), and an employer card inside the detail (label, business type for non-household employers, rating or "New"). No phone number, no address text, no list of other applicants, no "verified" tag in the first build. A job that is no longer available shows one calm message. Applying arrives in the next slice (F11); there is no employer profile page or employer list in the pilot (D22 C11).
 - F11 [Now]. Apply with an optional short message (open sheet, then Send).
 - F12 [Now]. Withdraw a pending application with no penalty.
 - F13 [Now]. "My jobs": Pending, Accepted (with a Standby chip for backups), Completed, Rejected/Withdrawn.
@@ -172,9 +178,10 @@ Employer can un-accept a Confirmed worker at any time. The worker is never penal
 
 ### 5.11 Location privacy (D12)
 - Private or home-based jobs show an approximate circle (radius 750 m) and a distance band in uniform 2 km steps ("about 4 to 6 km away"). The circle centre is a fixed offset per place (one centre for every post at the same place), never re-randomised. Household jobs are allowed with the approximate pin only (D17). A household employer is shown to everyone as "Home in <area>"; the real name is shown to an accepted worker only (D22 C10).
-- Business premises (workshop, restaurant, shop) may show the exact address, but only for an employer the founder has verified or whose first job the founder has released; until then their pin is shown as the approximate circle (D22 C10).
+- Business premises (workshop, restaurant, shop) may show the exact POINT on the map and a distance in 100 m steps, but only for an employer the founder has verified or whose first job the founder has released; until then their pin is shown as the approximate circle (D22 C10). The address TEXT and the landmark note are stored sealed and are never shown before acceptance, not even for exact premises (D22 C16). Jobs an employer posted before being verified keep the approximate circle they were published with.
+- What the worker sees before acceptance (feed and detail): the employer label ("Home in <area>" for a household, the business name otherwise), the distance band or distance, the circle or the point, and nothing else about where the work is. The household real name, the exact point of a private place, the landmark text and every phone number appear only after acceptance (slice 4) and never in a feed, detail, cache, log or error.
 - Exact address and address hint unlock on acceptance for Confirmed workers only, from acceptance until job end + 6 hours (exception A in section 6.3). The address note is stored sealed, and the exact point and note are deleted 7 days after the job is completed or cancelled unless a dispute or compensation is open (D22 C4, C16); the employer enters the address for each private job (or reuses the saved profile place).
-- Seeker location is not stored: only the town-level area (and its centre) is used; a point sent at sign-up only picks the nearest area (D22 C2).
+- Seeker location is not stored: only the town-level area (and its centre) is used; a point sent at sign-up only picks the nearest area (D22 C2). The feed uses the saved area; the worker changes it with the same area picker used at sign-up. The pilot build has no GPS, no location package and no OS location permission (Deferred, section 12).
 
 ### 5.12 Backup of data (operations)
 - Local phase: documented dump and restore script, tested once per slice from S1.
@@ -208,6 +215,7 @@ A worker's and an employer's contact details are visible to each other only whil
 
 ## 7. Job categories (initial)
 Catering and waiter, kitchen helper, workshop assistant, automotive helper, shop assistant, delivery, event staff, loading and unloading, farm and field work, cleaning, other.
+This is the seeded starting set. The list lives in the database table `categories` (slug, display name, order, active); the admin can add, rename and hide categories without an app release (D23). The post form, the seeker skills and the feed category chips all read the same table (the display name comes from the table, with the app text only as a fallback). "Other" always exists.
 
 ## 8. Key flows
 1. **Seeker finds work:** open app, see nearby jobs, filter to today, open detail, apply, get accepted (or standby), tap "Yes, I'm coming", answer "Still coming?" if asked, call employer, work, answer "I was paid", rate.
@@ -216,7 +224,7 @@ Catering and waiter, kitchen helper, workshop assistant, automotive helper, shop
 4. **Employer cancels late:** tier calculated, compensation recorded, affected workers get rescue list, employer settles before posting again.
 
 ## 9. Non-functional requirements
-- Reference device: one named low-end Android phone (2 GB RAM) and the Android emulator; reference network: throttled 4G (about 1.6 Mbps down, 150 ms RTT). Feed first page of 20 items under 2 seconds p75 on that profile with 1,000 jobs. Post form: p95 frame time under 32 ms at 200% font scale.
+- Reference device: one named low-end Android phone (2 GB RAM) and the Android emulator; reference network: throttled 4G (about 1.6 Mbps down, 150 ms RTT). Feed first page of 20 items under 2 seconds p75 on that profile with 1,000 jobs (measured as: server time under 150 ms p95 at 1,000 jobs, proved in CI; first page on screen within 2 seconds over 20 cold opens on the emulator under a documented throttle; re-measured on the physical phone at milestone M1; a cached first page paints at once). Post form: p95 frame time under 32 ms at 200% font scale.
 - Access control in the database (row-level security and RPC-only writes), not only in the app. CI fails on: table without RLS, public function executable by anon, direct write grants on application tables.
 - Personal data minimised. Seeker location is not stored (area only). Job addresses are stored sealed and deleted 7 days after the job. The phone number lives in the auth system (users, identities and the auth audit log, which purge must all clear) and is only revealed through the contact function (D22).
 - Automated tests on core flows and security rules; T1 to T6 concurrency tests run for real in CI from S0. T14 stays. T7 to T13 and T15 deferred.
@@ -263,6 +271,7 @@ Decision rule when the sample is too small: report raw counts (for example "4 of
 |---|---|---|
 | Admin web app (F34 to F38) | One admin; Supabase Studio, SQL views and 3 admin functions are enough | Second moderator, or over 30 held items per week |
 | Seeker map tab and clustering (F8) | Map SDK cost; distance band covers "near me" | Week-4 feedback asks for it |
+| Seeker GPS ("Use my current location") | Areas are town-sized so a precise point adds little; needs a location package, an OS permission, a Play data-safety line and a privacy-notice change (D22 C2 keeps location out of storage). Adding it needs one founder decision: package approval, coarse permission only, point rounded and never stored, hosted check that request logs do not record bodies | Pilot feedback that picking an area is a real annoyance, or seekers outside every listed area |
 | Saved searches and alerts (F15) | Retention lever, not needed to prove matching | Week-2 repeat posting under 40% |
 | Repost and templates (F17) | Same | Same |
 | Seeker photos, job photos | Need server re-encode, storage policies and moderation (security review H-01, M-16) | Pipeline built; founder decision |
@@ -288,3 +297,4 @@ Closed by D17: un-accept rules, backups default, rating gate, photos (none), lea
 7. Employer invites: no (default). Employer verification: phone only for self-signup; founder in-person verification for hand-onboarded employers (D17). Default radius 10 km.
 8. Founder to confirm: the employer's number is shown to a Confirmed worker on acceptance even for a new employer (only the worker's number is gated, 6.2). Default as written.
 9. Founder to confirm: the 7-day auto-settle (D17) lets a non-paying employer clear a compensation block by silence; accepted for the pilot, worker can use Report, and the founder view lists auto-settled records.
+10. Seeker location (slice 3, BACKLOG gate G26): the feed uses the saved area only, with no GPS in the pilot build. Default as written; the list of what adding GPS needs is in BACKLOG slice 3. Also open with defaults: a "Farther away" section when fewer than 4 jobs are in range (G29) and whether to show a "verified" tag on jobs (G30, default off).

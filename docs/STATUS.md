@@ -2,7 +2,14 @@
 
 **Find My Work (FMW)**: free hyperlocal micro-job app, Kottayam pilot. Flutter (Android first) + Supabase (local Docker). Decisions: docs/DECISIONS.md (D1 to D22). Commands: docs/COMMANDS.md. Private repo: github.com/Se7en24/find-my-work.
 
-## State on 2026-11-25 (latest; supersedes the older state block below)
+## STOP POINT 2026-11-25 (read this first; founder is moving to a new Claude account)
+- **Admin backend 2 done and verified after a full db reset:** 15 pgTAP suites / 1695 tests pass, API 72 + 116 + 126 pass (admin_backend2 now in `npm run test:api`), concurrency quick passes (0 deadlocks), gates clean. Migrations 20261125000100 to 0400, suite 160. Admin-web e2e re-run was started last; if not noted below, re-run `npm run test:e2e` in admin-web (write calls now need a fresh aal2 token: `node scripts/local/create_admin_user.js --token`).
+- **Slice 3 plan approved (D26, D27)** but NOT started. Next: Backend Architect builds the slice 3 backend (migrations 20261126*, suite 170; see BACKLOG slice 3 and UX_FLOWS 2.18), then Mobile App Builder replaces the mock seeker feed.
+- Then wire the admin site dashboard/metrics/category reorder/audit filters to the new functions (admin-web/HANDOFF.md).
+- Git: branch `docs/slice2-admin-site-plans`, several local commits not on GitHub; no PR; never `git pull`; ask before pushing.
+- Agents live in `C:\Users\LENOVO\.claude\agents` (user level). Old agent ids do not carry over: start fresh agents.
+
+## State on 2026-11-25 (earlier; superseded by the stop point above)
 - **Slice 2 complete and verified by the main session:** backend (14 pgTAP suites / 1508 tests, API 72 + 116, concurrency clean, gates clean, after a full db reset), app screens (analyze clean, 321 Flutter tests, run on the emulator: post, preview, success, held, limits, My Posts Live/Cancelled/Not published, cancel), app security fixes (261 tests at that point; release manifest check; secure screens blank in screenshots; ALLOW_SCREENSHOTS debug-only switch).
 - **Admin website v1 built and verified** (admin-web/): typecheck clean, 46 vitest tests, build OK (79 KB gzip), 28 Playwright tests pass against the real local stack, npm audit 0, no real key in bundle or source. Packages (exact pins, ignore-scripts): @supabase/supabase-js 2.119.0; dev: typescript 7.0.2, vite 8.3.6, vitest 5.1.0, @playwright/test 1.65.0. Not built (shows "Not available yet"): dashboard and metrics; need backend functions admin_dashboard_counts, admin_metrics, admin_reorder_categories, a server-side freshness check (is_admin_fresh, REAUTH_REQUIRED), a create-only category flag, audit filters (p_action, p_from, p_to), keyset paging and area name on the admin list functions (see admin-web/HANDOFF.md).
 - Pending founder review: slice 2 screens and the admin website screenshots.

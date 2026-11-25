@@ -1,10 +1,18 @@
 # UX Flows: Find My Work (FMW), Stage 1, Kottayam
 
-Version 0.5 | Source: docs/PRODUCT_SPEC.md, docs/DECISIONS.md (D1-D22, authoritative; D19 drives slice 1, D17, D21 and D22 drive slice 2), docs/SLICE0_LOG.md (API and PII changes), docs/REALITY_CHECK_v0.2.md, docs/DESIGN_SYSTEM.md, docs/WHIMSY.md, docs/BRAND.md | Status: for review
+Version 0.6 | Source: docs/PRODUCT_SPEC.md, docs/DECISIONS.md (D1-D22, authoritative; D19 drives slice 1, D17, D21 and D22 drive slice 2; D12, D22, D23 and D25 drive slice 3), docs/SLICE0_LOG.md (API and PII changes), docs/REALITY_CHECK_v0.2.md, docs/DESIGN_SYSTEM.md, docs/WHIMSY.md, docs/BRAND.md | Status: for review
 
 Conventions: "F##" refers to spec requirement IDs. "Seeker" = worker mode, "Employer" = hiring mode. English only (D5). All user-facing strings live in ARB files (no hard-coded text). ASCII sketches show a 360 dp wide portrait phone. The app name comes from one config token (D10); "Find My Work" below is the current value. Anything tagged **[Deferred]** is out of the pilot per PRODUCT_SPEC section 12 and must not be built; it is kept only as a note for later. The last section maps every screen to the slice that builds it.
 
 ## Changelog
+
+**v0.6 (2026-11-25), slice 3 the worker's real job feed, filters and job detail (aligned to BACKLOG v0.7 and D26)**
+- New section 2.18 (K02, K04, K05, S08 change mode) replaces the first drafts of 2.3, 2.5 and 2.6, which now point to it. Rules come from the BACKLOG slice 3 (acceptance S3-01 to S3-96); where they differ, the BACKLOG wins. Slice 3 is for founder test devices only: Apply is S4 and report and block are S7.
+- Feed: area row with "Change area" (area id only, no GPS), count line when the page is not full, chips Today, Tomorrow, Next 7 days (today plus 6 days), Work type, Within {km} km, Filters; fixed server order under day headers; rescue group at the top; 20 per page; pull to refresh; skeletons; last first page cached up to 24 hours, cleared at log out. Jobs starting in under 30 minutes are not listed.
+- Filters: day (with Pick a date), categories from `categories.label_en`, pay type with an optional minimum shown only after a type is chosen, distance 5, 10, 25 km or Anywhere in Kottayam. Kept in memory for the session.
+- Thin supply is the BACKLOG rule (G29): under 4 jobs in range at the default distance adds one call at 50 km and a "Farther away" section of up to 5; a chosen distance is respected ("Show farther"); 0 jobs anywhere is an honest empty state with no invented jobs and no alert or saved-search action. States T1 to T5 rewritten on that basis.
+- Must-never-see table aligned to the closed key lists (feed 23 keys, detail 27). No "Verified" tag anywhere. An exact business point may show, but address text and landmark never before acceptance (G32). The detail shows a 750 m map circle (or one point) with a "Map not available." fallback. Apply shown disabled with "Applying opens soon." (D26).
+- New section 17 (copy table and accessibility checks). Section 14 rows K02, K04, K05, S08 and 3.6 updated; open questions 50 to 59 added with defaults.
 
 **v0.5 (2026-11-23), slice 2 employer posts a job**
 - Section 2.9 rewritten as the full slice 2 specification: one scrolling form with category smart defaults (all 11 categories), pay type per day, per hour or whole job, date and 30-minute time sheet, pin reuse with "My saved place" or "Another place" (E19), headcount and backup steppers, requirement chips, landmark (sealed, deleted 7 days after the job), draft saved on the phone, preview (E05), success with W08 only on a clear result, the held first-job state (E06, no delight), the minimal posting block (E16), My Posts (E02) on real data with every state, E07 detail, and the edit and cancel entry points by slice. Also a map of every `post_job` and `cancel_job` result to its screen and message (2.9.2), accessibility notes (2.9.8) and a widget-test state list (2.9.9).
@@ -666,32 +674,7 @@ The old text lived here. The cards, the "I want work" and "I'm hiring" wording a
 
 ### 2.3 Nearby jobs feed (K02), list only
 
-```
-+--------------------------------+
-| Finding work       Kottayam [bell]|
-| (Today)(Tomorrow)(This week)(Date) [Filters 2]|
-|--------------------------------|
-| SAME-DAY WORK FOR YOU   (rescue)|   <- only after an employer cancel / un-accept under 24 h, 3.8
-| +----------------------------+ |
-| | Wedding waiter  Rs 800     | |
-| | Today 4 PM  about 4 to 6 km| |
-| +----------------------------+ |
-|--------------------------------|
-| +----------------------------+ |
-| | [cat icon] Workshop helper | |
-| |  Rs 800 / day              | |
-| |  Today 4 PM - 10 PM        | |
-| |  1.2 km  Thirunakkara      | |
-| |  *4.6 (23)   2 spots left  | |
-| +----------------------------+ |
-| Jobs  MyJobs  Alerts  Me       |
-+--------------------------------+
-```
-- Card hierarchy: category icon + title, pay (largest, bold), date/time, distance + area, employer rating + spots left. Business premises with an exact address show "1.2 km"; approximate jobs show a 2 km band ("about 4 to 6 km"), see section 6.
-- "Starting soon" badge if start is within 3 hours. Filled jobs not shown. Jobs with spots full but backups open show "Backup spots left" (applying joins the Pending pool; see 3.2).
-- Order: IST day, then nearest (ARCHITECTURE rule). Page size 20. Pull to refresh.
-- Restricted/paused users: ineligible cards stay visible but greyed with the reason (section 5).
-- Alert-me bell and saved searches are not in the pilot ([Deferred]).
+Specified in full in 2.18.2 (slice 3), with the thin-supply states in 2.18.4. Short form: header with the space label and bell, area row with "Change", chips (Today, Tomorrow, Next 7 days, Work type, Within {km} km, Filters), day headers, job cards in the server order (same-day rescue first, then IST day, then nearest), 20 per page, a Farther away section when fewer than 4 jobs are in range, pull to refresh, skeletons, cached list with a banner when offline. Restricted or paused workers see greyed cards with the reason (section 5, built in S6). The alert-me bell and saved searches are not in the pilot ([Deferred]).
 
 ### 2.4 Map: deferred
 The seeker Map tab and K03 are [Deferred] (SPEC section 12). Pilot is list feed with distance only. Notes for later only:
@@ -700,43 +683,14 @@ The seeker Map tab and K03 are [Deferred] (SPEC section 12). Pilot is list feed 
 - Job detail shows the approximate-area circle as a simple drawn graphic with no map provider needed (section 6).
 
 ### 2.5 Filters (K04) (bottom sheet)
-Date chips, category icon grid (11), pay range (applied to the job's stated pay amount, all pay types), distance chips (2, 5, 10, 25 km; these are filter radii, separate from the 2 km display bands), "Show N jobs" live count. Chips and grid, no typing. "Save this search" toggle is not shown ([Deferred]).
+
+Specified in full in 2.18.3 (slice 3): Day (Today, Tomorrow, Next 7 days, Pick a date), Type of work, Pay (type first, then an optional minimum), Distance (5, 10, 25 km, Anywhere in Kottayam; filter radii, separate from the 2 km display bands), applied with "Show jobs". "Save this search" is not shown ([Deferred]). The category list below stays the reference for the first 11; the app reads names from the categories table (D23).
 
 Category list (one list, matches PRODUCT_SPEC section 7; the seed data in docs/sql/06 must match it): catering / waiter, kitchen helper, workshop assistant, automotive helper, shop assistant, delivery, event staff, loading, farm, cleaning, other. Icon set in 4.3 follows the same 11.
 
 ### 2.6 Job detail (K05)
 
-```
-+--------------------------------+
-| <                       [flag] |
-| Wedding waiter                 |
-| Rs 800 per day                 |
-| +----------------------------+ |
-| | Sat 23 Nov                 | |
-| | 4 PM - 10 PM               | |
-| | [pin] Thirunakkara area    | |
-| |   [ circle graphic ]       | |
-| |   about 4 to 6 km away     | |
-| |   Exact address after you  | |
-| |   are confirmed [lock]     | |
-| | 5 needed, 2 left, 1 backup | |
-| +----------------------------+ |
-| About the job ...              |
-| Employer                       |
-| Hotel Anand  *4.6 (23)         |
-| 19 jobs posted, 94% fill       |
-| Late cancels (90 days): 1      |
-| Phone number: shared once      |
-| you are confirmed [lock]       |
-|--------------------------------|
-| [        Apply        ]  sticky|
-+--------------------------------+
-```
-- Sticky CTA states: Apply; Applied (opens K09); "Apply as backup" when confirmed spots are full but backups are open; "Spots full" (disabled) when both are full, with "See similar jobs"; Ended; Job cancelled.
-- Business premises with exact address show the street address and "Open in Maps" before applying (D12). Private or home-based jobs (household jobs are allowed, approximate pin only, D17) show only the circle and band.
-- No "phone-verified" badge. The employer block shows rating, fill stats and late-cancel count only. Repeated late cancels are visible here (D15). The employer is never labelled "new" or "unverified" to workers; the number-sharing note (K19) is explained at acceptance.
-- No job photos in the pilot ([Deferred]); category icon only.
-- Flag menu: Report, Block. Blocking is silent (section 9).
+Specified in full in 2.18.7 (slice 3). Superseded points from the first draft: the exact street address is not shown before applying (it is sealed, D22 C16, G32); the employer is not labelled "new" or "unverified" and the rating shows "New" only when there are no ratings and no "Verified" tag exists in S3; the flag menu (Report, Block) arrives with S7; the sticky CTA states other than the disabled button arrive with S4. The CTA state list kept for S4: Apply; Applied (opens K09); "Apply as backup" when confirmed spots are full but backups are open; "Spots full" (disabled) with "See similar jobs"; Ended; Job cancelled. Approximate treatment and the 2 km band follow section 6. No job photos in the pilot ([Deferred]).
 
 ### 2.7 Apply (K06) (bottom sheet, tap then send)
 
@@ -1387,6 +1341,395 @@ E15 Employer: pay your workers | [ Not received yet ]         |
 ### 2.17 Notifications (S09)
 Rows: icon, one-line title, context line, relative time, unread dot; tap deep-links to the exact screen (applicant list, K09, K13, K14, K15, K19, rating, job). Notification permission is requested in context (after first apply or first post), never on launch. Types: Confirmed (with "Tell the employer you are coming" for new employers), Worker said yes (new employer), Standby, Promoted, Still coming?, Swap, Cancelled by employer (with compensation), Removed by employer, Compensation owed/received, Paid prompt, Reliability status changes (warning, restricted, paused, recovered), Attendance reminders (employer), Job auto-closed, Re-confirm changed job. Job-alert subscriptions are [Deferred].
 
+### 2.18 Slice 3: the worker's real job feed, filters and job detail (K02, K04, K05, S08 change mode)
+
+Built in slice S3 (section 14). This replaces the first drafts of 2.3, 2.5 and 2.6. Rules and proof come from BACKLOG v0.7 (Slice 3, acceptance S3-01 to S3-96) and DECISIONS D26; where this section and the BACKLOG differ, the BACKLOG wins. Server facts come from `nearby_jobs` (rebuilt in S3) and `get_job` (first body in S3). The app never branches on error text, only on codes.
+
+**Slice 3 is for founder test devices only.** Report and block arrive in S7 and Apply in S4, so no build with S3 alone goes to real workers (D26). Delight in this slice is limited to the empty-state drawing W09, pull to refresh (W12) and skeletons (W13). Every error, the offline banner and the unavailable-job screen are plain: a status icon and words, no drawing, no animation (WHIMSY section 11). There is no "Verified" tag anywhere in this slice (G30: off).
+
+#### 2.18.0 Flow map and shared rules
+
+```
+Jobs tab (K02)
+  |-- header: "Near {area}" [Change area] --> S08 change mode --> back, feed reloads
+  |-- chips: Today | Tomorrow | Next 7 days | Work type | Within 10 km | Filters 2 --> K04 sheet
+  |-- pull down --> refresh page 1
+  |-- scroll to the end --> next page (20 at a time)
+  |-- tap a card --> K05 job detail (card data at once, the rest loads under it)
+         |-- Apply: shown, disabled, "Applying opens soon." (S4 turns it on)
+```
+
+- **Location is the saved area, nothing else (G26, D22 C2).** The app sends the area id and the distance. It never sends coordinates, never asks for an OS location permission and has no GPS. The server finds the middle of the area.
+- **One server order, no sort control.** Same-day rescue rows first (only for the worker's own rescue window), then IST day, then nearest (100 m steps), then job id.
+- **What is listed (V1).** Open jobs, or full jobs with a free backup place; cleared by review; starting at least 30 minutes from now (a job starting in under 30 minutes is not shown, G31); employer account active; not the worker's own job. A job that fails any of these is simply absent. The detail of such a job gives the same "no longer available" answer for every cause, so a worker cannot tell why.
+- **IST days.** "Today", "Tomorrow", the day headers and the date filters use Kottayam days. A phone set to another time zone or a wrong clock cannot show a job the server hides; the phone clock only decides labels such as "Starting soon".
+- **Cache and writes.** The last first page for the current filter set is kept on the phone for up to 24 hours and cleared at log out. Nothing here changes data, so nothing needs a queue.
+- **Employers are not browsable (D22 C11).** A label on a card or detail opens nothing: no employer page, no "more jobs from this employer". There is no K07 before S6.
+
+#### 2.18.1 What a worker may see, and what must never reach them
+
+Feed row (23 keys, closed list): `job_id, title, category_slug, pay_type, pay_min_inr, pay_max_inr, start_at, end_at, listing_state, spots_left, backup_spots_left, location_exposure, public_radius_m, distance_m, band_lo_km, band_hi_km, area_id, employer_name, employer_rating, employer_rating_count, ist_day, rescue_rank, sort_dist_m`. The feed has no coordinates, no employer id and no photo path. Detail row from `get_job` (27 keys, closed list) adds description, requirements, counts of places and the published point (`lat`, `lng`) and `employer_business_type`. The app keeps only listed keys; an extra key is ignored and never stored.
+
+| Shown to the worker | Source | Where | Rule |
+|---|---|---|---|
+| Category icon, title | `category_slug`, `title` | Card, detail | Icon from the slug; an unknown new slug gets the generic "dots" icon. The kind's name is `categories.label_en` (ARB text only as fallback) |
+| Pay and pay type | `pay_type`, `pay_min_inr` | Card, detail | Largest text. "Rs 800 per day", "per hour", "for the whole job". One fixed amount |
+| Day, start, end | `start_at`, `end_at`, `ist_day` | Card, detail | "Sat 23 Nov", "4 PM to 10 PM"; past midnight reads "Ends tomorrow at 2 AM" on detail |
+| "Starting soon" | start within 3 hours | Card, detail | Phone clock, label only (S3-96) |
+| Employer label | `employer_name` (the label) | Card, detail | A business shows its name. A household shows "Home in {area}" (D22 C10). Never a household's own name |
+| Rating | `employer_rating`, count | Card, detail | "4.6 (23)" with a star. Until slice 6 it is null, so the pill "New" shows, with "No ratings yet" on detail. "New" means no ratings; it is not a verification label |
+| Employer type | `employer_business_type` | Detail only | A short line under the label for a business ("Workshop"). Empty for a household |
+| Places | `listing_state`, `spots_left`, `backup_spots_left` | Card, detail | `open`: "{n} spots left". `standby_open` (full, backups open): "Backup spots" pill and "{n} backup spots left" |
+| Place, exact business | `location_exposure` exact, `distance_m` (100 m), `area_id` | Card, detail | "1.2 km, Thirunakkara". Detail map shows one point (the published point). A business point is exact only for a verified employer or after a first job was released (D22), but the screen never says "verified" |
+| Place, approximate | `location_exposure` approx, `band_lo_km`, `band_hi_km`, `area_id`, `public_radius_m` 750 | Card, detail | A 2 km band and the area name. Detail map shows a 750 m circle around the published centre, no pin in the middle |
+| Requirements, description | `get_job` | Detail | Plain text, links never tappable |
+
+| Never shown (screen, accessibility tree, cache, logs, crash reports) | Why |
+|---|---|
+| The true point of a job, or any value close to it | D12, S3-40: the published centre is a fixed offset from the true point |
+| `sort_dist_m` | Finer than the band. Used in memory as the paging cursor only |
+| `lat` and `lng` of an approximate job | Used only to place the circle on the detail map. Not shown as numbers, not cached, not logged. The feed has none |
+| A household's real name, the real business name before acceptance | D22 C10: only the label. The real name goes to an accepted worker only (S4) |
+| Street address text and landmark note | Sealed (D22 C16). No response carries them. They open for an accepted worker only (S4) |
+| Any phone, WhatsApp or contact number of an employer, in any form | Section 8. Released at acceptance (S4) |
+| `employer_id`, an employer list, a link to an employer | D22 C11 |
+| A "Verified" or "new employer" label, review state, moderation fields | G30 off in S3. Trust is the rating and "New" only |
+| Applicant counts, who applied, other workers | Nobody sees the competition. Only places left |
+| Photo paths | No photos in the pilot (13) |
+
+#### 2.18.2 K02 Nearby jobs feed
+
+```
+K02 (default, jobs loaded)
++--------------------------------+
+| Finding work              [bell]|  <- plain label (D19)
+| Work near you. Today.           |
+| [pin] Near Thirunakkara         |
+|        [Change area]            |
+| (Today)(Tomorrow)(Next 7 days)  |
+| (Work type v)(Within 10 km v)   |
+| (Filters 2)                     |  <- one row, scrolls sideways
+| 3 jobs                          |  <- count, only when the page is not full
+|--------------------------------|
+| Today                           |
+| +----------------------------+  |
+| | [icon] Workshop helper     |  |
+| | Rs 800 per day  [Starting  |  |
+| |                  soon]     |  |
+| | Today 4 PM to 10 PM        |  |
+| |- - - - - - - - - - - - - - |  |
+| | [pin] 1.2 km, Thirunakkara |  |
+| | Raju Motors  *4.6 (23)     |  |
+| | 2 spots left               |  |
+| +----------------------------+  |
+| Tomorrow                        |
+| | [icon] Wedding waiter ...  |  |
+| | [lock] about 4 to 6 km,    |  |
+| |        Nagampadam          |  |
+| | Home in Nagampadam [New]   |  |
+| +----------------------------+  |
+| Farther away                    |  <- only in the thin-supply case (2.18.4)
+| Jobs within 50 km. Check the    |
+| travel cost before you apply.   |
+| [card]                          |
+| You have seen all jobs.         |
+| Jobs  MyJobs  Alerts  Me        |
++--------------------------------+
+```
+
+**Header.** The plain space label and the bell stay as built (D19). The area row reads "Near {area}" with a "Change area" text button (48 dp). Under the chips, a count line "{n} jobs" shows only when the first page is not full (so the number is exact); with a full page there is no count.
+
+**Chips (one row, scrolls sideways, last chip partly visible).**
+| Chip | Behaviour |
+|---|---|
+| Today, Tomorrow, Next 7 days | One choice at a time (tap again to clear). Next 7 days means today through six days ahead, in Kottayam days. "Pick a date" lives in K04 |
+| Work type | Opens K04 at "Type of work". Shows the kind's name when one is chosen, or "{name} +{n}" |
+| Within {km} km | Opens K04 at "Distance". Always shows the value in force (the profile distance by default). "Anywhere in Kottayam" reads that way |
+| Filters {n} | Opens K04. Shows the number of filter groups in use; selected look when above 0 |
+The chips and K04 share one state; filters combine with AND, survive pull to refresh and paging, stay in memory for the session and reset at log out. The distance returns to the profile distance each time the app starts. A quick chip reloads the list at once (page 1, skeleton if slow).
+
+**Order and grouping.** The server order is shown as it comes (the app never re-sorts), under plain day headers: "Today", "Tomorrow", then "Sat 28 Nov". Headers are text rows, not sticky. Rescue rows (`rescue_rank` 0) are grouped first under the header "Same-day work for you" (S3-08); the strip's dismiss control, end time rule and push belong to S5b. Within a day the nearest job is first; because the band is the distance rounded down to 2 km on the same value that orders the list, bands never look out of order.
+
+**Job card (the built `JobCard`, with real data).** Top to bottom:
+1. Category icon and title (2 lines at most).
+2. Pay, the largest text, with the pay type. "Starting soon" chip beside or under it.
+3. Day and time.
+4. Ticket divider with notches (a fixed flourish, never animated).
+5. Place line: exact, "1.2 km, Thirunakkara" (pin icon); approximate, "about 4 to 6 km, Nagampadam" (lock icon). First band "under 2 km", last band "over 24 km".
+6. Meta row: employer label (one line), rating or the "New" pill, places. A household shows "Home in {area}". The row wraps on a narrow phone or at large text.
+- `standby_open` cards show the "Backup spots" pill and "{n} backup spots left".
+- The whole card is one button, at least 120 dp tall. No photo, no contact, no applicant count, no save or hide.
+
+**Paging.** 20 per page (the server allows 50). The next page loads about 5 rows from the end, using the four cursor values of the last row. A footer shows "Loading more jobs" with skeleton lines. A failed page leaves the loaded cards and shows the footer "Could not load more jobs." with "Retry". A page shorter than the limit ends the list with "You have seen all jobs." Repeats are dropped by job id. A job that vanishes between pages is just absent.
+
+**Pull to refresh (W12).** Drag down from the top. Page 1 reloads with the current filters and replaces the list in place when it arrives (no jump, no fake delay); the old list stays meanwhile. A failed refresh keeps the list and shows a calm inline error with "Retry" (2.18.5). A screen reader gets a "Refresh jobs" action. The list also refreshes by itself when the app returns after 5 minutes, only if the list is at the top.
+
+**Loading (W13).** No cache: up to 4 skeleton cards in the card's shape, one slow pulse for the group, none under reduce-motion; after 8 seconds the pulse stops and "Taking longer than usual." with "Retry" shows. A cache younger than 10 minutes paints at once while a quiet refresh runs; an older cache shows a skeleton while loading (and is used if the call fails).
+
+**Offline and saved list.** When the call fails, the cached first page for these filters shows with the banner "Saved list from {time}. You are offline." Cards whose start has passed are dropped when it is read. A cache older than 24 hours is not shown (the offline state shows instead). The cache holds only the closed-world fields, never coordinates, is written only for a complete response, and is cleared at log out and when the account changes. Back online: "Back online" for 2 seconds, then the list refreshes in place.
+
+#### 2.18.3 K04 Filter sheet
+
+```
+K04 (bottom sheet, 90 percent height, scrolls)
++--------------------------------+
+| Filter jobs                  X |
+| Day                            |
+| (Any day)(Today)(Tomorrow)     |
+| (Next 7 days)(Pick a date)     |
+| Next 7 days means today and    |
+| the next 6 days.               |
+| Type of work                   |
+| [Waiter][Kitchen][Workshop]... |
+| Pick as many as you like.      |
+| Pay                            |
+| (Any pay)(Per day)(Per hour)   |
+| (Whole job)                    |
+|  At least:                     |
+| (Any amount)(Rs 500)(Rs 700)   |
+| (Rs 1000)                      |
+| Distance                       |
+| (5 km)(10 km)(25 km)           |
+| (Anywhere in Kottayam)         |
+| Measured from the middle of    |
+| Thirunakkara.                  |
+|--------------------------------|
+| [Clear all]   [  Show jobs  ]  |
++--------------------------------+
+```
+
+- **Apply model.** Choices apply when "Show jobs" is tapped. Closing (X, back, tap outside) discards them without asking. "Clear all" resets the sheet to defaults (any day, all kinds, any pay, the profile distance) and stays open.
+- **Day.** Any day, Today, Tomorrow, Next 7 days, or Pick a date. The date picker is the built-in one, one day, within 60 days; the chosen date shows on the chip ("Sat 28 Nov").
+- **Type of work.** Chips from the `categories` table (active rows, `label_en`, table order), any-of, with the category icon. A category an admin adds appears after a refresh with no app release; one hidden by an admin is dropped on the next refresh. If the table cannot be read, the 11 bundled names show.
+- **Pay.** Pay type is its own choice (Any pay, Per day, Per hour, Whole job). The "At least" row appears only after a type is chosen and compares only within that type (a Rs 90 an hour job is never matched by a Rs 500 a day minimum). Choices per type are config: per day Rs 500, 700, 1000; per hour Rs 60, 100, 150; whole job Rs 1000, 3000, 5000. Changing the type clears the amount. The sheet says so in one line (question 54).
+- **Distance.** 5, 10, 25 km or Anywhere in Kottayam (50 km). The default is the profile distance. If the profile distance is not one of these (for example 2 or 15 km) it is shown as one more chip, selected, so the value in force is always visible (question 50). The choice is for this session and does not change the profile.
+- **No live count.** The button reads "Show jobs". The Filters chip shows how many groups are in use.
+- **States.** Categories loading: skeleton chips for under a second. Offline: the sheet works; "Show jobs" shows the saved list for those filters or the offline state.
+
+#### 2.18.4 Thin supply: a small pilot with few jobs (G29, S3-20 to S3-23)
+
+The pilot will often have fewer than 4 jobs near a worker. The rule is the server's list plus one app rule, not guesswork:
+
+> At the default distance, when fewer than 4 jobs are in range, the app makes one extra call at 50 km and shows up to 5 jobs not already listed under "Farther away", in the same order, with no paging inside that section. With 4 or more in range no extra call is made. If the worker chose a distance, that choice is respected and no extra call is made. With 0 jobs anywhere the screen says so honestly. No job is invented, and no saved-search, alert or share action is offered (they are deferred).
+
+Tone: calm, plain, no "sorry", no hurry, no count of workers. Every state sits inside a scrollable view, so pull to refresh works.
+
+| # | Case | Screen |
+|---|---|---|
+| T1 | 0 jobs anywhere (nothing in range and nothing at 50 km, or the extra call found none) | Honest empty state with the drawing W09: "No jobs open right now." "Employers add jobs through the week." Buttons "Refresh" (primary) and "Change area" |
+| T2 | Default distance, 0 in range, jobs at 50 km | A short block "No jobs close to you right now." then the "Farther away" section with up to 5 cards. No empty drawing, because there is something to read |
+| T3 | Default distance, 1 to 3 in range | The count line "{n} jobs" and the cards, then the "Farther away" section (if the extra call found any), then the end marker |
+| T4 | A distance the worker chose, 0 in range | "No jobs within {km} km." with "Show farther" (sets Anywhere in Kottayam). The drawing W09. Nothing is shown automatically |
+| T5 | Filters hide everything | "No jobs match." with "Clear all". With Today selected, a second button "See the next 7 days". The drawing W09 |
+
+```
+T1 0 jobs anywhere                      T2 0 in range, jobs farther away
++--------------------------------+     +--------------------------------+
+|  [half-open shutter, W09]      |     | 0 jobs                         |
+|  No jobs open right now        |     | No jobs close to you right now |
+|  Employers add jobs through    |     | Farther away                   |
+|  the week.                     |     | Jobs within 50 km. Check the   |
+|  [   Refresh   ] [Change area] |     | travel cost before you apply.  |
++--------------------------------+     | [card] [card]                  |
+                                        +--------------------------------+
+T4 chosen distance, empty              T5 filters hide everything
++--------------------------------+     +--------------------------------+
+|  [half-open shutter, W09]      |     |  [half-open shutter, W09]      |
+|  No jobs within 5 km           |     |  No jobs match                 |
+|  Jobs may be open farther away.|     |  Try fewer filters.            |
+|  [    Show farther    ]        |     |  [Clear all][See the next 7 d.]|
++--------------------------------+     +--------------------------------+
+```
+- The drawing is at most a third of the screen height, decorative only, and plays its one reveal once per session. T2 and T3 have none.
+- "Farther away" cards look exactly like the others: the band or exact distance, the area, nothing extra. The section header states the 50 km limit so the worker knows why the distance is large.
+- With filters on and the default distance, the extra call uses the same filters (question 51). With a failed extra call the section is left out and the in-range result stands; no error is shown for it.
+- The feed never shows a "Saved" or "Alert me" action, and never says that more jobs are coming.
+- Restricted or paused workers see the same states plus their banner (2.18.8). The thin-supply copy never mentions reliability.
+
+#### 2.18.5 Errors and offline (no delight)
+
+| Situation | What the worker sees | Action |
+|---|---|---|
+| First load fails, no cache | Full-height state: circle-alert icon, "We could not load jobs", "Your area and filters are saved. Try again." | "Retry" |
+| First load, no internet, no cache | wifi-off icon, "No internet", "Connect to see jobs near you." | "Retry" |
+| Slow (8 s) | Under the skeletons: "Taking longer than usual." | "Retry" |
+| Refresh fails, list on screen | Warning banner above the list: "We could not refresh. Your list is still here." | "Retry" in the banner |
+| Next page fails | Footer: "Could not load more jobs." | "Retry"; cards stay |
+| Offline, with a cache | Info banner "Saved list from {time}. You are offline." | none |
+| Session ended (401) | Slice 1 session-ended path; filters kept | Log in |
+| Account blocked or suspended | Slice 1 full-screen explanation | support |
+| No seeker profile (`SEEKER_PROFILE_REQUIRED`) | The one-time setup sheet S21 for finding work | Set up |
+| Area change fails | Inline banner on S08, choice kept (2.1.0 shared states); the old area stays | Save again |
+- Raw server text, status codes and table names never reach the screen. Crash and error reports carry the code only, never a title, label or coordinate.
+- Banners are live regions and do not push the list while the worker is scrolling.
+
+#### 2.18.6 The worker's area (area only, no GPS) and changing it
+
+- The area was chosen once in K01 (S07, S08). The feed sends the area id and the distance; the server holds the centre. No screen in this slice asks for location.
+- **No area saved** (a safety case): the feed shows "Choose your area" with the button "Choose area", which opens S08. After a pick, the area is saved through the profile function (not only on the phone) and the feed loads.
+- **Change area.** The "Change area" button opens S08 (2.1.8) full screen in change mode. Differences from onboarding: the title is "Change your area"; the current area is already chosen; "Save area" stays off until a different area is chosen (reason line "Choose a different area to save."); the note "Jobs are measured from the middle of your area. We never use your exact location." sits under the title; "Use my location" is not offered. The same row exists in Me, Profile (S10) and writes the same field.
+- **After saving.** The screen closes, the feed reloads from page 1 with a skeleton, and a snackbar says "Area changed to {area}." Filters stay as they were. Cached pages for the old area are dropped.
+- **Cancel.** Back returns to the feed with nothing changed and no dialog. **Failure:** the old area stays and the shared states of 2.1.0 apply.
+- On K05 the place text says "Distance is from the middle of {area}." so a worker at the edge of the area is not surprised.
+
+#### 2.18.7 K05 Job detail (before applying)
+
+```
+K05 (approximate place)                K05 (exact business)
++--------------------------------+    +--------------------------------+
+| <                               |    | <                               |
+| [icon] Wedding waiter           |    | [icon] Workshop helper          |
+| Home in Nagampadam   [New]      |    | Raju Motors   *4.6 (23)         |
+|                                 |    | Workshop                        |
+| Rs 900 per day                  |    | Rs 800 per day [Starting soon]  |
+| Tomorrow 9 AM to 3 PM           |    | Today 4 PM to 10 PM             |
+| 6 hours                         |    | 6 hours                         |
+|---------------------------------|    |---------------------------------|
+| Place                           |    | Place                           |
+| +---------------------------+   |    | +---------------------------+   |
+| |   [map: circle 750 m,     |   |    | |   [map: one point]        |   |
+| |    no pin at the centre]  |   |    | +---------------------------+   |
+| +---------------------------+   |    | Near Thirunakkara               |
+| Area near Nagampadam            |    | 1.2 km from your area           |
+| The place is somewhere in this  |    | Distance is from the middle of  |
+| area. about 4 to 6 km from your |    | Thirunakkara.                   |
+| area.                           |    | [lock] Landmark and directions  |
+| Distance is from the middle of  |    |  after you are confirmed        |
+| Nagampadam.                     |    +---------------------------------+
+| [lock] Exact address after you  |
+|  are confirmed                  |
+| This keeps the employer's home  |
+| private.                        |
+|---------------------------------|
+| Places                          |
+| 3 workers needed. 1 spot left.  |
+| 1 backup spot left.             |
+| Good to know                    |
+| (Neat clothes)(Experience)      |
+| About the job                   |
+| Help serve guests at a wedding. |
+| Employer                        |
+| Home in Nagampadam   New        |
+| No ratings yet                  |
+| [lock] Phone numbers are shared |
+|  after you are confirmed.       |
+| Pay is settled directly with    |
+| the employer, outside the app.  |
+|---------------------------------|
+| Applying opens soon.            |
+| [   Apply   ] (disabled)        |
++---------------------------------+
+```
+
+**Sections in order:** title and employer line; pay and time; Place; Places; Good to know; About the job; Employer; sticky bar.
+
+**Shown before applying.**
+- Title, icon, employer label, rating or "New" (with "No ratings yet"), and for a business its type. No "Verified" tag.
+- Pay (largest), pay type, day, start and end, length in hours, "Ends tomorrow at {time}" past midnight, "Starting soon".
+- **Place, approximate.** The map (OpenStreetMap development tiles, step 8 of the slice) with a circle of the server radius (750 m) around the published centre and no pin in the middle; the OSM attribution is visible. Under it: "Area near {area}", "The place is somewhere in this area.", the 2 km band ("under 2 km" for the first), "Distance is from the middle of {area}.", the lock line "Exact address after you are confirmed" and, on the first view only, "This keeps the employer's home private."
+- **Place, exact business.** The map shows one point. Under it: "Near {area}", the distance to 100 m ("1.2 km from your area"), and the lock line "Landmark and directions after you are confirmed". The street address text and the landmark never show before acceptance (G32, D22 C16). For a job under 1 km the egg EE10 adds "Under 1 km. You can walk it."
+- **Map fallback.** If tiles fail, or the map step is cut from the slice, the map block is replaced by the line "Map not available." The band, the area name and the lock lines carry the place and never depend on tiles. The map block is the same height for every job, so its size says nothing about the radius.
+- **Places.** "{needed} workers needed. {left} spots left." and, when backups exist, "{n} backup spots left." When confirmed places are full and backups are open, one plain sentence: "All places are taken. Backup spots are open. Backups are called if a place opens."
+- **Good to know.** Requirement chips (read only). Left out when empty, as is the description.
+- **Employer block.** Label, rating or "New", business type for a business. No phone, no name, no link, no record rows (the server returns none in S3).
+- **Safety line.** "Pay is settled directly with the employer, outside the app." Plain text; the safety tips link arrives with S4.
+
+**Hidden until accepted (lock rows, never blanks).** Exact address and landmark; the household's real name; every phone number. They are text with a lock icon, not buttons.
+
+**The Apply button in S3: present, disabled, with the reason (D26).** The sticky bar shows "Apply" dimmed, with the line "Applying opens soon." above it. This is better than hiding it because: the screen always shows what it is for and what comes next; the bar, its 56 dp button, the scroll padding and the 200 percent layout are tested once and S4 only turns the button on, so nothing shifts; and a disabled control with a visible reason is the app's existing rule (2.1.0). The cost, a tap that does nothing, is small: the button reads as dimmed to a screen reader and the reason is its hint, and S3 builds go to founder test devices only. Tapping does nothing: no toast, no snackbar. S4 removes the reason line and adds the other CTA states (2.6 list). The BACKLOG line S3-30 ("no apply button") needs the same wording (question 53).
+
+**Card data first.** Opening K05 from the feed shows the card's fields at once and loads the rest from `get_job` below them, with skeleton lines (W13). Back returns to the same place in the feed.
+
+**Report and block.** Not shown in S3 (they do nothing until S7, and S7 must exist before real users, D26).
+
+**States of K05.**
+| State | What shows |
+|---|---|
+| Loading, from a card | Card fields, skeleton for the rest |
+| Loading, no card | Full skeleton |
+| Loaded, open | As drawn |
+| Loaded, backups only | The one-sentence backup explanation; the Apply button is the same disabled button |
+| Description or requirements empty | Section left out |
+| No longer available (held, removed, cancelled, expired, started, full with no backups, the worker's own job, never existed) | Full-height plain state: info icon, "This job is no longer available", "It may be filled, cancelled or already started.", button "Back to jobs". The same screen for every cause |
+| Offline or the call fails | Card fields stay; the rest shows "Connect to see the full details." with "Retry" |
+| Slow (8 s) | "Taking longer than usual." with "Retry" |
+
+#### 2.18.8 Hooks for later slices
+
+- **Restricted or paused worker (S6).** The card has a greyed variant with a reason row, built and tested in S3 with a test hook only. S6 sets it (restricted: greyed with "Limited for now. You cannot take jobs that start in 24 hours." on those jobs; paused: a warning banner "Applications are paused until {date}." and Apply disabled). Browsing always works.
+- **Rescue strip (S5b).** The header and the order exist in S3; S5b adds the dismiss control, the end rule (original start plus 6 hours) and the push.
+- **Apply (S4).** Turns the button on, adds "Applied", "Apply as backup", "Spots full", "Ended", "Job cancelled", K06, the safety tips link, and the real name and exact address after acceptance. Report and block arrive with S7.
+
+#### 2.18.9 Accessibility (slice 3)
+
+**K02 feed.**
+- Reading order: top-bar label, bell, heading, area row and "Change area", chips, count line, day header, cards, "Farther away" header and cards, footer.
+- Chips are toggle buttons that read their state ("Today, selected"; "Work type, none chosen, opens filters"; "Within 10 km, opens filters"; "Filters 2, opens filters"). Selected chips carry the check as well as colour.
+- Day headers and "Farther away" are headings, so a screen reader can jump between them.
+- Each card is one element in the order: title, employer label, pay and type ("800 rupees per day"), when, place ("about 4 to 6 kilometres" or "1.2 kilometres", then the area), rating ("rating 4.6, 23 ratings") or "New, no ratings yet", places left, "Starting soon", hint "Opens job details". The lock icon is decorative.
+- After a filter change or a refresh the result is announced once, politely: "{count} jobs found.", "More load as you scroll." when another page exists, or "No jobs found."
+- "Loading more jobs" and banners are live regions. The skeleton group is one element, "Loading jobs".
+- Pull to refresh has the action "Refresh jobs". When the footer cannot load by itself, a "Load more jobs" button is available to screen reader and switch users.
+- At 200 percent: cards grow, titles take two lines, the meta row wraps, the chip row still scrolls sideways and "Filters" is reachable by swipe; pay scales down only inside its own box (DS 2.2). Nothing is clipped.
+- Thin-supply states: heading, body, then buttons in that order; drawings excluded; counts are words in the sentence.
+
+**K04.** Announces "Filter jobs"; focus starts on the first chip and returns to the chip that opened it. Each group is labelled ("Day, single choice", "Type of work, choose any", "Pay", "Distance"). Chips read their state. The "At least" row is announced when it appears. The built-in date picker is used as is. "Clear all" and "Show jobs" sit in a pinned bar; at 200 percent they stack.
+
+**S08 change mode.** The same radio group as 2.1.8 ("Change your area, 20 choices, Thirunakkara selected"). The reason line is read when the button is off. The result is announced by the snackbar and focus returns to "Change area".
+
+**K05.**
+- Focus order: back, title, employer line, pay and time, Place heading, map note, place text, lock line, Places, Good to know, About, Employer, lock line, safety line, reason line, Apply.
+- The map is one element read as a sentence: "Map. Area near Nagampadam. The place is somewhere in this area." Panning is allowed but not required for anything.
+- Lock rows read "Locked. Exact address after you are confirmed." and are not controls.
+- The disabled Apply reads "Apply, dimmed. Applying opens soon."
+- Requirements are a list, "Good to know, 2 items".
+- At 200 percent the sticky bar (button plus reason line) never covers content; the scroll area has bottom padding for it.
+- Motion: none on K05. The skeleton pulse stops under reduce-motion.
+
+**Whole slice.** Section 10 contrast and 48 dp targets apply. Every status has an icon and a word. Reduce-motion turns off the pull line travel, the skeleton pulse and the drawing's reveal.
+
+#### 2.18.10 State list for widget tests (slice 3)
+
+Feed (K02)
+1. Loading, no cache: 4 skeleton cards. Cache younger than 10 minutes: paints at once, quiet refresh. Older: skeleton.
+2. Loaded 20 rows with a next page: day headers, cards, "Loading more jobs" footer, next page appended, repeats dropped.
+3. Last page shorter than 20: "You have seen all jobs." and the count line "{n} jobs"; a full page shows no count.
+4. Cards: exact, approximate, `standby_open`, "Starting soon", "New" employer, household label, unknown category slug (generic icon). Band text: "under 2 km", "about 4 to 6 km", "over 24 km".
+5. A card and the accessibility tree never contain a coordinate, `sort_dist_m`, a phone, an address, an applicant count, an employer id or a "Verified" tag.
+6. The list is shown in the order given by a shuffled fake repository (no client sort).
+7. Chips: date chips are one choice; Work type and Within chips open K04 at their group; Filters shows its count; filters survive refresh and paging; log out clears them; the distance returns to the profile distance on a new launch.
+8. Pull to refresh success; failure keeps the list and shows the inline Retry.
+9. Next page error footer and Retry.
+10. Slow load after 8 s with Retry, pulse stopped.
+11. Offline with a cache: banner "Saved list from {time}", passed-start cards dropped; cache older than 24 hours not shown; a failed or partial response never cached; cache cleared at log out.
+12. Offline, no cache: "No internet" state; back online: "Back online" then refresh.
+13. Server error, no cache: "We could not load jobs".
+14. T1, T2, T3 (0, 1, 2, 3 in range with jobs at 50 km), T4 ("Show farther"), T5 (with and without Today). With 4 or more in range no extra call is made (fake repository counts calls). A chosen distance makes no extra call.
+15. Restricted and paused variants of the card and banner (test hook).
+16. Rescue rows sit under "Same-day work for you" before the day headers.
+17. No area saved: "Choose your area" opens S08; after a pick the feed loads.
+18. No seeker profile: S21 setup sheet.
+19. Text scale 2.0 and 360 dp width for all of the above: no clipping, no sideways scroll except the chip row.
+
+Filter sheet (K04)
+20. Opens at the requested group; default distance is the profile distance and a non-standard profile distance appears as an extra selected chip.
+21. Categories come from the table (an added one appears, a hidden one is dropped).
+22. The "At least" row appears only after a pay type is chosen; changing the type clears the amount; the sheet states the rule.
+23. "Show jobs" applies once; close discards; "Clear all" resets and stays open; "Pick a date" uses the built-in picker and refuses a date beyond 60 days.
+24. At a fake device time of 23:50 and 00:10 IST, and with the device zone set to UTC, the date chips mean the IST day.
+
+Area (S08 change mode)
+25. Current area pre-selected, Save area off until another is chosen; success reloads the feed and shows the snackbar; failure keeps the old area and shows the shared banner. The request recorder shows an area id and no coordinates.
+
+Detail (K05)
+26. Loading from a card; loading with no card; loaded exact; loaded approximate; backups only; empty description; no requirements.
+27. Lock rows present for the right job kind; no real name, street, landmark or phone in the tree.
+28. Map: circle with no centre pin for approximate; one point for exact; tiles failing shows "Map not available." and the text still shows.
+29. Apply is disabled with the reason line and does nothing when tapped.
+30. No longer available (every cause gives the same screen); offline with card data; error; slow.
+31. Employer block: rating or "New" with "No ratings yet"; business type only for a business.
+32. Text scale 2.0: sticky bar and content do not overlap.
+
 ---
 
 ## 3. Core user flows
@@ -1440,8 +1783,8 @@ S02 to S06 (home space "I'm hiring"), employer profile (E01: business or person 
 ### 3.6 Empty states
 | Screen | Message | Action |
 |---|---|---|
-| Feed, no jobs nearby | "No jobs near you right now" | "Widen distance to 25 km" |
-| Feed, filters too narrow | "No jobs match these filters" | "Clear filters" |
+| Feed, no jobs nearby | "No jobs open right now" (T1) or "No jobs close to you right now" with a Farther away section (T2). Rules in 2.18.4 | "Refresh", "Change area" or "Show farther" |
+| Feed, filters too narrow | "No jobs match" (T5) | "Clear all", and "See the next 7 days" with Today on |
 | My Jobs segment | "Nothing here yet" (segment specific) | "Find jobs" |
 | Standby, empty | "Backups are told when a spot opens" | none |
 | My Posts empty | "Post your first job. It is free. It takes about a minute." | "Post a job" |
@@ -1742,6 +2085,16 @@ Before each slice ships, a design review checks the slice's screens against 11.3
 | 47 | Slice 2: where do the one-time notes (first-job check, compensation, number unlock) appear? | On the preview, before posting, as plain rows. WHIMSY W08 puts them on the success screen; the success screen now shows only "Posted. We will tell you when people apply." |
 | 48 | Slice 2: a job's location exposure after posting | `post_job` should return `location_exposure` so the app does not infer it for the preview and E07. Until then it is inferred from the employer's `location_exposure`, the place kind and the employer type |
 | 49 | Slice 2: the landmark text | `address_hint` is not screened for phone numbers or links today. Backend to screen it, since a confirmed worker sees it and it is free text |
+| 50 | Slice 3: the distance chips are 5, 10, 25 km and Anywhere in Kottayam (BACKLOG), but the profile distance can be 2 or 15 km (K01) | The value in force always shows. A profile distance outside the four is shown as one extra selected chip. The 2 and 15 km chips of the first draft are dropped |
+| 51 | Slice 3: does the "Farther away" call keep the active filters? | Yes, same filters at 50 km, only at the default distance and only when fewer than 4 jobs are in range. The BACKLOG does not say; backend and PM to confirm |
+| 52 | Slice 3: how does the app know "No jobs match" while the unfiltered feed has jobs (S3-23)? | It does not make a call to find out. The screen says "No jobs match" with "Clear all" whenever filters leave nothing; clearing may then show T1. PM to confirm no extra call is wanted |
+| 53 | Slice 3: the BACKLOG acceptance S3-30 says "no apply button in S3"; D26 says a disabled "Applying opens soon" button | D26 wins: the button is shown disabled with the reason. The BACKLOG line needs the same wording |
+| 54 | Slice 3: minimum pay amounts per pay type | Config, not in the BACKLOG: per day Rs 500, 700, 1000; per hour Rs 60, 100, 150; whole job Rs 1000, 3000, 5000. Founder to review with the pay chips of 2.9.1 |
+| 55 | Slice 3: show the area name on an approximate job's card | Yes ("about 4 to 6 km, Nagampadam"). The area is public by D12 and section 6; the BACKLOG only requires the band |
+| 56 | Slice 3: the rescue strip in S3 versus S5b | S3 groups rescue rows under "Same-day work for you" at the top (S3-08). The dismiss control, the end time rule and the push are S5b |
+| 57 | Slice 3: the detail map circle (step 8) may be cut | Then the map block shows "Map not available." and the band, the area name and the lock lines carry the place. No drawn substitute graphic |
+| 58 | Slice 3: where the business type is shown on the detail | A short line under the employer label, using the E01 type names, only for a business (`employer_business_type`; null for a household) |
+| 59 | Slice 3: a cache under 10 minutes paints at once; an older cache shows a skeleton | As in the BACKLOG. An older cache is still used if the call then fails, up to 24 hours |
 
 ---
 
@@ -1778,7 +2131,7 @@ Slice names follow BACKLOG v0.2 as read in REALITY_CHECK_v0.2 (S0 bootstrap and 
 | S05 | Date of birth | S1 | Once only, confirm sheet. Spec 2.1.5. Terms moved out to S17 |
 | S06 | Home space (role cards) | S1 | D19. Spec 2.1.7. Reuses the mode sheet card |
 | S07 | Location primer (sheet) | S1 | Spec 2.1.8 |
-| S08 | Area picker | S1 | Bundled area list. Spec 2.1.8 |
+| S08 | Area picker | S1 | Bundled area list. Spec 2.1.8. S3 adds change mode (current area chosen, "Change your area"), reached from the feed area row and from S10. Spec 2.18.6 |
 | S17 | Terms and Privacy consent | S1 | Versions shown, declined and updated states. Spec 2.1.4 |
 | S18 | Under 18 | S1 | Spec 2.1.6 |
 | S20 | Me tab: space switch | S1 | Switch button and top-bar label rules (D19). Spec 2.1.11. The "Ready to hire?" prompt is later |
@@ -1794,10 +2147,10 @@ Slice names follow BACKLOG v0.2 as read in REALITY_CHECK_v0.2 (S0 bootstrap and 
 | S15 | Delete account | S7 | |
 | S16 | Reliability status | S6 | |
 | K01 | Seeker profile setup | S1 | Name, area, optional skills and distance; setup variant for S21. No photo. Spec 2.1.9 |
-| K02 | Jobs feed | S3 | Rescue strip added in S5b |
+| K02 | Jobs feed | S3 | Real feed from `nearby_jobs`: count line, chips, paging, pull to refresh, skeletons, 24 hour offline cache, thin-supply rule (Farther away) and states T1 to T5. Rescue group and order in S3; dismiss, end rule and push in S5b. Spec 2.18.2 and 2.18.4 |
 | K03 | Jobs map | none | [Deferred] |
-| K04 | Filter sheet | S3 | |
-| K05 | Job detail | S3 | CTA states added in S4; employer block shows fill stats, ratings added in S6 |
+| K04 | Filter sheet | S3 | Day (Today, Tomorrow, Next 7 days, Pick a date), type of work from the categories table, pay type then optional minimum, distance (5, 10, 25 km, Anywhere in Kottayam). Applies on "Show jobs", no live count. Spec 2.18.3 |
+| K05 | Job detail | S3 | Before-applying view on `get_job`: pay, time, place (map circle or exact point, with a text fallback), places, requirements, employer label, rating or New and business type, lock rows. No Verified tag. For founder test devices only. Apply button present and disabled with "Applying opens soon" until S4, which turns it on and adds the other CTA states. Report and block menu arrives with S7. Spec 2.18.7 |
 | K06 | Apply sheet | S4 | |
 | K07 | Employer public profile | S6 | Rating and fill stats; late-cancel count from S5a |
 | K08 | My Jobs | S4 | Done segment actions in S6; compensation card in S5a |
@@ -2330,3 +2683,173 @@ Same rules as section 15: grade 5 to 6, 16 words or fewer, active voice, no "ple
 3. Pay warnings and status pills carry an icon and a word.
 4. Success, held and error banners are live regions; none has a timed element; none plays a haptic except the W08 `lightImpact`.
 5. At 200 percent no screen in 2.9 clips, overlaps or scrolls sideways.
+
+## 17. Slice 3 copy table (English, D5)
+
+Rules as in sections 15 and 16: grade 5 to 6, sentences of 16 words or fewer, active voice, no "please", no exclamation marks, no emoji, no "Oops" or "Sorry", every string a whole sentence with placeholders, never joined from pieces. Errors say what happened, what is safe and what to do, and have no delight. Placeholders: `{area}` an area name, `{time}` a time ago such as "10 minutes ago", `{count}` a number, `{km}` kilometres, `{amount}` rupees, `{name}` a category name, `{date}` such as "Sat 28 Nov". **existing** means the key is already in `mobile/lib/l10n/app_en.arb`. Category names come from `categories.label_en`; the existing `category*` keys remain only as the fallback (S3-91).
+
+### 17.1 Feed header, chips, cards
+
+| Key | English | Notes |
+|---|---|---|
+| jobsHeader | Work near you. Today. | existing |
+| feedAreaNear | Near {area} | Area row |
+| feedAreaChange | Change area | Button |
+| feedCount | {count, plural, =1{1 job} other{{count} jobs}} | Count line, only when the page is not full |
+| filterToday | Today | existing |
+| filterTomorrow | Tomorrow | |
+| filterNext7 | Next 7 days | **change**: replaces the existing `filterThisWeek` ("This week") |
+| feedChipWorkType | Work type | |
+| feedChipWorkTypeMany | {name} +{count} | |
+| feedChipDistance | Within {km} km | |
+| feedChipDistanceAny | Anywhere in Kottayam | |
+| feedChipFilters | Filters {count} | Shown as "Filters" with no number when 0 |
+| feedRescueHeader | Same-day work for you | Rescue group header |
+| feedDayToday / feedDayTomorrow | Today / Tomorrow | Day headers; may reuse the format helper |
+| jobDistanceKm | {km} km | existing |
+| jobDistanceBand | about {low} to {high} km | existing |
+| jobDistanceBandUnder | under {high} km | First band; spoken: "under {high} kilometres" |
+| jobDistanceBandOver | over {low} km | Last band; spoken: "over {low} kilometres" |
+| feedPlaceLine | {distance}, {area} | |
+| jobSpotsLeft | {count, plural, =1{1 spot left} other{{count} spots left}} | existing |
+| jobBackupSpotsLeft | {count, plural, =1{1 backup spot left} other{{count} backup spots left}} | |
+| jobBackupPill | Backup spots | |
+| jobStartingSoon | Starting soon | existing |
+| statusNew | New | existing |
+| feedNewSpoken | New, no ratings yet | |
+| feedEmployerFallback | Employer | Only if the label is missing |
+| feedCardHint | Opens job details | Accessibility hint |
+| snackDetailLater | (remove) | The mock-only snackbar goes with the mock feed |
+| emptyFeedTitle, emptyFeedBody | (remove) | Replaced by 17.3 |
+
+### 17.2 Loading, paging, refresh, offline, errors
+
+| Key | English | Notes |
+|---|---|---|
+| feedLoading | Loading jobs | One spoken label for the skeleton group |
+| feedLoadingMore | Loading more jobs | Footer |
+| feedMoreError | Could not load more jobs. | Footer, with commonRetry |
+| feedLoadMoreButton | Load more jobs | Screen reader and switch path |
+| feedEnd | You have seen all jobs. | End marker |
+| feedOfflineCached | Saved list from {time}. You are offline. | Info banner |
+| feedRefreshFailed | We could not refresh. Your list is still here. | Warning banner, with commonRetry |
+| feedOfflineTitle | No internet | No cache |
+| feedOfflineBody | Connect to see jobs near you. | |
+| feedErrorTitle | We could not load jobs | |
+| feedErrorBody | Your area and filters are saved. Try again. | |
+| commonSlow | Taking longer than usual. | existing |
+| commonRetry | Retry | existing |
+| commonBackOnline | Back online | 2 s |
+| feedResultsNone | No jobs found. | Live announcement |
+| feedResultsCount | {count, plural, =1{1 job found.} other{{count} jobs found.}} | Live announcement |
+| feedResultsMore | {count} jobs found. More load as you scroll. | Live announcement |
+| feedRefreshAction | Refresh jobs | Screen reader action |
+| feedNoAreaTitle | Choose your area | No saved area |
+| feedNoAreaBody | Pick the town nearest you to see jobs. | |
+| feedNoAreaCta | Choose area | Opens S08 |
+
+### 17.3 Thin supply (T1 to T5)
+
+| Key | English | Notes |
+|---|---|---|
+| thinNoneTitle | No jobs open right now | T1 |
+| thinNoneBody | Employers add jobs through the week. | T1 |
+| thinNoneRefresh | Refresh | T1 primary |
+| thinNoneArea | Change area | T1 secondary (may reuse feedAreaChange) |
+| thinCloseTitle | No jobs close to you right now | T2 |
+| feedFartherTitle | Farther away | Section header (T2, T3) |
+| feedFartherNote | Jobs within 50 km. Check the travel cost before you apply. | Under the header |
+| thinRangeTitle | No jobs within {km} km | T4 |
+| thinRangeBody | Jobs may be open farther away. | T4 |
+| thinRangeCta | Show farther | T4; sets Anywhere in Kottayam |
+| thinFilteredTitle | No jobs match | T5 |
+| thinFilteredBody | Try fewer filters. | T5 |
+| thinFilteredClear | Clear all | T5 |
+| thinFilteredWeek | See the next 7 days | T5 with Today on |
+
+### 17.4 Filter sheet (K04)
+
+| Key | English | Notes |
+|---|---|---|
+| filterTitle | Filter jobs | |
+| filterClose | Close filters | Accessibility label of the X |
+| filterDayTitle | Day | |
+| filterDayAny | Any day | |
+| filterDayPick | Pick a date | Opens the built-in picker |
+| filterDayNext7Helper | Next 7 days means today and the next 6 days. | |
+| filterWorkTitle | Type of work | |
+| filterWorkHelper | Pick as many as you like. | |
+| filterPayTitle | Pay | |
+| filterPayAny | Any pay | |
+| filterPayDay | Per day | |
+| filterPayHour | Per hour | |
+| filterPayJob | Whole job | |
+| filterPayMinTitle | At least | |
+| filterPayMinAny | Any amount | |
+| filterPayMinChip | Rs {amount} | |
+| filterPayHelper | Pick how the job pays first. The amount compares only with that kind of pay. | |
+| filterDistTitle | Distance | |
+| filterDistChip | {km} km | |
+| filterDistHelper | Measured from the middle of {area}. | |
+| filterApply | Show jobs | Primary |
+| filterClear | Clear all | Text button |
+| filterCountSpoken | {count, plural, =0{No filters on} =1{1 filter on} other{{count} filters on}} | |
+
+### 17.5 Change area (S08 change mode)
+
+| Key | English | Notes |
+|---|---|---|
+| areaChangeTitle | Change your area | |
+| areaChangeBody | Jobs are measured from the middle of your area. We never use your exact location. | |
+| areaChangeNeed | Choose a different area to save. | Visible reason while off |
+| areaChangeDone | Area changed to {area}. | Snackbar |
+| areaSave | Save area | existing |
+| commonServerError, commonNoInternetKept | (existing) | Shared failure lines |
+
+### 17.6 Job detail (K05)
+
+| Key | English | Notes |
+|---|---|---|
+| workerJobDuration | {hours, plural, =1{1 hour} other{{hours} hours}} | |
+| workerJobEndsNext | Ends tomorrow at {time} | |
+| workerJobPlaceTitle | Place | |
+| workerJobPlaceExact | Near {area} | |
+| workerJobPlaceExactDistance | {distance} from your area | |
+| workerJobPlaceApprox | Area near {area} | |
+| workerJobPlaceApproxBody | The place is somewhere in this area. | |
+| workerJobPlaceApproxSpoken | Map. Area near {area}. The place is somewhere in this area. | Map label |
+| workerJobDistanceFrom | Distance is from the middle of {area}. | |
+| workerJobLockApprox | Exact address after you are confirmed | |
+| workerJobLockApproxWhy | This keeps the employer's home private. | First view only |
+| workerJobLockExact | Landmark and directions after you are confirmed | |
+| workerJobLockedSpoken | Locked. {text} | |
+| workerJobMapUnavailable | Map not available. | Tiles failed |
+| workerJobWalk | Under 1 km. You can walk it. | EE10, exact jobs under 1 km |
+| workerJobPlacesTitle | Places | |
+| workerJobPlaces | {needed} workers needed. {left, plural, =1{1 spot left.} other{{left} spots left.}} | |
+| workerJobBackups | {count, plural, =1{1 backup spot left.} other{{count} backup spots left.}} | |
+| workerJobStandby | All places are taken. Backup spots are open. Backups are called if a place opens. | Backups-only job |
+| workerJobGoodToKnow | Good to know | |
+| workerJobAbout | About the job | |
+| workerJobShowMore / workerJobShowLess | Show more / Show less | After 8 lines |
+| workerJobEmployer | Employer | |
+| workerJobEmployerType | {type} | Business type, non-household only; names as in E01 |
+| workerJobNoRatings | No ratings yet | |
+| workerJobPhoneLocked | Phone numbers are shared after you are confirmed. | Lock row |
+| workerJobPayNote | Pay is settled directly with the employer, outside the app. | |
+| workerJobApply | Apply | Button |
+| workerJobApplyReason | Applying opens soon. | S3 only; removed in S4 |
+| workerJobUnavailableTitle | This job is no longer available | |
+| workerJobUnavailableBody | It may be filled, cancelled or already started. | |
+| workerJobBack | Back to jobs | |
+| workerJobOffline | Connect to see the full details. | Under the card fields, with commonRetry |
+| workerJobLoadError | We could not load this job. Try again. | |
+
+### 17.7 Slice 3 accessibility checks (in addition to 2.18.9)
+
+1. TalkBack walk of K02 with 3 cards, a filter change and a refresh: each card is one stop, day headers and "Farther away" can be jumped, the result count is announced once.
+2. Walk K04 and S08 change mode with swipe and double tap only; every chip reads its state.
+3. Walk K05 for one exact and one approximate job: the map is read as a sentence, lock rows read "Locked", the disabled Apply reads its reason.
+4. At 200 percent text, run T1 to T5 and K05: nothing clips and nothing scrolls sideways except the chip row.
+5. With animations off, the skeleton does not pulse, the pull line does not travel and the drawing does not move.
+6. Search the accessibility tree of K02 and K05 for a coordinate, a phone number, a street, a landmark, a household's real name and the word "Verified": none may be present.

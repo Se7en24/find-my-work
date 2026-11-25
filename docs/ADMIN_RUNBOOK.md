@@ -53,12 +53,12 @@ select id, created_at at time zone 'Asia/Kolkata' as at_ist, actor_kind, actor_i
 
 ## 2. The claims wrapper (how every action below works)
 
-Each action is one transaction: set the claims, switch to the `authenticated` role, call one function, commit. The function checks `is_admin()` at `aal2` itself, so a wrong id or a missing claim is refused with `FORBIDDEN`.
+Each action is one transaction: set the claims, switch to the `authenticated` role, call one function, commit. The function checks `is_admin()` at `aal2` itself, so a wrong id or a missing claim is refused with `FORBIDDEN`. Since 2026-11-25 every action that changes something (V, X, P, A, R, C and the category functions) also needs a **fresh second factor**: the claims must carry an `amr` entry `{"method":"totp","timestamp":<seconds>}` that is at most 5 minutes old, otherwise the call is refused with `REAUTH_REQUIRED` (see section 7). The wrapper above writes the current time into that entry, so each snippet is fresh the moment you run it. Reads (Q1 to Q3 and the list functions) never need it.
 
 ```sql
 -- @snippet CLAIMS
 begin;
-select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 set local role authenticated;
 -- one call goes here
 commit;
@@ -72,7 +72,7 @@ If a call raises an error Studio shows it and the transaction is rolled back; no
 ```sql
 -- @snippet V
 begin;
-select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 set local role authenticated;
 select public.admin_verify_employer('<EMPLOYER_ID>', true, 'met in person', true);
 commit;
@@ -83,7 +83,7 @@ Effects: their next post skips review and may start 60 minutes ahead; the busine
 ```sql
 -- @snippet X
 begin;
-select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 set local role authenticated;
 select public.admin_reject_employer('<EMPLOYER_ID>', 'not_met', 'could not reach them');
 commit;
@@ -93,7 +93,7 @@ commit;
 ```sql
 -- @snippet P
 begin;
-select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 set local role authenticated;
 select public.admin_reveal_phone('<EMPLOYER_ID>', 'verify');
 commit;
@@ -103,7 +103,7 @@ commit;
 ```sql
 -- @snippet A
 begin;
-select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 set local role authenticated;
 select public.admin_approve_job('<JOB_ID>');
 commit;
@@ -114,7 +114,7 @@ If the start time has already passed the answer is `{"ok": false, "code": "JOB_S
 ```sql
 -- @snippet R
 begin;
-select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 set local role authenticated;
 select public.admin_remove_job('<JOB_ID>', 'scam_fee');
 commit;
@@ -125,7 +125,7 @@ Anyone already on the job is released without any penalty or compensation and is
 ```sql
 -- @snippet C
 begin;
-select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 set local role authenticated;
 select public.admin_upsert_category('painting', 'Painting helper', 85, true);
 commit;
@@ -162,3 +162,15 @@ Manual equivalent for an account that already exists (Studio SQL editor): `inser
 | `JOB_STARTED` (answer, not an error) | the start passed; nothing changed |
 | `INVALID_REASON`, `INVALID_NOTE`, `INVALID_PURPOSE` | fix the code or shorten the note; nothing was written |
 | `RATE_LIMITED` | more than 30 phone reveals in an hour |
+| `REAUTH_REQUIRED` | the last second-factor code is older than 5 minutes (or the token has none): get a fresh one, section 7 |
+| `CATEGORY_EXISTS`, `CATEGORY_PROTECTED` | a category with that slug exists (create never overwrites); `other` cannot be switched off |
+| `INVALID_ORDER`, `INVALID_PERIOD`, `INVALID_ACTION`, `INVALID_RANGE`, `INVALID_CURSOR`, `INVALID_LIMIT` | fix the argument; nothing was written |
+
+## 7. REAUTH_REQUIRED: how to get a fresh second factor (SA-08)
+
+Rule: verify, reject, reveal phone, approve, remove and every category change need a TOTP verification **no older than 5 minutes** (300 seconds). The server reads the `amr` list of the access token: GoTrue writes `{"method":"totp","timestamp":<epoch seconds>}` when a code is verified. A token **refresh keeps the old timestamp**, so a session that has been open for an hour is not fresh even though its token was just renewed. The error is HTTP 403, code `PT403`, message `REAUTH_REQUIRED`, hint `reauth`; nothing was written and nothing is logged.
+
+- **Admin website:** the site asks for a new 6-digit code (challenge and verify), which issues a new token; repeat the action.
+- **Studio SQL editor with the claims wrapper (section 2):** nothing to do, the wrapper stamps the current time. If you copied an older claims line without the `amr` entry, paste the wrapper again.
+- **A real token on the local stack** (for scripts and curl): `node scriptslocalcreate_admin_user.js --token` signs in as the local admin, verifies the current code and prints a token that is fresh for 5 minutes (add `--email` for another account). To check the age of a token: the `amr` entry with method `totp` in its payload, compared with the current Unix time.
+- Hosted project: same rule, sign in again with the authenticator code. This is not verified against a hosted GoTrue yet (the local stack is the only one tested).
