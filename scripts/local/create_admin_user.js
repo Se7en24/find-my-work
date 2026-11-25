@@ -4,6 +4,7 @@
 //   node scripts/local/create_admin_user.js                       -> admin@local.test, role admin
 //   node scripts/local/create_admin_user.js --email me@local.test --role moderator
 //   node scripts/local/create_admin_user.js --code                -> only print the current 6-digit code for the saved secret
+//   node scripts/local/create_admin_user.js --token               -> print a fresh aal2 access token (the TOTP step was just verified, so it passes the 5-minute freshness rule)
 // The TOTP secret is stored in backups/local-admin-totp.json (git-ignored folder, test data only) so a code can be printed again.
 // Refuses to run unless the API is 127.0.0.1 / localhost and the database is the local stack. Never run against a hosted project.
 const { execSync } = require('node:child_process');
@@ -97,6 +98,7 @@ if (require.main === module) {
       const saved = JSON.parse(fs.readFileSync(SECRET_FILE, 'utf8')); for (const [id, sec] of Object.entries(saved)) console.log(id, totp(sec)); return;
     }
     const r = await createAdmin({ email: get('--email', 'admin@local.test'), password: get('--password', 'Local-admin-pass-1!'), role: get('--role', 'admin'), fresh: a.includes('--fresh') });
+    if (a.includes('--token')) { console.log(r.token); console.error('(fresh aal2 access token for ' + r.email + ', valid for 5 minutes of admin actions; local stack only)'); return; }
     console.log('Local admin ready (aal2 sign-in worked).');
     console.log('  user id : ' + r.id + '\n  email   : ' + r.email + '\n  password: ' + r.password + '  (test value, local only)');
     console.log('  TOTP key: ' + r.secret + '  (add it to an authenticator app, or run: node scripts/local/create_admin_user.js --code)');

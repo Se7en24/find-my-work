@@ -264,6 +264,7 @@ select is((pg_temp.me('sk') -> 'employer'), 'null'::jsonb, 'a seeker-only accoun
 -- ================= admin functions: who may call (S2-65) =================
 select pg_temp.as_su();
 select pg_temp.put('dummy_job', pg_temp.g('jp2')::text);
+select pg_temp.put('audit_admin0', pg_temp.cnt($q$select count(*)::text from app_private.audit_log where actor_kind = 'admin'$q$));   -- the database may already hold admin rows from other work
 create temp table calls(label text primary key, expr text);
 grant all on calls to public;
 insert into calls values
@@ -298,11 +299,11 @@ select is(pg_temp.err(format('select public.admin_verify_employer(%L::uuid, true
 select pg_temp.as_anon();
 select is(pg_temp.err('select public.admin_list_audit()'), '42501|permission denied for function admin_list_audit|', 'S2-65: anon has no execute grant');
 select pg_temp.as_su();
-select is(pg_temp.cnt($q$select count(*)::text from app_private.audit_log where actor_kind = 'admin'$q$), '0', 'S2-65: every refused call wrote nothing');
+select is(pg_temp.cnt($q$select count(*)::text from app_private.audit_log where actor_kind = 'admin'$q$), pg_temp.gt('audit_admin0'), 'S2-65: every refused call wrote nothing');
 select is((select string_agg(gate::text || detail, ',') from app_private.ci_gate_violations()), null, 'S2-65: CI gates 1 to 9 return no row with the new functions');
 select is((select count(*)::int from app_private.rpc_catalogue where slice = 'S2' and name like '%admin%' and status = 'written'), 11, 'S2-65: the eleven admin catalogue entries (ten admin_ functions and get_my_admin_role) are written');
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'admin\_%' and p.prosecdef
-            and exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')), 10, 'every admin_ function is SECURITY DEFINER with a pinned search_path');
+            and exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')), 16, 'every admin_ function is SECURITY DEFINER with a pinned search_path');
 select is(pg_temp.ae('adm', 'aal2', 'public.get_my_admin_role()::text'), 'ok', 'get_my_admin_role runs');
 select is(pg_temp.asq('adm', $$select count(*) from public.get_my_admin_role()$$, 'aal2'), '1', 'S2-60: an aal2 admin gets one row');
 select is(pg_temp.asq('mod', $$select role::text from public.get_my_admin_role()$$, 'aal2'), 'moderator', 'S2-60: a moderator sees only their own role');
