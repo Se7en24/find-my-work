@@ -1,0 +1,192 @@
+// The ONLY file that touches supabase-js (SA-25). It exposes Auth/MFA methods, get_my_admin_role and RPCs named admin_*.
+// No table reads or writes, no storage, no realtime, no functions. A unit test scans this file for that.
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { config } from './config';
+import { ApiError, mapError, mapAuthError, type AuthFailure, type RawError } from './lib/errors';
+import { decodeClaims, type Claims } from './lib/jwt';
+
+// ---------- storage: sessionStorage only (dies with the tab), memory fallback ----------
+const mem = new Map<string, string>();
+const sessionStore = {
+  getItem(k: string): string | null {
+    try { return window.sessionStorage.getItem(k); } catch { return mem.get(k) ?? null; }
+  },
+  setItem(k: string, v: string): void {
+    try { window.sessionStorage.setItem(k, v); } catch { mem.set(k, v); }
+  },
+  removeItem(k: string): void {
+    try { window.sessionStorage.removeItem(k); } catch { /* ignore */ }
+    mem.delete(k);
+  },
+};
+
+let client: SupabaseClient | null = null;
+function sb(): SupabaseClient {
+  if (!client) {
+    client = createClient(config.supabaseUrl, config.publishableKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: sessionStore, storageKey: 'fmw-admin-session' },
+      global: { fetch: (input, init) => fetch(input, { ...init, credentials: 'omit' }) },
+    });
+  }
+  return client;
+}
+
+// ---------- types of the existing admin functions (docs/SLICE0_LOG.md, Slice 2 backend) ----------
+export type AdminRole = 'admin' | 'moderator';
+
+export interface EmployerItem {
+  employer_id: string; business_name: string | null; display_label: string | null; business_type: string | null; area_id: number | string | null;
+  phone_masked: string | null; signed_up_at: string; assisted_onboarding: boolean; held_jobs: number;
+}
+export interface HeldJobItem {
+  job_id: string; title: string; description: string; requirements: string | null; category_slug: string; category_label: string | null;
+  pay_type: string; amount_inr: number; pay_flag: 'low' | 'high' | null; start_at: string; end_at: string; needed_count: number; backup_count: number;
+  location_exposure: string | null; created_at: string; screening_score: number | null; screening_matches: unknown; employer_id: string;
+  employer_label: string | null; business_name: string | null; business_type: string | null; phone_masked: string | null;
+  verification_level: string | null; first_job_cleared: boolean;
+}
+export interface CategoryItem { slug: string; label_en: string; sort_order: number; is_active: boolean; jobs_count: number; seekers_count: number }
+export interface AuditItem {
+  id: number; created_at: string; actor_id: string | null; actor_kind: string; action: string; target_type: string | null; target_id: string | null;
+  details: Record<string, unknown> | null;
+}
+export interface ChangeResult { ok: boolean; changed?: boolean; code?: string }
+
+// Not built on the server yet: typed so the screens are ready, the call returns "not available" (never invented data).
+export type NotAvailable = { available: false };
+export interface DashboardCounts { available: true; employersWaiting: number; heldJobs: number }
+export interface MetricRow { id: string; value: number | null; numerator: number | null; denominator: number | null; sampleSize: number }
+
+// ---------- generic RPC ----------
+async function call<T>(name: string, args?: Record<string, unknown>): Promise<T> {
+  let res;
+  try {
+    res = await sb().rpc(name, args ?? {});
+  } catch (e) {
+    const m = mapError({ message: e instanceof Error ? e.message : '', name: e instanceof Error ? e.name : '', status: 0 });
+    throw new ApiError(m.code, m.detail);
+  }
+  if (res.error) {
+    const raw: RawError = { message: res.error.message, code: res.error.code, status: res.status };
+    const m = mapError(raw);
+    throw new ApiError(m.code, m.detail);
+  }
+  return res.data as T;
+}
+
+// ---------- Auth ----------
+export type SignInResult = { ok: true } | { ok: false; failure: AuthFailure };
+export async function signIn(email: string, password: string): Promise<SignInResult> {
+  try {
+    const { error } = await sb().auth.signInWithPassword({ email, password });
+    if (error) return { ok: false, failure: mapAuthError({ message: error.message, code: error.code, status: error.status, name: error.name }) };
+    return { ok: true };
+  } catch {
+    return { ok: false, failure: 'network' };
+  }
+}
+
+export type Assurance = { state: 'signed_out' } | { state: 'no_factor' } | { state: 'needs_code'; factorId: string } | { state: 'aal2' };
+export async function assurance(): Promise<Assurance> {
+  const { data: s } = await sb().auth.getSession();
+  if (!s.session) return { state: 'signed_out' };
+  const { data, error } = await sb().auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error || !data) return { state: 'signed_out' };
+  if (data.currentLevel === 'aal2') return { state: 'aal2' };
+  const f = await sb().auth.mfa.listFactors();
+  const verified = f.data?.totp?.[0];
+  if (data.nextLevel === 'aal2' && verified) return { state: 'needs_code', factorId: verified.id };
+  return { state: 'no_factor' };
+}
+
+export async function verifiedFactorId(): Promise<string | null> {
+  const f = await sb().auth.mfa.listFactors();
+  return f.data?.totp?.[0]?.id ?? null;
+}
+
+export type CodeResult = { ok: true } | { ok: false; failure: AuthFailure };
+export async function verifyCode(factorId: string, code: string): Promise<CodeResult> {
+  try {
+    const ch = await sb().auth.mfa.challenge({ factorId });
+    if (ch.error || !ch.data) return { ok: false, failure: mapAuthError({ message: ch.error?.message, code: ch.error?.code, status: ch.error?.status }) };
+    const v = await sb().auth.mfa.verify({ factorId, challengeId: ch.data.id, code });
+    if (v.error) return { ok: false, failure: mapAuthError({ message: v.error.message, code: v.error.code, status: v.error.status }) };
+    return { ok: true };
+  } catch {
+    return { ok: false, failure: 'network' };
+  }
+}
+
+export interface Enrolment { factorId: string; qrSvgDataUri: string; secret: string }
+export async function startEnrolment(): Promise<Enrolment | null> {
+  try {
+    // an earlier unconfirmed attempt is replaced (UX 4.2)
+    const f = await sb().auth.mfa.listFactors();
+    for (const x of f.data?.all ?? []) if (x.factor_type === 'totp' && x.status !== 'verified') await sb().auth.mfa.unenroll({ factorId: x.id });
+    const { data, error } = await sb().auth.mfa.enroll({ factorType: 'totp', issuer: 'Find My Work Admin', friendlyName: 'admin-' + Date.now() });
+    if (error || !data) return null;
+    return { factorId: data.id, qrSvgDataUri: data.totp.qr_code, secret: data.totp.secret };
+  } catch {
+    return null;
+  }
+}
+
+export async function getClaims(): Promise<Claims | null> {
+  const { data } = await sb().auth.getSession();
+  return data.session ? { ...decodeClaims(data.session.access_token), email: data.session.user.email ?? undefined } : null;
+}
+
+export async function signOut(): Promise<void> {
+  try { await sb().auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
+  try { window.sessionStorage.clear(); } catch { /* ignore */ }
+  mem.clear();
+}
+
+// ---------- admin functions that exist ----------
+export async function getMyAdminRole(): Promise<AdminRole | null> {
+  const rows = await call<Array<{ role: AdminRole }> | null>('get_my_admin_role');
+  return rows && rows[0] ? rows[0].role : null;
+}
+
+export async function listEmployers(limit = 100): Promise<EmployerItem[]> {
+  const r = await call<{ items: EmployerItem[] }>('admin_list_employers_to_verify', { p_limit: limit });
+  return r.items ?? [];
+}
+export async function listHeldJobs(limit = 100): Promise<HeldJobItem[]> {
+  const r = await call<{ items: HeldJobItem[] }>('admin_list_held_jobs', { p_limit: limit });
+  return r.items ?? [];
+}
+export async function listCategories(): Promise<CategoryItem[]> {
+  const r = await call<{ items: CategoryItem[] }>('admin_list_categories');
+  return r.items ?? [];
+}
+export async function listAudit(limit = 50, cursor: number | null = null): Promise<{ items: AuditItem[]; nextCursor: number | null }> {
+  const r = await call<{ items: AuditItem[]; next_cursor: number | null }>('admin_list_audit', { p_limit: limit, p_cursor: cursor });
+  return { items: r.items ?? [], nextCursor: r.next_cursor ?? null };
+}
+
+export async function verifyEmployer(id: string, note: string | null, assisted: boolean): Promise<ChangeResult> {
+  return call<ChangeResult>('admin_verify_employer', { p_employer_id: id, p_verified: true, p_note: note, p_assisted: assisted });
+}
+export async function rejectEmployer(id: string, reason: string, note: string | null): Promise<ChangeResult> {
+  return call<ChangeResult>('admin_reject_employer', { p_employer_id: id, p_reason_code: reason, p_note: note });
+}
+export async function revealPhone(id: string): Promise<string> {
+  const r = await call<{ ok: boolean; phone?: string }>('admin_reveal_phone', { p_employer_id: id, p_purpose: 'verify' });
+  if (!r.ok || !r.phone) throw new ApiError('UNKNOWN', 'REVEAL');
+  return r.phone;
+}
+export async function approveJob(id: string): Promise<ChangeResult> {
+  return call<ChangeResult>('admin_approve_job', { p_job_id: id });
+}
+export async function removeJob(id: string, reason: string): Promise<ChangeResult> {
+  return call<ChangeResult>('admin_remove_job', { p_job_id: id, p_reason_code: reason });
+}
+export async function upsertCategory(slug: string, label: string, sortOrder: number | null, active: boolean | null): Promise<{ ok: boolean; created?: boolean }> {
+  return call('admin_upsert_category', { p_slug: slug, p_label_en: label, p_sort_order: sortOrder, p_is_active: active });
+}
+
+// ---------- functions that do NOT exist yet (documented in HANDOFF.md / README); never invented ----------
+export async function getDashboardCounts(): Promise<DashboardCounts | NotAvailable> { return { available: false }; }
+export async function getMetrics(): Promise<MetricRow[] | NotAvailable> { return { available: false }; }
+export async function reorderCategories(_slugs: string[]): Promise<NotAvailable> { return { available: false }; }

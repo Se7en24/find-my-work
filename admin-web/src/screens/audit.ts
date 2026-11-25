@@ -1,0 +1,124 @@
+// Audit log viewer (SA-90, SA-91): read only, newest first, cursor paging, codes only. Only allow-listed detail keys are rendered.
+import { listAudit, type AuditItem } from '../api';
+import { T, AUDIT_ACTIONS, reasonLabel } from '../lib/copy';
+import { clear, el, chip } from '../lib/dom';
+import { actionMessage } from '../lib/errors';
+import { formatIst, istDayKey, shortId } from '../lib/format';
+import type { KeyAction } from '../lib/keys';
+import { button, emptyState, errorPanel, field, pageHead, skeleton, type Ctx } from '../ui/common';
+
+const PAGE = 50;
+const CODE = /^[a-z_]{2,32}$/;
+
+/** Turns the details object into short coded phrases. Unknown keys and any non-code value are dropped. */
+export function detailPhrases(d: Record<string, unknown> | null): string[] {
+  if (!d || typeof d !== 'object') return [];
+  const out: string[] = [];
+  if (typeof d.reason === 'string' && CODE.test(d.reason)) out.push(T.auditDetailReason(reasonLabel(d.reason)));
+  if (typeof d.assisted === 'boolean') out.push(T.auditDetailAssisted(d.assisted));
+  if (typeof d.purpose === 'string' && CODE.test(d.purpose)) out.push(T.auditDetailPurpose(d.purpose));
+  if (typeof d.created === 'boolean') out.push(T.auditDetailCreated(d.created));
+  if (typeof d.active === 'boolean') out.push(T.auditDetailActive(d.active));
+  if (d.note_present === true) out.push(T.auditDetailNote);
+  return out;
+}
+
+export function filterRows(rows: AuditItem[], action: string, from: string, to: string): AuditItem[] {
+  return rows.filter((r) => {
+    if (action && r.action !== action) return false;
+    const day = istDayKey(r.created_at);
+    if (from && day < from) return false;
+    if (to && day > to) return false;
+    return true;
+  });
+}
+
+export function mountAudit(ctx: Ctx, meId: string): () => void {
+  let rows: AuditItem[] = [];
+  let next: number | null = null;
+  let status: 'loading' | 'ready' | 'error' = 'loading';
+  let disposed = false;
+  let selected = 0;
+
+  const head = pageHead(T.auditTitle, () => void load(true));
+  const body = el('div', { class: 'page-body' });
+  ctx.main.append(head.root, body);
+
+  const action = el('select', { class: 'input', attrs: { id: 'f-action' } }, el('option', { text: T.auditAny, attrs: { value: '' } }), ...Object.entries(AUDIT_ACTIONS).map(([k, v]) => el('option', { text: v, attrs: { value: k } })));
+  const from = el('input', { class: 'input', attrs: { type: 'date', id: 'f-from' } });
+  const to = el('input', { class: 'input', attrs: { type: 'date', id: 'f-to' } });
+  const filters = el('form', { class: 'filters', attrs: { 'aria-label': 'Filters' } },
+    field(T.auditFilterAction, action).root, field(T.auditFilterFrom, from).root, field(T.auditFilterTo, to).root,
+    el('div', { class: 'filter-buttons' }, button(T.auditApply, null, { kind: 'primary', type: 'submit' }), button(T.auditClear, () => { action.value = ''; from.value = ''; to.value = ''; draw(); }, { kind: 'secondary' })));
+  filters.addEventListener('submit', (e) => { e.preventDefault(); selected = 0; draw(); });
+
+  async function load(manual = false): Promise<void> {
+    if (ctx.role !== 'admin') { draw(); return; }
+    if (status !== 'ready') { status = 'loading'; draw(); }
+    head.setRefreshing(true);
+    const r = await ctx.guard(() => listAudit(PAGE, null), { consequential: false });
+    head.setRefreshing(false);
+    if (disposed) return;
+    if (!r.ok) { if (status !== 'ready') { status = 'error'; draw(); } if (manual) ctx.announce(actionMessage(r.error.apiCode, r.error.detail), 'alert'); return; }
+    rows = r.value.items; next = r.value.nextCursor; status = 'ready';
+    head.setUpdated(Date.now());
+    draw();
+  }
+
+  async function older(): Promise<void> {
+    if (next === null) return;
+    const cursor = next;
+    const r = await ctx.guard(() => listAudit(PAGE, cursor), { consequential: false });
+    if (disposed) return;
+    if (!r.ok) { ctx.announce(actionMessage(r.error.apiCode, r.error.detail), 'alert'); return; }
+    const seen = new Set(rows.map((x) => x.id));
+    rows = rows.concat(r.value.items.filter((x) => !seen.has(x.id)));
+    next = r.value.nextCursor;
+    draw();
+  }
+
+  function draw(): void {
+    clear(body);
+    head.summary.textContent = '';
+    if (ctx.role !== 'admin') { body.append(el('div', { class: 'panel' }, el('p', { text: T.auditRoleOnly }))); return; }
+    if (status === 'loading') { body.append(skeleton()); return; }
+    if (status === 'error') { body.append(errorPanel(T.errPage, () => void load(true))); return; }
+    body.append(filters, el('p', { class: 'hint', text: T.auditFilterNote }));
+    const shown = filterRows(rows, action.value, from.value, to.value);
+    if (!rows.length) { body.append(emptyState(T.auditEmpty, '')); return; }
+    if (!shown.length) body.append(emptyState(T.auditNoMatch, ''));
+    else {
+      head.summary.textContent = T.auditRange(shown.length, formatIst(shown[0]!.created_at), formatIst(shown[shown.length - 1]!.created_at));
+      const table = el('table', { class: 'table' }, el('caption', { class: 'sr-only', text: T.auditTitle }),
+        el('thead', {}, el('tr', {}, ...[T.auditColWhen, T.auditColAdmin, T.auditColAction, T.auditColTarget, T.auditColDetail].map((h) => el('th', { text: h, attrs: { scope: 'col' } })))));
+      const tb = el('tbody');
+      shown.forEach((r, i) => {
+        const sensitive = r.action === 'reveal_phone';
+        const tr = el('tr', { class: `${sensitive ? 'row-sensitive ' : ''}${i === selected ? 'row-selected' : ''}`, attrs: { tabindex: i === selected ? '0' : '-1', 'data-audit': String(r.id) } },
+          el('th', { attrs: { scope: 'row' } }, el('time', { text: formatIst(r.created_at, true), attrs: { datetime: r.created_at, title: r.created_at } })),
+          el('td', { text: r.actor_id === meId ? T.auditYou : r.actor_id ? r.actor_id.slice(0, 6) : r.actor_kind }),
+          el('td', {}, AUDIT_ACTIONS[r.action] ?? r.action, sensitive ? el('span', { class: 'sub' }, chip('warning', T.auditSensitive)) : null),
+          el('td', { text: `${r.target_type ?? ''} ${r.target_id ? shortId(r.target_id) : ''}`.trim() }),
+          el('td', { text: detailPhrases(r.details).join('. ') }));
+        tr.addEventListener('focus', () => { selected = i; }, true);
+        tb.append(tr);
+      });
+      table.append(tb);
+      body.append(el('div', { class: 'table-wrap', attrs: { tabindex: '0', role: 'region', 'aria-label': T.auditTitle } }, table));
+    }
+    body.append(next !== null ? button(T.auditOlder, () => void older(), { kind: 'secondary', id: 'audit-older' }) : el('p', { class: 'hint', text: T.auditNoMore }));
+  }
+
+  function onKey(a: KeyAction): void {
+    const trs = Array.from(body.querySelectorAll<HTMLElement>('tbody tr'));
+    if (a.type === 'move' && trs.length) {
+      selected = Math.max(0, Math.min(trs.length - 1, selected + a.dir));
+      trs.forEach((t, i) => { t.tabIndex = i === selected ? 0 : -1; t.classList.toggle('row-selected', i === selected); });
+      trs[selected]?.focus();
+    } else if (a.type === 'focusFilters') action.focus();
+  }
+  ctx.setKeyHandler(onKey);
+
+  void load();
+  return () => { disposed = true; ctx.setKeyHandler(null); };
+}

@@ -1,0 +1,251 @@
+import { describe, expect, it } from 'vitest';
+import { CodeLock, SessionRules, IDLE_MS, TOTAL_MS } from '../src/lib/session.ts';
+import { ApiError, actionMessage, authMessage, mapAuthError, mapError } from '../src/lib/errors.ts';
+import { checkLabel, checkNote, checkSlug, hasPhoneLikeRun, maskPhone, slugFromName } from '../src/lib/mask.ts';
+import { capCount, countdown, formatIst, formatRupees, istDayKey, maskEmail, relative, relativeShort, shortId } from '../src/lib/format.ts';
+import { KeyRouter, type KeyInput } from '../src/lib/keys.ts';
+import { decodeClaims, firstPasswordAt, isFresh, lastTotpAt } from '../src/lib/jwt.ts';
+import { hashFor, parseHash } from '../src/lib/router.ts';
+import { startChipInfo, matchCodes } from '../src/screens/held.ts';
+import { detailPhrases, filterRows } from '../src/screens/audit.ts';
+import { T } from '../src/lib/copy.ts';
+
+describe('session timers (SA-07)', () => {
+  it('signs out after 15 minutes idle and after 8 hours total', () => {
+    let now = 1_000_000;
+    const r = new SessionRules(() => now);
+    expect(r.check().state).toBe('ok');
+    now += IDLE_MS - 61_000;
+    expect(r.check()).toEqual({ state: 'ok', warn: false });
+    now += 2_000;
+    const w = r.check();
+    expect(w.state === 'ok' && w.warn && w.reason === 'idle').toBe(true);
+    now += 60_000;
+    expect(r.check()).toEqual({ state: 'expired', reason: 'idle' });
+  });
+  it('activity resets the idle timer but not the 8 hour limit', () => {
+    let now = 0;
+    const r = new SessionRules(() => now);
+    for (let i = 0; i < 30; i++) { now += 10 * 60_000; r.touch(); expect(r.check().state).toBe('ok'); }
+    now = TOTAL_MS - 30_000; r.touch();
+    const w = r.check();
+    expect(w.state === 'ok' && w.warn && w.reason === 'total').toBe(true);
+    now = TOTAL_MS + 1; r.touch();
+    expect(r.check()).toEqual({ state: 'expired', reason: 'total' });
+  });
+  it('counts the total from the sign-in time, not from page load', () => {
+    const now = 10 * 3_600_000;
+    const r = new SessionRules(() => now, 0);
+    expect(r.check()).toEqual({ state: 'expired', reason: 'total' });
+  });
+  it('locks the code form for 60 seconds after 5 wrong codes (SA-03)', () => {
+    let now = 0;
+    const l = new CodeLock(() => now);
+    for (let i = 0; i < 4; i++) l.failure();
+    expect(l.locked()).toBe(false);
+    l.failure();
+    expect(l.locked()).toBe(true);
+    now += 59_000; expect(l.locked()).toBe(true);
+    now += 2_000; expect(l.locked()).toBe(false);
+  });
+});
+
+describe('jwt and fresh code rule (SA-08)', () => {
+  const tok = (p: object): string => `x.${btoa(JSON.stringify(p)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')}.y`;
+  it('reads amr timestamps', () => {
+    const c = decodeClaims(tok({ aal: 'aal2', amr: [{ method: 'password', timestamp: 100 }, { method: 'totp', timestamp: 500 }] }));
+    expect(lastTotpAt(c)).toBe(500);
+    expect(firstPasswordAt(c)).toBe(100);
+  });
+  it('fresh within 5 minutes, stale after, stale without totp', () => {
+    const c = decodeClaims(tok({ amr: [{ method: 'totp', timestamp: 1000 }] }));
+    expect(isFresh(c, 1000 * 1000 + 299_000)).toBe(true);
+    expect(isFresh(c, 1000 * 1000 + 301_000)).toBe(false);
+    expect(isFresh(decodeClaims(tok({ amr: [{ method: 'password', timestamp: 1 }] })), 5000)).toBe(false);
+    expect(isFresh(decodeClaims('garbage'), 5000)).toBe(false);
+  });
+});
+
+describe('error mapping (SA-27)', () => {
+  it('uses the app code, never the raw text', () => {
+    expect(mapError({ message: 'FORBIDDEN', code: 'PT403', status: 403 }).code).toBe('FORBIDDEN');
+    expect(mapError({ message: 'INVALID_STATE', status: 409 }).code).toBe('INVALID_STATE');
+    expect(mapError({ message: 'JWT expired', code: 'PGRST301', status: 401 }).code).toBe('UNAUTHENTICATED');
+    expect(mapError({ message: 'x', status: 429 }).code).toBe('RATE_LIMITED');
+    expect(mapError({ message: 'Failed to fetch', name: 'TypeError' }).code).toBe('NETWORK');
+    expect(mapError(null).code).toBe('UNKNOWN');
+  });
+  it('an unknown error shows a safe code only', () => {
+    const m = mapError({ message: 'secret detail 9876543210 at /var/db', code: 'XX000', status: 500 });
+    expect(m.code).toBe('UNKNOWN');
+    const text = actionMessage(m.code, m.detail);
+    expect(text).not.toContain('9876543210');
+    expect(text).not.toContain('secret');
+    expect(text).toContain('XX000');
+    expect(mapError({ message: 'oops', code: 'weird code with spaces', status: 500 }).detail).toBe('HTTP_500');
+  });
+  it('ApiError carries the code as its message', () => { expect(new ApiError('RATE_LIMITED').message).toBe('RATE_LIMITED'); });
+  it('sign-in failures give one message for wrong email, wrong password, unknown account (SA-02)', () => {
+    const wrong = authMessage(mapAuthError({ status: 400, code: 'invalid_credentials', message: 'Invalid login credentials' }), 'password');
+    const unknown = authMessage(mapAuthError({ status: 400, code: 'user_not_found', message: 'x' }), 'password');
+    const banned = authMessage(mapAuthError({ status: 400, code: 'user_banned', message: 'x' }), 'password');
+    expect(wrong).toBe(T.signInBad);
+    expect(unknown).toBe(wrong);
+    expect(banned).toBe(wrong);
+    expect(authMessage(mapAuthError({ status: 429, code: 'over_request_rate_limit', message: 'x' }), 'password')).toBe(T.signInRate);
+    expect(authMessage(mapAuthError({ status: 422, code: 'mfa_verification_failed', message: 'Invalid TOTP code entered' }), 'code')).toBe(T.codeBad);
+  });
+});
+
+describe('masking and notes (SA-40, SA-61)', () => {
+  it('masks a full number to country code, two digits and the last three', () => {
+    expect(maskPhone('+919876543041')).toBe('+91 98xxx xx041');
+    expect(maskPhone('9876543041')).toBe('98xxx xx041');
+    expect(maskPhone('+91 98xxx xx041')).toBe('+91 98xxx xx041');
+    expect(maskPhone('12')).toBe('xxxxxxxx');
+    expect(maskPhone('+919876543041')).not.toContain('6543');
+  });
+  it('detects phone-like runs the way the server does', () => {
+    expect(hasPhoneLikeRun('call 98765 43210')).toBe(true);
+    expect(hasPhoneLikeRun('9876-543-210')).toBe(true);
+    expect(hasPhoneLikeRun('met him on 12 May')).toBe(false);
+  });
+  it('checks notes', () => {
+    expect(checkNote('', { required: true })).toBe('short');
+    expect(checkNote('', { required: false })).toBeNull();
+    expect(checkNote('ab', { required: true })).toBe('short');
+    expect(checkNote('x'.repeat(65), { required: false })).toBe('long');
+    expect(checkNote('call 9876543210', { required: false })).toBe('number');
+    expect(checkNote('met in person', { required: true })).toBeNull();
+  });
+  it('checks category slug and label like the server', () => {
+    expect(checkSlug('painting_helper')).toBe(true);
+    expect(checkSlug('Painting')).toBe(false);
+    expect(checkSlug('a')).toBe(false);
+    expect(checkSlug('abc-def')).toBe(false);
+    expect(checkSlug('x12345678')).toBe(false);
+    expect(checkLabel('A')).toBe(false);
+    expect(checkLabel('Painting helper')).toBe(true);
+    expect(slugFromName('  Painting Helper! ')).toBe('painting_helper');
+  });
+});
+
+describe('formatters', () => {
+  it('relative times', () => {
+    expect(relative(30_000)).toBe('under a minute');
+    expect(relative(40 * 60_000)).toBe('40 minutes');
+    expect(relative(5 * 3_600_000)).toBe('5 hours');
+    expect(relative(26 * 3_600_000)).toBe('1 day 2 hours');
+    expect(relativeShort(100 * 60_000)).toBe('1 h 40 m');
+    expect(relativeShort(28 * 3_600_000)).toBe('1 d 4 h');
+  });
+  it('IST time and day', () => {
+    expect(formatIst('2026-11-23T08:32:11Z', true)).toContain('14:02:11');
+    expect(istDayKey('2026-11-23T20:00:00Z')).toBe('2026-11-24');
+  });
+  it('misc', () => {
+    expect(formatRupees(1500)).toBe('Rs 1,500');
+    expect(maskEmail('anil@example.com')).toBe('an...@example.com');
+    expect(shortId('abcdef-3f9a')).toBe('...3f9a');
+    expect(capCount(120)).toBe('99+');
+    expect(capCount(7)).toBe('7');
+    expect(countdown(61_000)).toBe('1:01');
+  });
+});
+
+describe('keyboard shortcuts (UX 6.1)', () => {
+  const k = (key: string, o: Partial<KeyInput> = {}): KeyInput => ({ key, ctrlKey: false, metaKey: false, altKey: false, inField: false, inDialog: false, ...o });
+  it('maps queue keys', () => {
+    const r = new KeyRouter(() => 0, () => false);
+    expect(r.handle(k('j'), 'held')).toEqual({ type: 'move', dir: 1 });
+    expect(r.handle(k('k'), 'employers')).toEqual({ type: 'move', dir: -1 });
+    expect(r.handle(k('a'), 'held')).toEqual({ type: 'approve' });
+    expect(r.handle(k('r'), 'held')).toEqual({ type: 'remove' });
+    expect(r.handle(k('p'), 'employers')).toEqual({ type: 'reveal' });
+    expect(r.handle(k('/'), 'audit')).toEqual({ type: 'focusFilters' });
+    expect(r.handle(k('a'), 'audit')).toBeNull();
+    expect(r.handle(k('a'), 'categories')).toBeNull();
+    expect(r.handle(k('?'), 'categories')).toEqual({ type: 'help' });
+  });
+  it('ignores modifiers, text fields and dialogs', () => {
+    const r = new KeyRouter(() => 0, () => false);
+    expect(r.handle(k('a', { ctrlKey: true }), 'held')).toBeNull();
+    expect(r.handle(k('r', { metaKey: true }), 'held')).toBeNull();
+    expect(r.handle(k('a', { inField: true }), 'held')).toBeNull();
+    expect(r.handle(k('a', { inDialog: true }), 'held')).toBeNull();
+    expect(r.handle(k('3', { inDialog: true }), 'held')).toEqual({ type: 'reason', n: 3 });
+    expect(r.handle(k('7', { inDialog: true }), 'held')).toBeNull();
+    expect(r.handle(k('Escape', { inField: true }), 'held')).toEqual({ type: 'escape' });
+  });
+  it('g then a letter goes to a page, within one second', () => {
+    let now = 0;
+    const r = new KeyRouter(() => now, () => false);
+    expect(r.handle(k('g'), 'dashboard')).toBeNull();
+    now = 500;
+    expect(r.handle(k('h'), 'dashboard')).toEqual({ type: 'go', to: 'held' });
+    r.handle(k('g'), 'dashboard'); now = 2000;
+    expect(r.handle(k('h'), 'dashboard')).toBeNull();
+  });
+  it('letter shortcuts can be turned off, help and Esc stay', () => {
+    const r = new KeyRouter(() => 0, () => true);
+    expect(r.handle(k('j'), 'held')).toBeNull();
+    expect(r.handle(k('g'), 'held')).toBeNull();
+    expect(r.handle(k('2', { inDialog: true }), 'held')).toBeNull();
+    expect(r.handle(k('?'), 'held')).toEqual({ type: 'help' });
+    expect(r.handle(k('Escape'), 'held')).toEqual({ type: 'escape' });
+  });
+});
+
+describe('router', () => {
+  it('parses and builds hashes', () => {
+    expect(parseHash('#/employers').page).toBe('employers');
+    expect(parseHash('#/jobs/held/10000000-0000-4000-8000-000000000003')).toEqual({ page: 'held', id: '10000000-0000-4000-8000-000000000003' });
+    expect(parseHash('#/nonsense').page).toBe('dashboard');
+    expect(hashFor('audit')).toBe('#/audit');
+  });
+});
+
+describe('held queue helpers (SA-74)', () => {
+  const now = Date.parse('2026-11-24T10:00:00Z');
+  const at = (mins: number): string => new Date(now + mins * 60_000).toISOString();
+  it('chip kinds at 3 hours and 1 hour and after start', () => {
+    expect(startChipInfo(at(300), now).kind).toBe('plain');
+    expect(startChipInfo(at(179), now).kind).toBe('warning');
+    expect(startChipInfo(at(59), now).kind).toBe('danger');
+    expect(startChipInfo(at(-1), now)).toEqual({ kind: 'started', text: 'Started' });
+    expect(startChipInfo(at(100), now).text).toBe('Starts in 1 h 40 m');
+  });
+  it('rule codes only, no matched text', () => {
+    expect(matchCodes([{ rule: 'phone_number', text: '98765 43210' }, 'link', { foo: 1 }])).toEqual(['phone_number', 'link', 'rule']);
+    expect(matchCodes([{ rule: 1, action: 'hold' }])).toEqual(['rule_1']);
+    expect(matchCodes(null)).toEqual([]);
+    expect(matchCodes([{ rule: 'has spaces and 9876543210' }])).toEqual([]);
+  });
+});
+
+describe('audit viewer helpers (SA-91)', () => {
+  it('renders only allow-listed coded details', () => {
+    const out = detailPhrases({ reason: 'scam_fee', assisted: true, employer: 'uuid', phone: '+919876543210', note: 'free text', purpose: 'verify', created: false, active: true, note_present: true });
+    expect(out.join('|')).toContain('Reason: Fee asked from the worker');
+    expect(out.join('|')).not.toContain('9876');
+    expect(out.join('|')).not.toContain('free text');
+    expect(out.join('|')).not.toContain('uuid');
+    expect(detailPhrases({ reason: 'has spaces 9876543210' })).toEqual([]);
+    expect(detailPhrases(null)).toEqual([]);
+  });
+  it('filters loaded rows by action and IST day', () => {
+    const rows = [
+      { id: 3, created_at: '2026-11-24T10:00:00Z', actor_id: 'a', actor_kind: 'admin', action: 'approve_job', target_type: 'job', target_id: 'x', details: null },
+      { id: 2, created_at: '2026-11-23T10:00:00Z', actor_id: 'a', actor_kind: 'admin', action: 'remove_job', target_type: 'job', target_id: 'y', details: null },
+    ];
+    expect(filterRows(rows, 'approve_job', '', '').map((r) => r.id)).toEqual([3]);
+    expect(filterRows(rows, '', '2026-11-24', '').map((r) => r.id)).toEqual([3]);
+    expect(filterRows(rows, '', '', '2026-11-23').map((r) => r.id)).toEqual([2]);
+  });
+});
+
+describe('copy table (UX 8 test 24)', () => {
+  it('no please and no exclamation mark in any static string', () => {
+    for (const v of Object.values(T)) if (typeof v === 'string') { expect(v.toLowerCase()).not.toMatch(/\bplease\b/); expect(v).not.toContain('!'); }
+  });
+});
