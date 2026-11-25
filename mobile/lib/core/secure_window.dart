@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'env.dart';
+
 /// Turns Android FLAG_SECURE on while a sensitive screen is shown, so the
 /// phone number, date of birth, address and pin never appear in screenshots,
 /// screen recordings or the recents thumbnail (PII_SECURITY_NOTES F-05).
@@ -18,6 +20,14 @@ class SecureWindow {
   static MethodChannel _channel = const MethodChannel(channelName);
   static int _holders = 0;
   static bool? _applied;
+  static bool _allowScreenshots = Env.allowScreenshots;
+
+  /// Tests choose whether the debug-only screenshot switch is on.
+  @visibleForTesting
+  static void useScreenshotPolicy(bool allowed) {
+    _allowScreenshots = allowed;
+    _applied = null;
+  }
 
   /// Replaces the platform channel (tests inject their own).
   @visibleForTesting
@@ -25,6 +35,7 @@ class SecureWindow {
     _channel = channel;
     _holders = 0;
     _applied = null;
+    _allowScreenshots = Env.allowScreenshots;
   }
 
   @visibleForTesting
@@ -43,7 +54,7 @@ class SecureWindow {
   }
 
   static void _apply() {
-    final want = _holders > 0;
+    final want = _holders > 0 && !_allowScreenshots;
     if (_applied == want) return;
     _applied = want;
     unawaited(

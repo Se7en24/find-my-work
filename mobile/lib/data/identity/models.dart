@@ -63,10 +63,53 @@ class SeekerSummary {
 
 @immutable
 class EmployerSummary {
-  const EmployerSummary({required this.businessName, required this.type, required this.areaId});
+  const EmployerSummary({
+    required this.businessName,
+    required this.type,
+    required this.areaId,
+    this.displayLabel = '',
+    this.verificationLevel = 'unverified',
+    this.locationExposure = 'approx',
+    this.tier = 'new',
+    this.minLeadMinutes = 120,
+    this.maxHorizonDays = 60,
+    this.postsPerDay = 2,
+    this.postsLeftToday,
+    this.maxSlots = 5,
+    this.maxHours = 24,
+    this.nextPostReviewed = true,
+  });
+
   final String businessName;
   final EmployerType? type;
   final int? areaId;
+
+  /// What workers see instead of the name (a household shows as "Home in <area>").
+  final String displayLabel;
+  final String verificationLevel;
+
+  /// `exact` or `approx`: how the saved place is published today.
+  final String locationExposure;
+
+  /// `new`, `established` or `verified` (get_me.employer.tier). Until the
+  /// server says otherwise the app uses the strict new-employer rules.
+  final String tier;
+  final int minLeadMinutes;
+  final int maxHorizonDays;
+  final int postsPerDay;
+  final int? postsLeftToday;
+
+  /// Needed plus Backups may not pass this (5 for a new employer, 100 otherwise).
+  final int maxSlots;
+
+  /// Longest job in hours for a new employer; null for everyone else.
+  final int? maxHours;
+
+  /// True while the next post will be held for review.
+  final bool nextPostReviewed;
+
+  bool get isNewEmployer => tier == 'new';
+  bool get isHousehold => type == EmployerType.household;
 }
 
 @immutable
@@ -153,6 +196,17 @@ class Me {
               businessName: e['business_name'] as String? ?? '',
               type: EmployerType.parse(e['business_type'] as String?),
               areaId: (e['area_id'] as num?)?.toInt(),
+              displayLabel: e['display_label'] as String? ?? '',
+              verificationLevel: e['verification_level'] as String? ?? 'unverified',
+              locationExposure: e['location_exposure'] as String? ?? 'approx',
+              tier: e['tier'] as String? ?? 'new',
+              minLeadMinutes: (e['min_lead_minutes'] as num?)?.toInt() ?? 120,
+              maxHorizonDays: (e['max_horizon_days'] as num?)?.toInt() ?? 60,
+              postsPerDay: (e['posts_per_day'] as num?)?.toInt() ?? 2,
+              postsLeftToday: (e['posts_left_today'] as num?)?.toInt(),
+              maxSlots: (e['max_slots'] as num?)?.toInt() ?? 5,
+              maxHours: e.containsKey('max_hours') ? (e['max_hours'] as num?)?.toInt() : 24,
+              nextPostReviewed: e['next_post_reviewed'] as bool? ?? true,
             ),
       termsToAccept: t == null
           ? null
@@ -206,17 +260,56 @@ class PilotBounds {
   }
 }
 
+/// Pay thresholds from get_public_config.limits.pay. Warnings only; the
+/// server refuses an amount above [hardMax].
+@immutable
+class PayRules {
+  const PayRules({
+    this.hardMax = 50000,
+    this.perDayLow = 400,
+    this.perDayHigh = 2000,
+    this.perHourLow = 60,
+    this.perHourHigh = 400,
+  });
+
+  final int hardMax;
+  final int perDayLow;
+  final int perDayHigh;
+  final int perHourLow;
+  final int perHourHigh;
+
+  factory PayRules.fromJson(Map<String, dynamic>? j) {
+    if (j == null) return const PayRules();
+    int v(String k, int d) => (j[k] as num?)?.toInt() ?? d;
+    return PayRules(
+      hardMax: v('hard_max_inr', 50000),
+      perDayLow: v('per_day_low', 400),
+      perDayHigh: v('per_day_high', 2000),
+      perHourLow: v('per_hour_low', 60),
+      perHourHigh: v('per_hour_high', 400),
+    );
+  }
+}
+
 @immutable
 class PublicConfig {
-  const PublicConfig({required this.termsVersion, required this.privacyVersion, required this.bounds});
+  const PublicConfig({
+    required this.termsVersion,
+    required this.privacyVersion,
+    required this.bounds,
+    this.pay = const PayRules(),
+  });
   final String termsVersion;
   final String privacyVersion;
   final PilotBounds bounds;
+  final PayRules pay;
 
   factory PublicConfig.fromJson(Map<String, dynamic> j) {
     final v = (j['versions'] as Map?)?.cast<String, dynamic>() ?? const {};
     final loc = (j['location'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final limits = (j['limits'] as Map?)?.cast<String, dynamic>() ?? const {};
     return PublicConfig(
+      pay: PayRules.fromJson((limits['pay'] as Map?)?.cast<String, dynamic>()),
       termsVersion: v['terms_version'] as String? ?? '',
       privacyVersion: v['privacy_version'] as String? ?? '',
       bounds: PilotBounds.fromJson(loc['pilot_bbox'] as List?),

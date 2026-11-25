@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:find_my_work/app/app.dart';
+import 'package:find_my_work/app/employer_providers.dart';
 import 'package:find_my_work/app/providers.dart';
 import 'package:find_my_work/app/session.dart';
 import 'package:find_my_work/core/crash_reporter.dart';
@@ -42,6 +43,7 @@ Future<ProviderContainer> pumpApp(
   Size size = const Size(360, 800),
   AppMode mode = AppMode.seeker,
   FakeBackend? backend,
+  FakeEmployerJobs? jobs,
   TestClock? clock,
   CrashReporter? reporter,
   bool settle = true,
@@ -60,6 +62,7 @@ Future<ProviderContainer> pumpApp(
       nowProvider.overrideWithValue(testNow),
       authRepositoryProvider.overrideWithValue(fake),
       identityApiProvider.overrideWithValue(fake),
+      employerJobsApiProvider.overrideWithValue(jobs ?? FakeEmployerJobs()),
       if (clock != null) clockProvider.overrideWithValue(clock.call),
       if (reporter != null) crashReporterProvider.overrideWithValue(reporter),
     ],

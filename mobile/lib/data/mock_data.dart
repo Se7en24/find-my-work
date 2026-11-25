@@ -112,27 +112,6 @@ abstract final class MockData {
     ),
   ];
 
-  static List<EmployerPost> posts(DateTime now) => [
-    EmployerPost(
-      title: 'Wedding waiter',
-      category: JobCategory.catering,
-      start: _at(now, 1, 10),
-      end: _at(now, 1, 15, 30),
-      needed: 3,
-      confirmed: 2,
-      pending: 4,
-    ),
-    EmployerPost(
-      title: 'Kitchen helper',
-      category: JobCategory.kitchen,
-      start: _at(now, 2, 7),
-      end: _at(now, 2, 14),
-      needed: 2,
-      confirmed: 0,
-      pending: 1,
-    ),
-  ];
-
   static List<AlertItem> alerts(DateTime now) => [
     AlertItem(
       title: 'You are confirmed for Workshop helper',

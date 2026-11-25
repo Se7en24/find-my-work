@@ -136,23 +136,6 @@
   },
   "snackDetailLater": "Job details come in a later slice.",
   "snackLater": "This screen is not built yet.",
-  "snackShellOnly": "This is the app shell. Nothing was posted.",
-  "snackAccepted": "{name} accepted (shell only).",
-  "@snackAccepted": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "snackRejected": "{name} rejected (shell only).",
-  "@snackRejected": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "emptyFeedTitle": "No jobs match",
   "emptyFeedBody": "Try removing a filter.",
   "categoryCatering": "Catering",
@@ -208,14 +191,6 @@
   "meSettings": "Settings",
   "meLogout": "Log out",
   "meGallery": "Component gallery (debug)",
-  "postsWaitingHeader": "Waiting for your reply: {title}",
-  "@postsWaitingHeader": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "postsConfirmedOf": "Confirmed {done} of {total}",
   "@postsConfirmedOf": {
     "placeholders": {
@@ -241,7 +216,6 @@
   "postTitle": "Post a job",
   "postWhatWork": "What work?",
   "postJobTitle": "Title",
-  "postJobTitleHint": "Waiter / server",
   "postWhen": "When",
   "postPay": "Pay",
   "postPayHintChip": "Rs {amount}",
@@ -266,7 +240,7 @@
       }
     }
   },
-  "postCapReached": "You have reached the limit of {total} people for new employers",
+  "postCapReached": "You have reached the limit of {total} people for new employers.",
   "@postCapReached": {
     "placeholders": {
       "total": {
@@ -274,9 +248,12 @@
       }
     }
   },
-  "postBackupsAutoNote": "Backups set to 0: new employers can book {total} people in total",
+  "postBackupsAutoNote": "Backups set to {n}: new employers can book {total} people in total.",
   "@postBackupsAutoNote": {
     "placeholders": {
+      "n": {
+        "type": "int"
+      },
       "total": {
         "type": "int"
       }
@@ -799,5 +776,427 @@
         "type": "String"
       }
     }
-  }
+  },
+  "postCategoryHelper": "Pick the closest kind of work. We fill in the rest.",
+  "postFilledFrom": "Filled in from {category}. Change anything.",
+  "@postFilledFrom": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "postCategoryErr": "Pick a kind of work.",
+  "postTitleHintCateringWaiter": "Waiter / server",
+  "postTitleHintKitchenHelper": "Kitchen helper",
+  "postTitleHintWorkshopAssistant": "Workshop assistant",
+  "postTitleHintAutomotiveHelper": "Vehicle workshop helper",
+  "postTitleHintShopAssistant": "Shop assistant",
+  "postTitleHintDelivery": "Delivery helper",
+  "postTitleHintEventStaff": "Event helper",
+  "postTitleHintLoadingUnloading": "Loading and unloading",
+  "postTitleHintFarmField": "Farm worker",
+  "postTitleHintCleaning": "Cleaning helper",
+  "postTitleHintOther": "Say the job in a few words",
+  "postTitleUseHint": "Use \"{title}\"",
+  "@postTitleUseHint": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "postDescDefaultCateringWaiter": "Help serve guests at an event.",
+  "postDescDefaultKitchenHelper": "Help in the kitchen with cutting and cleaning.",
+  "postDescDefaultWorkshopAssistant": "Help in the workshop.",
+  "postDescDefaultAutomotiveHelper": "Help with vehicle repair work.",
+  "postDescDefaultShopAssistant": "Help customers and keep the shop tidy.",
+  "postDescDefaultDelivery": "Deliver items in and near Kottayam.",
+  "postDescDefaultEventStaff": "Help set up and run an event.",
+  "postDescDefaultLoadingUnloading": "Load and unload goods.",
+  "postDescDefaultFarmField": "Help with work in the field.",
+  "postDescDefaultCleaning": "Clean the place and keep it tidy.",
+  "postTitleErrShort": "Enter a title with at least 3 letters.",
+  "postTitleErrLong": "That title is too long. Use up to 80 letters.",
+  "postDatePick": "Pick a date",
+  "postDateHelper": "You can post up to 60 days ahead.",
+  "postTodayLate": "Too late to post for today.",
+  "postStarts": "Starts",
+  "postEnds": "Ends",
+  "postStartSheet": "Start time",
+  "postEndSheet": "End time",
+  "postSlotSelected": "Selected",
+  "postSlotTooSoon": "Too soon",
+  "postSlotTomorrow": "{time} tomorrow",
+  "@postSlotTomorrow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "postSlotSemantics": "{time}",
+  "@postSlotSemantics": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "postSlotSemanticsSelected": "{time}, selected",
+  "@postSlotSemanticsSelected": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "postSlotSemanticsTooSoon": "{time}, too soon, not available",
+  "@postSlotSemanticsTooSoon": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "postLeadHelper": "New employers can post at least {lead} ahead.",
+  "@postLeadHelper": {
+    "placeholders": {
+      "lead": {
+        "type": "String"
+      }
+    }
+  },
+  "postLeadHelperTrusted": "You can post at least {lead} ahead.",
+  "@postLeadHelperTrusted": {
+    "placeholders": {
+      "lead": {
+        "type": "String"
+      }
+    }
+  },
+  "postEndsNextDay": "Ends tomorrow at {time}",
+  "@postEndsNextDay": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "postEndErr": "Pick an end time after the start time.",
+  "postStartErrSoon": "Start time is too soon. The earliest is {time}.",
+  "@postStartErrSoon": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "postUseEarliest": "Use {time}",
+  "@postUseEarliest": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "postStartErrFar": "That is too far ahead. Pick a date within 60 days.",
+  "postPayHelper": "One fixed amount. No ranges.",
+  "postPayTypeLabel": "Pay is",
+  "postPayDay": "per day",
+  "postPayHour": "per hour",
+  "postPayFixed": "for the whole job",
+  "postPayErrEmpty": "Enter the pay.",
+  "postPayErrMax": "That is too high. Enter up to Rs {max}.",
+  "@postPayErrMax": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "postPayWarnDay": "This is less than Rs {floor} a day. Workers may skip it. You can still post.",
+  "@postPayWarnDay": {
+    "placeholders": {
+      "floor": {
+        "type": "int"
+      }
+    }
+  },
+  "postPayWarnHour": "This is less than Rs {floor} an hour. Workers may skip it. You can still post.",
+  "@postPayWarnHour": {
+    "placeholders": {
+      "floor": {
+        "type": "int"
+      }
+    }
+  },
+  "postPayWarnFixed": "This is less than Rs {floor} for each hour of the job. Workers may skip it. You can still post.",
+  "@postPayWarnFixed": {
+    "placeholders": {
+      "floor": {
+        "type": "int"
+      }
+    }
+  },
+  "postPayWarnHigh": "Check the amount. It is higher than usual pay near Kottayam. You can still post.",
+  "postBackupsLowerFirst": "Lower backups first to add more workers.",
+  "postCountsAnnounce": "{needed, plural, =1{1 worker needed} other{{needed} workers needed}}. {backups, plural, =0{No backups} =1{1 backup} other{{backups} backups}}.",
+  "@postCountsAnnounce": {
+    "placeholders": {
+      "needed": {
+        "type": "int"
+      },
+      "backups": {
+        "type": "int"
+      }
+    }
+  },
+  "postWhere": "Where",
+  "postWhereSaved": "My saved place",
+  "postWhereOther": "Another place",
+  "postWhereNear": "Near {area}",
+  "@postWhereNear": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "postWhereChange": "Change place",
+  "postWherePick": "Choose the place on the map",
+  "postKindLabel": "What kind of place is it?",
+  "postKindBusiness": "A business or shop",
+  "postKindHome": "A home or private place",
+  "postKindErr": "Pick one.",
+  "postPlaceErr": "Choose the place on the map.",
+  "postExpoExact": "Workers see this place on the map before they apply.",
+  "postExpoFirst": "Your first job shows an area. After we check it, a business can show its exact place.",
+  "postExpoApprox": "Workers see only an area until you confirm them. Your exact address stays private.",
+  "postHintLabel": "Landmark or directions (optional)",
+  "postHintLabelRequired": "Landmark or directions",
+  "postHintHelper": "Only workers you confirm see this. We delete the exact place 7 days after the job.",
+  "postHintErrLong": "Use up to 200 letters.",
+  "postHintErrRequired": "Add a landmark or directions for a home or private place.",
+  "postSavedAddressNote": "We use the address saved in your hiring details.",
+  "postDetails": "Details and requirements",
+  "postDetailsSummary": "{count, plural, =0{No requirements} =1{1 requirement} other{{count} requirements}}",
+  "@postDetailsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "postDescLabel": "Details",
+  "postDescHelper": "Do not add phone numbers or links. Workers get your contact after you confirm them.",
+  "postDescErrLong": "That is too long. Use up to 2000 letters.",
+  "postReqLabel": "Good to know",
+  "postReqExperience": "Experience needed",
+  "postReqTransport": "Own transport",
+  "postReqNeat": "Neat clothes",
+  "postReqLift": "Can lift heavy things",
+  "postReqTools": "Own tools",
+  "postReqFood": "Food provided",
+  "postReqLate": "Can work late",
+  "postFixCount": "{count, plural, =1{Fix 1 thing to continue} other{Fix {count} things to continue}}",
+  "@postFixCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "postDraftBack": "Your draft is back.",
+  "postDraftStartOver": "Start over",
+  "postErrMarked": "Check this text.",
+  "previewTitle": "Check your job",
+  "previewIntro": "This is how workers see it.",
+  "previewAreaLine": "Area near {area}",
+  "@previewAreaLine": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "previewNearLine": "Near {area}",
+  "@previewNearLine": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "previewNeeded": "{count, plural, =1{1 worker needed} other{{count} workers needed}}",
+  "@previewNeeded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previewBackups": "{count, plural, =0{No backups} =1{1 backup} other{{count} backups}}",
+  "@previewBackups": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previewLandmarkNote": "Only confirmed workers see this.",
+  "previewNoteFirst": "Your first job is checked before workers see it. This usually takes less than a day.",
+  "previewNoteStillChecked": "Jobs from new employers are checked until your first job is cleared.",
+  "previewNoteComp": "Pay is settled directly with workers. If you cancel late, you may owe them compensation.",
+  "previewNoteNumberNew": "You see a worker's number after they tap \"Yes, I'm coming\".",
+  "previewNoteNumberTrusted": "You see a worker's number as soon as you confirm them.",
+  "previewStale": "The start time is now too soon.",
+  "previewChangeTime": "Change time",
+  "previewPost": "Post job",
+  "previewPosting": "Posting",
+  "previewEdit": "Edit",
+  "postedTitle": "Posted.",
+  "postedBody": "We will tell you when people apply.",
+  "postedSeePosts": "See my posts",
+  "postedAnother": "Post another job",
+  "postedSpoken": "Job posted.",
+  "heldTitle": "We are checking your job",
+  "heldBody": "We check the first job of every new employer before workers see it. Your job is saved.",
+  "heldUsually": "This usually takes less than a day. We will tell you when it is done.",
+  "heldNoRepost": "You do not need to post it again.",
+  "heldStartPasses": "If your start time passes first, you will need to post again.",
+  "heldSeePosts": "See my posts",
+  "heldBanner": "Under review. Workers cannot see this job yet.",
+  "postErrLead": "Start time is too soon. You can post at least {lead} ahead. The earliest is {time}.",
+  "@postErrLead": {
+    "placeholders": {
+      "lead": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "postErrHorizon": "That is too far ahead. Pick a date within 60 days.",
+  "postErrRate": "You have reached today's limit for new jobs. Try again tomorrow. Your job is saved here.",
+  "postErrActive": "You have {count} open jobs. Cancel one to post another.",
+  "@postErrActive": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "postErrPolicy": "We cannot post this job as written. Change the title or details and try again.",
+  "postErrNewSlots": "New employers can book {total} people in total. Lower the numbers.",
+  "@postErrNewSlots": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "postErrNewHours": "New employers can post jobs up to {hours} hours long. Shorten the time.",
+  "@postErrNewHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "postErrCounts": "Check the number of workers and backups.",
+  "postErrArea": "This place is outside Kottayam. Find My Work works in Kottayam for now. Choose another place.",
+  "postErrProfile": "Finish your hiring details first.",
+  "postErrProfileCta": "Set up hiring",
+  "postErrSlow": "We are not sure the job was sent. Tap Post job again. It will not post twice.",
+  "postErrField": "Check this and try again.",
+  "postErrSeeMyPosts": "See my posts",
+  "owedTitle": "You cannot post right now",
+  "owedBody": "A worker is owed money for a job you cancelled late. You can post again when they say they got it.",
+  "owedCta": "How this works",
+  "myPostsSegActive": "Active",
+  "myPostsSegFilled": "Filled",
+  "myPostsSegPast": "Past",
+  "myPostsSegSemantics": "Show posts",
+  "myPostsEmptyTitle": "Post your first job",
+  "myPostsEmptyBody": "It is free. It takes about a minute.",
+  "myPostsEmptyCta": "Post a job",
+  "myPostsEmptySeg": "Nothing here yet.",
+  "myPostsLoadError": "We could not load your posts. Retry.",
+  "myPostsUpdated": "Updated {time} ago",
+  "@myPostsUpdated": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "myPostsJustNow": "Updated just now",
+  "postStatusLive": "Live",
+  "postStatusHeld": "Under review",
+  "postStatusRemoved": "Not published",
+  "postStatusCancelled": "Cancelled",
+  "postStatusExpired": "Expired",
+  "postStatusFilled": "Filled",
+  "postStatusEnded": "Ended",
+  "postCardSemantics": "{title}, {status}, {when}, {counts}",
+  "@postCardSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      },
+      "counts": {
+        "type": "String"
+      }
+    }
+  },
+  "jobDetailTitle": "Your post",
+  "jobDetailNoEdit": "Need to change something? Cancel this job and post it again.",
+  "jobDetailCancelSupport": "To cancel this job, contact support.",
+  "jobDetailPosted": "Posted {date}",
+  "@jobDetailPosted": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "jobDetailBackupsOf": "Backups {done} of {total}",
+  "@jobDetailBackupsOf": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "jobDetailAddressSaved": "Address saved. Workers see it only after you accept them.",
+  "jobDetailRemoved": "Not published. This post did not meet our posting rules.",
+  "jobDetailExpired": "This job has ended. Post it again if you still need workers.",
+  "jobDetailExpiredReview": "Expired before review. Post again.",
+  "jobDetailNotFound": "We could not find this job.",
+  "cancelButton": "Cancel job",
+  "cancelTitle": "Cancel this job?",
+  "cancelBody": "Workers will not see it any more. It costs you nothing because no one is confirmed.",
+  "cancelReasonLabel": "Why are you cancelling?",
+  "cancelReasonNone": "I do not need workers now",
+  "cancelReasonWeather": "Bad weather",
+  "cancelReasonVenue": "The place is not available",
+  "cancelReasonElsewhere": "I found someone else",
+  "cancelReasonEmergency": "Medical or family emergency",
+  "cancelReasonOther": "Another reason",
+  "cancelNeedReason": "Choose a reason to continue.",
+  "cancelKeep": "Keep job",
+  "cancelDone": "Job cancelled.",
+  "cancelErrState": "This job cannot be cancelled now.",
+  "cancelErrNotFound": "We could not find this job."
 }

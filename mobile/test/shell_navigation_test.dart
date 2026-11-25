@@ -59,8 +59,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(modeProvider), AppMode.employer);
-    // Employer home is My Posts.
-    expect(find.text('Wedding waiter'), findsWidgets);
+    // Employer home is My Posts (real data: the fake has no posts yet).
+    expect(find.text('Post your first job'), findsOneWidget);
     for (final label in ['My Posts', 'Post', 'Alerts', 'Me']) {
       expect(find.bySemanticsLabel(RegExp('^$label')), findsWidgets, reason: label);
     }
@@ -73,7 +73,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Preview and post'),
       300,
-      scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first,
+      scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Preview and post'), findsOneWidget);
   });
@@ -120,12 +120,10 @@ void main() {
     await tester.pumpAndSettle();
     final more = find.bySemanticsLabel('More Workers needed');
     await tester.ensureVisible(more);
-    await tester.tap(more);
-    await tester.pumpAndSettle();
-    await tester.tap(more);
-    await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('More Workers needed'));
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+    }
     expect(find.textContaining('You have reached the limit of 5 people'), findsOneWidget);
   });
 

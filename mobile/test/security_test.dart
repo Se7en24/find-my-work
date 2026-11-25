@@ -190,6 +190,21 @@ void main() {
       expect(calls, <bool>[true, false]);
     });
 
+    test('ALLOW_SCREENSHOTS is honoured in debug only; a release build ignores it', () {
+      expect(Env.screenshotsAllowed(debug: true, define: true), isTrue);
+      expect(Env.screenshotsAllowed(debug: false, define: true), isFalse);
+      expect(Env.screenshotsAllowed(debug: true, define: false), isFalse);
+      expect(Env.screenshotsAllowed(debug: false, define: false), isFalse);
+    });
+
+    testWidgets('debug screenshot switch keeps the flag off; default keeps it on', (t) async {
+      SecureWindow.useScreenshotPolicy(true);
+      await t.pumpWidget(const SecureScreen(child: SizedBox()));
+      await t.pump();
+      expect(calls.where((c) => c), isEmpty);
+      SecureWindow.useScreenshotPolicy(false);
+    });
+
     testWidgets('swapping one secure screen for another never clears the flag', (t) async {
       await t.pumpWidget(const SecureScreen(key: ValueKey('a'), child: SizedBox()));
       await t.pumpWidget(const SecureScreen(key: ValueKey('b'), child: SizedBox()));

@@ -43,5 +43,14 @@ abstract final class Env {
   static bool isConfigValid({required String url, required bool hasKey, required bool release}) =>
       hasKey && isSupabaseUrlAllowed(url, release: release);
 
+  /// Debug-only: `--dart-define=ALLOW_SCREENSHOTS=true` turns FLAG_SECURE off so
+  /// reviewers can capture screens. A release or profile build ignores it.
+  static const bool _allowScreenshotsDefine = bool.fromEnvironment('ALLOW_SCREENSHOTS');
+
+  static bool get allowScreenshots => screenshotsAllowed(debug: kDebugMode, define: _allowScreenshotsDefine);
+
+  /// Pure rule, so a test can prove a release build ignores the define.
+  static bool screenshotsAllowed({required bool debug, required bool define}) => debug && define;
+
   static bool get hasPublishableKey => supabasePublishableKey.trim().isNotEmpty;
 }

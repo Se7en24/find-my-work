@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
+import 'app/employer_providers.dart';
 import 'app/session.dart';
 import 'core/crash_reporter.dart';
 import 'core/env.dart';
+import 'data/employer/supabase_employer_jobs.dart';
 import 'data/identity/supabase_backend.dart';
 import 'features/auth/config_error_screen.dart';
 
@@ -34,6 +36,7 @@ Future<void> main() async {
       overrides: [
         authRepositoryProvider.overrideWithValue(backend),
         identityApiProvider.overrideWithValue(backend),
+        employerJobsApiProvider.overrideWithValue(SupabaseEmployerJobs(Supabase.instance.client)),
         crashReporterProvider.overrideWithValue(reporter),
       ],
       child: const FmwApp(),

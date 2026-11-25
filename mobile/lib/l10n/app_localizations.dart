@@ -355,24 +355,6 @@ abstract class AppLocalizations {
   /// **'This screen is not built yet.'**
   String get snackLater;
 
-  /// No description provided for @snackShellOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'This is the app shell. Nothing was posted.'**
-  String get snackShellOnly;
-
-  /// No description provided for @snackAccepted.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} accepted (shell only).'**
-  String snackAccepted(String name);
-
-  /// No description provided for @snackRejected.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} rejected (shell only).'**
-  String snackRejected(String name);
-
   /// No description provided for @emptyFeedTitle.
   ///
   /// In en, this message translates to:
@@ -619,12 +601,6 @@ abstract class AppLocalizations {
   /// **'Component gallery (debug)'**
   String get meGallery;
 
-  /// No description provided for @postsWaitingHeader.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiting for your reply: {title}'**
-  String postsWaitingHeader(String title);
-
   /// No description provided for @postsConfirmedOf.
   ///
   /// In en, this message translates to:
@@ -673,12 +649,6 @@ abstract class AppLocalizations {
   /// **'Title'**
   String get postJobTitle;
 
-  /// No description provided for @postJobTitleHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiter / server'**
-  String get postJobTitleHint;
-
   /// No description provided for @postWhen.
   ///
   /// In en, this message translates to:
@@ -724,14 +694,14 @@ abstract class AppLocalizations {
   /// No description provided for @postCapReached.
   ///
   /// In en, this message translates to:
-  /// **'You have reached the limit of {total} people for new employers'**
+  /// **'You have reached the limit of {total} people for new employers.'**
   String postCapReached(int total);
 
   /// No description provided for @postBackupsAutoNote.
   ///
   /// In en, this message translates to:
-  /// **'Backups set to 0: new employers can book {total} people in total'**
-  String postBackupsAutoNote(int total);
+  /// **'Backups set to {n}: new employers can book {total} people in total.'**
+  String postBackupsAutoNote(int n, int total);
 
   /// No description provided for @postPreview.
   ///
@@ -2358,6 +2328,1128 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}, {type}'**
   String meSummaryBusiness(String name, String type);
+
+  /// No description provided for @postCategoryHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the closest kind of work. We fill in the rest.'**
+  String get postCategoryHelper;
+
+  /// No description provided for @postFilledFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled in from {category}. Change anything.'**
+  String postFilledFrom(String category);
+
+  /// No description provided for @postCategoryErr.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a kind of work.'**
+  String get postCategoryErr;
+
+  /// No description provided for @postTitleHintCateringWaiter.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiter / server'**
+  String get postTitleHintCateringWaiter;
+
+  /// No description provided for @postTitleHintKitchenHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Kitchen helper'**
+  String get postTitleHintKitchenHelper;
+
+  /// No description provided for @postTitleHintWorkshopAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Workshop assistant'**
+  String get postTitleHintWorkshopAssistant;
+
+  /// No description provided for @postTitleHintAutomotiveHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle workshop helper'**
+  String get postTitleHintAutomotiveHelper;
+
+  /// No description provided for @postTitleHintShopAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop assistant'**
+  String get postTitleHintShopAssistant;
+
+  /// No description provided for @postTitleHintDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery helper'**
+  String get postTitleHintDelivery;
+
+  /// No description provided for @postTitleHintEventStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Event helper'**
+  String get postTitleHintEventStaff;
+
+  /// No description provided for @postTitleHintLoadingUnloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading and unloading'**
+  String get postTitleHintLoadingUnloading;
+
+  /// No description provided for @postTitleHintFarmField.
+  ///
+  /// In en, this message translates to:
+  /// **'Farm worker'**
+  String get postTitleHintFarmField;
+
+  /// No description provided for @postTitleHintCleaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleaning helper'**
+  String get postTitleHintCleaning;
+
+  /// No description provided for @postTitleHintOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Say the job in a few words'**
+  String get postTitleHintOther;
+
+  /// No description provided for @postTitleUseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use \"{title}\"'**
+  String postTitleUseHint(String title);
+
+  /// No description provided for @postDescDefaultCateringWaiter.
+  ///
+  /// In en, this message translates to:
+  /// **'Help serve guests at an event.'**
+  String get postDescDefaultCateringWaiter;
+
+  /// No description provided for @postDescDefaultKitchenHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Help in the kitchen with cutting and cleaning.'**
+  String get postDescDefaultKitchenHelper;
+
+  /// No description provided for @postDescDefaultWorkshopAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Help in the workshop.'**
+  String get postDescDefaultWorkshopAssistant;
+
+  /// No description provided for @postDescDefaultAutomotiveHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Help with vehicle repair work.'**
+  String get postDescDefaultAutomotiveHelper;
+
+  /// No description provided for @postDescDefaultShopAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Help customers and keep the shop tidy.'**
+  String get postDescDefaultShopAssistant;
+
+  /// No description provided for @postDescDefaultDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliver items in and near Kottayam.'**
+  String get postDescDefaultDelivery;
+
+  /// No description provided for @postDescDefaultEventStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Help set up and run an event.'**
+  String get postDescDefaultEventStaff;
+
+  /// No description provided for @postDescDefaultLoadingUnloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Load and unload goods.'**
+  String get postDescDefaultLoadingUnloading;
+
+  /// No description provided for @postDescDefaultFarmField.
+  ///
+  /// In en, this message translates to:
+  /// **'Help with work in the field.'**
+  String get postDescDefaultFarmField;
+
+  /// No description provided for @postDescDefaultCleaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean the place and keep it tidy.'**
+  String get postDescDefaultCleaning;
+
+  /// No description provided for @postTitleErrShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a title with at least 3 letters.'**
+  String get postTitleErrShort;
+
+  /// No description provided for @postTitleErrLong.
+  ///
+  /// In en, this message translates to:
+  /// **'That title is too long. Use up to 80 letters.'**
+  String get postTitleErrLong;
+
+  /// No description provided for @postDatePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get postDatePick;
+
+  /// No description provided for @postDateHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'You can post up to 60 days ahead.'**
+  String get postDateHelper;
+
+  /// No description provided for @postTodayLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Too late to post for today.'**
+  String get postTodayLate;
+
+  /// No description provided for @postStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts'**
+  String get postStarts;
+
+  /// No description provided for @postEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends'**
+  String get postEnds;
+
+  /// No description provided for @postStartSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Start time'**
+  String get postStartSheet;
+
+  /// No description provided for @postEndSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'End time'**
+  String get postEndSheet;
+
+  /// No description provided for @postSlotSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get postSlotSelected;
+
+  /// No description provided for @postSlotTooSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Too soon'**
+  String get postSlotTooSoon;
+
+  /// No description provided for @postSlotTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} tomorrow'**
+  String postSlotTomorrow(String time);
+
+  /// No description provided for @postSlotSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{time}'**
+  String postSlotSemantics(String time);
+
+  /// No description provided for @postSlotSemanticsSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{time}, selected'**
+  String postSlotSemanticsSelected(String time);
+
+  /// No description provided for @postSlotSemanticsTooSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'{time}, too soon, not available'**
+  String postSlotSemanticsTooSoon(String time);
+
+  /// No description provided for @postLeadHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'New employers can post at least {lead} ahead.'**
+  String postLeadHelper(String lead);
+
+  /// No description provided for @postLeadHelperTrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'You can post at least {lead} ahead.'**
+  String postLeadHelperTrusted(String lead);
+
+  /// No description provided for @postEndsNextDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends tomorrow at {time}'**
+  String postEndsNextDay(String time);
+
+  /// No description provided for @postEndErr.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an end time after the start time.'**
+  String get postEndErr;
+
+  /// No description provided for @postStartErrSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Start time is too soon. The earliest is {time}.'**
+  String postStartErrSoon(String time);
+
+  /// No description provided for @postUseEarliest.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {time}'**
+  String postUseEarliest(String time);
+
+  /// No description provided for @postStartErrFar.
+  ///
+  /// In en, this message translates to:
+  /// **'That is too far ahead. Pick a date within 60 days.'**
+  String get postStartErrFar;
+
+  /// No description provided for @postPayHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'One fixed amount. No ranges.'**
+  String get postPayHelper;
+
+  /// No description provided for @postPayTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay is'**
+  String get postPayTypeLabel;
+
+  /// No description provided for @postPayDay.
+  ///
+  /// In en, this message translates to:
+  /// **'per day'**
+  String get postPayDay;
+
+  /// No description provided for @postPayHour.
+  ///
+  /// In en, this message translates to:
+  /// **'per hour'**
+  String get postPayHour;
+
+  /// No description provided for @postPayFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'for the whole job'**
+  String get postPayFixed;
+
+  /// No description provided for @postPayErrEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the pay.'**
+  String get postPayErrEmpty;
+
+  /// No description provided for @postPayErrMax.
+  ///
+  /// In en, this message translates to:
+  /// **'That is too high. Enter up to Rs {max}.'**
+  String postPayErrMax(int max);
+
+  /// No description provided for @postPayWarnDay.
+  ///
+  /// In en, this message translates to:
+  /// **'This is less than Rs {floor} a day. Workers may skip it. You can still post.'**
+  String postPayWarnDay(int floor);
+
+  /// No description provided for @postPayWarnHour.
+  ///
+  /// In en, this message translates to:
+  /// **'This is less than Rs {floor} an hour. Workers may skip it. You can still post.'**
+  String postPayWarnHour(int floor);
+
+  /// No description provided for @postPayWarnFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'This is less than Rs {floor} for each hour of the job. Workers may skip it. You can still post.'**
+  String postPayWarnFixed(int floor);
+
+  /// No description provided for @postPayWarnHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the amount. It is higher than usual pay near Kottayam. You can still post.'**
+  String get postPayWarnHigh;
+
+  /// No description provided for @postBackupsLowerFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower backups first to add more workers.'**
+  String get postBackupsLowerFirst;
+
+  /// No description provided for @postCountsAnnounce.
+  ///
+  /// In en, this message translates to:
+  /// **'{needed, plural, =1{1 worker needed} other{{needed} workers needed}}. {backups, plural, =0{No backups} =1{1 backup} other{{backups} backups}}.'**
+  String postCountsAnnounce(int needed, int backups);
+
+  /// No description provided for @postWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get postWhere;
+
+  /// No description provided for @postWhereSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'My saved place'**
+  String get postWhereSaved;
+
+  /// No description provided for @postWhereOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Another place'**
+  String get postWhereOther;
+
+  /// No description provided for @postWhereNear.
+  ///
+  /// In en, this message translates to:
+  /// **'Near {area}'**
+  String postWhereNear(String area);
+
+  /// No description provided for @postWhereChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change place'**
+  String get postWhereChange;
+
+  /// No description provided for @postWherePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the place on the map'**
+  String get postWherePick;
+
+  /// No description provided for @postKindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What kind of place is it?'**
+  String get postKindLabel;
+
+  /// No description provided for @postKindBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'A business or shop'**
+  String get postKindBusiness;
+
+  /// No description provided for @postKindHome.
+  ///
+  /// In en, this message translates to:
+  /// **'A home or private place'**
+  String get postKindHome;
+
+  /// No description provided for @postKindErr.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one.'**
+  String get postKindErr;
+
+  /// No description provided for @postPlaceErr.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the place on the map.'**
+  String get postPlaceErr;
+
+  /// No description provided for @postExpoExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Workers see this place on the map before they apply.'**
+  String get postExpoExact;
+
+  /// No description provided for @postExpoFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first job shows an area. After we check it, a business can show its exact place.'**
+  String get postExpoFirst;
+
+  /// No description provided for @postExpoApprox.
+  ///
+  /// In en, this message translates to:
+  /// **'Workers see only an area until you confirm them. Your exact address stays private.'**
+  String get postExpoApprox;
+
+  /// No description provided for @postHintLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Landmark or directions (optional)'**
+  String get postHintLabel;
+
+  /// No description provided for @postHintLabelRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Landmark or directions'**
+  String get postHintLabelRequired;
+
+  /// No description provided for @postHintHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Only workers you confirm see this. We delete the exact place 7 days after the job.'**
+  String get postHintHelper;
+
+  /// No description provided for @postHintErrLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Use up to 200 letters.'**
+  String get postHintErrLong;
+
+  /// No description provided for @postHintErrRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a landmark or directions for a home or private place.'**
+  String get postHintErrRequired;
+
+  /// No description provided for @postSavedAddressNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We use the address saved in your hiring details.'**
+  String get postSavedAddressNote;
+
+  /// No description provided for @postDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details and requirements'**
+  String get postDetails;
+
+  /// No description provided for @postDetailsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No requirements} =1{1 requirement} other{{count} requirements}}'**
+  String postDetailsSummary(int count);
+
+  /// No description provided for @postDescLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get postDescLabel;
+
+  /// No description provided for @postDescHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not add phone numbers or links. Workers get your contact after you confirm them.'**
+  String get postDescHelper;
+
+  /// No description provided for @postDescErrLong.
+  ///
+  /// In en, this message translates to:
+  /// **'That is too long. Use up to 2000 letters.'**
+  String get postDescErrLong;
+
+  /// No description provided for @postReqLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Good to know'**
+  String get postReqLabel;
+
+  /// No description provided for @postReqExperience.
+  ///
+  /// In en, this message translates to:
+  /// **'Experience needed'**
+  String get postReqExperience;
+
+  /// No description provided for @postReqTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Own transport'**
+  String get postReqTransport;
+
+  /// No description provided for @postReqNeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Neat clothes'**
+  String get postReqNeat;
+
+  /// No description provided for @postReqLift.
+  ///
+  /// In en, this message translates to:
+  /// **'Can lift heavy things'**
+  String get postReqLift;
+
+  /// No description provided for @postReqTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Own tools'**
+  String get postReqTools;
+
+  /// No description provided for @postReqFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food provided'**
+  String get postReqFood;
+
+  /// No description provided for @postReqLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Can work late'**
+  String get postReqLate;
+
+  /// No description provided for @postFixCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Fix 1 thing to continue} other{Fix {count} things to continue}}'**
+  String postFixCount(int count);
+
+  /// No description provided for @postDraftBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Your draft is back.'**
+  String get postDraftBack;
+
+  /// No description provided for @postDraftStartOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Start over'**
+  String get postDraftStartOver;
+
+  /// No description provided for @postErrMarked.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this text.'**
+  String get postErrMarked;
+
+  /// No description provided for @previewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your job'**
+  String get previewTitle;
+
+  /// No description provided for @previewIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'This is how workers see it.'**
+  String get previewIntro;
+
+  /// No description provided for @previewAreaLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Area near {area}'**
+  String previewAreaLine(String area);
+
+  /// No description provided for @previewNearLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Near {area}'**
+  String previewNearLine(String area);
+
+  /// No description provided for @previewNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 worker needed} other{{count} workers needed}}'**
+  String previewNeeded(int count);
+
+  /// No description provided for @previewBackups.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No backups} =1{1 backup} other{{count} backups}}'**
+  String previewBackups(int count);
+
+  /// No description provided for @previewLandmarkNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only confirmed workers see this.'**
+  String get previewLandmarkNote;
+
+  /// No description provided for @previewNoteFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first job is checked before workers see it. This usually takes less than a day.'**
+  String get previewNoteFirst;
+
+  /// No description provided for @previewNoteStillChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Jobs from new employers are checked until your first job is cleared.'**
+  String get previewNoteStillChecked;
+
+  /// No description provided for @previewNoteComp.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay is settled directly with workers. If you cancel late, you may owe them compensation.'**
+  String get previewNoteComp;
+
+  /// No description provided for @previewNoteNumberNew.
+  ///
+  /// In en, this message translates to:
+  /// **'You see a worker\'s number after they tap \"Yes, I\'m coming\".'**
+  String get previewNoteNumberNew;
+
+  /// No description provided for @previewNoteNumberTrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'You see a worker\'s number as soon as you confirm them.'**
+  String get previewNoteNumberTrusted;
+
+  /// No description provided for @previewStale.
+  ///
+  /// In en, this message translates to:
+  /// **'The start time is now too soon.'**
+  String get previewStale;
+
+  /// No description provided for @previewChangeTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Change time'**
+  String get previewChangeTime;
+
+  /// No description provided for @previewPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post job'**
+  String get previewPost;
+
+  /// No description provided for @previewPosting.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting'**
+  String get previewPosting;
+
+  /// No description provided for @previewEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get previewEdit;
+
+  /// No description provided for @postedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Posted.'**
+  String get postedTitle;
+
+  /// No description provided for @postedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We will tell you when people apply.'**
+  String get postedBody;
+
+  /// No description provided for @postedSeePosts.
+  ///
+  /// In en, this message translates to:
+  /// **'See my posts'**
+  String get postedSeePosts;
+
+  /// No description provided for @postedAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Post another job'**
+  String get postedAnother;
+
+  /// No description provided for @postedSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Job posted.'**
+  String get postedSpoken;
+
+  /// No description provided for @heldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We are checking your job'**
+  String get heldTitle;
+
+  /// No description provided for @heldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We check the first job of every new employer before workers see it. Your job is saved.'**
+  String get heldBody;
+
+  /// No description provided for @heldUsually.
+  ///
+  /// In en, this message translates to:
+  /// **'This usually takes less than a day. We will tell you when it is done.'**
+  String get heldUsually;
+
+  /// No description provided for @heldNoRepost.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not need to post it again.'**
+  String get heldNoRepost;
+
+  /// No description provided for @heldStartPasses.
+  ///
+  /// In en, this message translates to:
+  /// **'If your start time passes first, you will need to post again.'**
+  String get heldStartPasses;
+
+  /// No description provided for @heldSeePosts.
+  ///
+  /// In en, this message translates to:
+  /// **'See my posts'**
+  String get heldSeePosts;
+
+  /// No description provided for @heldBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Under review. Workers cannot see this job yet.'**
+  String get heldBanner;
+
+  /// No description provided for @postErrLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Start time is too soon. You can post at least {lead} ahead. The earliest is {time}.'**
+  String postErrLead(String lead, String time);
+
+  /// No description provided for @postErrHorizon.
+  ///
+  /// In en, this message translates to:
+  /// **'That is too far ahead. Pick a date within 60 days.'**
+  String get postErrHorizon;
+
+  /// No description provided for @postErrRate.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached today\'s limit for new jobs. Try again tomorrow. Your job is saved here.'**
+  String get postErrRate;
+
+  /// No description provided for @postErrActive.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {count} open jobs. Cancel one to post another.'**
+  String postErrActive(int count);
+
+  /// No description provided for @postErrPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'We cannot post this job as written. Change the title or details and try again.'**
+  String get postErrPolicy;
+
+  /// No description provided for @postErrNewSlots.
+  ///
+  /// In en, this message translates to:
+  /// **'New employers can book {total} people in total. Lower the numbers.'**
+  String postErrNewSlots(int total);
+
+  /// No description provided for @postErrNewHours.
+  ///
+  /// In en, this message translates to:
+  /// **'New employers can post jobs up to {hours} hours long. Shorten the time.'**
+  String postErrNewHours(int hours);
+
+  /// No description provided for @postErrCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the number of workers and backups.'**
+  String get postErrCounts;
+
+  /// No description provided for @postErrArea.
+  ///
+  /// In en, this message translates to:
+  /// **'This place is outside Kottayam. Find My Work works in Kottayam for now. Choose another place.'**
+  String get postErrArea;
+
+  /// No description provided for @postErrProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish your hiring details first.'**
+  String get postErrProfile;
+
+  /// No description provided for @postErrProfileCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up hiring'**
+  String get postErrProfileCta;
+
+  /// No description provided for @postErrSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'We are not sure the job was sent. Tap Post job again. It will not post twice.'**
+  String get postErrSlow;
+
+  /// No description provided for @postErrField.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this and try again.'**
+  String get postErrField;
+
+  /// No description provided for @postErrSeeMyPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'See my posts'**
+  String get postErrSeeMyPosts;
+
+  /// No description provided for @owedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot post right now'**
+  String get owedTitle;
+
+  /// No description provided for @owedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A worker is owed money for a job you cancelled late. You can post again when they say they got it.'**
+  String get owedBody;
+
+  /// No description provided for @owedCta.
+  ///
+  /// In en, this message translates to:
+  /// **'How this works'**
+  String get owedCta;
+
+  /// No description provided for @myPostsSegActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get myPostsSegActive;
+
+  /// No description provided for @myPostsSegFilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled'**
+  String get myPostsSegFilled;
+
+  /// No description provided for @myPostsSegPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Past'**
+  String get myPostsSegPast;
+
+  /// No description provided for @myPostsSegSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Show posts'**
+  String get myPostsSegSemantics;
+
+  /// No description provided for @myPostsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Post your first job'**
+  String get myPostsEmptyTitle;
+
+  /// No description provided for @myPostsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is free. It takes about a minute.'**
+  String get myPostsEmptyBody;
+
+  /// No description provided for @myPostsEmptyCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Post a job'**
+  String get myPostsEmptyCta;
+
+  /// No description provided for @myPostsEmptySeg.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet.'**
+  String get myPostsEmptySeg;
+
+  /// No description provided for @myPostsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load your posts. Retry.'**
+  String get myPostsLoadError;
+
+  /// No description provided for @myPostsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time} ago'**
+  String myPostsUpdated(String time);
+
+  /// No description provided for @myPostsJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated just now'**
+  String get myPostsJustNow;
+
+  /// No description provided for @postStatusLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get postStatusLive;
+
+  /// No description provided for @postStatusHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Under review'**
+  String get postStatusHeld;
+
+  /// No description provided for @postStatusRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not published'**
+  String get postStatusRemoved;
+
+  /// No description provided for @postStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get postStatusCancelled;
+
+  /// No description provided for @postStatusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get postStatusExpired;
+
+  /// No description provided for @postStatusFilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled'**
+  String get postStatusFilled;
+
+  /// No description provided for @postStatusEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get postStatusEnded;
+
+  /// No description provided for @postCardSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {status}, {when}, {counts}'**
+  String postCardSemantics(String title, String status, String when, String counts);
+
+  /// No description provided for @jobDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your post'**
+  String get jobDetailTitle;
+
+  /// No description provided for @jobDetailNoEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Need to change something? Cancel this job and post it again.'**
+  String get jobDetailNoEdit;
+
+  /// No description provided for @jobDetailCancelSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'To cancel this job, contact support.'**
+  String get jobDetailCancelSupport;
+
+  /// No description provided for @jobDetailPosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Posted {date}'**
+  String jobDetailPosted(String date);
+
+  /// No description provided for @jobDetailBackupsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups {done} of {total}'**
+  String jobDetailBackupsOf(int done, int total);
+
+  /// No description provided for @jobDetailAddressSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Address saved. Workers see it only after you accept them.'**
+  String get jobDetailAddressSaved;
+
+  /// No description provided for @jobDetailRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not published. This post did not meet our posting rules.'**
+  String get jobDetailRemoved;
+
+  /// No description provided for @jobDetailExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This job has ended. Post it again if you still need workers.'**
+  String get jobDetailExpired;
+
+  /// No description provided for @jobDetailExpiredReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired before review. Post again.'**
+  String get jobDetailExpiredReview;
+
+  /// No description provided for @jobDetailNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not find this job.'**
+  String get jobDetailNotFound;
+
+  /// No description provided for @cancelButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel job'**
+  String get cancelButton;
+
+  /// No description provided for @cancelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this job?'**
+  String get cancelTitle;
+
+  /// No description provided for @cancelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Workers will not see it any more. It costs you nothing because no one is confirmed.'**
+  String get cancelBody;
+
+  /// No description provided for @cancelReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Why are you cancelling?'**
+  String get cancelReasonLabel;
+
+  /// No description provided for @cancelReasonNone.
+  ///
+  /// In en, this message translates to:
+  /// **'I do not need workers now'**
+  String get cancelReasonNone;
+
+  /// No description provided for @cancelReasonWeather.
+  ///
+  /// In en, this message translates to:
+  /// **'Bad weather'**
+  String get cancelReasonWeather;
+
+  /// No description provided for @cancelReasonVenue.
+  ///
+  /// In en, this message translates to:
+  /// **'The place is not available'**
+  String get cancelReasonVenue;
+
+  /// No description provided for @cancelReasonElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'I found someone else'**
+  String get cancelReasonElsewhere;
+
+  /// No description provided for @cancelReasonEmergency.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical or family emergency'**
+  String get cancelReasonEmergency;
+
+  /// No description provided for @cancelReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Another reason'**
+  String get cancelReasonOther;
+
+  /// No description provided for @cancelNeedReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a reason to continue.'**
+  String get cancelNeedReason;
+
+  /// No description provided for @cancelKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep job'**
+  String get cancelKeep;
+
+  /// No description provided for @cancelDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Job cancelled.'**
+  String get cancelDone;
+
+  /// No description provided for @cancelErrState.
+  ///
+  /// In en, this message translates to:
+  /// **'This job cannot be cancelled now.'**
+  String get cancelErrState;
+
+  /// No description provided for @cancelErrNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not find this job.'**
+  String get cancelErrNotFound;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

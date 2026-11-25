@@ -172,19 +172,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get snackLater => 'This screen is not built yet.';
 
   @override
-  String get snackShellOnly => 'This is the app shell. Nothing was posted.';
-
-  @override
-  String snackAccepted(String name) {
-    return '$name accepted (shell only).';
-  }
-
-  @override
-  String snackRejected(String name) {
-    return '$name rejected (shell only).';
-  }
-
-  @override
   String get emptyFeedTitle => 'No jobs match';
 
   @override
@@ -312,11 +299,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get meGallery => 'Component gallery (debug)';
 
   @override
-  String postsWaitingHeader(String title) {
-    return 'Waiting for your reply: $title';
-  }
-
-  @override
   String postsConfirmedOf(int done, int total) {
     return 'Confirmed $done of $total';
   }
@@ -345,9 +327,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get postJobTitle => 'Title';
 
   @override
-  String get postJobTitleHint => 'Waiter / server';
-
-  @override
   String get postWhen => 'When';
 
   @override
@@ -374,12 +353,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String postCapReached(int total) {
-    return 'You have reached the limit of $total people for new employers';
+    return 'You have reached the limit of $total people for new employers.';
   }
 
   @override
-  String postBackupsAutoNote(int total) {
-    return 'Backups set to 0: new employers can book $total people in total';
+  String postBackupsAutoNote(int n, int total) {
+    return 'Backups set to $n: new employers can book $total people in total.';
   }
 
   @override
@@ -1269,4 +1248,669 @@ class AppLocalizationsEn extends AppLocalizations {
   String meSummaryBusiness(String name, String type) {
     return '$name, $type';
   }
+
+  @override
+  String get postCategoryHelper => 'Pick the closest kind of work. We fill in the rest.';
+
+  @override
+  String postFilledFrom(String category) {
+    return 'Filled in from $category. Change anything.';
+  }
+
+  @override
+  String get postCategoryErr => 'Pick a kind of work.';
+
+  @override
+  String get postTitleHintCateringWaiter => 'Waiter / server';
+
+  @override
+  String get postTitleHintKitchenHelper => 'Kitchen helper';
+
+  @override
+  String get postTitleHintWorkshopAssistant => 'Workshop assistant';
+
+  @override
+  String get postTitleHintAutomotiveHelper => 'Vehicle workshop helper';
+
+  @override
+  String get postTitleHintShopAssistant => 'Shop assistant';
+
+  @override
+  String get postTitleHintDelivery => 'Delivery helper';
+
+  @override
+  String get postTitleHintEventStaff => 'Event helper';
+
+  @override
+  String get postTitleHintLoadingUnloading => 'Loading and unloading';
+
+  @override
+  String get postTitleHintFarmField => 'Farm worker';
+
+  @override
+  String get postTitleHintCleaning => 'Cleaning helper';
+
+  @override
+  String get postTitleHintOther => 'Say the job in a few words';
+
+  @override
+  String postTitleUseHint(String title) {
+    return 'Use \"$title\"';
+  }
+
+  @override
+  String get postDescDefaultCateringWaiter => 'Help serve guests at an event.';
+
+  @override
+  String get postDescDefaultKitchenHelper => 'Help in the kitchen with cutting and cleaning.';
+
+  @override
+  String get postDescDefaultWorkshopAssistant => 'Help in the workshop.';
+
+  @override
+  String get postDescDefaultAutomotiveHelper => 'Help with vehicle repair work.';
+
+  @override
+  String get postDescDefaultShopAssistant => 'Help customers and keep the shop tidy.';
+
+  @override
+  String get postDescDefaultDelivery => 'Deliver items in and near Kottayam.';
+
+  @override
+  String get postDescDefaultEventStaff => 'Help set up and run an event.';
+
+  @override
+  String get postDescDefaultLoadingUnloading => 'Load and unload goods.';
+
+  @override
+  String get postDescDefaultFarmField => 'Help with work in the field.';
+
+  @override
+  String get postDescDefaultCleaning => 'Clean the place and keep it tidy.';
+
+  @override
+  String get postTitleErrShort => 'Enter a title with at least 3 letters.';
+
+  @override
+  String get postTitleErrLong => 'That title is too long. Use up to 80 letters.';
+
+  @override
+  String get postDatePick => 'Pick a date';
+
+  @override
+  String get postDateHelper => 'You can post up to 60 days ahead.';
+
+  @override
+  String get postTodayLate => 'Too late to post for today.';
+
+  @override
+  String get postStarts => 'Starts';
+
+  @override
+  String get postEnds => 'Ends';
+
+  @override
+  String get postStartSheet => 'Start time';
+
+  @override
+  String get postEndSheet => 'End time';
+
+  @override
+  String get postSlotSelected => 'Selected';
+
+  @override
+  String get postSlotTooSoon => 'Too soon';
+
+  @override
+  String postSlotTomorrow(String time) {
+    return '$time tomorrow';
+  }
+
+  @override
+  String postSlotSemantics(String time) {
+    return '$time';
+  }
+
+  @override
+  String postSlotSemanticsSelected(String time) {
+    return '$time, selected';
+  }
+
+  @override
+  String postSlotSemanticsTooSoon(String time) {
+    return '$time, too soon, not available';
+  }
+
+  @override
+  String postLeadHelper(String lead) {
+    return 'New employers can post at least $lead ahead.';
+  }
+
+  @override
+  String postLeadHelperTrusted(String lead) {
+    return 'You can post at least $lead ahead.';
+  }
+
+  @override
+  String postEndsNextDay(String time) {
+    return 'Ends tomorrow at $time';
+  }
+
+  @override
+  String get postEndErr => 'Pick an end time after the start time.';
+
+  @override
+  String postStartErrSoon(String time) {
+    return 'Start time is too soon. The earliest is $time.';
+  }
+
+  @override
+  String postUseEarliest(String time) {
+    return 'Use $time';
+  }
+
+  @override
+  String get postStartErrFar => 'That is too far ahead. Pick a date within 60 days.';
+
+  @override
+  String get postPayHelper => 'One fixed amount. No ranges.';
+
+  @override
+  String get postPayTypeLabel => 'Pay is';
+
+  @override
+  String get postPayDay => 'per day';
+
+  @override
+  String get postPayHour => 'per hour';
+
+  @override
+  String get postPayFixed => 'for the whole job';
+
+  @override
+  String get postPayErrEmpty => 'Enter the pay.';
+
+  @override
+  String postPayErrMax(int max) {
+    return 'That is too high. Enter up to Rs $max.';
+  }
+
+  @override
+  String postPayWarnDay(int floor) {
+    return 'This is less than Rs $floor a day. Workers may skip it. You can still post.';
+  }
+
+  @override
+  String postPayWarnHour(int floor) {
+    return 'This is less than Rs $floor an hour. Workers may skip it. You can still post.';
+  }
+
+  @override
+  String postPayWarnFixed(int floor) {
+    return 'This is less than Rs $floor for each hour of the job. Workers may skip it. You can still post.';
+  }
+
+  @override
+  String get postPayWarnHigh => 'Check the amount. It is higher than usual pay near Kottayam. You can still post.';
+
+  @override
+  String get postBackupsLowerFirst => 'Lower backups first to add more workers.';
+
+  @override
+  String postCountsAnnounce(int needed, int backups) {
+    String _temp0 = intl.Intl.pluralLogic(
+      needed,
+      locale: localeName,
+      other: '$needed workers needed',
+      one: '1 worker needed',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      backups,
+      locale: localeName,
+      other: '$backups backups',
+      one: '1 backup',
+      zero: 'No backups',
+    );
+    return '$_temp0. $_temp1.';
+  }
+
+  @override
+  String get postWhere => 'Where';
+
+  @override
+  String get postWhereSaved => 'My saved place';
+
+  @override
+  String get postWhereOther => 'Another place';
+
+  @override
+  String postWhereNear(String area) {
+    return 'Near $area';
+  }
+
+  @override
+  String get postWhereChange => 'Change place';
+
+  @override
+  String get postWherePick => 'Choose the place on the map';
+
+  @override
+  String get postKindLabel => 'What kind of place is it?';
+
+  @override
+  String get postKindBusiness => 'A business or shop';
+
+  @override
+  String get postKindHome => 'A home or private place';
+
+  @override
+  String get postKindErr => 'Pick one.';
+
+  @override
+  String get postPlaceErr => 'Choose the place on the map.';
+
+  @override
+  String get postExpoExact => 'Workers see this place on the map before they apply.';
+
+  @override
+  String get postExpoFirst => 'Your first job shows an area. After we check it, a business can show its exact place.';
+
+  @override
+  String get postExpoApprox => 'Workers see only an area until you confirm them. Your exact address stays private.';
+
+  @override
+  String get postHintLabel => 'Landmark or directions (optional)';
+
+  @override
+  String get postHintLabelRequired => 'Landmark or directions';
+
+  @override
+  String get postHintHelper => 'Only workers you confirm see this. We delete the exact place 7 days after the job.';
+
+  @override
+  String get postHintErrLong => 'Use up to 200 letters.';
+
+  @override
+  String get postHintErrRequired => 'Add a landmark or directions for a home or private place.';
+
+  @override
+  String get postSavedAddressNote => 'We use the address saved in your hiring details.';
+
+  @override
+  String get postDetails => 'Details and requirements';
+
+  @override
+  String postDetailsSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count requirements',
+      one: '1 requirement',
+      zero: 'No requirements',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get postDescLabel => 'Details';
+
+  @override
+  String get postDescHelper => 'Do not add phone numbers or links. Workers get your contact after you confirm them.';
+
+  @override
+  String get postDescErrLong => 'That is too long. Use up to 2000 letters.';
+
+  @override
+  String get postReqLabel => 'Good to know';
+
+  @override
+  String get postReqExperience => 'Experience needed';
+
+  @override
+  String get postReqTransport => 'Own transport';
+
+  @override
+  String get postReqNeat => 'Neat clothes';
+
+  @override
+  String get postReqLift => 'Can lift heavy things';
+
+  @override
+  String get postReqTools => 'Own tools';
+
+  @override
+  String get postReqFood => 'Food provided';
+
+  @override
+  String get postReqLate => 'Can work late';
+
+  @override
+  String postFixCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Fix $count things to continue',
+      one: 'Fix 1 thing to continue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get postDraftBack => 'Your draft is back.';
+
+  @override
+  String get postDraftStartOver => 'Start over';
+
+  @override
+  String get postErrMarked => 'Check this text.';
+
+  @override
+  String get previewTitle => 'Check your job';
+
+  @override
+  String get previewIntro => 'This is how workers see it.';
+
+  @override
+  String previewAreaLine(String area) {
+    return 'Area near $area';
+  }
+
+  @override
+  String previewNearLine(String area) {
+    return 'Near $area';
+  }
+
+  @override
+  String previewNeeded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count workers needed',
+      one: '1 worker needed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String previewBackups(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count backups',
+      one: '1 backup',
+      zero: 'No backups',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get previewLandmarkNote => 'Only confirmed workers see this.';
+
+  @override
+  String get previewNoteFirst => 'Your first job is checked before workers see it. This usually takes less than a day.';
+
+  @override
+  String get previewNoteStillChecked => 'Jobs from new employers are checked until your first job is cleared.';
+
+  @override
+  String get previewNoteComp =>
+      'Pay is settled directly with workers. If you cancel late, you may owe them compensation.';
+
+  @override
+  String get previewNoteNumberNew => 'You see a worker\'s number after they tap \"Yes, I\'m coming\".';
+
+  @override
+  String get previewNoteNumberTrusted => 'You see a worker\'s number as soon as you confirm them.';
+
+  @override
+  String get previewStale => 'The start time is now too soon.';
+
+  @override
+  String get previewChangeTime => 'Change time';
+
+  @override
+  String get previewPost => 'Post job';
+
+  @override
+  String get previewPosting => 'Posting';
+
+  @override
+  String get previewEdit => 'Edit';
+
+  @override
+  String get postedTitle => 'Posted.';
+
+  @override
+  String get postedBody => 'We will tell you when people apply.';
+
+  @override
+  String get postedSeePosts => 'See my posts';
+
+  @override
+  String get postedAnother => 'Post another job';
+
+  @override
+  String get postedSpoken => 'Job posted.';
+
+  @override
+  String get heldTitle => 'We are checking your job';
+
+  @override
+  String get heldBody => 'We check the first job of every new employer before workers see it. Your job is saved.';
+
+  @override
+  String get heldUsually => 'This usually takes less than a day. We will tell you when it is done.';
+
+  @override
+  String get heldNoRepost => 'You do not need to post it again.';
+
+  @override
+  String get heldStartPasses => 'If your start time passes first, you will need to post again.';
+
+  @override
+  String get heldSeePosts => 'See my posts';
+
+  @override
+  String get heldBanner => 'Under review. Workers cannot see this job yet.';
+
+  @override
+  String postErrLead(String lead, String time) {
+    return 'Start time is too soon. You can post at least $lead ahead. The earliest is $time.';
+  }
+
+  @override
+  String get postErrHorizon => 'That is too far ahead. Pick a date within 60 days.';
+
+  @override
+  String get postErrRate => 'You have reached today\'s limit for new jobs. Try again tomorrow. Your job is saved here.';
+
+  @override
+  String postErrActive(int count) {
+    return 'You have $count open jobs. Cancel one to post another.';
+  }
+
+  @override
+  String get postErrPolicy => 'We cannot post this job as written. Change the title or details and try again.';
+
+  @override
+  String postErrNewSlots(int total) {
+    return 'New employers can book $total people in total. Lower the numbers.';
+  }
+
+  @override
+  String postErrNewHours(int hours) {
+    return 'New employers can post jobs up to $hours hours long. Shorten the time.';
+  }
+
+  @override
+  String get postErrCounts => 'Check the number of workers and backups.';
+
+  @override
+  String get postErrArea =>
+      'This place is outside Kottayam. Find My Work works in Kottayam for now. Choose another place.';
+
+  @override
+  String get postErrProfile => 'Finish your hiring details first.';
+
+  @override
+  String get postErrProfileCta => 'Set up hiring';
+
+  @override
+  String get postErrSlow => 'We are not sure the job was sent. Tap Post job again. It will not post twice.';
+
+  @override
+  String get postErrField => 'Check this and try again.';
+
+  @override
+  String get postErrSeeMyPosts => 'See my posts';
+
+  @override
+  String get owedTitle => 'You cannot post right now';
+
+  @override
+  String get owedBody =>
+      'A worker is owed money for a job you cancelled late. You can post again when they say they got it.';
+
+  @override
+  String get owedCta => 'How this works';
+
+  @override
+  String get myPostsSegActive => 'Active';
+
+  @override
+  String get myPostsSegFilled => 'Filled';
+
+  @override
+  String get myPostsSegPast => 'Past';
+
+  @override
+  String get myPostsSegSemantics => 'Show posts';
+
+  @override
+  String get myPostsEmptyTitle => 'Post your first job';
+
+  @override
+  String get myPostsEmptyBody => 'It is free. It takes about a minute.';
+
+  @override
+  String get myPostsEmptyCta => 'Post a job';
+
+  @override
+  String get myPostsEmptySeg => 'Nothing here yet.';
+
+  @override
+  String get myPostsLoadError => 'We could not load your posts. Retry.';
+
+  @override
+  String myPostsUpdated(String time) {
+    return 'Updated $time ago';
+  }
+
+  @override
+  String get myPostsJustNow => 'Updated just now';
+
+  @override
+  String get postStatusLive => 'Live';
+
+  @override
+  String get postStatusHeld => 'Under review';
+
+  @override
+  String get postStatusRemoved => 'Not published';
+
+  @override
+  String get postStatusCancelled => 'Cancelled';
+
+  @override
+  String get postStatusExpired => 'Expired';
+
+  @override
+  String get postStatusFilled => 'Filled';
+
+  @override
+  String get postStatusEnded => 'Ended';
+
+  @override
+  String postCardSemantics(String title, String status, String when, String counts) {
+    return '$title, $status, $when, $counts';
+  }
+
+  @override
+  String get jobDetailTitle => 'Your post';
+
+  @override
+  String get jobDetailNoEdit => 'Need to change something? Cancel this job and post it again.';
+
+  @override
+  String get jobDetailCancelSupport => 'To cancel this job, contact support.';
+
+  @override
+  String jobDetailPosted(String date) {
+    return 'Posted $date';
+  }
+
+  @override
+  String jobDetailBackupsOf(int done, int total) {
+    return 'Backups $done of $total';
+  }
+
+  @override
+  String get jobDetailAddressSaved => 'Address saved. Workers see it only after you accept them.';
+
+  @override
+  String get jobDetailRemoved => 'Not published. This post did not meet our posting rules.';
+
+  @override
+  String get jobDetailExpired => 'This job has ended. Post it again if you still need workers.';
+
+  @override
+  String get jobDetailExpiredReview => 'Expired before review. Post again.';
+
+  @override
+  String get jobDetailNotFound => 'We could not find this job.';
+
+  @override
+  String get cancelButton => 'Cancel job';
+
+  @override
+  String get cancelTitle => 'Cancel this job?';
+
+  @override
+  String get cancelBody => 'Workers will not see it any more. It costs you nothing because no one is confirmed.';
+
+  @override
+  String get cancelReasonLabel => 'Why are you cancelling?';
+
+  @override
+  String get cancelReasonNone => 'I do not need workers now';
+
+  @override
+  String get cancelReasonWeather => 'Bad weather';
+
+  @override
+  String get cancelReasonVenue => 'The place is not available';
+
+  @override
+  String get cancelReasonElsewhere => 'I found someone else';
+
+  @override
+  String get cancelReasonEmergency => 'Medical or family emergency';
+
+  @override
+  String get cancelReasonOther => 'Another reason';
+
+  @override
+  String get cancelNeedReason => 'Choose a reason to continue.';
+
+  @override
+  String get cancelKeep => 'Keep job';
+
+  @override
+  String get cancelDone => 'Job cancelled.';
+
+  @override
+  String get cancelErrState => 'This job cannot be cancelled now.';
+
+  @override
+  String get cancelErrNotFound => 'We could not find this job.';
 }

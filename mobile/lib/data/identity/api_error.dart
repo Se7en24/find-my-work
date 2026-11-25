@@ -39,6 +39,27 @@ enum ApiErrorCode {
   invalidBio,
   invalidAddress,
 
+  // Posting a job and cancelling it (slice 2)
+  invalidText,
+  invalidCategory,
+  invalidPay,
+  invalidSchedule,
+  startOutOfRange,
+  invalidSiteKind,
+  invalidCounts,
+  newEmployerLimit,
+  invalidPlace,
+  invalidPayload,
+  tooManyActiveJobs,
+  compensationOwed,
+  employerProfileRequired,
+  invalidReason,
+  notFound,
+  invalidState,
+
+  /// The call did not finish in time (set by the app, never by the server).
+  timeout,
+
   // Phone login (GoTrue)
   otpInvalid,
   otpRateLimited,
@@ -69,6 +90,22 @@ enum ApiErrorCode {
     'INVALID_RADIUS' => invalidRadius,
     'INVALID_BIO' => invalidBio,
     'INVALID_ADDRESS' => invalidAddress,
+    'INVALID_TEXT' => invalidText,
+    'INVALID_CATEGORY' => invalidCategory,
+    'INVALID_PAY' => invalidPay,
+    'INVALID_SCHEDULE' => invalidSchedule,
+    'START_OUT_OF_RANGE' => startOutOfRange,
+    'INVALID_SITE_KIND' => invalidSiteKind,
+    'INVALID_COUNTS' => invalidCounts,
+    'NEW_EMPLOYER_LIMIT' => newEmployerLimit,
+    'INVALID_PLACE' => invalidPlace,
+    'INVALID_PAYLOAD' => invalidPayload,
+    'TOO_MANY_ACTIVE_JOBS' => tooManyActiveJobs,
+    'COMPENSATION_OWED' => compensationOwed,
+    'EMPLOYER_PROFILE_REQUIRED' => employerProfileRequired,
+    'INVALID_REASON' => invalidReason,
+    'NOT_FOUND' => notFound,
+    'INVALID_STATE' => invalidState,
     _ => unknown,
   };
 }

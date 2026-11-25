@@ -1,111 +1,296 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/providers.dart';
+import '../../app/employer_providers.dart';
+import '../../app/session.dart';
 import '../../app/router.dart';
 import '../../core/app_config.dart';
 import '../../core/icons.dart';
 import '../../core/mode.dart';
 import '../../core/tokens.dart';
 import '../../core/typography.dart';
-import '../../data/models.dart';
+import '../../core/format.dart';
+import '../../data/employer/job_models.dart';
+import '../../data/identity/api_error.dart';
 import '../../l10n/app_localizations.dart';
-import '../../widgets/applicant_card.dart';
-import '../../widgets/fmw_snackbar.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/fmw_button.dart';
+import '../../widgets/fmw_chip.dart';
+import '../../widgets/fmw_ink_well.dart';
 import '../../widgets/fmw_top_bar.dart';
 import '../../widgets/screen_frame.dart';
+import '../../widgets/skeleton.dart';
+import '../../widgets/status_banner.dart';
 import '../../widgets/when_text.dart';
+import '../auth/error_text.dart';
+import 'post/post_logic.dart';
+import 'post/post_widgets.dart';
 
-/// E07 My Posts (employer home): own posts with confirmed and pending counts,
-/// then the masked applicant list (E08) for the first post. Mock data.
-class MyPostsScreen extends ConsumerWidget {
+enum PostsSegment { active, filled, past }
+
+/// E02 My Posts on real data (UX 2.9.7): my own posts from the database, three
+/// segments, pull to refresh, and every state (loading, empty, error, offline).
+class MyPostsScreen extends ConsumerStatefulWidget {
   const MyPostsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyPostsScreen> createState() => _MyPostsScreenState();
+}
+
+class _MyPostsScreenState extends ConsumerState<MyPostsScreen> {
+  PostsSegment _segment = PostsSegment.active;
+
+  List<MyPost> _inSegment(List<MyPost> all) {
+    final list = all.where((p) {
+      return switch (_segment) {
+        PostsSegment.active => p.isActive,
+        PostsSegment.filled => p.status == PostStatus.filled,
+        PostsSegment.past => !p.isActive && p.status != PostStatus.filled,
+      };
+    }).toList();
+    if (_segment == PostsSegment.past) {
+      list.sort((a, b) => b.startAt.compareTo(a.startAt));
+    } else {
+      list.sort((a, b) => a.startAt.compareTo(b.startAt));
+    }
+    return list;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final now = ref.watch(nowProvider);
-    final posts = ref.watch(postsProvider);
-    final applicants = ref.watch(applicantsProvider);
+    final s = ref.watch(myPostsProvider);
+    final now = ref.watch(clockProvider)().toUtc();
+    final posts = s.posts;
+
+    Widget body;
+    if (posts == null && s.error != null) {
+      body = EmptyState(
+        title: l.myPostsLoadError,
+        body: errorMessage(l, s.error!, context: ErrorContext.load),
+        actionLabel: l.commonRetry,
+        onAction: () => ref.read(myPostsProvider.notifier).refresh(),
+        showShape: false,
+      );
+    } else if (posts == null) {
+      body = const _LoadingList();
+    } else if (posts.isEmpty && s.error == null) {
+      body = EmptyState(
+        title: l.myPostsEmptyTitle,
+        body: l.myPostsEmptyBody,
+        actionLabel: l.myPostsEmptyCta,
+        onAction: () => context.go(Routes.post),
+      );
+    } else {
+      final shown = _inSegment(posts);
+      body = RefreshIndicator(
+        onRefresh: () => ref.read(myPostsProvider.notifier).refresh(),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(FmwSizes.screenMargin, FmwSpacing.s2, FmwSizes.screenMargin, FmwSpacing.s6),
+          children: [
+            if (s.error != null) ...[
+              StatusBanner(message: s.error!.code == ApiErrorCode.network ? l.commonNoInternetKept : l.myPostsLoadError),
+              Row(
+                children: [
+                  if (s.updatedAt != null) Expanded(child: Text(l.myPostsUpdated(_ago(l, now, s.updatedAt!)), style: FmwType.secondary)),
+                  FmwButton(label: l.commonRetry, kind: FmwButtonKind.text, expand: false, onPressed: () => ref.read(myPostsProvider.notifier).refresh()),
+                ],
+              ),
+              const SizedBox(height: FmwSpacing.s2),
+            ],
+            if (shown.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: FmwSpacing.s8),
+                child: Center(child: Text(l.myPostsEmptySeg, style: FmwType.body.copyWith(color: FmwColors.ink2))),
+              ),
+            for (final p in shown) ...[
+              _PostCard(post: p, now: now),
+              const SizedBox(height: FmwSpacing.s3),
+            ],
+          ],
+        ),
+      );
+    }
 
     return ScreenFrame(
-      topBar: FmwTopBar.home(
-        mode: AppMode.employer,
-        area: AppConfig.area,
-        onBellTap: () => context.go(Routes.employerAlerts),
-      ),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(FmwSizes.screenMargin, FmwSpacing.s2, FmwSizes.screenMargin, FmwSpacing.s6),
+      topBar: FmwTopBar.home(mode: AppMode.employer, area: AppConfig.area, onBellTap: () => context.go(Routes.employerAlerts)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(header: true, child: Text(l.navMyPosts, style: FmwType.title1)),
-          const SizedBox(height: FmwSpacing.s4),
-          for (final p in posts) ...[_PostTile(post: p, now: now), const SizedBox(height: FmwSpacing.s3)],
-          const SizedBox(height: FmwSpacing.s3),
-          Semantics(header: true, child: Text(l.postsWaitingHeader(posts.first.title), style: FmwType.title2)),
-          const SizedBox(height: FmwSpacing.s3),
-          for (final a in applicants) ...[
-            ApplicantCard(
-              applicant: a,
-              onAccept: () => showFmwSnack(context, l.snackAccepted(a.name), actionLabel: l.snackUndo, onAction: () {}),
-              onReject: () => showFmwSnack(context, l.snackRejected(a.name), actionLabel: l.snackUndo, onAction: () {}),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(FmwSizes.screenMargin, FmwSpacing.s2, FmwSizes.screenMargin, 0),
+            child: Semantics(header: true, child: Text(l.navMyPosts, style: FmwType.title1)),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: FmwSizes.screenMargin),
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              label: l.myPostsSegSemantics,
+              child: Wrap(
+                spacing: FmwSpacing.s2,
+                children: [
+                  for (final seg in PostsSegment.values)
+                    FmwFilterChip(
+                      label: switch (seg) {
+                        PostsSegment.active => l.myPostsSegActive,
+                        PostsSegment.filled => l.myPostsSegFilled,
+                        PostsSegment.past => l.myPostsSegPast,
+                      },
+                      selected: _segment == seg,
+                      onSelected: (_) => setState(() => _segment = seg),
+                    ),
+                ],
+              ),
             ),
-            const SizedBox(height: FmwSpacing.s3),
+          ),
+          Expanded(child: body),
+        ],
+      ),
+    );
+  }
+
+  String _ago(AppLocalizations l, DateTime now, DateTime then) {
+    final m = now.difference(then).inMinutes;
+    if (m < 1) return l.myPostsJustNow;
+    return m < 120 ? l.timeMinutes(m) : l.timeHours((m / 60).ceil());
+  }
+}
+
+class _LoadingList extends StatelessWidget {
+  const _LoadingList();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SingleChildScrollView(
+      physics: NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(FmwSizes.screenMargin, FmwSpacing.s3, FmwSizes.screenMargin, FmwSpacing.s6),
+      child: SkeletonScope(
+        child: Column(
+          children: [
+            SkeletonJobCard(),
+            SizedBox(height: FmwSpacing.s3),
+            SkeletonJobCard(),
+            SizedBox(height: FmwSpacing.s3),
+            SkeletonJobCard(),
+            _SlowRetry(),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// After 8 seconds of loading: "Taking longer than usual." and a Retry.
+class _SlowRetry extends ConsumerStatefulWidget {
+  const _SlowRetry();
+
+  @override
+  ConsumerState<_SlowRetry> createState() => _SlowRetryState();
+}
+
+class _SlowRetryState extends ConsumerState<_SlowRetry> {
+  Timer? _t;
+  bool _slow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer(const Duration(seconds: 8), () {
+      if (mounted) setState(() => _slow = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_slow) return const SizedBox.shrink();
+    final l = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: FmwSpacing.s3),
+      child: Column(
+        children: [
+          Semantics(liveRegion: true, child: Text(l.commonSlow, style: FmwType.secondary)),
+          FmwButton(label: l.commonRetry, kind: FmwButtonKind.text, expand: false, onPressed: () => ref.read(myPostsProvider.notifier).refresh()),
         ],
       ),
     );
   }
 }
 
-class _PostTile extends StatelessWidget {
-  const _PostTile({required this.post, required this.now});
-  final EmployerPost post;
+class _PostCard extends ConsumerWidget {
+  const _PostCard({required this.post, required this.now});
+  final MyPost post;
   final DateTime now;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
+    final wallNow = Ist.wall(now);
+    final counts = '${l.postsConfirmedOf(post.confirmedCount, post.neededCount)}  ${l.postsPendingCount(0)}';
     return Semantics(
-      container: true,
-      label: '${post.title}, ${l.postsConfirmedOf(post.confirmed, post.needed)}, ${l.postsPendingCount(post.pending)}',
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: FmwColors.card,
-          borderRadius: BorderRadius.circular(FmwRadii.md),
-          border: Border.all(color: FmwColors.hairline),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(FmwSpacing.s4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+      button: true,
+      label: l.postCardSemantics(post.title, statusLabel(l, post.status), _spoken(l, wallNow), counts),
+      excludeSemantics: true,
+      onTap: () => context.push(Routes.postDetailPath(post.id)),
+      child: FmwInkWell(
+        onTap: () => context.push(Routes.postDetailPath(post.id)),
+        radius: FmwRadii.md,
+        overlay: FmwColors.pressOverlayOnLight,
+        builder: (context, _) => ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: FmwSizes.tapTarget),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: FmwColors.card,
+              borderRadius: BorderRadius.circular(FmwRadii.md),
+              border: Border.all(color: FmwColors.hairline),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(FmwSpacing.s4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(FmwIcons.forCategory(post.category), size: FmwSizes.iconCard),
-                  const SizedBox(width: FmwSpacing.s3),
-                  Expanded(child: Text(post.title, style: FmwType.title3)),
-                ],
-              ),
-              const SizedBox(height: FmwSpacing.s2),
-              WhenText(start: post.start, end: post.end, now: now),
-              const SizedBox(height: FmwSpacing.s2),
-              Row(
-                children: [
-                  const Icon(FmwIcons.users, size: 16, color: FmwColors.muted),
-                  const SizedBox(width: FmwSpacing.s1),
-                  Expanded(
-                    child: Text(
-                      '${l.postsConfirmedOf(post.confirmed, post.needed)}  ${l.postsPendingCount(post.pending)}',
-                      style: FmwType.secondaryStrong,
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(FmwIcons.forCategory(jobCategoryForSlug(post.categorySlug)), size: FmwSizes.iconCard),
+                      const SizedBox(width: FmwSpacing.s3),
+                      Expanded(child: Text(post.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: FmwType.title3)),
+                    ],
+                  ),
+                  const SizedBox(height: FmwSpacing.s2),
+                  PostStatusChip(status: post.status),
+                  const SizedBox(height: FmwSpacing.s2),
+                  WhenText(start: Ist.wall(post.startAt), end: Ist.wall(post.endAt), now: wallNow),
+                  const SizedBox(height: FmwSpacing.s2),
+                  Row(
+                    children: [
+                      const Icon(FmwIcons.users, size: 16, color: FmwColors.muted),
+                      const SizedBox(width: FmwSpacing.s1),
+                      Expanded(child: Text(counts, style: FmwType.secondaryStrong)),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),
     );
+  }
+
+  String _spoken(AppLocalizations l, DateTime wallNow) {
+    final s = Ist.wall(post.startAt);
+    final e = Ist.wall(post.endAt);
+    return l.whenSemantics(FmwFormat.day(s, wallNow, l), FmwFormat.time(s), FmwFormat.time(e));
   }
 }

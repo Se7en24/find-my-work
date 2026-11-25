@@ -14,6 +14,9 @@ import '../features/auth/under18_screen.dart';
 import '../features/auth/welcome_screen.dart';
 import '../features/employer/employer_alerts_screen.dart';
 import '../features/employer/my_posts_screen.dart';
+import '../features/employer/post/post_result_screens.dart';
+import '../features/employer/post_detail_screen.dart';
+import '../features/employer/post_preview_screen.dart';
 import '../features/employer/post_screen.dart';
 import '../features/gallery/component_gallery_screen.dart';
 import '../features/map/pin_picker_screen.dart';
@@ -41,6 +44,11 @@ abstract final class Routes {
   // Employer
   static const posts = '/posts';
   static const post = '/post';
+  static const postPreview = '/post/preview';
+  static const postPosted = '/post/posted';
+  static const postHeld = '/post/held';
+  static const postBlocked = '/post/blocked';
+  static const postDetail = '/posts/:id';
   static const employerAlerts = '/employer/alerts';
   static const employerMe = '/employer/me';
   // Sign in and sign up
@@ -67,7 +75,12 @@ abstract final class Routes {
   static const seekerHome = jobs;
   static const employerHome = posts;
 
-  static const _employerPaths = {posts, post, employerAlerts, employerMe};
+  static const _employerPaths = {posts, post, employerAlerts, employerMe, postPreview, postPosted, postHeld, postBlocked};
+
+  /// The path of one own post (E07).
+  static String postDetailPath(String id) => '/posts/$id';
+
+  static bool _isEmployerPath(String path) => _employerPaths.contains(path) || path.startsWith('/posts/');
   static const _seekerPaths = {jobs, myJobs, alerts, me};
   static const _signedOutPaths = {welcome, phone, code};
   static const _onboardingPaths = {dob, role, profile, area, pin, legalTerms, legalPrivacy};
@@ -111,7 +124,7 @@ abstract final class Routes {
 
   /// Returns the home route when [path] belongs to the other mode, else null.
   static String? redirectFor(AppMode mode, String path) {
-    if (mode == AppMode.seeker && _employerPaths.contains(path)) return seekerHome;
+    if (mode == AppMode.seeker && _isEmployerPath(path)) return seekerHome;
     if (mode == AppMode.employer && _seekerPaths.contains(path)) return employerHome;
     return null;
   }
@@ -156,6 +169,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.legalPrivacy, builder: (_, _) => const LegalTextScreen(doc: LegalDoc.privacy)),
       GoRoute(path: Routes.setupSeeker, builder: (_, _) => const SecureScreen(child: SetupScreen(mode: AppMode.seeker))),
       GoRoute(path: Routes.setupEmployer, builder: (_, _) => const SecureScreen(child: SetupScreen(mode: AppMode.employer))),
+      GoRoute(path: Routes.postPreview, builder: (_, _) => const PostPreviewScreen()),
+      GoRoute(path: Routes.postPosted, builder: (_, state) => PostedScreen(args: state.extra! as PostedArgs)),
+      GoRoute(path: Routes.postHeld, builder: (_, state) => PostHeldScreen(args: state.extra! as PostedArgs)),
+      GoRoute(path: Routes.postBlocked, builder: (_, _) => const PostBlockedScreen()),
+      GoRoute(path: Routes.postDetail, builder: (_, state) => PostDetailScreen(jobId: state.pathParameters['id']!)),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(navigationShell: shell, mode: AppMode.seeker),
         branches: [

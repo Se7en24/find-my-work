@@ -72,8 +72,6 @@ final feedProvider = Provider<List<Job>>((ref) {
 
 final myJobsProvider = Provider<List<MyJob>>((ref) => MockData.myJobs(ref.watch(nowProvider)));
 final seekerAlertsProvider = Provider<List<AlertItem>>((ref) => MockData.alerts(ref.watch(nowProvider)));
-final postsProvider = Provider<List<EmployerPost>>((ref) => MockData.posts(ref.watch(nowProvider)));
-final applicantsProvider = Provider<List<Applicant>>((ref) => MockData.applicants);
 
 final unreadAlertsProvider = Provider<int>((ref) {
   final mode = ref.watch(modeProvider);

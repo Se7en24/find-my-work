@@ -1,16 +1,28 @@
 # Find My Work (mobile)
 
-Flutter app shell for Find My Work (FMW). Mock data only, no network. Android first.
+Flutter app for Find My Work (FMW). Slices 1 and 2 talk to the local Supabase stack (sign-up, profiles, employer posts a job, My Posts, cancel); the seeker feed is still mock data until slice 3. Android first.
 
 ## Run
 
 ```
 flutter pub get
-flutter run -d emulator-5554      # or: flutter run -d <id from `flutter devices`>
+flutter run -d emulator-5554 --dart-define=SUPABASE_PUBLISHABLE_KEY=<key from `npx supabase status`>
 ```
 
 Start the Pixel_8 emulator first with `flutter emulators --launch Pixel_8`.
 The debug component gallery is under Me > "Component gallery (debug)".
+
+## Screenshots for reviewers (debug only)
+
+Sensitive screens (sign-up, profile, Me) set Android FLAG_SECURE, so screenshots are blank.
+For review builds only:
+
+```
+flutter build apk --debug --dart-define=SUPABASE_PUBLISHABLE_KEY=<key> --dart-define=ALLOW_SCREENSHOTS=true
+```
+
+The define is honoured ONLY in debug builds. A release or profile build ignores it
+(`Env.screenshotsAllowed`, tested in `test/security_test.dart`).
 
 ## Test and check
 

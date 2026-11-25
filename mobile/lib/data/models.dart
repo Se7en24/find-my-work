@@ -82,27 +82,6 @@ class MyJob {
 }
 
 @immutable
-class EmployerPost {
-  const EmployerPost({
-    required this.title,
-    required this.category,
-    required this.start,
-    required this.end,
-    required this.needed,
-    required this.confirmed,
-    required this.pending,
-  });
-
-  final String title;
-  final JobCategory category;
-  final DateTime start;
-  final DateTime end;
-  final int needed;
-  final int confirmed;
-  final int pending;
-}
-
-@immutable
 class AlertItem {
   const AlertItem({required this.title, required this.context, required this.when, this.unread = false});
 
