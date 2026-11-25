@@ -2,6 +2,20 @@
 
 **Find My Work (FMW)**: free hyperlocal micro-job app, Kottayam pilot. Flutter (Android first) + Supabase (local Docker). Decisions: docs/DECISIONS.md (D1 to D22). Commands: docs/COMMANDS.md. Private repo: github.com/Se7en24/find-my-work.
 
+## State on 2026-11-25 (latest; supersedes the older state block below)
+- **Slice 2 complete and verified by the main session:** backend (14 pgTAP suites / 1508 tests, API 72 + 116, concurrency clean, gates clean, after a full db reset), app screens (analyze clean, 321 Flutter tests, run on the emulator: post, preview, success, held, limits, My Posts Live/Cancelled/Not published, cancel), app security fixes (261 tests at that point; release manifest check; secure screens blank in screenshots; ALLOW_SCREENSHOTS debug-only switch).
+- **Admin website v1 built and verified** (admin-web/): typecheck clean, 46 vitest tests, build OK (79 KB gzip), 28 Playwright tests pass against the real local stack, npm audit 0, no real key in bundle or source. Packages (exact pins, ignore-scripts): @supabase/supabase-js 2.119.0; dev: typescript 7.0.2, vite 8.3.6, vitest 5.1.0, @playwright/test 1.65.0. Not built (shows "Not available yet"): dashboard and metrics; need backend functions admin_dashboard_counts, admin_metrics, admin_reorder_categories, a server-side freshness check (is_admin_fresh, REAUTH_REQUIRED), a create-only category flag, audit filters (p_action, p_from, p_to), keyset paging and area name on the admin list functions (see admin-web/HANDOFF.md).
+- Pending founder review: slice 2 screens and the admin website screenshots.
+- Git: branch `docs/slice2-admin-site-plans`; only commit 63a8af1 is on GitHub; later commits are local. No PR exists. Never run `git pull`.
+- Polish list: audit log shows one raw action code ("cancel_job") and a placeholder admin "000000" for employer actions; aged-seed pgTAP test 060 T-E01 should be relative to now; wire check_release_manifest.js into the CI workflow; add an admin-web job to CI; seeker screens are still mock until slice 3.
+
+## State at the last stop (2026-11-23/24)
+- **Git:** work is on branch `docs/slice2-admin-site-plans` (4 commits ahead of main; pushed only up to the docs commit 63a8af1; the app security commit f1529e1, backend b8e8571 and runbook 3dbfa39 are LOCAL only). No pull request exists (a PR was a misclick, never created). `main` on GitHub is still 3a4cd59. Never run `git pull` (founder instruction).
+- **Verified and committed:** app security fixes (261 Flutter tests; release manifest check; secure screens screenshot black); slice 2 backend (after a full db reset: 14 pgTAP suites / 1508 tests, API 72 + 116, concurrency clean, gates clean).
+- **PAUSED, uncommitted, unverified:** (1) Slice 2 app screens by the Mobile App Builder, note docs/handoff/slice2_mobile_builder.md; (2) Admin website v1 by the Frontend Developer in admin-web/, note admin-web/HANDOFF.md. Read those notes first on resume, then run analyze/tests yourself; do not trust summaries.
+- Known follow-ups: make the aged-seed pgTAP test (060 T-E01 standby_open) relative to now; wire scripts/ci/check_release_manifest.js into the CI workflow; admin website needs backend functions admin_dashboard_counts, admin_metrics, admin_reorder_categories and a fresh-aal2 helper; seeker screens are still mock until slice 3.
+- Decisions to date: D1 to D24 in docs/DECISIONS.md (D23 slice 2 accepted, categories add-anytime, admin website; D24 agent and package approvals: Frontend Developer installed; packages supabase-js, typescript, vite, vitest, @playwright/test).
+
 ## Done and verified (by the main session, not just agent reports)
 - **Slice 0 complete**, incl. GitHub Actions CI (first run passed: database 3m20s, mobile 1m50s).
 - **Slice 1 complete** (identity, D19): sign-up path (welcome, phone, code, consent, date of birth, under-18, role cards, area, seeker and employer profiles), routing from `get_me`, Me tab with the one-time setup and switch, logout, employer map pin picker (OpenStreetMap, development tiles only). Founder approved the design (gate G12) on 2026-11-23.
