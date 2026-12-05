@@ -2,7 +2,15 @@
 
 **Find My Work (FMW)**: free hyperlocal micro-job app, Kottayam pilot. Flutter (Android first) + Supabase (local Docker). Decisions: docs/DECISIONS.md (D1 to D22). Commands: docs/COMMANDS.md. Private repo: github.com/Se7en24/find-my-work.
 
-## STOP POINT 2026-11-25 (read this first; founder is moving to a new Claude account)
+## STATE 2026-12-05 (read this first)
+- **Slice 3 complete and verified by the main session:** backend (a4e39f1: 16 pgTAP suites / 1831 tests, API 72+116+126+120, concurrency quick clean, gates clean, after full db reset) and app (b1d73cc: analyze clean, 447 Flutter tests; run on emulator with demo data; 19 screenshots in docs/screens/slice3/; handoff docs/handoff/slice3_mobile_builder.md). Real worker feed, filters, Farther away, job detail with DISABLED Apply (applying is slice 4). Own-jobs-in-own-feed defect found and fixed.
+- Admin-web e2e: all 28 pass on full re-run (a few tests take 30-60 s; one passed alone in 4 s, so timing-sensitive waits are worth tightening).
+- Pending founder review: slice 3 screenshots, slice 2 screens, admin website.
+- Not done in slice 3: 2 s phone budget and scroll frame time not measured; Show more/less for long text; auto refresh after 5 min; map non-interactive.
+- NEXT: slice 4 (worker applies, employer accepts/rejects, backups) per BACKLOG; wire admin site to admin backend 2 functions; small follow-ups below.
+- Git: branch docs/slice2-admin-site-plans, local commits only (nothing pushed), no PR, never git pull. Local backup copy in C:UsersLENOVODocumentsmw-backup-2026-11-25 (from 2026-11-25).
+
+## STOP POINT 2026-11-25 (older) (read this first; founder is moving to a new Claude account)
 - **Admin backend 2 done and verified after a full db reset:** 15 pgTAP suites / 1695 tests pass, API 72 + 116 + 126 pass (admin_backend2 now in `npm run test:api`), concurrency quick passes (0 deadlocks), gates clean. Migrations 20261125000100 to 0400, suite 160. Admin-web e2e after backend 2: 27 of 28 pass; the one failure is e2e/session.spec.ts:103 (moderator then revoked admin: the Refresh button click times out). Not yet diagnosed (may be the new dashboard/refresh behaviour or a flaky wait). Re-run `npm run test:e2e` in admin-web (write calls now need a fresh aal2 token: `node scripts/local/create_admin_user.js --token`).
 - **Slice 3 plan approved (D26, D27)** but NOT started. Next: Backend Architect builds the slice 3 backend (migrations 20261126*, suite 170; see BACKLOG slice 3 and UX_FLOWS 2.18), then Mobile App Builder replaces the mock seeker feed.
 - Then wire the admin site dashboard/metrics/category reorder/audit filters to the new functions (admin-web/HANDOFF.md).
