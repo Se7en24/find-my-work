@@ -86,7 +86,6 @@
   },
   "jobsHeader": "Work near you. Today.",
   "filterToday": "Today",
-  "filterThisWeek": "This week",
   "jobStartingSoon": "Starting soon",
   "jobDistanceKm": "{km} km",
   "@jobDistanceKm": {
@@ -134,10 +133,7 @@
       }
     }
   },
-  "snackDetailLater": "Job details come in a later slice.",
   "snackLater": "This screen is not built yet.",
-  "emptyFeedTitle": "No jobs match",
-  "emptyFeedBody": "Try removing a filter.",
   "categoryCatering": "Catering",
   "categoryKitchen": "Kitchen helper",
   "categoryWorkshop": "Workshop",
@@ -303,7 +299,6 @@
   "galleryChips": "Filter chips",
   "galleryStatusPills": "Status pills",
   "galleryJobCards": "Job cards",
-  "galleryGreyedReason": "Starts within 24 hours. Not open to you right now",
   "galleryApplicantCard": "Applicant card",
   "galleryAcceptDisabled": "Spots and backups are full",
   "galleryTextFields": "Text fields",
@@ -1198,5 +1193,376 @@
   "cancelKeep": "Keep job",
   "cancelDone": "Job cancelled.",
   "cancelErrState": "This job cannot be cancelled now.",
-  "cancelErrNotFound": "We could not find this job."
+  "cancelErrNotFound": "We could not find this job.",
+  "feedAreaNear": "Near {area}",
+  "@feedAreaNear": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "feedAreaChange": "Change area",
+  "feedCount": "{count, plural, =1{1 job} other{{count} jobs}}",
+  "@feedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filterTomorrow": "Tomorrow",
+  "filterNext7": "Next 7 days",
+  "feedChipWorkType": "Work type",
+  "feedChipWorkTypeMany": "{name} +{count}",
+  "@feedChipWorkTypeMany": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "feedChipDistance": "Within {km} km",
+  "@feedChipDistance": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "feedChipDistanceAny": "Anywhere in Kottayam",
+  "feedChipFilters": "Filters {count}",
+  "@feedChipFilters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "feedChipFiltersNone": "Filters",
+  "feedChipOpensHint": "Opens filters",
+  "feedChipNoneChosen": "{label}, none chosen",
+  "@feedChipNoneChosen": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "feedRescueHeader": "Same-day work for you",
+  "jobDistanceBandUnder": "under {high} km",
+  "@jobDistanceBandUnder": {
+    "placeholders": {
+      "high": {
+        "type": "int"
+      }
+    }
+  },
+  "jobDistanceBandUnderSpoken": "under {high} kilometres",
+  "@jobDistanceBandUnderSpoken": {
+    "placeholders": {
+      "high": {
+        "type": "int"
+      }
+    }
+  },
+  "jobDistanceBandOver": "over {low} km",
+  "@jobDistanceBandOver": {
+    "placeholders": {
+      "low": {
+        "type": "int"
+      }
+    }
+  },
+  "jobDistanceBandOverSpoken": "over {low} kilometres",
+  "@jobDistanceBandOverSpoken": {
+    "placeholders": {
+      "low": {
+        "type": "int"
+      }
+    }
+  },
+  "feedPlaceLine": "{distance}, {area}",
+  "@feedPlaceLine": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "jobBackupSpotsLeft": "{count, plural, =1{1 backup spot left} other{{count} backup spots left}}",
+  "@jobBackupSpotsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jobBackupPill": "Backup spots",
+  "feedNewSpoken": "New, no ratings yet",
+  "feedEmployerFallback": "Employer",
+  "feedCardHint": "Opens job details",
+  "feedLoading": "Loading jobs",
+  "feedLoadingMore": "Loading more jobs",
+  "feedMoreError": "Could not load more jobs.",
+  "feedLoadMoreButton": "Load more jobs",
+  "feedEnd": "You have seen all jobs.",
+  "feedOfflineCached": "Saved list from {time}. You are offline.",
+  "@feedOfflineCached": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "feedRefreshFailed": "We could not refresh. Your list is still here.",
+  "feedOfflineTitle": "No internet",
+  "feedOfflineBody": "Connect to see jobs near you.",
+  "feedErrorTitle": "We could not load jobs",
+  "feedErrorBody": "Your area and filters are saved. Try again.",
+  "commonBackOnline": "Back online",
+  "feedResultsNone": "No jobs found.",
+  "feedResultsCount": "{count, plural, =1{1 job found.} other{{count} jobs found.}}",
+  "@feedResultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "feedResultsMore": "{count} jobs found. More load as you scroll.",
+  "@feedResultsMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "feedRefreshAction": "Refresh jobs",
+  "feedNoAreaTitle": "Choose your area",
+  "feedNoAreaBody": "Pick the town nearest you to see jobs.",
+  "feedNoAreaCta": "Choose area",
+  "timeAgoJustNow": "just now",
+  "timeAgoMinutes": "{count, plural, =1{1 minute ago} other{{count} minutes ago}}",
+  "@timeAgoMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoHours": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
+  "@timeAgoHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "thinNoneTitle": "No jobs open right now",
+  "thinNoneBody": "Employers add jobs through the week.",
+  "thinNoneRefresh": "Refresh",
+  "thinCloseTitle": "No jobs close to you right now",
+  "feedFartherTitle": "Farther away",
+  "feedFartherNote": "Jobs within 50 km. Check the travel cost before you apply.",
+  "thinRangeTitle": "No jobs within {km} km",
+  "@thinRangeTitle": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "thinRangeBody": "Jobs may be open farther away.",
+  "thinRangeCta": "Show farther",
+  "thinFilteredTitle": "No jobs match",
+  "thinFilteredBody": "Try fewer filters.",
+  "thinFilteredClear": "Clear all",
+  "thinFilteredWeek": "See the next 7 days",
+  "filterTitle": "Filter jobs",
+  "filterClose": "Close filters",
+  "filterDayTitle": "Day",
+  "filterDayGroup": "Day, single choice",
+  "filterDayAny": "Any day",
+  "filterDayPick": "Pick a date",
+  "filterDayNext7Helper": "Next 7 days means today and the next 6 days.",
+  "filterWorkTitle": "Type of work",
+  "filterWorkGroup": "Type of work, choose any",
+  "filterWorkHelper": "Pick as many as you like.",
+  "filterPayTitle": "Pay",
+  "filterPayAny": "Any pay",
+  "filterPayDay": "Per day",
+  "filterPayHour": "Per hour",
+  "filterPayJob": "Whole job",
+  "filterPayMinTitle": "At least",
+  "filterPayMinAny": "Any amount",
+  "filterPayMinChip": "Rs {amount}",
+  "@filterPayMinChip": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "filterPayHelper": "Pick how the job pays first. The amount compares only with that kind of pay.",
+  "filterDistTitle": "Distance",
+  "filterDistChip": "{km} km",
+  "@filterDistChip": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "filterDistHelper": "Measured from the middle of {area}.",
+  "@filterDistHelper": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "filterApply": "Show jobs",
+  "filterClear": "Clear all",
+  "filterCategoriesLoading": "Loading types of work",
+  "areaChangeTitle": "Change your area",
+  "areaChangeBody": "Jobs are measured from the middle of your area. We never use your exact location.",
+  "areaChangeNeed": "Choose a different area to save.",
+  "areaChangeDone": "Area changed to {area}.",
+  "@areaChangeDone": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "workerJobDuration": "{hours, plural, =1{1 hour} other{{hours} hours}}",
+  "@workerJobDuration": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "workerJobEndsNext": "Ends tomorrow at {time}",
+  "@workerJobEndsNext": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "workerJobPlaceTitle": "Place",
+  "workerJobPlaceExact": "Near {area}",
+  "@workerJobPlaceExact": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "workerJobPlaceExactDistance": "{distance} from your area",
+  "@workerJobPlaceExactDistance": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "workerJobPlaceApprox": "Area near {area}",
+  "@workerJobPlaceApprox": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "workerJobPlaceApproxBody": "The place is somewhere in this area.",
+  "workerJobPlaceApproxSpoken": "Map. Area near {area}. The place is somewhere in this area.",
+  "@workerJobPlaceApproxSpoken": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "workerJobPlaceExactSpoken": "Map. Near {area}.",
+  "@workerJobPlaceExactSpoken": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "workerJobDistanceFrom": "Distance is from the middle of {area}.",
+  "@workerJobDistanceFrom": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "workerJobLockApprox": "Exact address after you are confirmed",
+  "workerJobLockApproxWhy": "This keeps the employer's home private.",
+  "workerJobLockExact": "Landmark and directions after you are confirmed",
+  "workerJobLockedSpoken": "Locked. {text}",
+  "@workerJobLockedSpoken": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "workerJobMapUnavailable": "Map not available.",
+  "workerJobWalk": "Under 1 km. You can walk it.",
+  "workerJobPlacesTitle": "Places",
+  "workerJobPlaces": "{needed} workers needed. {left, plural, =1{1 spot left.} other{{left} spots left.}}",
+  "@workerJobPlaces": {
+    "placeholders": {
+      "needed": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "workerJobBackups": "{count, plural, =1{1 backup spot left.} other{{count} backup spots left.}}",
+  "@workerJobBackups": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workerJobStandby": "All places are taken. Backup spots are open. Backups are called if a place opens.",
+  "workerJobGoodToKnow": "Good to know",
+  "workerJobGoodToKnowSpoken": "Good to know, {count, plural, =1{1 item} other{{count} items}}",
+  "@workerJobGoodToKnowSpoken": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workerJobAbout": "About the job",
+  "workerJobEmployer": "Employer",
+  "workerJobNoRatings": "No ratings yet",
+  "workerJobPhoneLocked": "Phone numbers are shared after you are confirmed.",
+  "workerJobPayNote": "Pay is settled directly with the employer, outside the app.",
+  "workerJobApply": "Apply",
+  "workerJobApplyReason": "Applying opens soon.",
+  "workerJobUnavailableTitle": "This job is no longer available",
+  "workerJobUnavailableBody": "It may be filled, cancelled or already started.",
+  "workerJobBack": "Back to jobs",
+  "workerJobOffline": "Connect to see the full details.",
+  "workerJobLoadError": "We could not load this job. Try again.",
+  "jobDistanceVeryNear": "under 0.1 km",
+  "jobDistanceVeryNearSpoken": "under 0.1 kilometres"
 }

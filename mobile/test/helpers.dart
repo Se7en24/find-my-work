@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:find_my_work/app/app.dart';
 import 'package:find_my_work/app/employer_providers.dart';
+import 'package:find_my_work/app/feed_providers.dart';
 import 'package:find_my_work/app/providers.dart';
 import 'package:find_my_work/app/session.dart';
 import 'package:find_my_work/core/crash_reporter.dart';
@@ -44,6 +45,9 @@ Future<ProviderContainer> pumpApp(
   AppMode mode = AppMode.seeker,
   FakeBackend? backend,
   FakeEmployerJobs? jobs,
+  FakeFeedApi? feed,
+  MemoryFeedCache? feedCache,
+  DateTime? now,
   TestClock? clock,
   CrashReporter? reporter,
   bool settle = true,
@@ -59,7 +63,9 @@ Future<ProviderContainer> pumpApp(
   final fake = backend ?? FakeBackend(me: testMe(mode: mode));
   final container = ProviderContainer(
     overrides: [
-      nowProvider.overrideWithValue(testNow),
+      nowProvider.overrideWithValue(now ?? testNow),
+      feedApiProvider.overrideWithValue((feed ?? FakeFeedApi())..backend = fake),
+      feedCacheProvider.overrideWithValue(feedCache ?? MemoryFeedCache()),
       authRepositoryProvider.overrideWithValue(fake),
       identityApiProvider.overrideWithValue(fake),
       employerJobsApiProvider.overrideWithValue(jobs ?? FakeEmployerJobs()),

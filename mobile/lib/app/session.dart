@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/crash_reporter.dart';
 import '../core/mode.dart';
 import '../core/safe_report.dart';
+import '../data/feed/feed_cache.dart';
 import '../data/identity/api_error.dart';
 import '../data/identity/models.dart';
 import '../data/identity/repositories.dart';
@@ -29,11 +30,13 @@ final crashReporterProvider = Provider<CrashReporter>((ref) => LogCrashReporter(
 /// Wall clock as a function, so countdown tests can move time.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
+/// Where the last feed page is kept. The default keeps nothing; main() gives the
+/// real file cache and tests give a fake one. Cleared at log out.
+final feedCacheProvider = Provider<FeedCache>((ref) => const NoFeedCache());
+
 final publicConfigProvider = FutureProvider<PublicConfig>((ref) => ref.watch(identityApiProvider).getPublicConfig());
 final areasProvider = FutureProvider<List<Area>>((ref) => ref.watch(identityApiProvider).getAreas());
-final categorySlugsProvider = FutureProvider<List<String>>(
-  (ref) => ref.watch(identityApiProvider).getCategorySlugs(),
-);
+final categorySlugsProvider = FutureProvider<List<String>>((ref) => ref.watch(identityApiProvider).getCategorySlugs());
 
 // ---------------------------------------------------------------------------
 // Session
@@ -126,6 +129,7 @@ class SessionController extends Notifier<SessionState> {
     state = SessionState(phase: SessionPhase.signedOut, loginEnded: loginEnded);
     ref.read(onboardingDraftProvider.notifier).clear();
     ref.invalidate(loginFlowProvider);
+    unawaited(ref.read(feedCacheProvider).clear());
   }
 
   /// Instant switch to a space that already exists (S1-31). The UI changes at
@@ -134,7 +138,11 @@ class SessionController extends Notifier<SessionState> {
   bool switchSpace(AppMode target) {
     final me = state.me;
     if (me == null || !me.hasSpace(target)) return false;
-    state = SessionState(phase: SessionPhase.signedIn, me: me.copyWith(activeMode: target), under18: state.under18);
+    state = SessionState(
+      phase: SessionPhase.signedIn,
+      me: me.copyWith(activeMode: target),
+      under18: state.under18,
+    );
     unawaited(_persistMode(target));
     return true;
   }
@@ -155,6 +163,19 @@ class SessionController extends Notifier<SessionState> {
       }
       reportCaught(ref.read(crashReporterProvider), e, s, source: 'switch');
     }
+  }
+
+  /// The worker's area was saved on the server: show it at once, then confirm
+  /// with the server in the background (a failure keeps the local value).
+  void applySeekerArea(int areaId) {
+    final me = state.me;
+    if (me == null) return;
+    state = SessionState(
+      phase: SessionPhase.signedIn,
+      me: me.copyWith(seekerAreaId: areaId),
+      under18: state.under18,
+    );
+    unawaited(refresh().catchError((Object _) {}));
   }
 
   /// After the one-time setup was saved the user is in the new space. The
@@ -287,6 +308,4 @@ class OnboardingDraftNotifier extends Notifier<OnboardingDraft> {
   void clear() => state = const OnboardingDraft();
 }
 
-final onboardingDraftProvider = NotifierProvider<OnboardingDraftNotifier, OnboardingDraft>(
-  OnboardingDraftNotifier.new,
-);
+final onboardingDraftProvider = NotifierProvider<OnboardingDraftNotifier, OnboardingDraft>(OnboardingDraftNotifier.new);

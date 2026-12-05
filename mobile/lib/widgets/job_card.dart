@@ -4,30 +4,18 @@ import '../core/format.dart';
 import '../core/icons.dart';
 import '../core/tokens.dart';
 import '../core/typography.dart';
-import '../data/models.dart';
+import '../data/feed/feed_models.dart';
 import '../l10n/app_localizations.dart';
 import 'fmw_ink_well.dart';
+import 'job_text.dart';
 import 'money_text.dart';
 import 'status_pill.dart';
 import 'ticket_notch.dart';
 import 'when_text.dart';
 
-extension PayPeriodL10n on PayPeriod {
-  String word(AppLocalizations l) => switch (this) {
-    PayPeriod.day => l.payPerDay,
-    PayPeriod.hour => l.payPerHour,
-    PayPeriod.fixed => l.payFixed,
-  };
-
-  String spoken(AppLocalizations l) => switch (this) {
-    PayPeriod.day => l.payPerDaySpoken,
-    PayPeriod.hour => l.payPerHourSpoken,
-    PayPeriod.fixed => l.payFixedSpoken,
-  };
-}
-
-/// The hero component (design system 5.3): pay first and largest, then title,
-/// time, then place and meta, with the ticket notch at the divider.
+/// The hero component (design system 5.3) on real feed rows: pay first and
+/// largest, then title, time, then place and meta, with the ticket notch at
+/// the divider. Shows only what the feed contract returns (UX 2.18.1).
 class JobCard extends StatelessWidget {
   const JobCard({
     super.key,
@@ -38,7 +26,7 @@ class JobCard extends StatelessWidget {
     this.greyedReason,
   });
 
-  final Job job;
+  final FeedJob job;
   final DateTime now;
   final VoidCallback? onTap;
 
@@ -46,6 +34,7 @@ class JobCard extends StatelessWidget {
   final Color notchColor;
 
   /// Restricted / paused variant: pay and title in muted plus a warning row.
+  /// Set by a later slice; built and tested here (UX 2.18.8).
   final String? greyedReason;
 
   @override
@@ -53,28 +42,32 @@ class JobCard extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final greyed = greyedReason != null;
     final titleColor = greyed ? FmwColors.muted : FmwColors.ink;
+    final soon = job.startingSoon(now);
+    final start = FmwFormat.ist(job.startAt);
+    final end = FmwFormat.ist(job.endAt);
+    final istNow = FmwFormat.ist(now);
+    final place = job.placeLine(l);
+    final standby = job.isStandby;
+    final places = standby ? l.jobBackupSpotsLeft(job.backupSpotsLeft) : l.jobSpotsLeft(job.spotsLeft);
+    final day = FmwFormat.day(start, istNow, l);
 
-    final distance = job.isApproximate
-        ? l.jobDistanceBand(job.bandLow ?? 0, job.bandHigh ?? 0)
-        : l.jobDistanceKm(job.distanceKm!.toStringAsFixed(1));
-    final spots = l.jobSpotsLeft(job.spotsLeft);
-    final day = FmwFormat.day(job.start, now, l);
     final summary = [
       job.title,
-      '${l.moneySemantics(FmwFormat.number(job.pay))} ${job.period.spoken(l)}',
-      l.whenSemantics(day, FmwFormat.time(job.start), FmwFormat.time(job.end)),
-      job.isApproximate
-          ? l.jobDistanceBandSpoken(job.bandLow ?? 0, job.bandHigh ?? 0)
-          : l.jobDistanceKmSpoken(job.distanceKm!.toStringAsFixed(1)),
-      if (job.rating != null) l.ratingSemantics(job.rating!.toStringAsFixed(1), job.ratingCount) else l.statusNew,
-      spots,
-      if (job.startingSoon) l.jobStartingSoon,
-      if (greyed) greyedReason!,
+      job.labelOrFallback(l),
+      '${l.moneySemantics(FmwFormat.number(job.payInr))} ${job.payType.spoken(l)}',
+      l.whenSemantics(day, FmwFormat.time(start), FmwFormat.time(end)),
+      ?job.placeSpoken(l),
+      if (job.rating != null) l.ratingSemantics(job.rating!.toStringAsFixed(1), job.ratingCount) else l.feedNewSpoken,
+      if (standby) l.jobBackupPill,
+      places,
+      if (soon) l.jobStartingSoon,
+      ?greyedReason,
     ].join(', ');
 
     return Semantics(
       button: onTap != null,
       label: summary,
+      hint: onTap != null ? l.feedCardHint : null,
       excludeSemantics: true,
       onTap: onTap,
       child: FmwInkWell(
@@ -101,7 +94,7 @@ class JobCard extends StatelessWidget {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(FmwIcons.forCategory(job.category), size: FmwSizes.iconCard, color: titleColor),
+                          Icon(FmwIcons.forSlug(job.categorySlug), size: FmwSizes.iconCard, color: titleColor),
                           const SizedBox(width: FmwSpacing.s3),
                           Expanded(
                             child: Text(
@@ -113,24 +106,21 @@ class JobCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      if (job.startingSoon) ...[
-                        const SizedBox(height: FmwSpacing.s2),
-                        _StartingSoon(label: l.jobStartingSoon),
-                      ],
+                      if (soon) ...[const SizedBox(height: FmwSpacing.s2), StartingSoonChip(label: l.jobStartingSoon)],
                       const SizedBox(height: FmwSpacing.s2),
                       // Pay is the one place allowed to scale down at 200% text.
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: MoneyText(
-                          amount: job.pay,
-                          period: job.period.word(l),
-                          semanticPeriod: job.period.spoken(l),
+                          amount: job.payInr,
+                          period: job.payType.word(l),
+                          semanticPeriod: job.payType.spoken(l),
                           color: greyed ? FmwColors.muted : null,
                         ),
                       ),
                       const SizedBox(height: FmwSpacing.s1),
-                      WhenText(start: job.start, end: job.end, now: now),
+                      WhenText(start: start, end: end, now: istNow),
                     ],
                   ),
                 ),
@@ -140,21 +130,25 @@ class JobCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Icon(
-                            job.isApproximate ? FmwIcons.lock : FmwIcons.mapPin,
-                            size: job.isApproximate ? 16 : FmwSizes.icon,
-                            color: FmwColors.muted,
-                          ),
-                          const SizedBox(width: FmwSpacing.s1),
-                          Expanded(
-                            child: Text(
-                              job.isApproximate ? distance : '$distance  ${job.area}',
-                              style: FmwType.secondary,
+                      if (place != null)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              job.isApproximate ? FmwIcons.lock : FmwIcons.mapPin,
+                              size: job.isApproximate ? 16 : FmwSizes.icon,
+                              color: FmwColors.muted,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: FmwSpacing.s1),
+                            Expanded(child: Text(place, style: FmwType.secondary)),
+                          ],
+                        ),
+                      const SizedBox(height: FmwSpacing.s1),
+                      Text(
+                        job.labelOrFallback(l),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: FmwType.secondaryStrong,
                       ),
                       const SizedBox(height: FmwSpacing.s1),
                       Wrap(
@@ -166,7 +160,8 @@ class JobCard extends StatelessWidget {
                             RatingText(rating: job.rating!, count: job.ratingCount)
                           else
                             StatusPill(status: PillStatus.fresh, label: l.statusNew),
-                          Text(spots, style: FmwType.secondaryStrong),
+                          if (standby) StatusPill(status: PillStatus.standby, label: l.jobBackupPill),
+                          Text(places, style: FmwType.secondaryStrong),
                         ],
                       ),
                       if (greyed) ...[
@@ -197,8 +192,9 @@ class JobCard extends StatelessWidget {
   }
 }
 
-class _StartingSoon extends StatelessWidget {
-  const _StartingSoon({required this.label});
+/// The "Starting soon" chip (card and detail).
+class StartingSoonChip extends StatelessWidget {
+  const StartingSoonChip({super.key, required this.label});
   final String label;
 
   @override

@@ -8,7 +8,7 @@ import '../../../core/typography.dart';
 import '../../../data/employer/job_models.dart';
 import '../../../data/models.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../widgets/job_card.dart' show PayPeriodL10n;
+import '../../../widgets/job_text.dart' show PayTypeL10n;
 import '../../../widgets/money_text.dart';
 import '../../../widgets/status_pill.dart';
 import '../../../widgets/ticket_notch.dart';
@@ -37,12 +37,6 @@ String categoryName(AppLocalizations l, List<PostCategory>? categories, String s
   }
   return skillLabel(l, slug) ?? slug;
 }
-
-PayPeriod payPeriodOf(PayType t) => switch (t) {
-  PayType.perDay => PayPeriod.day,
-  PayType.perHour => PayPeriod.hour,
-  PayType.fixed => PayPeriod.fixed,
-};
 
 String payTypeLabel(AppLocalizations l, PayType t) => switch (t) {
   PayType.perDay => l.postPayDay,
@@ -96,7 +90,10 @@ class PostNote extends StatelessWidget {
       liveRegion: live,
       container: true,
       child: DecoratedBox(
-        decoration: BoxDecoration(color: warning ? FmwColors.warningTint : FmwColors.infoTint, borderRadius: BorderRadius.circular(FmwRadii.sm)),
+        decoration: BoxDecoration(
+          color: warning ? FmwColors.warningTint : FmwColors.infoTint,
+          borderRadius: BorderRadius.circular(FmwRadii.sm),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(FmwSpacing.s3),
           child: Row(
@@ -108,8 +105,14 @@ class PostNote extends StatelessWidget {
                 child: Text.rich(
                   TextSpan(
                     children: [
-                      TextSpan(text: '${l.noteWord}  ', style: FmwType.bodyStrong.copyWith(color: color)),
-                      TextSpan(text: text, style: FmwType.body.copyWith(color: color)),
+                      TextSpan(
+                        text: '${l.noteWord}  ',
+                        style: FmwType.bodyStrong.copyWith(color: color),
+                      ),
+                      TextSpan(
+                        text: text,
+                        style: FmwType.body.copyWith(color: color),
+                      ),
                     ],
                   ),
                 ),
@@ -161,7 +164,7 @@ class PostPreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final period = payPeriodOf(payType);
+    final period = payType;
     final day = FmwFormat.day(start, now, l);
     final summary = [
       title,
@@ -240,7 +243,10 @@ class PostPreviewCard extends StatelessWidget {
                       const Icon(FmwIcons.users, size: 16, color: FmwColors.muted),
                       const SizedBox(width: FmwSpacing.s1),
                       Expanded(
-                        child: Text('${l.previewNeeded(neededCount)}, ${l.previewBackups(backupCount).toLowerCase()}', style: FmwType.secondaryStrong),
+                        child: Text(
+                          '${l.previewNeeded(neededCount)}, ${l.previewBackups(backupCount).toLowerCase()}',
+                          style: FmwType.secondaryStrong,
+                        ),
                       ),
                     ],
                   ),

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,10 +7,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
 import 'app/employer_providers.dart';
+import 'app/feed_providers.dart';
 import 'app/session.dart';
 import 'core/crash_reporter.dart';
 import 'core/env.dart';
 import 'data/employer/supabase_employer_jobs.dart';
+import 'data/feed/feed_cache.dart';
+import 'data/feed/supabase_feed.dart';
 import 'data/identity/supabase_backend.dart';
 import 'features/auth/config_error_screen.dart';
 
@@ -37,6 +42,9 @@ Future<void> main() async {
         authRepositoryProvider.overrideWithValue(backend),
         identityApiProvider.overrideWithValue(backend),
         employerJobsApiProvider.overrideWithValue(SupabaseEmployerJobs(Supabase.instance.client)),
+        feedApiProvider.overrideWithValue(SupabaseFeed(Supabase.instance.client)),
+        // The app's private cache folder: only the allow-listed feed fields, no coordinates, cleared at log out.
+        feedCacheProvider.overrideWithValue(FileFeedCache(File('${Directory.systemTemp.path}/fmw_feed_cache.json'))),
         crashReporterProvider.overrideWithValue(reporter),
       ],
       child: const FmwApp(),

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../core/icons.dart';
 import '../core/tokens.dart';
 import '../core/typography.dart';
 import '../l10n/app_localizations.dart';
 import 'fmw_button.dart';
+import 'fmw_ink_well.dart';
 
 /// Bottom sheet (design system 5.11): card surface, 20 dp top corners, 32 x 4
 /// drag handle, title, scrolling content and a pinned action area. Max 90%
@@ -27,8 +29,18 @@ Future<T?> showFmwSheet<T>({
 }
 
 class FmwSheetBody extends StatelessWidget {
-  const FmwSheetBody({super.key, required this.title, required this.child, this.actions = const []});
+  const FmwSheetBody({
+    super.key,
+    required this.title,
+    required this.child,
+    this.actions = const [],
+    this.onClose,
+    this.closeLabel,
+  });
 
+  /// Shows a 48 dp close button next to the title when set.
+  final VoidCallback? onClose;
+  final String? closeLabel;
   final String title;
   final Widget child;
   final List<Widget> actions;
@@ -62,14 +74,48 @@ class FmwSheetBody extends StatelessWidget {
                 ),
               ),
             ),
+            // With a close button the title row is pinned, so Close never scrolls away.
+            if (onClose != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(FmwSpacing.s4, FmwSpacing.s4, FmwSpacing.s2, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(header: true, child: Text(title, style: FmwType.title2)),
+                    ),
+                    Semantics(
+                      button: true,
+                      label: closeLabel,
+                      excludeSemantics: true,
+                      onTap: onClose,
+                      child: FmwInkWell(
+                        onTap: onClose,
+                        overlay: FmwColors.pressOverlayOnLight,
+                        builder: (context, _) => const SizedBox(
+                          width: FmwSizes.tapTarget,
+                          height: FmwSizes.tapTarget,
+                          child: Icon(FmwIcons.close, size: FmwSizes.icon, color: FmwColors.ink),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Flexible(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(FmwSpacing.s4, FmwSpacing.s6, FmwSpacing.s4, FmwSpacing.s4),
+                padding: EdgeInsets.fromLTRB(
+                  FmwSpacing.s4,
+                  onClose == null ? FmwSpacing.s6 : FmwSpacing.s2,
+                  FmwSpacing.s4,
+                  FmwSpacing.s4,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Semantics(header: true, child: Text(title, style: FmwType.title2)),
-                    const SizedBox(height: FmwSpacing.s4),
+                    if (onClose == null) ...[
+                      Semantics(header: true, child: Text(title, style: FmwType.title2)),
+                      const SizedBox(height: FmwSpacing.s4),
+                    ],
                     child,
                   ],
                 ),

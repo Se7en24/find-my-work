@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/mode.dart';
 import '../core/secure_window.dart';
+import '../data/feed/feed_models.dart';
 import '../data/identity/models.dart';
 import '../features/auth/blocked_screen.dart';
 import '../features/auth/code_screen.dart';
@@ -29,6 +30,7 @@ import '../features/onboarding/legal_text_screen.dart';
 import '../features/onboarding/onboarding_profile_screen.dart';
 import '../features/onboarding/role_screen.dart';
 import '../features/seeker/alerts_screen.dart';
+import '../features/seeker/job_detail_screen.dart';
 import '../features/seeker/jobs_screen.dart';
 import '../features/seeker/my_jobs_screen.dart';
 import '../features/shell/app_shell.dart';
@@ -38,6 +40,8 @@ import 'session.dart';
 abstract final class Routes {
   // Seeker
   static const jobs = '/jobs';
+  static const jobDetail = '/jobs/:id';
+  static const areaChange = '/area/change';
   static const myJobs = '/my-jobs';
   static const alerts = '/alerts';
   static const me = '/me';
@@ -75,13 +79,26 @@ abstract final class Routes {
   static const seekerHome = jobs;
   static const employerHome = posts;
 
-  static const _employerPaths = {posts, post, employerAlerts, employerMe, postPreview, postPosted, postHeld, postBlocked};
+  static const _employerPaths = {
+    posts,
+    post,
+    employerAlerts,
+    employerMe,
+    postPreview,
+    postPosted,
+    postHeld,
+    postBlocked,
+  };
+
+  /// The detail of one job in the feed (K05).
+  static String jobDetailPath(String id) => '/jobs/$id';
 
   /// The path of one own post (E07).
   static String postDetailPath(String id) => '/posts/$id';
 
   static bool _isEmployerPath(String path) => _employerPaths.contains(path) || path.startsWith('/posts/');
-  static const _seekerPaths = {jobs, myJobs, alerts, me};
+  static const _seekerPaths = {jobs, myJobs, alerts, me, areaChange};
+  static bool _isSeekerPath(String path) => _seekerPaths.contains(path) || path.startsWith('/jobs/');
   static const _signedOutPaths = {welcome, phone, code};
   static const _onboardingPaths = {dob, role, profile, area, pin, legalTerms, legalPrivacy};
   static const _preHomePaths = {splash, welcome, phone, code, consent, dob, role, profile, under18, blocked, loadError};
@@ -125,7 +142,7 @@ abstract final class Routes {
   /// Returns the home route when [path] belongs to the other mode, else null.
   static String? redirectFor(AppMode mode, String path) {
     if (mode == AppMode.seeker && _isEmployerPath(path)) return seekerHome;
-    if (mode == AppMode.employer && _seekerPaths.contains(path)) return employerHome;
+    if (mode == AppMode.employer && _isSeekerPath(path)) return employerHome;
     return null;
   }
 }
@@ -154,26 +171,76 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
       GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
-      GoRoute(path: Routes.phone, builder: (_, _) => const SecureScreen(child: PhoneScreen())),
-      GoRoute(path: Routes.code, builder: (_, _) => const SecureScreen(child: CodeScreen())),
+      GoRoute(
+        path: Routes.phone,
+        builder: (_, _) => const SecureScreen(child: PhoneScreen()),
+      ),
+      GoRoute(
+        path: Routes.code,
+        builder: (_, _) => const SecureScreen(child: CodeScreen()),
+      ),
       GoRoute(path: Routes.consent, builder: (_, _) => const ConsentScreen()),
-      GoRoute(path: Routes.dob, builder: (_, _) => const SecureScreen(child: DobScreen())),
+      GoRoute(
+        path: Routes.dob,
+        builder: (_, _) => const SecureScreen(child: DobScreen()),
+      ),
       GoRoute(path: Routes.role, builder: (_, _) => const RoleScreen()),
-      GoRoute(path: Routes.profile, builder: (_, _) => const SecureScreen(child: OnboardingProfileScreen())),
+      GoRoute(
+        path: Routes.profile,
+        builder: (_, _) => const SecureScreen(child: OnboardingProfileScreen()),
+      ),
       GoRoute(path: Routes.under18, builder: (_, _) => const Under18Screen()),
       GoRoute(path: Routes.blocked, builder: (_, _) => const BlockedScreen()),
       GoRoute(path: Routes.loadError, builder: (_, _) => const LoadErrorScreen()),
-      GoRoute(path: Routes.area, builder: (_, _) => const SecureScreen(child: AreaPickerScreen())),
-      GoRoute(path: Routes.pin, builder: (_, state) => SecureScreen(child: PinPickerScreen(initial: state.extra as GeoPoint?))),
-      GoRoute(path: Routes.legalTerms, builder: (_, _) => const LegalTextScreen(doc: LegalDoc.terms)),
-      GoRoute(path: Routes.legalPrivacy, builder: (_, _) => const LegalTextScreen(doc: LegalDoc.privacy)),
-      GoRoute(path: Routes.setupSeeker, builder: (_, _) => const SecureScreen(child: SetupScreen(mode: AppMode.seeker))),
-      GoRoute(path: Routes.setupEmployer, builder: (_, _) => const SecureScreen(child: SetupScreen(mode: AppMode.employer))),
+      GoRoute(
+        path: Routes.area,
+        builder: (_, _) => const SecureScreen(child: AreaPickerScreen()),
+      ),
+      GoRoute(
+        path: Routes.areaChange,
+        builder: (_, _) => const SecureScreen(child: AreaPickerScreen(changeMode: true)),
+      ),
+      GoRoute(
+        path: Routes.jobDetail,
+        builder: (_, state) => JobDetailScreen(
+          jobId: state.pathParameters['id']!,
+          card: state.extra is FeedJob ? state.extra! as FeedJob : null,
+        ),
+      ),
+      GoRoute(
+        path: Routes.pin,
+        builder: (_, state) => SecureScreen(child: PinPickerScreen(initial: state.extra as GeoPoint?)),
+      ),
+      GoRoute(
+        path: Routes.legalTerms,
+        builder: (_, _) => const LegalTextScreen(doc: LegalDoc.terms),
+      ),
+      GoRoute(
+        path: Routes.legalPrivacy,
+        builder: (_, _) => const LegalTextScreen(doc: LegalDoc.privacy),
+      ),
+      GoRoute(
+        path: Routes.setupSeeker,
+        builder: (_, _) => const SecureScreen(child: SetupScreen(mode: AppMode.seeker)),
+      ),
+      GoRoute(
+        path: Routes.setupEmployer,
+        builder: (_, _) => const SecureScreen(child: SetupScreen(mode: AppMode.employer)),
+      ),
       GoRoute(path: Routes.postPreview, builder: (_, _) => const PostPreviewScreen()),
-      GoRoute(path: Routes.postPosted, builder: (_, state) => PostedScreen(args: state.extra! as PostedArgs)),
-      GoRoute(path: Routes.postHeld, builder: (_, state) => PostHeldScreen(args: state.extra! as PostedArgs)),
+      GoRoute(
+        path: Routes.postPosted,
+        builder: (_, state) => PostedScreen(args: state.extra! as PostedArgs),
+      ),
+      GoRoute(
+        path: Routes.postHeld,
+        builder: (_, state) => PostHeldScreen(args: state.extra! as PostedArgs),
+      ),
       GoRoute(path: Routes.postBlocked, builder: (_, _) => const PostBlockedScreen()),
-      GoRoute(path: Routes.postDetail, builder: (_, state) => PostDetailScreen(jobId: state.pathParameters['id']!)),
+      GoRoute(
+        path: Routes.postDetail,
+        builder: (_, state) => PostDetailScreen(jobId: state.pathParameters['id']!),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(navigationShell: shell, mode: AppMode.seeker),
         branches: [

@@ -9,7 +9,15 @@ import 'fmw_ink_well.dart';
 /// Filter chip (design system 5.2). 36 dp visual, 48 dp hit area, selection is
 /// carried by check icon + thicker border + fill, never fill alone.
 class FmwFilterChip extends StatelessWidget {
-  const FmwFilterChip({super.key, required this.label, required this.selected, required this.onSelected, this.icon});
+  const FmwFilterChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+    this.icon,
+    this.semanticLabel,
+    this.semanticHint,
+  });
 
   final String label;
   final bool selected;
@@ -17,6 +25,10 @@ class FmwFilterChip extends StatelessWidget {
   /// Null disables the chip.
   final ValueChanged<bool>? onSelected;
   final IconData? icon;
+
+  /// What a screen reader says instead of [label] (for example "Work type, none chosen").
+  final String? semanticLabel;
+  final String? semanticHint;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +38,8 @@ class FmwFilterChip extends StatelessWidget {
       button: true,
       selected: selected,
       enabled: enabled,
-      label: label,
+      label: semanticLabel ?? label,
+      hint: semanticHint,
       excludeSemantics: true,
       onTap: enabled ? () => onSelected!(!selected) : null,
       child: ConstrainedBox(

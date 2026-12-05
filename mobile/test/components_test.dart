@@ -1,7 +1,6 @@
 import 'package:find_my_work/core/format.dart';
 import 'package:find_my_work/core/mode.dart';
 import 'package:find_my_work/core/tokens.dart';
-import 'package:find_my_work/data/mock_data.dart';
 import 'package:find_my_work/widgets/fmw_button.dart';
 import 'package:find_my_work/widgets/fmw_chip.dart';
 import 'package:find_my_work/widgets/fmw_stepper.dart';
@@ -12,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
+import 'support/fakes.dart';
 
 /// Painted fill of the FmwButton: the first coloured DecoratedBox below it
 /// (FmwInkWell adds a colourless foreground one for the press overlay).
@@ -158,8 +158,8 @@ void main() {
 
   group('job card', () {
     testWidgets('reads as one semantic summary with pay and time', (tester) async {
-      final job = MockData.jobs(testNow).first;
-      await tester.pumpWidget(harness(JobCard(job: job, now: testNow, onTap: () {})));
+      final job = testFeedJob();
+      await tester.pumpWidget(harness(JobCard(job: job, now: feedNow, onTap: () {})));
       final label = tester.getSemantics(find.byType(JobCard)).label;
       expect(label, contains('Workshop helper'));
       expect(label, contains('800 rupees per day'));
@@ -168,8 +168,8 @@ void main() {
     });
 
     testWidgets('pay is the largest text on the card', (tester) async {
-      final job = MockData.jobs(testNow).first;
-      await tester.pumpWidget(harness(JobCard(job: job, now: testNow)));
+      final job = testFeedJob();
+      await tester.pumpWidget(harness(JobCard(job: job, now: feedNow)));
       final sizes = <double>[];
       for (final t in tester.widgetList<RichText>(
         find.descendant(of: find.byType(JobCard), matching: find.byType(RichText)),

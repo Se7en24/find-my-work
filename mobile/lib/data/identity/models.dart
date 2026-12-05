@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../core/mode.dart';
+import '../feed/feed_models.dart';
 
 /// Where the server says the app must go next (get_me.next_step).
 enum NextStep {
@@ -155,7 +156,7 @@ class Me {
 
   bool hasSpace(AppMode m) => m == AppMode.seeker ? hasSeeker : hasEmployer;
 
-  Me copyWith({AppMode? activeMode, bool? hasSeeker, bool? hasEmployer}) => Me(
+  Me copyWith({AppMode? activeMode, bool? hasSeeker, bool? hasEmployer, int? seekerAreaId}) => Me(
     userId: userId,
     nextStep: nextStep,
     canUseApp: canUseApp,
@@ -163,7 +164,9 @@ class Me {
     activeMode: activeMode ?? this.activeMode,
     hasSeeker: hasSeeker ?? this.hasSeeker,
     hasEmployer: hasEmployer ?? this.hasEmployer,
-    seeker: seeker,
+    seeker: seekerAreaId == null || seeker == null
+        ? seeker
+        : SeekerSummary(skills: seeker!.skills, areaId: seekerAreaId, radiusKm: seeker!.radiusKm),
     employer: employer,
     termsToAccept: termsToAccept,
     termsVersion: termsVersion,
@@ -298,11 +301,15 @@ class PublicConfig {
     required this.privacyVersion,
     required this.bounds,
     this.pay = const PayRules(),
+    this.feed = const FeedConfig(),
   });
   final String termsVersion;
   final String privacyVersion;
   final PilotBounds bounds;
   final PayRules pay;
+
+  /// Feed rules (page size, thin supply, distance and pay options).
+  final FeedConfig feed;
 
   factory PublicConfig.fromJson(Map<String, dynamic> j) {
     final v = (j['versions'] as Map?)?.cast<String, dynamic>() ?? const {};
@@ -310,6 +317,7 @@ class PublicConfig {
     final limits = (j['limits'] as Map?)?.cast<String, dynamic>() ?? const {};
     return PublicConfig(
       pay: PayRules.fromJson((limits['pay'] as Map?)?.cast<String, dynamic>()),
+      feed: FeedConfig.fromJson((limits['feed'] as Map?)?.cast<String, dynamic>()),
       termsVersion: v['terms_version'] as String? ?? '',
       privacyVersion: v['privacy_version'] as String? ?? '',
       bounds: PilotBounds.fromJson(loc['pilot_bbox'] as List?),

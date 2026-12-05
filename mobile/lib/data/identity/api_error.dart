@@ -57,6 +57,15 @@ enum ApiErrorCode {
   notFound,
   invalidState,
 
+  // The worker feed and job detail (slice 3)
+  jobNotFound,
+  seekerProfileRequired,
+  areaRequired,
+  invalidLimit,
+  invalidCursor,
+  invalidDateRange,
+  invalidFilter,
+
   /// The call did not finish in time (set by the app, never by the server).
   timeout,
 
@@ -106,6 +115,13 @@ enum ApiErrorCode {
     'INVALID_REASON' => invalidReason,
     'NOT_FOUND' => notFound,
     'INVALID_STATE' => invalidState,
+    'JOB_NOT_FOUND' => jobNotFound,
+    'SEEKER_PROFILE_REQUIRED' => seekerProfileRequired,
+    'AREA_REQUIRED' => areaRequired,
+    'INVALID_LIMIT' => invalidLimit,
+    'INVALID_CURSOR' => invalidCursor,
+    'INVALID_DATE_RANGE' => invalidDateRange,
+    'INVALID_FILTER' => invalidFilter,
     _ => unknown,
   };
 }

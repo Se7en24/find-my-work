@@ -301,12 +301,6 @@ abstract class AppLocalizations {
   /// **'Today'**
   String get filterToday;
 
-  /// No description provided for @filterThisWeek.
-  ///
-  /// In en, this message translates to:
-  /// **'This week'**
-  String get filterThisWeek;
-
   /// No description provided for @jobStartingSoon.
   ///
   /// In en, this message translates to:
@@ -343,29 +337,11 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 spot left} other{{count} spots left}}'**
   String jobSpotsLeft(int count);
 
-  /// No description provided for @snackDetailLater.
-  ///
-  /// In en, this message translates to:
-  /// **'Job details come in a later slice.'**
-  String get snackDetailLater;
-
   /// No description provided for @snackLater.
   ///
   /// In en, this message translates to:
   /// **'This screen is not built yet.'**
   String get snackLater;
-
-  /// No description provided for @emptyFeedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No jobs match'**
-  String get emptyFeedTitle;
-
-  /// No description provided for @emptyFeedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Try removing a filter.'**
-  String get emptyFeedBody;
 
   /// No description provided for @categoryCatering.
   ///
@@ -822,12 +798,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Job cards'**
   String get galleryJobCards;
-
-  /// No description provided for @galleryGreyedReason.
-  ///
-  /// In en, this message translates to:
-  /// **'Starts within 24 hours. Not open to you right now'**
-  String get galleryGreyedReason;
 
   /// No description provided for @galleryApplicantCard.
   ///
@@ -3450,6 +3420,750 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'We could not find this job.'**
   String get cancelErrNotFound;
+
+  /// No description provided for @feedAreaNear.
+  ///
+  /// In en, this message translates to:
+  /// **'Near {area}'**
+  String feedAreaNear(String area);
+
+  /// No description provided for @feedAreaChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change area'**
+  String get feedAreaChange;
+
+  /// No description provided for @feedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 job} other{{count} jobs}}'**
+  String feedCount(int count);
+
+  /// No description provided for @filterTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get filterTomorrow;
+
+  /// No description provided for @filterNext7.
+  ///
+  /// In en, this message translates to:
+  /// **'Next 7 days'**
+  String get filterNext7;
+
+  /// No description provided for @feedChipWorkType.
+  ///
+  /// In en, this message translates to:
+  /// **'Work type'**
+  String get feedChipWorkType;
+
+  /// No description provided for @feedChipWorkTypeMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} +{count}'**
+  String feedChipWorkTypeMany(String name, int count);
+
+  /// No description provided for @feedChipDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Within {km} km'**
+  String feedChipDistance(int km);
+
+  /// No description provided for @feedChipDistanceAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Anywhere in Kottayam'**
+  String get feedChipDistanceAny;
+
+  /// No description provided for @feedChipFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters {count}'**
+  String feedChipFilters(int count);
+
+  /// No description provided for @feedChipFiltersNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get feedChipFiltersNone;
+
+  /// No description provided for @feedChipOpensHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens filters'**
+  String get feedChipOpensHint;
+
+  /// No description provided for @feedChipNoneChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, none chosen'**
+  String feedChipNoneChosen(String label);
+
+  /// No description provided for @feedRescueHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Same-day work for you'**
+  String get feedRescueHeader;
+
+  /// No description provided for @jobDistanceBandUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'under {high} km'**
+  String jobDistanceBandUnder(int high);
+
+  /// No description provided for @jobDistanceBandUnderSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'under {high} kilometres'**
+  String jobDistanceBandUnderSpoken(int high);
+
+  /// No description provided for @jobDistanceBandOver.
+  ///
+  /// In en, this message translates to:
+  /// **'over {low} km'**
+  String jobDistanceBandOver(int low);
+
+  /// No description provided for @jobDistanceBandOverSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'over {low} kilometres'**
+  String jobDistanceBandOverSpoken(int low);
+
+  /// No description provided for @feedPlaceLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance}, {area}'**
+  String feedPlaceLine(String distance, String area);
+
+  /// No description provided for @jobBackupSpotsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 backup spot left} other{{count} backup spots left}}'**
+  String jobBackupSpotsLeft(int count);
+
+  /// No description provided for @jobBackupPill.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup spots'**
+  String get jobBackupPill;
+
+  /// No description provided for @feedNewSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'New, no ratings yet'**
+  String get feedNewSpoken;
+
+  /// No description provided for @feedEmployerFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Employer'**
+  String get feedEmployerFallback;
+
+  /// No description provided for @feedCardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens job details'**
+  String get feedCardHint;
+
+  /// No description provided for @feedLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading jobs'**
+  String get feedLoading;
+
+  /// No description provided for @feedLoadingMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more jobs'**
+  String get feedLoadingMore;
+
+  /// No description provided for @feedMoreError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load more jobs.'**
+  String get feedMoreError;
+
+  /// No description provided for @feedLoadMoreButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more jobs'**
+  String get feedLoadMoreButton;
+
+  /// No description provided for @feedEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'You have seen all jobs.'**
+  String get feedEnd;
+
+  /// No description provided for @feedOfflineCached.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved list from {time}. You are offline.'**
+  String feedOfflineCached(String time);
+
+  /// No description provided for @feedRefreshFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not refresh. Your list is still here.'**
+  String get feedRefreshFailed;
+
+  /// No description provided for @feedOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet'**
+  String get feedOfflineTitle;
+
+  /// No description provided for @feedOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to see jobs near you.'**
+  String get feedOfflineBody;
+
+  /// No description provided for @feedErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load jobs'**
+  String get feedErrorTitle;
+
+  /// No description provided for @feedErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your area and filters are saved. Try again.'**
+  String get feedErrorBody;
+
+  /// No description provided for @commonBackOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Back online'**
+  String get commonBackOnline;
+
+  /// No description provided for @feedResultsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No jobs found.'**
+  String get feedResultsNone;
+
+  /// No description provided for @feedResultsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 job found.} other{{count} jobs found.}}'**
+  String feedResultsCount(int count);
+
+  /// No description provided for @feedResultsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} jobs found. More load as you scroll.'**
+  String feedResultsMore(int count);
+
+  /// No description provided for @feedRefreshAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh jobs'**
+  String get feedRefreshAction;
+
+  /// No description provided for @feedNoAreaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your area'**
+  String get feedNoAreaTitle;
+
+  /// No description provided for @feedNoAreaBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the town nearest you to see jobs.'**
+  String get feedNoAreaBody;
+
+  /// No description provided for @feedNoAreaCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose area'**
+  String get feedNoAreaCta;
+
+  /// No description provided for @timeAgoJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get timeAgoJustNow;
+
+  /// No description provided for @timeAgoMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute ago} other{{count} minutes ago}}'**
+  String timeAgoMinutes(int count);
+
+  /// No description provided for @timeAgoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour ago} other{{count} hours ago}}'**
+  String timeAgoHours(int count);
+
+  /// No description provided for @thinNoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No jobs open right now'**
+  String get thinNoneTitle;
+
+  /// No description provided for @thinNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Employers add jobs through the week.'**
+  String get thinNoneBody;
+
+  /// No description provided for @thinNoneRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get thinNoneRefresh;
+
+  /// No description provided for @thinCloseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No jobs close to you right now'**
+  String get thinCloseTitle;
+
+  /// No description provided for @feedFartherTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Farther away'**
+  String get feedFartherTitle;
+
+  /// No description provided for @feedFartherNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Jobs within 50 km. Check the travel cost before you apply.'**
+  String get feedFartherNote;
+
+  /// No description provided for @thinRangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No jobs within {km} km'**
+  String thinRangeTitle(int km);
+
+  /// No description provided for @thinRangeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Jobs may be open farther away.'**
+  String get thinRangeBody;
+
+  /// No description provided for @thinRangeCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Show farther'**
+  String get thinRangeCta;
+
+  /// No description provided for @thinFilteredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No jobs match'**
+  String get thinFilteredTitle;
+
+  /// No description provided for @thinFilteredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try fewer filters.'**
+  String get thinFilteredBody;
+
+  /// No description provided for @thinFilteredClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get thinFilteredClear;
+
+  /// No description provided for @thinFilteredWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'See the next 7 days'**
+  String get thinFilteredWeek;
+
+  /// No description provided for @filterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter jobs'**
+  String get filterTitle;
+
+  /// No description provided for @filterClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close filters'**
+  String get filterClose;
+
+  /// No description provided for @filterDayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get filterDayTitle;
+
+  /// No description provided for @filterDayGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Day, single choice'**
+  String get filterDayGroup;
+
+  /// No description provided for @filterDayAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any day'**
+  String get filterDayAny;
+
+  /// No description provided for @filterDayPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get filterDayPick;
+
+  /// No description provided for @filterDayNext7Helper.
+  ///
+  /// In en, this message translates to:
+  /// **'Next 7 days means today and the next 6 days.'**
+  String get filterDayNext7Helper;
+
+  /// No description provided for @filterWorkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Type of work'**
+  String get filterWorkTitle;
+
+  /// No description provided for @filterWorkGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Type of work, choose any'**
+  String get filterWorkGroup;
+
+  /// No description provided for @filterWorkHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick as many as you like.'**
+  String get filterWorkHelper;
+
+  /// No description provided for @filterPayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay'**
+  String get filterPayTitle;
+
+  /// No description provided for @filterPayAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any pay'**
+  String get filterPayAny;
+
+  /// No description provided for @filterPayDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Per day'**
+  String get filterPayDay;
+
+  /// No description provided for @filterPayHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Per hour'**
+  String get filterPayHour;
+
+  /// No description provided for @filterPayJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole job'**
+  String get filterPayJob;
+
+  /// No description provided for @filterPayMinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'At least'**
+  String get filterPayMinTitle;
+
+  /// No description provided for @filterPayMinAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any amount'**
+  String get filterPayMinAny;
+
+  /// No description provided for @filterPayMinChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Rs {amount}'**
+  String filterPayMinChip(String amount);
+
+  /// No description provided for @filterPayHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick how the job pays first. The amount compares only with that kind of pay.'**
+  String get filterPayHelper;
+
+  /// No description provided for @filterDistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get filterDistTitle;
+
+  /// No description provided for @filterDistChip.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km'**
+  String filterDistChip(int km);
+
+  /// No description provided for @filterDistHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured from the middle of {area}.'**
+  String filterDistHelper(String area);
+
+  /// No description provided for @filterApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Show jobs'**
+  String get filterApply;
+
+  /// No description provided for @filterClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get filterClear;
+
+  /// No description provided for @filterCategoriesLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading types of work'**
+  String get filterCategoriesLoading;
+
+  /// No description provided for @areaChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change your area'**
+  String get areaChangeTitle;
+
+  /// No description provided for @areaChangeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Jobs are measured from the middle of your area. We never use your exact location.'**
+  String get areaChangeBody;
+
+  /// No description provided for @areaChangeNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a different area to save.'**
+  String get areaChangeNeed;
+
+  /// No description provided for @areaChangeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Area changed to {area}.'**
+  String areaChangeDone(String area);
+
+  /// No description provided for @workerJobDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{1 hour} other{{hours} hours}}'**
+  String workerJobDuration(int hours);
+
+  /// No description provided for @workerJobEndsNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends tomorrow at {time}'**
+  String workerJobEndsNext(String time);
+
+  /// No description provided for @workerJobPlaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get workerJobPlaceTitle;
+
+  /// No description provided for @workerJobPlaceExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Near {area}'**
+  String workerJobPlaceExact(String area);
+
+  /// No description provided for @workerJobPlaceExactDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} from your area'**
+  String workerJobPlaceExactDistance(String distance);
+
+  /// No description provided for @workerJobPlaceApprox.
+  ///
+  /// In en, this message translates to:
+  /// **'Area near {area}'**
+  String workerJobPlaceApprox(String area);
+
+  /// No description provided for @workerJobPlaceApproxBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The place is somewhere in this area.'**
+  String get workerJobPlaceApproxBody;
+
+  /// No description provided for @workerJobPlaceApproxSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Map. Area near {area}. The place is somewhere in this area.'**
+  String workerJobPlaceApproxSpoken(String area);
+
+  /// No description provided for @workerJobPlaceExactSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Map. Near {area}.'**
+  String workerJobPlaceExactSpoken(String area);
+
+  /// No description provided for @workerJobDistanceFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance is from the middle of {area}.'**
+  String workerJobDistanceFrom(String area);
+
+  /// No description provided for @workerJobLockApprox.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact address after you are confirmed'**
+  String get workerJobLockApprox;
+
+  /// No description provided for @workerJobLockApproxWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'This keeps the employer\'s home private.'**
+  String get workerJobLockApproxWhy;
+
+  /// No description provided for @workerJobLockExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Landmark and directions after you are confirmed'**
+  String get workerJobLockExact;
+
+  /// No description provided for @workerJobLockedSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked. {text}'**
+  String workerJobLockedSpoken(String text);
+
+  /// No description provided for @workerJobMapUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Map not available.'**
+  String get workerJobMapUnavailable;
+
+  /// No description provided for @workerJobWalk.
+  ///
+  /// In en, this message translates to:
+  /// **'Under 1 km. You can walk it.'**
+  String get workerJobWalk;
+
+  /// No description provided for @workerJobPlacesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Places'**
+  String get workerJobPlacesTitle;
+
+  /// No description provided for @workerJobPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'{needed} workers needed. {left, plural, =1{1 spot left.} other{{left} spots left.}}'**
+  String workerJobPlaces(int needed, int left);
+
+  /// No description provided for @workerJobBackups.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 backup spot left.} other{{count} backup spots left.}}'**
+  String workerJobBackups(int count);
+
+  /// No description provided for @workerJobStandby.
+  ///
+  /// In en, this message translates to:
+  /// **'All places are taken. Backup spots are open. Backups are called if a place opens.'**
+  String get workerJobStandby;
+
+  /// No description provided for @workerJobGoodToKnow.
+  ///
+  /// In en, this message translates to:
+  /// **'Good to know'**
+  String get workerJobGoodToKnow;
+
+  /// No description provided for @workerJobGoodToKnowSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Good to know, {count, plural, =1{1 item} other{{count} items}}'**
+  String workerJobGoodToKnowSpoken(int count);
+
+  /// No description provided for @workerJobAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About the job'**
+  String get workerJobAbout;
+
+  /// No description provided for @workerJobEmployer.
+  ///
+  /// In en, this message translates to:
+  /// **'Employer'**
+  String get workerJobEmployer;
+
+  /// No description provided for @workerJobNoRatings.
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings yet'**
+  String get workerJobNoRatings;
+
+  /// No description provided for @workerJobPhoneLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone numbers are shared after you are confirmed.'**
+  String get workerJobPhoneLocked;
+
+  /// No description provided for @workerJobPayNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay is settled directly with the employer, outside the app.'**
+  String get workerJobPayNote;
+
+  /// No description provided for @workerJobApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get workerJobApply;
+
+  /// No description provided for @workerJobApplyReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Applying opens soon.'**
+  String get workerJobApplyReason;
+
+  /// No description provided for @workerJobUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This job is no longer available'**
+  String get workerJobUnavailableTitle;
+
+  /// No description provided for @workerJobUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It may be filled, cancelled or already started.'**
+  String get workerJobUnavailableBody;
+
+  /// No description provided for @workerJobBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to jobs'**
+  String get workerJobBack;
+
+  /// No description provided for @workerJobOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to see the full details.'**
+  String get workerJobOffline;
+
+  /// No description provided for @workerJobLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load this job. Try again.'**
+  String get workerJobLoadError;
+
+  /// No description provided for @jobDistanceVeryNear.
+  ///
+  /// In en, this message translates to:
+  /// **'under 0.1 km'**
+  String get jobDistanceVeryNear;
+
+  /// No description provided for @jobDistanceVeryNearSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'under 0.1 kilometres'**
+  String get jobDistanceVeryNearSpoken;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -134,9 +134,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterToday => 'Today';
 
   @override
-  String get filterThisWeek => 'This week';
-
-  @override
   String get jobStartingSoon => 'Starting soon';
 
   @override
@@ -166,16 +163,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get snackDetailLater => 'Job details come in a later slice.';
-
-  @override
   String get snackLater => 'This screen is not built yet.';
-
-  @override
-  String get emptyFeedTitle => 'No jobs match';
-
-  @override
-  String get emptyFeedBody => 'Try removing a filter.';
 
   @override
   String get categoryCatering => 'Catering';
@@ -426,9 +414,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get galleryJobCards => 'Job cards';
-
-  @override
-  String get galleryGreyedReason => 'Starts within 24 hours. Not open to you right now';
 
   @override
   String get galleryApplicantCard => 'Applicant card';
@@ -1913,4 +1898,463 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancelErrNotFound => 'We could not find this job.';
+
+  @override
+  String feedAreaNear(String area) {
+    return 'Near $area';
+  }
+
+  @override
+  String get feedAreaChange => 'Change area';
+
+  @override
+  String feedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count jobs', one: '1 job');
+    return '$_temp0';
+  }
+
+  @override
+  String get filterTomorrow => 'Tomorrow';
+
+  @override
+  String get filterNext7 => 'Next 7 days';
+
+  @override
+  String get feedChipWorkType => 'Work type';
+
+  @override
+  String feedChipWorkTypeMany(String name, int count) {
+    return '$name +$count';
+  }
+
+  @override
+  String feedChipDistance(int km) {
+    return 'Within $km km';
+  }
+
+  @override
+  String get feedChipDistanceAny => 'Anywhere in Kottayam';
+
+  @override
+  String feedChipFilters(int count) {
+    return 'Filters $count';
+  }
+
+  @override
+  String get feedChipFiltersNone => 'Filters';
+
+  @override
+  String get feedChipOpensHint => 'Opens filters';
+
+  @override
+  String feedChipNoneChosen(String label) {
+    return '$label, none chosen';
+  }
+
+  @override
+  String get feedRescueHeader => 'Same-day work for you';
+
+  @override
+  String jobDistanceBandUnder(int high) {
+    return 'under $high km';
+  }
+
+  @override
+  String jobDistanceBandUnderSpoken(int high) {
+    return 'under $high kilometres';
+  }
+
+  @override
+  String jobDistanceBandOver(int low) {
+    return 'over $low km';
+  }
+
+  @override
+  String jobDistanceBandOverSpoken(int low) {
+    return 'over $low kilometres';
+  }
+
+  @override
+  String feedPlaceLine(String distance, String area) {
+    return '$distance, $area';
+  }
+
+  @override
+  String jobBackupSpotsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count backup spots left',
+      one: '1 backup spot left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get jobBackupPill => 'Backup spots';
+
+  @override
+  String get feedNewSpoken => 'New, no ratings yet';
+
+  @override
+  String get feedEmployerFallback => 'Employer';
+
+  @override
+  String get feedCardHint => 'Opens job details';
+
+  @override
+  String get feedLoading => 'Loading jobs';
+
+  @override
+  String get feedLoadingMore => 'Loading more jobs';
+
+  @override
+  String get feedMoreError => 'Could not load more jobs.';
+
+  @override
+  String get feedLoadMoreButton => 'Load more jobs';
+
+  @override
+  String get feedEnd => 'You have seen all jobs.';
+
+  @override
+  String feedOfflineCached(String time) {
+    return 'Saved list from $time. You are offline.';
+  }
+
+  @override
+  String get feedRefreshFailed => 'We could not refresh. Your list is still here.';
+
+  @override
+  String get feedOfflineTitle => 'No internet';
+
+  @override
+  String get feedOfflineBody => 'Connect to see jobs near you.';
+
+  @override
+  String get feedErrorTitle => 'We could not load jobs';
+
+  @override
+  String get feedErrorBody => 'Your area and filters are saved. Try again.';
+
+  @override
+  String get commonBackOnline => 'Back online';
+
+  @override
+  String get feedResultsNone => 'No jobs found.';
+
+  @override
+  String feedResultsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count jobs found.', one: '1 job found.');
+    return '$_temp0';
+  }
+
+  @override
+  String feedResultsMore(int count) {
+    return '$count jobs found. More load as you scroll.';
+  }
+
+  @override
+  String get feedRefreshAction => 'Refresh jobs';
+
+  @override
+  String get feedNoAreaTitle => 'Choose your area';
+
+  @override
+  String get feedNoAreaBody => 'Pick the town nearest you to see jobs.';
+
+  @override
+  String get feedNoAreaCta => 'Choose area';
+
+  @override
+  String get timeAgoJustNow => 'just now';
+
+  @override
+  String timeAgoMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count minutes ago', one: '1 minute ago');
+    return '$_temp0';
+  }
+
+  @override
+  String timeAgoHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count hours ago', one: '1 hour ago');
+    return '$_temp0';
+  }
+
+  @override
+  String get thinNoneTitle => 'No jobs open right now';
+
+  @override
+  String get thinNoneBody => 'Employers add jobs through the week.';
+
+  @override
+  String get thinNoneRefresh => 'Refresh';
+
+  @override
+  String get thinCloseTitle => 'No jobs close to you right now';
+
+  @override
+  String get feedFartherTitle => 'Farther away';
+
+  @override
+  String get feedFartherNote => 'Jobs within 50 km. Check the travel cost before you apply.';
+
+  @override
+  String thinRangeTitle(int km) {
+    return 'No jobs within $km km';
+  }
+
+  @override
+  String get thinRangeBody => 'Jobs may be open farther away.';
+
+  @override
+  String get thinRangeCta => 'Show farther';
+
+  @override
+  String get thinFilteredTitle => 'No jobs match';
+
+  @override
+  String get thinFilteredBody => 'Try fewer filters.';
+
+  @override
+  String get thinFilteredClear => 'Clear all';
+
+  @override
+  String get thinFilteredWeek => 'See the next 7 days';
+
+  @override
+  String get filterTitle => 'Filter jobs';
+
+  @override
+  String get filterClose => 'Close filters';
+
+  @override
+  String get filterDayTitle => 'Day';
+
+  @override
+  String get filterDayGroup => 'Day, single choice';
+
+  @override
+  String get filterDayAny => 'Any day';
+
+  @override
+  String get filterDayPick => 'Pick a date';
+
+  @override
+  String get filterDayNext7Helper => 'Next 7 days means today and the next 6 days.';
+
+  @override
+  String get filterWorkTitle => 'Type of work';
+
+  @override
+  String get filterWorkGroup => 'Type of work, choose any';
+
+  @override
+  String get filterWorkHelper => 'Pick as many as you like.';
+
+  @override
+  String get filterPayTitle => 'Pay';
+
+  @override
+  String get filterPayAny => 'Any pay';
+
+  @override
+  String get filterPayDay => 'Per day';
+
+  @override
+  String get filterPayHour => 'Per hour';
+
+  @override
+  String get filterPayJob => 'Whole job';
+
+  @override
+  String get filterPayMinTitle => 'At least';
+
+  @override
+  String get filterPayMinAny => 'Any amount';
+
+  @override
+  String filterPayMinChip(String amount) {
+    return 'Rs $amount';
+  }
+
+  @override
+  String get filterPayHelper => 'Pick how the job pays first. The amount compares only with that kind of pay.';
+
+  @override
+  String get filterDistTitle => 'Distance';
+
+  @override
+  String filterDistChip(int km) {
+    return '$km km';
+  }
+
+  @override
+  String filterDistHelper(String area) {
+    return 'Measured from the middle of $area.';
+  }
+
+  @override
+  String get filterApply => 'Show jobs';
+
+  @override
+  String get filterClear => 'Clear all';
+
+  @override
+  String get filterCategoriesLoading => 'Loading types of work';
+
+  @override
+  String get areaChangeTitle => 'Change your area';
+
+  @override
+  String get areaChangeBody => 'Jobs are measured from the middle of your area. We never use your exact location.';
+
+  @override
+  String get areaChangeNeed => 'Choose a different area to save.';
+
+  @override
+  String areaChangeDone(String area) {
+    return 'Area changed to $area.';
+  }
+
+  @override
+  String workerJobDuration(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(hours, locale: localeName, other: '$hours hours', one: '1 hour');
+    return '$_temp0';
+  }
+
+  @override
+  String workerJobEndsNext(String time) {
+    return 'Ends tomorrow at $time';
+  }
+
+  @override
+  String get workerJobPlaceTitle => 'Place';
+
+  @override
+  String workerJobPlaceExact(String area) {
+    return 'Near $area';
+  }
+
+  @override
+  String workerJobPlaceExactDistance(String distance) {
+    return '$distance from your area';
+  }
+
+  @override
+  String workerJobPlaceApprox(String area) {
+    return 'Area near $area';
+  }
+
+  @override
+  String get workerJobPlaceApproxBody => 'The place is somewhere in this area.';
+
+  @override
+  String workerJobPlaceApproxSpoken(String area) {
+    return 'Map. Area near $area. The place is somewhere in this area.';
+  }
+
+  @override
+  String workerJobPlaceExactSpoken(String area) {
+    return 'Map. Near $area.';
+  }
+
+  @override
+  String workerJobDistanceFrom(String area) {
+    return 'Distance is from the middle of $area.';
+  }
+
+  @override
+  String get workerJobLockApprox => 'Exact address after you are confirmed';
+
+  @override
+  String get workerJobLockApproxWhy => 'This keeps the employer\'s home private.';
+
+  @override
+  String get workerJobLockExact => 'Landmark and directions after you are confirmed';
+
+  @override
+  String workerJobLockedSpoken(String text) {
+    return 'Locked. $text';
+  }
+
+  @override
+  String get workerJobMapUnavailable => 'Map not available.';
+
+  @override
+  String get workerJobWalk => 'Under 1 km. You can walk it.';
+
+  @override
+  String get workerJobPlacesTitle => 'Places';
+
+  @override
+  String workerJobPlaces(int needed, int left) {
+    String _temp0 = intl.Intl.pluralLogic(left, locale: localeName, other: '$left spots left.', one: '1 spot left.');
+    return '$needed workers needed. $_temp0';
+  }
+
+  @override
+  String workerJobBackups(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count backup spots left.',
+      one: '1 backup spot left.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get workerJobStandby => 'All places are taken. Backup spots are open. Backups are called if a place opens.';
+
+  @override
+  String get workerJobGoodToKnow => 'Good to know';
+
+  @override
+  String workerJobGoodToKnowSpoken(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count items', one: '1 item');
+    return 'Good to know, $_temp0';
+  }
+
+  @override
+  String get workerJobAbout => 'About the job';
+
+  @override
+  String get workerJobEmployer => 'Employer';
+
+  @override
+  String get workerJobNoRatings => 'No ratings yet';
+
+  @override
+  String get workerJobPhoneLocked => 'Phone numbers are shared after you are confirmed.';
+
+  @override
+  String get workerJobPayNote => 'Pay is settled directly with the employer, outside the app.';
+
+  @override
+  String get workerJobApply => 'Apply';
+
+  @override
+  String get workerJobApplyReason => 'Applying opens soon.';
+
+  @override
+  String get workerJobUnavailableTitle => 'This job is no longer available';
+
+  @override
+  String get workerJobUnavailableBody => 'It may be filled, cancelled or already started.';
+
+  @override
+  String get workerJobBack => 'Back to jobs';
+
+  @override
+  String get workerJobOffline => 'Connect to see the full details.';
+
+  @override
+  String get workerJobLoadError => 'We could not load this job. Try again.';
+
+  @override
+  String get jobDistanceVeryNear => 'under 0.1 km';
+
+  @override
+  String get jobDistanceVeryNearSpoken => 'under 0.1 kilometres';
 }

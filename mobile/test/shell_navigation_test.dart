@@ -16,8 +16,8 @@ void main() {
     for (final label in ['Jobs', 'My Jobs', 'Alerts', 'Me']) {
       expect(find.bySemanticsLabel(RegExp('^$label')), findsWidgets, reason: label);
     }
-    // 5 mock cards exist in the list (some below the fold are lazily built).
-    expect(find.text('Workshop helper'), findsOneWidget);
+    // No jobs from the fake feed: the honest empty state shows (no invented job).
+    expect(find.text('No jobs open right now'), findsOneWidget);
     expect(find.text('Post'), findsNothing);
   });
 
@@ -26,11 +26,12 @@ void main() {
 
     await tester.tap(find.text('My Jobs'));
     await tester.pumpAndSettle();
-    expect(find.text('Confirmed'), findsOneWidget);
+    // Applying is slice 4: nothing to list and no placeholder jobs.
+    expect(find.text('No jobs yet'), findsOneWidget);
 
     await tester.tap(find.text('Alerts').last);
     await tester.pumpAndSettle();
-    expect(find.textContaining('You are confirmed for Workshop helper'), findsOneWidget);
+    expect(find.textContaining('You are confirmed for a job'), findsOneWidget);
 
     await tester.tap(find.text('Me'));
     await tester.pumpAndSettle();
@@ -40,15 +41,6 @@ void main() {
     await tester.tap(find.text('Jobs'));
     await tester.pumpAndSettle();
     expect(find.text('Work near you. Today.'), findsOneWidget);
-  });
-
-  testWidgets('filter chip narrows the feed', (tester) async {
-    await pumpApp(tester);
-    expect(find.text('Evening delivery rider'), findsOneWidget);
-    await tester.tap(find.text('Catering'));
-    await tester.pumpAndSettle();
-    expect(find.text('Wedding waiter'), findsOneWidget);
-    expect(find.text('Evening delivery rider'), findsNothing);
   });
 
   testWidgets('mode switch from Me flips to employer shell with raised Post', (tester) async {
@@ -70,11 +62,7 @@ void main() {
     await tester.tap(find.text('Post').last);
     await tester.pumpAndSettle();
     expect(find.text('Post a job'), findsWidgets);
-    await tester.scrollUntilVisible(
-      find.text('Preview and post'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.scrollUntilVisible(find.text('Preview and post'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('Preview and post'), findsOneWidget);
   });
 

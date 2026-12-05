@@ -23,7 +23,6 @@ import '../../widgets/fmw_snackbar.dart';
 import '../../widgets/fmw_stepper.dart';
 import '../../widgets/fmw_text_field.dart';
 import '../../widgets/fmw_top_bar.dart';
-import '../../widgets/job_card.dart';
 import '../../widgets/money_text.dart';
 import '../../widgets/otp_field.dart';
 import '../../widgets/screen_frame.dart';
@@ -41,7 +40,6 @@ class ComponentGalleryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final now = ref.watch(nowProvider);
-    final jobs = MockData.jobs(now);
 
     return Scaffold(
       body: ScreenFrame(
@@ -122,17 +120,7 @@ class ComponentGalleryScreen extends ConsumerWidget {
 
             _Section(
               title: l.galleryJobCards,
-              child: Column(
-                children: [
-                  JobCard(job: jobs[0], now: now),
-                  _gap,
-                  JobCard(job: jobs[3], now: now),
-                  _gap,
-                  JobCard(job: jobs[2], now: now, greyedReason: l.galleryGreyedReason),
-                  _gap,
-                  const SkeletonScope(child: SkeletonJobCard()),
-                ],
-              ),
+              child: const SkeletonScope(child: SkeletonJobCard()),
             ),
 
             _Section(
@@ -204,9 +192,14 @@ class ComponentGalleryScreen extends ConsumerWidget {
                   _gap,
                   const MoneyText(amount: 200, color: FmwColors.warning),
                   _gap,
-                  WhenText(start: jobs[0].start, end: jobs[0].end, now: now),
+                  WhenText(start: now.add(const Duration(hours: 4)), end: now.add(const Duration(hours: 10)), now: now),
                   _gap,
-                  WhenText(start: jobs[1].start, end: jobs[1].end, now: now, showIcon: false),
+                  WhenText(
+                    start: now.add(const Duration(days: 1, hours: 2)),
+                    end: now.add(const Duration(days: 1, hours: 8)),
+                    now: now,
+                    showIcon: false,
+                  ),
                   _gap,
                   const RatingText(rating: 4.6, count: 23),
                 ],

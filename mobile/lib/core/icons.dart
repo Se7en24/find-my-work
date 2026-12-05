@@ -41,6 +41,21 @@ abstract final class FmwIcons {
   static const IconData arrowLeft = LucideIcons.arrowLeft;
   static const IconData arrowRight = LucideIcons.arrowRight;
 
+  /// Icon of a category by its slug. A slug an admin adds later gets the generic "dots".
+  static IconData forSlug(String slug) => switch (slug) {
+    'catering_waiter' => forCategory(JobCategory.catering),
+    'kitchen_helper' => forCategory(JobCategory.kitchen),
+    'workshop_assistant' => forCategory(JobCategory.workshop),
+    'automotive_helper' => forCategory(JobCategory.automotive),
+    'shop_assistant' => forCategory(JobCategory.shop),
+    'delivery' => forCategory(JobCategory.delivery),
+    'event_staff' => forCategory(JobCategory.event),
+    'loading_unloading' => forCategory(JobCategory.loading),
+    'farm_field' => forCategory(JobCategory.farm),
+    'cleaning' => forCategory(JobCategory.cleaning),
+    _ => forCategory(JobCategory.other),
+  };
+
   static IconData forCategory(JobCategory c) => switch (c) {
     JobCategory.catering => LucideIcons.utensils,
     JobCategory.kitchen => LucideIcons.chefHat,
