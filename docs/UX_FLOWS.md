@@ -1730,6 +1730,578 @@ Detail (K05)
 31. Employer block: rating or "New" with "No ratings yet"; business type only for a business.
 32. Text scale 2.0: sticky bar and content do not overlap.
 
+### 2.19 Slice 4: apply, decide, backups, "Yes, I'm coming", cancel, remove and contact (K05 bar, K06, K08, K09, K13, E02 and E07 additions, E08, E14)
+
+Built in slice S4 (section 14). It replaces the first drafts of 2.7, 2.8, 2.10, 2.11, 2.12 and 2.13 where they differ. Rules and proof come from BACKLOG Slice 4 (the acceptance list there wins), PRODUCT_SPEC 5.2, 5.3, 5.8, 5.9 and 6, and DECISIONS D6, D8, D9, D13, D15, D17, D19, D26 and D27. Strings are in section 18. Questions with defaults are in 2.19.12.
+
+**In plain words (for the founder).**
+- A worker can apply, withdraw, say "Yes, I'm coming" and cancel. An employer sees a short card for each applicant, accepts or rejects, and extra accepts become backups.
+- Phone numbers never appear in a list. They appear only behind the Call and WhatsApp buttons, only while allowed, and a new employer sees a worker's number only after the worker says "Yes, I'm coming".
+- There are no push messages in this slice (slice 5b). Both sides see changes when they open the screen, pull down, or wait a minute on it.
+- Removing a confirmed worker less than 8 hours before the start would cost the employer money. That part is built in slice 5a, so in this slice the app does not offer it (question S4-Q17).
+- Slice 4 is still for founder test devices only. Report, block and the safety tips link do not exist yet (D26).
+
+#### 2.19.0 Flow map and shared rules
+
+```
+WORKER
+Jobs (K02) -> K05 detail -> [Apply] -> K06 sheet -> "Application sent" -> My Jobs (K08, Pending)
+K08 card -> K09 booking
+  Pending ... [Withdraw]
+  Confirmed . [Yes, I'm coming]   K09: address, contact card, [Cancel my booking] -> K13
+  Standby ... [Leave standby]
+
+EMPLOYER (Hiring space)
+My Posts (E02) card "3 waiting" -> E07 detail -> [See applicants] -> E08 list
+E08: Pending | Confirmed | Backups | Closed
+  Pending card:   [Reject] [Accept] (or [Accept as backup])
+  Confirmed card: Waiting for {first} | Said yes + [Call][WhatsApp] ; [Remove from job] -> E14
+  Backup card:    "Backup #1", no contact
+```
+
+- **One account, two spaces (D19).** My Jobs belongs to the worker space and My Posts, E07 and E08 belong to the Hiring space. The top bar stays a plain label. Switching space closes any open sheet and drops unsent input. Data, caches and refresh timers are kept per space. The two spaces never show contact details to each other. A person cannot apply to their own job: the detail shows "This job is no longer available", the same screen as every other hidden cause (no "this is your job" message).
+- **Writes need a connection (3.5).** Apply, withdraw, accept, reject, "Yes, I'm coming", cancel and remove are never queued. Offline, the control shows its reason inline and the choice stays on screen. Errors needing action are inline banners, not snackbars (DS 5.12).
+- **The server decides.** The app never works out capacity, the early or late line, the remove tier, the excused cancel, the queue position or the contact window. It shows what the server returns. The client only does two guesses, both labelled: the 5 second undo count and the "Contact open until" line, which comes from a server date.
+- **No push in S4.** Nothing here relies on a notification. Screens refresh on open, on pull down (W12), on return to the app, and every 60 seconds while K08, K09, E02, E07 or E08 is the screen in view and the app is in front (config `apply.refresh_seconds`, default 60; it stops offline and in the background). A change is announced to a screen reader and marked on the card (a neutral dot and word "Updated"), never with a sound. The bell and Alerts tabs show no mock rows in S4 (question S4-Q26).
+- **Phone numbers are fetched on tap, never listed (privacy rule for this slice).** No list, detail, cache, log, crash report, accessibility label or notification holds a phone number. The Call and WhatsApp buttons only appear when the server says contact is open for that application (a yes or no with no number). Tapping a button asks the contact function for the number, opens the phone app or WhatsApp, and forgets the number. Each fetch writes the audit row the server requires. If the phone cannot open, a small sheet shows the number once with a Copy button (2.19.5). Directions work the same way for the address.
+- **Every status is an icon plus a word (DS 5.5).** Pending (clock), Confirmed (check), Standby with queue number (hourglass, dashed), Waiting (lock and hourglass, notched), Closed (minus). Rejected, withdrawn, cancelled and removed are all Closed with their own neutral line. No colour carries meaning alone.
+- **Delight (WHIMSY).** W03 on Send (K06), W04 once on a first view of a confirmed booking (K09), W05 on "Yes, I'm coming" and its employer mirror (blue), W07 on a promotion seen on K08, W10 on an empty E08, W12 on pull down and W13 skeletons. None on withdraw, cancel, remove, un-accept, errors, the contact card or anything about money. Reduce-motion turns them off.
+- **Tone.** Calm and plain. No "please", no "sorry", no exclamation mark except "You are confirmed!" on the W04 ticket (DS 5.21), no blame on a worker or an employer.
+
+#### 2.19.1 What each side may see, and what must never reach them
+
+| Datum | Worker (own application) | Employer (own job) | Rule |
+|---|---|---|---|
+| Applicant name | n/a | First name and initial, "Arun K.", on every card, also after acceptance (question S4-Q1) | No full name in S4 |
+| Applicant rating | n/a | "4.8 (6)" with star; none until slice 6, so the "New" pill | Same rule as feed |
+| Applicant reliability | n/a | Pill "New" or "Low reliability" only. A worker in good standing shows no pill (D17) | Never a percentage, a score, a step name or raw cancel or no-show counts (M-07) |
+| Completed jobs | n/a | "{n} jobs done" only when n is 1 or more. Always 0 until slice 5a, so hidden | A count of finished work, never of cancels |
+| Applicant area, age, photo, date of birth, phone, user id | n/a | Not shown (question S4-Q2) | Never in the tree |
+| Applicant note | n/a | Up to 3 fixed phrases the worker ticked (K06) | No free text in S4 (question S4-Q4) |
+| Who else applied, how many | Never. Only places left (2.18) | A count of waiting applicants on its own job | No competition view for workers |
+| The employer label | "Home in {area}" or the business name until Confirmed | n/a | Standby and Pending see the label only |
+| The employer real name (household), street address, landmark | Confirmed only, on K09, until the job end plus 6 hours (SPEC 6.3 A) | n/a | Never to Pending, Standby, Closed |
+| Employer phone and WhatsApp | Confirmed only, through the Call and WhatsApp buttons, from acceptance, until the job end plus 48 hours | n/a | Never for Standby, Pending, Rejected, Withdrawn, Closed |
+| Worker phone and WhatsApp | n/a | Confirmed only, through the buttons, until the job end plus 48 hours. Trusted employer: from acceptance. New employer: after the worker taps "Yes, I'm coming" | Never for Backup, Pending, Rejected, Withdrawn |
+| "Said yes" | The worker's own tap | Shown on the Confirmed card once set | Not shown for Backups |
+| The reason a worker gave for cancelling | Own choice only | Never. The employer sees "Cancelled by worker" with no reason and no early or late kind (question S4-Q20) | Reasons go to the founder only |
+| The reason an employer gave for removing | Never. The worker sees one neutral line | Own choice | Never reaches the worker |
+| Whether an employer is trusted or new | Never shown. No "Verified" tag (G30 stays off) | The employer's own lock line differs by level (2.19.7) | Worker wording is neutral for both |
+| Held or removed job after acceptance | "Contact is not available right now." No reason | "Under review" (existing banner) | Contact and address stop for both (C-02) |
+
+Never in the screen, accessibility tree, cache, log, crash report or error text: any phone number outside the one-time fallback sheet, an applicant's id, a worker's reliability score or raw count, a cancel kind shown to an employer, a coordinate, and an applicant list on a phone's disk (question S4-Q27).
+
+#### 2.19.2 K05 sticky bar: every state of the Apply button
+
+The S3 bar (button and a reason line above it) keeps its size and place, so nothing shifts. `get_job` now returns the caller's own application state. The text above the button replaces "Applying opens soon."
+
+| Job and my application | Line above the button | Button |
+|---|---|---|
+| Open, no application | none | **Apply** (56 dp, enabled) |
+| Full, backup places open, no application | "All places are taken. If a place opens, backups are called in order." | **Apply as backup** |
+| I have a Pending application | "You applied. Waiting for the employer." with the Pending pill | **Withdraw application** (secondary, serious style) |
+| I am Confirmed | "You are confirmed for this job." | **Open my booking** (K09) |
+| I am on Standby | "You are on standby, number {n}." | **Open my booking** (K09) |
+| Not selected | "Not selected for this job." | none |
+| I withdrew or cancelled earlier, job still listed | none | **Apply** (a new application is allowed, S4 AC; question S4-Q7) |
+| Applications closed (start within 30 minutes, config `feed.min_minutes_before_start`) | "Applications for this job are closed." | **Apply** dimmed with that reason as its hint; tap does nothing (question S4-Q5) |
+| Job started or ended and I have an application | "This job has started." or "This job has ended." | none |
+| Job cancelled and I have an application | "This job was cancelled." | none |
+| Held, removed, full with no backups, own job, never existed, no application | The S3 full-height "This job is no longer available" (one screen for every cause) | "Back to jobs" |
+
+- The "Spots full" and "See similar jobs" bar in the first draft (2.6) is dropped: a full job with no backup place is not listed and shows the S3 unavailable screen. A worker already on the screen when the job fills sees the bar turn into that screen after the next refresh, or after a failed Apply (2.19.8).
+- No applicant count, no "N people applied", no hurry words.
+- The bar stays inside the screen's scroll padding at 200 percent. With a line, the button, and a second text button the bar may grow to a third of the screen height and then scrolls its own content.
+
+#### 2.19.3 K06 Apply sheet, send, and withdraw
+
+```
+K06 (bottom sheet, opens from Apply or Apply as backup)
++--------------------------------+
+| Apply for Wedding waiter      X |
+| Sat 23 Nov, 9 AM to 3 PM        |
+| Rs 900 per day                  |
+| about 4 to 6 km, Nagampadam     |
+| (if backup) All places are taken|
+|  now. You apply as a backup.    |
+| Tell the employer (optional)    |
+| (I can reach on time)           |
+| (I have experience) (I have a   |
+|  bike)                          |
+| [i] Your phone number is shared |
+|  only if the employer confirms  |
+|  you.                           |
+| [i] Pay is settled directly     |
+|  with the employer.  (first time)|
+| (!) You already have a job at   |
+|  this time. (only if true)      |
+| [    Send application    ]      |
+| [        Not now          ]     |
++--------------------------------+
+
+After Send (the same sheet, W03 slip tear once)
++--------------------------------+
+| [check] Application sent        |
+| We will show the answer in My   |
+| Jobs. Pull down there to check. |
+| [  See my jobs  ] [Back to jobs]|
++--------------------------------+
+```
+
+- **Opening.** Tapping Apply opens the sheet at once; it makes no network call. The summary lines come from the job already on screen. The sheet is not dismissable by scrim tap once a note is ticked; Close and "Not now" always work (DS 5.11). Focus starts on the sheet title.
+- **Note chips.** Three fixed phrases, any of them, none required: "I can reach on time", "I have experience", "I have a bike". They are sent as codes. There is no free text (S4-Q4). The employer sees the phrases on the applicant card.
+- **Number notice.** One line, always: "Your phone number is shared only if the employer confirms you." (true for new and trusted employers, and says nothing about which one). The "Pay is settled directly" line shows on the first application only (a flag kept on the phone, per user). The safety tips link is not shown because S14 does not exist yet.
+- **Time clash.** If My Jobs is already loaded and holds a Confirmed booking that overlaps this job, a warning line shows and Send stays enabled: "You already have a job at this time. If both employers confirm you, only one can stay." The server settles a real clash at acceptance (SEEKER_UNAVAILABLE). Without a loaded list there is no warning.
+- **Send.** The button shows the loading ring in place (same width). One request id is made when the sheet opens, so a retry cannot create two applications; the unique rule also protects. After 8 seconds "Taking longer than usual." shows under the button. On success the sheet shows the sent state and K05's bar and the K08 list update in place.
+- **Already applied** (a second device or a retried request): treated as success, with the line "You already applied to this job." and the Pending state.
+- **Failure.** Inline banner above the buttons with the input kept; the code table is in 2.19.8.
+- **Withdraw.** From K05, K08 or K09. A small sheet: title "Withdraw your application?", body "You can apply again if there is still room.", buttons "Withdraw" (serious) and "Keep application". No reason is asked. On success a snackbar says "Application withdrawn." and the card moves to Closed with "You withdrew." There is no penalty and no event. A standby worker sees "Leave standby?" instead (2.19.6).
+
+#### 2.19.4 K08 My Jobs
+
+```
+K08 (loaded)
++--------------------------------+
+| My Jobs                         |
+| (Confirmed 1)(Pending 2)        |
+| (Standby 1)(Closed)             |
+|--------------------------------|
+| +----------------------------+ |
+| | [icon] Tea stall helper    | |
+| | Rs 600 per day             | |
+| | Tomorrow 9 AM to 3 PM      | |
+|(  - - - - - - - - - - - - - -  )|  <- notch
+| | [check Confirmed]          | |
+| | Tap to tell the employer   | |
+| | you are coming.            | |
+| | [   Yes, I'm coming   ]    | |
+| +----------------------------+ |
+| | Wedding waiter             | |
+| |(  - - - - - - - - - - - - )| |
+| | [clock Pending] Applied    | |
+| | 2 hours ago. [Withdraw]    | |
+| +----------------------------+ |
+| Jobs  MyJobs  Alerts  Me        |
++--------------------------------+
+```
+
+- **Cards.** The built `JobCard` silhouette with the ticket notch (DS 5.3): the top part is the job (icon, title, pay, day and time, place line as in the feed), the lower part, the stub under the notch, carries the status pill, one line and at most one button. The status is never the only thing on the top part, so a card reads the same at 200 percent. The whole card is one button that opens K09 (for Pending too: K09 shows the application).
+- **Chips (one row, scrolls sideways).** Confirmed, Pending, Standby, Closed, each with a count in words ("Confirmed 1"). One choice at a time. The screen opens on the first chip that has cards in this order: Confirmed, Pending, Standby, Closed. A "Done" chip appears with slice 5a (nothing can be completed before it; question S4-Q28).
+- **Order.** Confirmed: soonest start first, today on top. Pending: newest application first. Standby: soonest start first. Closed: most recent change first, 20 per page, paged like the feed.
+- **Card by state (stub text).**
+
+| State | Pill | Stub line | Button on the card |
+|---|---|---|---|
+| Pending | Pending | "Applied {time}." If the job is now full: "All places are taken now. You may be added as a backup." | "Withdraw" (secondary) |
+| Confirmed, not said yes | Confirmed | "Tap to tell the employer you are coming." | **"Yes, I'm coming"** (primary, full width) |
+| Confirmed, said yes | Confirmed | "You told the employer you are coming." | none |
+| Confirmed, moved up from standby | Confirmed | "A place opened and you moved up." plus the lines above | as above |
+| Standby | Standby #{n} | "You are first in line." or "You are number {n} in line. If a place opens, you move up." | "Leave standby" (text button) |
+| Standby, put back by the employer (flag from S5b, fixture only in S4) | Standby #{n} | "The employer is covering this spot. You are on standby." | "Leave standby" |
+| Closed, not selected | Closed | "Not selected." | none |
+| Closed, withdrew | Closed | "You withdrew." | none |
+| Closed, left standby | Closed | "You left standby." | none |
+| Closed, I cancelled | Closed | "You cancelled this booking." | none |
+| Closed, removed by the employer | Closed | "The employer removed you from this job. This does not affect your reliability." | none |
+| Closed, job cancelled | Closed | "This job was cancelled." | none |
+| Closed, job ended while Pending or Standby | Closed | "Job ended." | none |
+
+- **W07.** If a refresh shows a Standby card became Confirmed while the screen is open, the Standby pill morphs to Confirmed once and the stub shows "A place opened and you moved up." There is no K17 sheet in S4 (it arrives with push in S5b); the card carries the line until the worker taps "Yes, I'm coming" or opens K09.
+- **States.**
+
+| State | What the worker sees |
+|---|---|
+| Loading, first time | Three skeleton cards in the card shape and the chip row; no blocking spinner; after 8 seconds "Taking longer than usual." with "Retry" |
+| Loaded, nothing at all | Empty state with W11: "No jobs yet", "Jobs you apply for show here.", button "Find jobs" (goes to the Jobs tab) |
+| Empty chip | "Nothing in {chip} right now." no button |
+| Error, no cache | Full state: circle-alert, "We could not load your jobs", "Try again.", "Retry" |
+| Error, with the saved list | Banner "We could not refresh. Your list is still here." with "Retry" |
+| Offline, with the saved list | Info banner "Saved list from {time}. You are offline." Buttons that write say "No internet" when tapped |
+| Offline, no saved list | wifi-off, "No internet", "Connect to see your jobs." |
+| Updated while open | The changed card shows the neutral dot and word "Updated" until the worker opens it |
+| 200 percent text | Chips scroll sideways; the stub text wraps; "Yes, I'm coming" stays one full-width 56 dp button; the pill sits above the line; nothing clips |
+
+- **Saved list.** The last list is kept on the phone for up to 24 hours and cleared at log out and when the account changes. It holds status words, job fields as in the feed, and no phone, no address text, no landmark and no real name (question S4-Q27).
+- **A K08 card for a job that is gone** (held or removed after the application) is not hidden; the worker keeps their own history. A held job shows its card as is, with no reason, and any contact buttons disappear (2.19.5).
+
+#### 2.19.5 K09 Booking: status, "Yes, I'm coming", address, contact card
+
+K09 is the full page of one application. It is the only place with the address, the employer's real name, the contact card and "Cancel my booking". The list card stays short on purpose (a cancel on the list is too easy to hit at 200 percent text; question S4-Q9).
+
+```
+K09 Confirmed (W04 on the first view)
++--------------------------------+
+| <  My booking                   |
+|================================|  <- 8 dp lime ticket bar (DS 5.21)
+| You are confirmed!              |
+| Tea stall helper                |
+| Rs 600 per day                  |
+| Tomorrow 9 AM to 3 PM           |
+|(  - - - - - - - - - - - - - -  )|
+| Employer                        |
+| Hotel Anand (name, real name   |
+|  for a household)               |
+| Address                         |
+| Main Road, Thirunakkara         |
+| Near the bus stand              |
+| [Directions]                    |
+| ===== kasavu line =====         |
+| [ Yes, I'm coming ]             |
+|  Tap to tell the employer you   |
+|  are coming. Some employers see |
+|  your number only after you tap.|
+| Contact                         |
+| [Call Hotel Anand][WhatsApp]    |
+| You can call until Mon 9 PM.    |
+| Use this number only for this   |
+| job.                            |
+| [ Cancel my booking ]           |
+| Pay is settled directly with    |
+| the employer, outside the app.  |
++--------------------------------+
+```
+
+- **Header block** by state. Confirmed: lime ticket bar, "You are confirmed!" (once, W04 stamp on the first view of this application only), status pill, then job fields. Pending: plain card, pill, "Applied {time}. Waiting for the employer.", "Withdraw application". Standby: dashed pill, queue line, "Contact opens if a place opens for you.", "Leave standby". Closed: pill and the neutral line from 2.19.4, the job fields, nothing else (no address, no contact).
+- **"Yes, I'm coming".** One tap, no confirm, no undo (SPEC 6.2). The button is the primary action while it is available. The loading ring shows in place. On success: the button is replaced by the line "You told the employer you are coming." with a check and the time, and W05 plays once. A second tap, or a second device, is a no-op that shows the same result. It is offered to workers of trusted and new employers alike, and the words never say which kind the employer is. If the booking was cancelled, removed or closed meanwhile, the call fails with a state error and the screen refreshes into the Closed state with the neutral line, no alarm.
+- **Employer details (Confirmed).** The employer's real name for a household (the label until now said "Home in {area}"), the business name for a business. Both come only from the Confirmed response.
+- **Address.** The exact address text and the landmark from `get_job_location`, shown to a Confirmed worker from acceptance until the job end plus 6 hours (SPEC 6.3 A; question S4-Q13). "Directions" opens the maps app at the exact point. After the window the block reads "Address hidden." and a private job returns to the circle. A held job hides the block.
+- **Contact card.** Buttons "Call {name}" and "WhatsApp {name}" (48 dp pills, icon and word, DS 5.15; no Copy button in S4). They show only when the server says contact is open. Below them: "You can call until {day time}." (the job end plus 48 hours) and "Use this number only for this job." in the info style. Tapping a button fetches the number (loading ring on that button), opens the phone app or WhatsApp, and discards the number.
+
+| Contact card state | What shows |
+|---|---|
+| Open | Buttons, deadline line, "Use this number only for this job." |
+| Loading the number (after a tap) | Ring on the tapped button, the other button stays enabled |
+| Phone app cannot open | A small sheet: "We could not open the phone app. The number is {number}." with "Copy number" and "Close". This is the only place a number is ever written out |
+| Contact denied at fetch (window closed, cancelled, held) | Inline line "Contact is not available now." and the card refreshes; no reason |
+| Contact closed (past the job end plus 48 hours) | "Contact closed. Phone numbers are shared only until 48 hours after the job." No buttons |
+| Not allowed (Pending, Standby, Closed) | No contact section at all |
+| Offline at tap | "No internet. Connect and try again." under the buttons |
+| Slow (8 s) | "Taking longer than usual." with "Retry" under the buttons |
+| Held job | "Contact is not available right now." No buttons, no reason |
+
+- **K09 states.** Loading: the job fields from the list card at once, skeleton for the address and contact. Offline: the job fields and the status stay, the address and contact show "Connect to see the address and contact details." with "Retry". Error: "We could not load this booking. Try again." Application not found: the S3 unavailable screen. A cached copy of the address or a number never exists.
+- **200 percent.** The buttons stack, each full width; the contact deadline line wraps; the sticky actions never cover the address.
+
+#### 2.19.6 K13 Cancel my booking, and leaving standby
+
+```
+K13 (bottom sheet, from K09)
++--------------------------------+
+| Cancel your booking?           X|
+| Tea stall helper                |
+| Tomorrow 9 AM                   |
+| [!] More than 24 hours away.    |
+|     This is an early cancel.    |
+|     Your reliability drops a    |
+|     little.                     |
+|   - or -                        |
+| [!] Less than 24 hours away.    |
+|     This is a late cancel. Your |
+|     reliability drops more. The |
+|     employer may not find       |
+|     someone in time.            |
+| Cancel before Sat 9 AM to count |
+| as early.                       |
+| [i] Your first cancel in any 30 |
+|     days does not count against |
+|     you.   (or "This is that    |
+|     cancel.")                   |
+| Why are you cancelling?         |
+| ( ) Medical or family emergency |
+| ( ) I feel unsafe               |
+| ( ) Transport problem           |
+| ( ) Got another job             |
+| ( ) Other                       |
+| [   Keep my booking   ]         |
+| [   Cancel booking    ] (serious)|
++--------------------------------+
+```
+
+- **What the server gives the sheet** (a read before the sheet opens, so the words are never guessed): the kind (early or late), the deadline for early, and whether this cancel would be excused. If the read fails the sheet shows the plain warning "If you cancel less than 24 hours before the start, it counts as a late cancel." and still works.
+- The warning switches by the server's kind. Exactly 24 hours is early. The deadline line is a plain sentence, never a ticking clock (DS 5.20, BRAND rule 10).
+- The excused line has two forms: the general "Your first cancel in any 30 days does not count against you." and, when the server says this one is excused, "This is your first cancel in 30 days. It will not count against you."
+- A reason is required (one tap). "Medical or family emergency" and "I feel unsafe" add one line when chosen: "We will review this." They are flagged for the founder. There is no Report link in S4 (slice 7).
+- The sheet is not dismissable by scrim tap; Close, system back and "Keep my booking" work. The write in flight blocks dismissal.
+- **After confirm.** The sheet closes on K09 in its Closed state, with one snackbar:
+  - excused: "Booking cancelled. The employer has been told. This cancel did not affect your reliability."
+  - early, counted: "Booking cancelled. The employer has been told. Your reliability drops a little."
+  - late, counted: "Booking cancelled. The employer has been told. Your reliability will drop. Attend jobs to build it back."
+  - emergency reason: "Booking cancelled. The employer has been told. We will review this."
+  Contact and address close at once (K09 shows none). The reliability effect itself is built in slice 6; in S4 the wording is shown and the event is recorded (S4-Q16).
+- **Re-apply.** After a cancel the job, if still listed, shows Apply again on K05 (S4 AC). The earlier cancel stays recorded.
+- **Leave standby.** A sheet "Leave standby?" with "You will leave the waiting list. This does not affect your reliability." and buttons "Leave standby" and "Stay on standby". After: "You left standby." in Closed.
+- **Errors in K13.** No internet: inline "No internet. Your booking is not cancelled. Connect and try again." Already cancelled or removed: "This booking is already closed." and the screen refreshes. Anything else: the shared server-error line. The input is kept.
+
+#### 2.19.7 The employer side
+
+**E02 My Posts and E07, what changes.** The cards now show real counts: "Confirmed {n} of {total}" and "{n} waiting" (pending applicants; zero is not shown). A card with waiting applicants carries the word "Waiting" in text, not only a number. Order and chips as in 2.9.7. E07 gains, under the counts line:
+- a primary button **"See applicants"** with the pending count ("See applicants, 3 waiting"); with no applicants the button reads "See applicants" and opens the empty list;
+- when the job is Under review the button is not shown (nobody can apply to a held job);
+- "Cancel job" stays as built, only while nobody is confirmed and no backup exists. With waiting applicants the sheet adds the line "{count} people have applied. They will see that the job was cancelled." Pending applicants then show the Closed line "This job was cancelled." (S4-Q33). With a confirmed worker the text "To cancel this job, contact support." stays until slice 5a.
+
+```
+E08 Applicants (Hiring space; blue accent)
++--------------------------------+
+| < Wedding waiter                |
+| Sat 23 Nov, 4 PM to 10 PM       |
+| Confirmed 2 of 3. Backups 1 of 1|
+| (Pending 4)(Confirmed 2)        |
+| (Backups 1)(Closed 1)           |
+|--------------------------------|
+| Pending                         |
+| +-+------------------------+    |
+| |A| Arun K.      [New]     |    |
+| | | *4.8 (6)               |    |
+| | | I have a bike          |    |
+| | | Applied 2 hours ago    |    |
+| | | [lock] Number opens    |    |
+| | | after you accept and   |    |
+| | | they say they are      |    |
+| | | coming.                |    |
+| | | [   Accept   ]         |    |
+| | | [   Reject   ]         |    |
+| +-+------------------------+    |
++--------------------------------+
+```
+
+**E08 header and chips.** Title is the job title with its date. Under it the counts line ("Confirmed 2 of 3. Backups 1 of 1.") and, when all confirmed places are taken and backups remain, "All places are taken. Backups are open." Chips: Pending, Confirmed, Backups, Closed, each with a count in words. It opens on Pending if there are any, else Confirmed. Order in Pending is oldest application first (the fairest rule; there is nothing else to sort by in S4, since every worker is "New"; question S4-Q23).
+
+**Pending applicant card** (the built `ApplicantCard`: no notch, avatar column, 4 dp edge bar, DS 5.4):
+1. Initial in the sage circle, "Arun K." (title3), the "New" or "Low reliability" pill.
+2. Rating "4.8 (6)" or nothing (the "New" pill carries it), "{n} jobs done" only when n is 1 or more.
+3. The ticked phrases, one per line, as plain text (no quotes).
+4. "Applied {time}."
+5. The lock row, by the employer's own level: a new employer reads "Number opens after you accept and they say they are coming."; a trusted employer reads "Number opens when you accept." The words "new", "trusted" and "verified" are never used (question S4-Q31).
+6. **Accept** (primary, blue) and **Reject** (secondary), stacked, full width (as built). The card is one group for a screen reader; there is no E09 profile page in S4, because the card already shows everything an employer may see.
+
+**Accept** (the server decides and is race-safe):
+| Situation | Accept button | Result |
+|---|---|---|
+| Confirmed places left | "Accept" | The worker becomes Confirmed |
+| Confirmed places full, backup places left | "Accept as backup" and, under it, one line "All places are taken. This worker becomes a backup." | The worker becomes a backup, ordered by acceptance time |
+| Everything full | Disabled, reason "Spots and backups are full." under the buttons | Nothing; "Reject" still works |
+| Another employer device took the last place | Tap succeeds on screen, server refuses | Banner "Places changed while you were deciding. We updated the list." and the card returns to Pending |
+
+- **Undo (DS 5.12, 5.4).** Accept and Reject do not call at once: the card shows "Accepting Arun K." or "Rejecting Arun K.", the snackbar says "Sending in 5 seconds." with "Undo", and the lime line drains. After 5 seconds the call is sent. If the employer leaves the screen or sends the app to the background inside the 5 seconds, the call is sent at once (it is not dropped). An app that is killed in that window loses the decision (SPEC risk accepted, S4-Q22). While a decision is waiting, its place counts against the remaining places on screen, so a second tap cannot ask for a place that does not exist.
+- **After Accept.** The snackbar reads, by the result and the employer's level: "Arun K. is confirmed. You see their number after they say they are coming." (new), "Arun K. is confirmed. You can call them now." (trusted), "Arun K. is a backup. If a confirmed worker cancels, they take the place." (backup). The card moves to its chip.
+- **After Reject.** "Arun K. was not selected." No reason is asked, and the worker is told only "Not selected." Reject is final for that job (S4-Q7).
+- Other pending applicants stay Pending until rejected or the job ends. There is no sheet about the rest.
+
+**Confirmed card.**
+```
++-+------------------------------+
+|A| Arun K.   [Confirmed]        |
+| | [hourglass lock Waiting]     |
+| | Waiting for Arun to confirm. |
+| | You see their number after   |
+| | they say they are coming.    |
+| | [ Remove from job ]          |
++-+------------------------------+
+
+after the worker says yes (or for a trusted employer from acceptance)
+|A| Arun K.   [Confirmed] Said yes|
+| | [Call Arun]  [WhatsApp Arun] |
+| | You can call until Mon 9 PM. |
+| | Use this number only for     |
+| | this job.                    |
+| | [ Remove from job ]          |
+```
+- New employer, worker has not tapped Yes: the notched "Waiting" pill and **"Waiting for {first} to confirm."**, a lock line, no Call or WhatsApp, no number anywhere (E18). There is no "Remind" button in S4 (a reminder needs push, slice 5b).
+- After the tap: a "Said yes" mark (check and word) with the W05 unlock in blue, then the contact buttons. This appears on the employer's next refresh, never with a sound.
+- Trusted employer: contact buttons from acceptance. "Said yes" shows when the worker taps; with no tap there is no "No reply" flag in S4 (that flag is the S5b prompt).
+- Employer contact states are exactly the table in 2.19.5 (open, loading, cannot open the phone app, denied, closed, held, offline, slow). A held job shows "Under review" and no buttons.
+- **Swap in backup.** The button "Swap in {backup name}" exists in the card only when the server marks the worker "unconfirmed" and a backup exists. The S5b prompt sets that mark, so in S4 it never shows on real data and is tested with a fake flag. Confirm sheet: "Swap in {backup name}?", body "{name} moves to standby. No cost to you and no effect on their reliability. {backup name} takes the place.", buttons "Swap" and "Keep {name}". Not offered with no backup.
+
+**Backups chip.** Header text, always shown on this chip: "Backups wait in order. If a confirmed worker cancels, the first backup takes the place. Backups cannot see your phone number." Each card: "Backup #{n}" (dashed pill), name, the phrases, "Contact opens if a place opens." No actions in S4 (S4-Q21). A first-time line on E08 for jobs that have backup places: "Backups are on for this job. How backups work" opening a short sheet with the same text and "Got it". Turning backups off is on the post form (S2), not here.
+
+**Closed chip (employer).** Neutral rows without actions: "Arun K., not selected", "Anu M., cancelled" (a worker who cancelled; no early or late word, no reason), "Ravi S., you removed them". A removed or cancelled worker's contact is gone (the compensation exception B arrives in S5a). When a confirmed worker cancels, E02, E07 and E08 show the new count, "Anu M. cancelled." on the Closed chip and, if a backup took the place, "{backup first} moved up." as an "Updated" line on the Confirmed chip; with no backup the job reopens (the Open pill).
+
+**E14 Remove a confirmed worker (un-accept).**
+```
+E14 (bottom sheet, from "Remove from job")
++--------------------------------+
+| Remove Arun K. from this job?  X|
+| [tier text: see table]          |
+| Why?                            |
+| ( ) Not responding              |
+| ( ) Found someone else          |
+| ( ) Worker asked to cancel      |
+| ( ) Job details changed         |
+| ( ) Emergency                   |
+| ( ) Other                       |
+| Arun will be told. They are not |
+| blamed and their reliability is |
+| not affected.                   |
+| Divya P. moves up to take the   |
+| place. (or: No backup waits...) |
+| [   Keep Arun K.   ]            |
+| [   Remove  ] (serious)         |
++--------------------------------+
+```
+The tier is computed on the server from the start time, as the sheet opens, and again if the sheet stays open past a line (the text updates and a short line says "This changed because time passed."). Boundaries: exactly 24 hours is tier 0, exactly 8 hours is tier 1, exactly 2 hours is tier 2.
+
+| Tier | Time to start | What the employer reads in the sheet | Button |
+|---|---|---|---|
+| 0 | 24 hours or more | "Free to remove. Arun K. will be told. No cost to you." | "Remove Arun K." |
+| 1 | 8 to under 24 hours | "This is under 24 hours before the start. It is recorded on your profile. You do not pay Arun K." | "Remove Arun K." |
+| 2 | 2 to under 8 hours | "This is under 8 hours before the start. It is recorded on your profile. You may owe Arun K. Rs {amount}, a quarter of the pay, up to Rs {cap}. You pay them directly. You cannot post new jobs until they say they received it." | "Remove and owe Rs {amount}" |
+| 3 | under 2 hours | Same as tier 2, with "half of the pay, up to Rs {cap}" | "Remove and owe Rs {amount}" |
+
+- **S4 reality.** Tiers 0 and 1 are live. Tiers 2 and 3 are built but switched off by a config flag until slice 5a (it adds the money record, the posting block, the contact exception and the rescue push). While the flag is off, the sheet for a tier 2 or 3 worker shows instead: "It is too close to the start to remove Arun K. here. Contact support." with only "Close", and nothing is recorded (question S4-Q17). The flag is the only change in S5a for this sheet; the wording above is final.
+- **Reasons.** A reason is required. They are stored as codes and never shown to the worker, who only reads "The employer removed you from this job. This does not affect your reliability." "Emergency" adds "We will review this. You may not have to pay." (live with the tiers in S5a).
+- **After confirm.** Snackbar "Arun K. removed. Divya P. moved up." or "Arun K. removed. The place is open again." The Confirmed count drops, Arun K. moves to Closed, the backup becomes a Confirmed card (Waiting or contact by the same rules) and the worker's contact ends at once.
+- **Errors.** Time passed and the tier changed: the sheet reloads with the new text and the button is not sent. Already cancelled by the worker: "Arun K. already cancelled." The job started: "This job has started. You cannot remove workers now."
+
+#### 2.19.8 Errors, codes and offline (all plain; no delight)
+
+The app branches on codes, never on text. Code names marked "proposed" are for the Backend Architect to confirm; a code the app does not know shows the shared "Something went wrong on our side." line.
+
+| Where | Code or case | What the user sees |
+|---|---|---|
+| Apply | No internet | Inline in the sheet: "No internet. Your application was not sent. Connect and try again." |
+| Apply | `ALREADY_APPLIED` (proposed) | Treated as success with "You already applied to this job." |
+| Apply | `JOB_NOT_FOUND`, own job, blocked | The sheet closes and the S3 unavailable screen shows |
+| Apply | Job just filled, no backup places (`JOB_FULL`, proposed) | Banner "This job just filled up." and "Back to jobs" |
+| Apply | Start passed or inside the cut-off (`APPLICATIONS_CLOSED`, proposed) | Banner "Applications for this job are closed." |
+| Apply | `SEEKER_PROFILE_REQUIRED` | The one-time setup sheet S21 |
+| Apply | Restricted or paused (slice 6 hook) | The sheet from section 5 when S6 exists; nothing in S4 |
+| Apply | 401 | The slice 1 session-ended path |
+| Apply | Server error | Banner "Something went wrong on our side. Your application was not sent. Try again." Input kept |
+| Withdraw, Leave standby | State changed | Banner "This application has already changed." and the card refreshes |
+| Yes, I'm coming | No internet | On the card: "No internet. Not sent. Connect and try again." |
+| Yes, I'm coming | State changed (cancelled, removed, closed) | The screen refreshes into the Closed state with its neutral line |
+| Cancel booking | See 2.19.6 | |
+| Accept | Full (`JOB_FULL` or capacity code) | "Places changed while you were deciding. We updated the list." |
+| Accept | `SEEKER_UNAVAILABLE` | "Arun K. cannot take this job right now. Choose someone else." The card stays Pending |
+| Accept | Held, removed or started job | "You cannot accept for this job now." and the screen refreshes |
+| Accept, Reject | The worker withdrew | "This application is no longer there." and the card leaves the list |
+| Accept, Reject | No internet | Banner "No internet. Your choice was not sent. Connect and try again." The card returns to Pending |
+| Remove | See 2.19.7 | |
+| Contact fetch | See the 2.19.5 table | |
+| Applicant or booking list | First load fails | Full state as in the other lists, with "Retry" |
+| Any | Raw server text, table names, ids | Never on screen. Crash and error reports carry the code only, never a name, a note, a number or a time |
+
+**Offline summary.** Reads work only from the saved My Jobs list (24 hours, no phone, no address). E02, E07 and E08 show "No internet. Connect to see your applicants." with "Retry" when nothing is loaded; applicant names are not kept on the phone. Every write refuses with its inline line and keeps the screen.
+
+#### 2.19.9 Hooks for later slices
+
+- **Slice 5a.** Tiers 2 and 3 of E14 switch on; the "Owed" and "Received" screens, the compensation exception and the posting block arrive; "Cancel job" with confirmed workers; the "Done" chip; "Rate" and "I was paid".
+- **Slice 5b.** Push and the in-app Alerts rows; K16 "Still coming?", K17 sheet, the "Swap in backup" flag, the Remind button, same-day rescue. S4 builds the screens that those events open (K09, E08) and the neutral "Updated" mark that polling uses.
+- **Slice 6.** Reliability words for restricted and paused workers on Apply, the rating shown on applicant cards and "{n} jobs done".
+- **Slice 7.** Report on K05, K09 and the applicant card, block, and the safety tips link. Until they exist no S4 build goes to real users (D26).
+- **G30.** The "Verified" tag stays off in S4. If the founder turns it on at the finish gate, it goes in the employer block of K05 only, and the wording above does not change.
+
+#### 2.19.10 Accessibility (slice 4)
+
+- **K05 bar.** The line above the button and the button read as one group: "Applied. Waiting for the employer. Withdraw application, button." A dimmed Apply reads "Apply, dimmed. Applications for this job are closed."
+- **K06.** Announced "Apply for {title}". Focus starts on the title and returns to the Apply button on close. The three phrases are toggle buttons that read "I have a bike, not selected". The clash line is a live region. The sent state moves focus to "Application sent".
+- **K08.** Chips read their state and count ("Confirmed, 1, selected"). Each card is one stop: title, pay and type, when, place, status word, stub line, then its button as its own action ("Yes, I'm coming, tells the employer you will be there"). After a refresh that changes cards, one polite announcement: "My jobs updated." and, for a status change, "{title} is now confirmed." The "Updated" dot also has the word.
+- **K09.** Focus order: back, status, title, pay and time, employer, address, Directions, Yes button, contact buttons, deadline line, Cancel, pay note. Buttons are labelled "Call Hotel Anand", "WhatsApp Hotel Anand". The W04 stamp is announced once as "Confirmed". The locked line reads "Locked. Address after you are confirmed." in the states where it shows.
+- **K13 and E14.** Sheets announce their title; the tier or kind text is read before the choices; the choices are one radio group named "Why are you cancelling" or "Why are you removing"; the serious button is last. The deadline sentence is read in full.
+- **E08.** Chips read their state and count. Each applicant card is one group in this order: name, "New" or "Low reliability", rating ("rating 4.8, 6 ratings") or none, jobs done, phrases, applied time, lock line, Accept, Reject. Nothing in it ever includes a number, an id or an area. The undo snackbar is a live region ("Accepting Arun K. Sending in 5 seconds. Undo."); the drained line is visual only, and under reduce-motion it is static. A change after a refresh is announced once: "Applicants updated."
+- **Status is never colour alone.** Every pill has its icon and word; the notched Waiting pill, the dashed Standby and the plain Closed differ in shape too (DS 5.5).
+- **200 percent.** All sheets scroll with their buttons pinned; buttons wrap to two lines or stack full width; the pill and the stub line stack; the chip rows still scroll sideways; nothing is clipped, nothing scrolls sideways except chip rows. Touch targets are 48 dp or more.
+- **Motion.** Reduce-motion turns off W03, W04, W05, W07, the undo line and the skeleton pulse. The lock icon still swaps for the check.
+- **Cache and tree search.** A tree search of K08, K09, E07 and E08 finds no phone number, no area for an applicant, no id and no coordinate.
+
+#### 2.19.11 State list for widget tests (slice 4)
+
+K05 bar
+1. Every row of the 2.19.2 table: Apply, Apply as backup, Pending (with Withdraw), Confirmed, Standby, Not selected, withdrew then Apply again, closed inside 30 minutes, started, cancelled, no longer available. The sheet and bar keep their size between states.
+2. A dimmed Apply does nothing when tapped and reads its reason.
+
+K06 and withdraw
+3. Sheet content for open and for backup jobs; the first-time pay line shows once; the time clash line only when a loaded Confirmed booking overlaps; Send stays enabled with a clash.
+4. Send sends one request with one request id even when tapped twice; success shows the sent state and updates K05 and K08; no free text field exists.
+5. Failures: no internet (input kept), `ALREADY_APPLIED` as success, unavailable (sheet closes, unavailable screen), full, closed, profile required (S21), 401, server error, slow after 8 seconds.
+6. Withdraw sheet: confirm moves the card to Closed "You withdrew."; failure keeps the card; re-apply works.
+
+K08
+7. Chips with counts, opening chip rule, order inside each chip, paging of Closed.
+8. Each row of the 2.19.4 stub table renders with its pill, line and button; no phone, address, landmark or real name in the tree.
+9. States: loading, empty (W11 and "Find jobs"), empty chip, error without cache, error with the saved list, offline with and without a saved list, "Updated" dot, a refresh that changes a status, W07 morph (and its absence under reduce-motion).
+10. The saved list is dropped at 24 hours and at log out and when the user changes; it holds no number or address.
+11. Space switch: another account or space shows none of the previous list.
+
+K09 and Yes
+12. Confirmed before and after Yes: the button, the line, W05; a second tap is a no-op; a state error refreshes into Closed.
+13. Address block: shown with the window, "Address hidden." after, absent in Pending, Standby, Closed and when held.
+14. Contact card: every row of the 2.19.5 table. A tap fetches once, opens the launcher, and nothing keeps the number; the fallback sheet shows the number only when launching fails; nothing in the tree before the tap contains a digit string.
+15. Backup promoted to Confirmed shows the Yes button and Cancel; a Standby shows neither.
+16. A held job hides contact and address for the worker with no reason shown.
+
+K13 and standby
+17. Early and late text from the server kind; the deadline line; the excused line in both forms; read failure falls back to the plain warning.
+18. Reason is required; the two flagged reasons add "We will review this."; the sheet is not dismissable by scrim; after confirm each snackbar variant shows and contact closes.
+19. Leave standby sheet and result; errors keep the sheet.
+
+Employer
+20. E02 and E07: counts and "waiting"; "See applicants" with and without applicants; absent for a held post; Cancel job with waiting applicants adds its line.
+21. E08: header and counts, chip counts, opening chip, order (oldest first), empty state with W10.
+22. Applicant card: first name and initial, "New" or "Low reliability", rating or none, jobs done hidden at 0, phrases, applied time; the tree has no phone, photo, area, id, raw count or reliability number. A fixture that tries to add such a key is ignored.
+23. Lock line by the employer's own level; the words "new", "trusted" and "verified" never appear.
+24. Accept: confirmed, as backup, disabled when everything is full, losing a race, `SEEKER_UNAVAILABLE`, held or started job, a withdrawn worker, no internet. Undo works; leaving the screen or backgrounding sends at once; the pending decision counts against the places.
+25. Reject: undo, result line, and the worker is gone from Pending.
+26. Confirmed card for a new employer (Waiting, no buttons) and after Yes (Said yes, buttons); for a trusted employer (buttons at once); a Backup card has no contact; Closed rows; the number is never in the tree.
+27. Swap in backup shows only with the flag and a backup, and never in a default build.
+28. E14: tier 0, 1, 2, 3 text at 24h00m, 8h00m and 2h00m on a fake clock, one second either side; the tier text updates while the sheet is open; reason required; tiers 2 and 3 switched off show the "contact support" state; success lines with and without a backup; errors.
+29. A worker's cancel shows on the employer's next refresh as "cancelled" with no kind and no reason, and a promoted backup appears on the Confirmed chip.
+
+Cross-cutting
+30. Polling: one call per 60 seconds while visible and in front; none offline, in the background or on another tab; an immediate refresh when the app returns.
+31. Space and role rules: an own-job detail shows the unavailable screen; switching space closes an open sheet; no mock rows remain in Alerts, K08 or E08 (a test fails if `Applicant` or `AlertItem` placeholders are referenced from a screen).
+32. Text scale 2.0 and 360 dp for every screen above: no clipping, no sideways scroll except chip rows, pinned buttons never cover content.
+33. No hard-coded strings and no exclamation mark or "please" in any slice 4 string except the one "You are confirmed!" in section 18.
+
+#### 2.19.12 Gaps and questions, each with a recommended default (the founder can approve them in one go, like D27)
+
+A. Privacy and contents
+- **S4-Q1** Employer sees a confirmed worker's full name after acceptance (2.10 and section 9) or only first name and initial (BACKLOG and the privacy rule). Default: first name and initial throughout S4; no full name is released.
+- **S4-Q2** Show the applicant's area on the card (2.10 and DS 5.4 do; the BACKLOG list does not). Default: no. In a small pilot, name plus area identifies a person and does not help the hiring choice.
+- **S4-Q3** "Reliability band": D17 allows only "New" and "Low reliability"; the BACKLOG says "band". Default: the two pills. "Completed count" shows as "{n} jobs done" and is hidden at 0 (always 0 until slice 5a).
+- **S4-Q4** Application message. SPEC F11 says "optional short message"; the BACKLOG has no message AC and free text could carry a phone number. Default: three fixed phrases, no free text, stored as codes.
+- **S4-Q27** Caching. Default: My Jobs is saved on the phone for 24 hours (no phone, address or real name); applicant lists, names, addresses and numbers are never saved to disk.
+
+B. Apply
+- **S4-Q5** Apply cut-off. BACKLOG: "start has passed". G31: the feed hides jobs under 30 minutes and "S4 uses the same rule". Default: Apply closes 30 minutes before the start (the config value), and the server enforces it with `APPLICATIONS_CLOSED`.
+- **S4-Q6** Applying while already Confirmed on an overlapping job. Default: allowed with the warning line; the server refuses only at acceptance (SEEKER_UNAVAILABLE).
+- **S4-Q7** After the employer rejects, may the worker apply again? The BACKLOG only allows it after a withdraw. Default: no; Reject is final and K05 says "Not selected for this job."
+- **S4-Q8** Leave standby is in 2.12 but not in the BACKLOG ACs. Default: a standby worker can leave with no penalty, through the same RPC as Withdraw (the Backend Architect to confirm).
+
+C. Worker booking
+- **S4-Q9** Where the actions live. Default: the list card carries only the status and "Yes, I'm coming" or "Withdraw"/"Leave standby"; Cancel, address and contact are on K09 (2.8 put Cancel and contact buttons on the card, too easy to hit at 200 percent).
+- **S4-Q10** The number is fetched on tap, never shown or stored; a fallback sheet writes it out once if the phone app cannot open. Default: yes. Each tap writes an audit row, and the employer reveal cap counts distinct workers per day, so repeated taps on one worker are one.
+- **S4-Q11** Opening calls, WhatsApp and maps needs a new package, `url_launcher` (official, small), and Android `queries` entries. The app has none today. Default: approve it. Without it, the buttons become "Show number" and the fallback sheet.
+- **S4-Q12** "You can call until {day time}" is shown from a server date (job end plus 48 hours). Default: yes.
+- **S4-Q13** Address text and landmark window is the job end plus 6 hours for private jobs (SPEC 6.3 A). Default: the same window for business jobs too, so there is one rule on screen.
+- **S4-Q14** "Yes, I'm coming" wording must be true for trusted and new employers. The SPEC and BACKLOG say the worker already sees the employer's contact at acceptance; only the worker's number waits for the tap. Default: the neutral line "Some employers see your number only after you tap." and no trust status shown to the worker.
+- **S4-Q15** The cancel sheet needs a server read (kind, deadline, excused). Default: add it to the cancel RPC family; without it the plain warning shows.
+- **S4-Q16** Reliability effects arrive in slice 6, but the cancel wording says "drops". Default: show the final wording now (S4 is for test devices only) and record the event.
+- **S4-Q37** Cancel needs a reason? Default: one tap, required ("Other" exists). The two emergency reasons are flagged for the founder (viewed in SQL until S8).
+
+D. Employer decisions
+- **S4-Q17** Removing a worker under 8 hours before start has money effects that slice 5a builds; the BACKLOG says S4 only records the tier. Default: tiers 0 and 1 are live, tiers 2 and 3 are switched off by config in S4 with "Contact support", and 5a flips the flag. The sheet shows the final amount wording (the server returns the amount).
+- **S4-Q18** Remove reasons. Default: Not responding, Found someone else, Worker asked to cancel, Job details changed, Emergency, Other (2.13 plus Emergency), stored as codes, never shown to the worker.
+- **S4-Q19** Worker-side neutral line after removal. Default: "The employer removed you from this job. This does not affect your reliability."
+- **S4-Q20** 2.12 shows the employer "cancelled (late)". Default: no kind and no reason, only "cancelled", to keep the reliability rules out of the employer's view.
+- **S4-Q21** Employer actions on Backups (remove one) and turning Backups off after posting. Default: none in S4; Backups are set on the post form; editing is slice 5a.
+- **S4-Q22** Accept and Reject keep the 5 second client undo (DS 5.12) with "send at once if the screen is left", and a kill in the 5 seconds loses the decision. Default: accept that.
+- **S4-Q23** E08 order. 2.10 sorts by reliability label then time with a "Newest" toggle. Default: oldest application first and no toggle, because every worker is "New" in S4.
+- **S4-Q31** Lock line on a pending card depends on the employer's own level (the app has it from `get_me`). Default: yes, with neutral words.
+- **S4-Q33** An employer may cancel a job that has waiting applicants (cancel_job from S2). Default: allowed, with the extra line, and the applicants see "This job was cancelled."
+- **S4-Q34** Employer "Remind" and "No reply" flag. Default: not built in S4 (slice 5b).
+
+E. Updates and surfaces
+- **S4-Q24** A promoted backup gets no K17 sheet in S4 (no push). Default: the card line "A place opened and you moved up." and W07 when seen live.
+- **S4-Q25** Polling every 60 seconds in the foreground on K08, K09, E02, E07 and E08. Default: yes, config `apply.refresh_seconds`.
+- **S4-Q26** Alerts tabs still hold mock rows. Default: remove them; both spaces show "No alerts yet." until slice 5b.
+- **S4-Q28** My Jobs chips are Confirmed, Pending, Standby, Closed; "Done" arrives with 5a. Default: yes.
+- **S4-Q29** Standby shows its queue number to the worker only. Default: yes ("You are number 2 in line"); it may change on refresh.
+- **S4-Q30** A confirmed worker on a job the founder later holds sees "Contact is not available right now." with no reason. Default: yes.
+- **S4-Q32** "Verified" tag (G30) stays off in S4. Default: off.
+- **S4-Q35** The safety tips link and Report do not exist in S4. Default: omit both and keep slice 4 to founder test devices (D26).
+- **S4-Q36** Own job opened by link: the S3 unavailable screen, no "this is your job" message. Default: yes (D19, no leak).
+
 ---
 
 ## 3. Core user flows
@@ -2853,3 +3425,277 @@ Rules as in sections 15 and 16: grade 5 to 6, sentences of 16 words or fewer, ac
 4. At 200 percent text, run T1 to T5 and K05: nothing clips and nothing scrolls sideways except the chip row.
 5. With animations off, the skeleton does not pulse, the pull line does not travel and the drawing does not move.
 6. Search the accessibility tree of K02 and K05 for a coordinate, a phone number, a street, a landmark, a household's real name and the word "Verified": none may be present.
+
+## 18. Slice 4 copy table (English, D5)
+
+Rules as in sections 15 to 17: grade 5 to 6, sentences of 16 words or fewer, active voice, no "please", no exclamation marks (one exception, `bookingConfirmedTitle`, DS 5.21), no emoji, no "Oops" or "Sorry", every string a whole sentence with placeholders. Errors say what happened, what is safe and what to do, and have no delight. Placeholders: `{name}` first name and initial ("Arun K."), `{first}` first name only, `{title}` job title, `{time}` a time ago, `{when}` such as "Mon 9 PM", `{count}`, `{n}` a queue number, `{amount}` and `{cap}` rupees, `{backup}` a backup's name, `{number}` a phone number (only in `contactFallbackBody`). **existing** means the key is already in `mobile/lib/l10n/app_en.arb`. Until the Backend Architect confirms them, error codes named here are proposals (2.19.8).
+
+### 18.1 K05 bar and K06 Apply sheet
+
+| Key | English | Notes |
+|---|---|---|
+| workerJobApply | Apply | existing |
+| workerJobApplyBackup | Apply as backup | |
+| workerJobApplyReason | (remove) | "Applying opens soon." goes |
+| workerJobBackupLine | All places are taken. If a place opens, backups are called in order. | Above Apply as backup |
+| workerJobAppliedLine | You applied. Waiting for the employer. | Pending |
+| workerJobWithdraw | Withdraw application | |
+| workerJobConfirmedLine | You are confirmed for this job. | |
+| workerJobStandbyLine | You are on standby, number {n}. | |
+| workerJobOpenBooking | Open my booking | |
+| workerJobNotSelected | Not selected for this job. | |
+| workerJobClosedLine | Applications for this job are closed. | Also the dimmed button hint |
+| workerJobStartedLine | This job has started. | |
+| workerJobEndedLine | This job has ended. | |
+| workerJobCancelledLine | This job was cancelled. | |
+| applyTitle | Apply for {title} | |
+| applyBackupNote | All places are taken now. You apply as a backup. | |
+| applyNoteTitle | Tell the employer (optional) | |
+| applyNoteReach | I can reach on time | Chip |
+| applyNoteExperience | I have experience | Chip |
+| applyNoteBike | I have a bike | Chip |
+| applyNumberNote | Your phone number is shared only if the employer confirms you. | Always |
+| applyPayNote | Pay is settled directly with the employer, outside the app. | First apply only |
+| applyClash | You already have a job at this time. If both employers confirm you, only one can stay. | Only when true |
+| applySend | Send application | Primary |
+| applyNotNow | Not now | Text button |
+| applySentTitle | Application sent | |
+| applySentBody | We will show the answer in My Jobs. Pull down there to check. | |
+| applySeeJobs | See my jobs | |
+| applyBackToJobs | Back to jobs | |
+| applyAlready | You already applied to this job. | |
+| applyErrOffline | No internet. Your application was not sent. Connect and try again. | |
+| applyErrFull | This job just filled up. | `JOB_FULL` |
+| applyErrClosed | Applications for this job are closed. | `APPLICATIONS_CLOSED` |
+| applyErrServer | Something went wrong on our side. Your application was not sent. Try again. | |
+| withdrawTitle | Withdraw your application? | |
+| withdrawBody | You can apply again if there is still room. | |
+| withdrawConfirm | Withdraw | Serious button |
+| withdrawKeep | Keep application | |
+| withdrawDone | Application withdrawn. | Snackbar |
+| applicationChanged | This application has already changed. | |
+
+### 18.2 K08 My Jobs
+
+| Key | English | Notes |
+|---|---|---|
+| navMyJobs | My Jobs | existing |
+| myJobsChipConfirmed | Confirmed {count} | Count omitted at 0 |
+| myJobsChipPending | Pending {count} | |
+| myJobsChipStandby | Standby {count} | |
+| myJobsChipClosed | Closed | |
+| myJobsEmptyTitle | No jobs yet | Replaces the S3 "empty until slice 4" text |
+| myJobsEmptyBody | Jobs you apply for show here. | |
+| myJobsEmptyCta | Find jobs | |
+| myJobsEmptyChip | Nothing in {chip} right now. | |
+| myJobsLoadError | We could not load your jobs | |
+| myJobsLoadErrorBody | Try again. | |
+| myJobsOfflineTitle | No internet | |
+| myJobsOfflineBody | Connect to see your jobs. | |
+| myJobsSaved | Saved list from {time}. You are offline. | |
+| myJobsRefreshFailed | We could not refresh. Your list is still here. | |
+| myJobsUpdated | Updated | The neutral dot's word |
+| myJobsUpdatedSpoken | My jobs updated. | Live announcement |
+| myJobsNowConfirmed | {title} is now confirmed. | Live announcement |
+| stubPending | Applied {time}. | |
+| stubPendingFull | All places are taken now. You may be added as a backup. | Pending and the job is now full |
+| stubConfirmedAsk | Tap to tell the employer you are coming. | |
+| stubConfirmedDone | You told the employer you are coming. | |
+| stubPromoted | A place opened and you moved up. | |
+| stubStandbyFirst | You are first in line. | |
+| stubStandbyN | You are number {n} in line. If a place opens, you move up. | |
+| stubStandbySwapped | The employer is covering this spot. You are on standby. | S5b flag |
+| stubNotSelected | Not selected. | |
+| stubWithdrew | You withdrew. | |
+| stubLeftStandby | You left standby. | |
+| stubICancelled | You cancelled this booking. | |
+| stubRemoved | The employer removed you from this job. This does not affect your reliability. | |
+| stubJobCancelled | This job was cancelled. | |
+| stubJobEnded | Job ended. | |
+| statusStandbyN | Standby #{n} | Pill |
+| leaveStandby | Leave standby | Text button |
+
+### 18.3 K09 Booking, "Yes, I'm coming", address, contact
+
+| Key | English | Notes |
+|---|---|---|
+| bookingTitle | My booking | Top bar |
+| bookingConfirmedTitle | You are confirmed! | The single exclamation (DS 5.21) |
+| bookingPendingLine | Applied {time}. Waiting for the employer. | |
+| bookingStandbyContact | Contact opens if a place opens for you. | |
+| bookingComingButton | Yes, I'm coming | Primary; same label on K08 |
+| bookingComingHelp | Tap to tell the employer you are coming. Some employers see your number only after you tap. | Under the button |
+| bookingComingHint | Tells the employer you will be there. | Accessibility hint |
+| bookingComingDone | You told the employer you are coming. | With the time |
+| bookingComingOffline | No internet. Not sent. Connect and try again. | |
+| bookingEmployer | Employer | |
+| bookingAddress | Address | |
+| bookingDirections | Directions | |
+| bookingAddressHidden | Address hidden. | After the window |
+| bookingAddressLocked | Locked. Address after you are confirmed. | Spoken only |
+| bookingContact | Contact | |
+| contactCall | Call {first} | Button; uses the employer's first word of the label |
+| contactWhatsApp | WhatsApp {first} | Button |
+| contactUntil | You can call until {when}. | |
+| contactUseNote | Use this number only for this job. | |
+| contactClosed | Contact closed. Phone numbers are shared only until 48 hours after the job. | |
+| contactDenied | Contact is not available now. | Fetch denied |
+| contactHeld | Contact is not available right now. | Held job, no reason |
+| contactOffline | No internet. Connect and try again. | |
+| contactLoadError | We could not load the contact details. Try again. | |
+| contactFallbackTitle | Number | Sheet title |
+| contactFallbackBody | We could not open the phone app. The number is {number}. | The only place a number is written |
+| contactFallbackCopy | Copy number | |
+| contactFallbackClose | Close | |
+| bookingOffline | Connect to see the address and contact details. | |
+| bookingLoadError | We could not load this booking. Try again. | |
+| bookingPayNote | Pay is settled directly with the employer, outside the app. | |
+
+### 18.4 K13 Cancel my booking, leaving standby
+
+| Key | English | Notes |
+|---|---|---|
+| cancelBookingButton | Cancel my booking | |
+| cancelBkTitle | Cancel your booking? | |
+| cancelBkEarly | More than 24 hours away. This is an early cancel. Your reliability drops a little. | |
+| cancelBkLate | Less than 24 hours away. This is a late cancel. Your reliability drops more. The employer may not find someone in time. | |
+| cancelBkPlain | If you cancel less than 24 hours before the start, it counts as a late cancel. | Fallback when the read fails |
+| cancelBkDeadline | Cancel before {when} to count as early. | |
+| cancelBkExcusedGeneral | Your first cancel in any 30 days does not count against you. | |
+| cancelBkExcusedThis | This is your first cancel in 30 days. It will not count against you. | |
+| cancelBkReason | Why are you cancelling? | |
+| cancelBkReasonEmergency | Medical or family emergency | Flagged |
+| cancelBkReasonUnsafe | I feel unsafe | Flagged |
+| cancelBkReasonTransport | Transport problem | |
+| cancelBkReasonJob | Got another job | |
+| cancelBkReasonOther | Other | |
+| cancelBkReview | We will review this. | Under the two flagged reasons |
+| cancelBkNeedReason | Choose a reason to continue. | Visible reason while off |
+| cancelBkKeep | Keep my booking | |
+| cancelBkConfirm | Cancel booking | Serious |
+| cancelBkDoneExcused | Booking cancelled. The employer has been told. This cancel did not affect your reliability. | Snackbar |
+| cancelBkDoneEarly | Booking cancelled. The employer has been told. Your reliability drops a little. | |
+| cancelBkDoneLate | Booking cancelled. The employer has been told. Your reliability will drop. Attend jobs to build it back. | |
+| cancelBkDoneReview | Booking cancelled. The employer has been told. We will review this. | |
+| cancelBkOffline | No internet. Your booking is not cancelled. Connect and try again. | |
+| cancelBkClosed | This booking is already closed. | |
+| leaveStandbyTitle | Leave standby? | |
+| leaveStandbyBody | You will leave the waiting list. This does not affect your reliability. | |
+| leaveStandbyConfirm | Leave standby | |
+| leaveStandbyStay | Stay on standby | |
+
+### 18.5 Employer: My Posts, E07, E08
+
+| Key | English | Notes |
+|---|---|---|
+| postsWaiting | {count} waiting | Card and E07 |
+| postsSeeApplicants | See applicants | E07 button |
+| postsSeeApplicantsWaiting | See applicants, {count} waiting | |
+| postsCancelApplied | {count, plural, =1{1 person has applied. They will see that the job was cancelled.} other{{count} people have applied. They will see that the job was cancelled.}} | Added to the cancel sheet |
+| applicantsCounts | Confirmed {confirmed} of {needed}. Backups {backups} of {limit}. | Header |
+| applicantsFullBackupsOpen | All places are taken. Backups are open. | |
+| applicantsChipPending | Pending {count} | |
+| applicantsChipConfirmed | Confirmed {count} | |
+| applicantsChipBackups | Backups {count} | |
+| applicantsChipClosed | Closed | |
+| applicantsEmptyTitle | No applicants yet | W10 |
+| applicantsEmptyBody | Workers who apply show here. | |
+| applicantsEmptyChip | Nothing in {chip} right now. | |
+| applicantsLoadError | We could not load your applicants | |
+| applicantsOffline | No internet. Connect to see your applicants. | |
+| applicantsUpdatedSpoken | Applicants updated. | Live announcement |
+| applicantJobsDone | {count, plural, =1{1 job done} other{{count} jobs done}} | Hidden at 0 |
+| applicantApplied | Applied {time}. | |
+| applicantLockNew | Number opens after you accept and they say they are coming. | New employer |
+| applicantLockTrusted | Number opens when you accept. | Trusted employer |
+| applicantAccept | Accept | existing |
+| applicantAcceptBackup | Accept as backup | |
+| applicantAcceptBackupNote | All places are taken. This worker becomes a backup. | |
+| applicantReject | Reject | existing |
+| applicantFull | Spots and backups are full. | Disabled reason |
+| applicantAccepting | Accepting {name} | |
+| applicantRejecting | Rejecting {name} | |
+| applicantSending | Sending in 5 seconds. | Snackbar |
+| applicantUndo | Undo | |
+| applicantAcceptedNew | {name} is confirmed. You see their number after they say they are coming. | Snackbar |
+| applicantAcceptedTrusted | {name} is confirmed. You can call them now. | Snackbar |
+| applicantAcceptedBackup | {name} is a backup. If a confirmed worker cancels, they take the place. | Snackbar |
+| applicantRejected | {name} was not selected. | Snackbar |
+| applicantErrFull | Places changed while you were deciding. We updated the list. | |
+| applicantErrUnavailable | {name} cannot take this job right now. Choose someone else. | `SEEKER_UNAVAILABLE` |
+| applicantErrJob | You cannot accept for this job now. | Held, removed, started |
+| applicantErrGone | This application is no longer there. | |
+| applicantErrOffline | No internet. Your choice was not sent. Connect and try again. | |
+| applicantWaiting | Waiting for {first} to confirm. | E18 |
+| applicantWaitingHelp | You see their number after they say they are coming. | |
+| applicantSaidYes | Said yes | |
+| applicantBackupNumber | Backup #{n} | Pill |
+| applicantBackupContact | Contact opens if a place opens. | |
+| backupsHeader | Backups wait in order. If a confirmed worker cancels, the first backup takes the place. Backups cannot see your phone number. | Backups chip |
+| backupsOn | Backups are on for this job. | First-time line |
+| backupsHow | How backups work | Link |
+| backupsGotIt | Got it | |
+| closedNotSelected | {name}, not selected | |
+| closedCancelled | {name}, cancelled | No kind, no reason |
+| closedRemoved | {name}, you removed them | |
+| workerCancelledNote | {name} cancelled. | Updated line |
+| backupMovedUp | {backup} moved up. | Updated line |
+| swapButton | Swap in {backup} | S5b flag |
+| swapTitle | Swap in {backup}? | |
+| swapBody | {name} moves to standby. No cost to you and no effect on their reliability. {backup} takes the place. | |
+| swapConfirm | Swap | |
+| swapKeep | Keep {name} | |
+
+### 18.6 E14 Remove a worker
+
+| Key | English | Notes |
+|---|---|---|
+| removeButton | Remove from job | |
+| removeTitle | Remove {name} from this job? | |
+| removeTier0 | Free to remove. {name} will be told. No cost to you. | 24 hours or more |
+| removeTier1 | This is under 24 hours before the start. It is recorded on your profile. You do not pay {name}. | 8 to under 24 hours |
+| removeTier2 | This is under 8 hours before the start. It is recorded on your profile. You may owe {name} Rs {amount}, a quarter of the pay, up to Rs {cap}. You pay them directly. You cannot post new jobs until they say they received it. | 2 to under 8 hours; live in S5a |
+| removeTier3 | This is under 2 hours before the start. It is recorded on your profile. You may owe {name} Rs {amount}, half of the pay, up to Rs {cap}. You pay them directly. You cannot post new jobs until they say they received it. | Live in S5a |
+| removeTierOff | It is too close to the start to remove {name} here. Contact support. | Tiers 2 and 3 while the S5a flag is off |
+| removeTierChanged | This changed because time passed. | |
+| removeWhy | Why? | |
+| removeReasonNotResponding | Not responding | |
+| removeReasonElsewhere | Found someone else | |
+| removeReasonAsked | Worker asked to cancel | |
+| removeReasonChanged | Job details changed | |
+| removeReasonEmergency | Emergency | |
+| removeReasonOther | Other | |
+| removeEmergencyNote | We will review this. You may not have to pay. | S5a |
+| removeToldNote | {first} will be told. They are not blamed and their reliability is not affected. | |
+| removeBackupNote | {backup} moves up to take the place. | |
+| removeNoBackup | Nobody is on standby. The place opens again for new workers. | |
+| removeNeedReason | Choose a reason to continue. | |
+| removeConfirm | Remove {name} | Tiers 0 and 1 |
+| removeConfirmOwe | Remove and owe Rs {amount} | Tiers 2 and 3 |
+| removeKeep | Keep {name} | |
+| removeDoneBackup | {name} removed. {backup} moved up. | Snackbar |
+| removeDoneOpen | {name} removed. The place is open again. | Snackbar |
+| removeErrCancelled | {name} already cancelled. | |
+| removeErrStarted | This job has started. You cannot remove workers now. | |
+
+### 18.7 Alerts and shared
+
+| Key | English | Notes |
+|---|---|---|
+| alertsEmptyTitle | No alerts yet | Both spaces, replaces the mock rows (S4-Q26) |
+| commonNoInternetKept | (existing) | Shared failure line |
+| commonServerError | Something went wrong on our side. | existing |
+| commonRetry, commonSlow | (existing) | |
+| commonClose | Close | |
+
+### 18.8 Slice 4 accessibility checks (in addition to 2.19.10)
+
+1. TalkBack walk of K05 in each bar state: the line and the button read as one group and the dimmed Apply reads its reason.
+2. Walk K06 with swipe and double tap: toggle phrases read their state, the sent state takes focus.
+3. Walk K08 with three cards (Pending, Confirmed before Yes, Standby): each card is one stop, the Yes button is its own action, a refresh announces once.
+4. Walk K09 as Confirmed before and after Yes: the contact buttons read the employer's name and the deadline line is read.
+5. Walk K13 and E14 at tier 0 and tier 1: the tier or kind text is read before the choices.
+6. Walk E08 with a Pending, a Confirmed (Waiting) and a Backup card: no number, id or area is read, the undo snackbar is announced.
+7. At 200 percent text run K05 bar, K06, K08, K09, K13, E07, E08 and E14: nothing clips and nothing scrolls sideways except chip rows.
+8. With animations off, none of W03, W04, W05, W07 or the undo line moves.
+9. Search the accessibility tree of K08, K09, E07 and E08 for a phone number, an applicant area, an id, a coordinate and the words "new employer", "trusted" and "Verified": none may be present.

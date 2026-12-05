@@ -613,7 +613,7 @@ Decided by the PM (no founder time needed): the feed drops `employer_id`, `photo
 **Acceptance: apply**
 - Given an Open job with places (or standby places), when I tap Apply and Send, then one Pending application is created. A second application to the same job is impossible (unique constraint).
 - Given I withdraw a Pending application, then it leaves the employer list with no penalty and I can re-apply.
-- Given the job start has passed, then Apply is disabled.
+- Given the job starts in under 30 minutes or has started, then Apply is disabled (same 30-minute rule as the feed, D28).
 - Given a pending applicant, the employer sees first name plus initial, reliability band, rating and completed count; no phone, no photo, no raw cancel counts (security M-07).
 **Acceptance: accept and backups (D9)**
 - Given Needed N = 2 and Backups B = 1, when the employer accepts 3 applicants, then the first 2 are Confirmed, the 3rd is a Backup, and job status is Filled with standby open. A 4th accept is rejected with a clear message. Remaining Pending applicants stay Pending and can be rejected.
@@ -624,14 +624,14 @@ Decided by the PM (no founder time needed): the feed drops `employer_id`, `photo
 - Given a held or removed job (`moderation_status` not clear), then accept and contact reveal both fail (security C-02).
 **Acceptance: worker cancel (D6)**
 - Given a Confirmed worker taps "Cancel my booking" and confirms, then the application becomes cancelled, kind is early if 24 hours or more before start, late if under; the kind is stored permanently and cannot be erased by re-applying (penalty event table); the employer's view updates; contact is revoked at once (except exception B, tested in S5a). Reliability effects are applied in S6; S4 only records the event.
-- Given a worker re-applies after a confirmed cancel, then the application succeeds and the earlier cancel is still recorded (the S0 CHECK fix); given a second cancel of the same application, then it is recorded again.
+- Given a worker has cancelled a confirmed booking, then re-applying to the same job is refused (ALREADY_WITHDRAWN) and the cancel stays recorded permanently; a second cancel of the same application is refused with INVALID_STATE (D28; matches the code and pgTAP 040).
 - Given a worker's first cancel in a rolling 30 days, then the event is stored as excused (early or late); a second cancel within 30 days is not excused. Boundary test at day 29 and day 31. (The score effect is S6.)
 - Given a worker deletes their account with a Confirmed job inside 24 hours, then that is recorded as a late cancel (enforced and tested in S7).
 **Acceptance: "Yes, I'm coming" (D17, SPEC 6.2)**
 - Given a worker is accepted as Confirmed, then the booking card shows "Yes, I'm coming" and "Cancel my booking"; a Backup sees neither; given a Backup is promoted, then they see both.
 - Given a **new (unverified) employer** and a Confirmed worker who has not tapped Yes, then every contact function call by the employer for that worker returns not-found (test of the function and of every list/detail response: no phone anywhere), and the employer card says "Waiting for [first name] to confirm" with no call action.
-- Given the same worker taps "Yes, I'm coming" (RPC `confirm_attendance`), then `confirmed_coming_at` is set once, a second tap is a no-op, and the employer's next contact call returns the worker's number and writes an audit row; the employer sees "Call" and "WhatsApp".
-- Given a **trusted (verified) employer**, then the worker's number is returned on acceptance without any tap; tapping Yes only sets `confirmed_coming_at` and changes nothing else.
+- Given the same worker taps "Yes, I'm coming" (RPC `confirm_attendance`), then `confirmed_at` (UX name: confirmed_coming_at) is set once, a second tap is a no-op, and the employer's next contact call returns the worker's number and writes an audit row; the employer sees "Call" and "WhatsApp".
+- Given a **trusted (verified) employer**, then the worker's number is returned on acceptance without any tap; tapping Yes only sets `confirmed_at` (UX name: confirmed_coming_at) and changes nothing else.
 - Given a worker has not tapped Yes, then the worker already sees the employer's contact from acceptance (only the worker's number is gated).
 - Given a Confirmed worker cancels or is un-accepted after tapping Yes, then the employer's contact fetch is denied again (subject to exception B).
 - Given the job is accepted when start is less than 28 hours away, then nothing in S4 waits for a "Still coming?" prompt; the Yes button is the only gate (the prompt itself is S5b).
