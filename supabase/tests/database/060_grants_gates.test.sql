@@ -216,7 +216,7 @@ select throws_ok($$select * from public.nearby_jobs(9.59, 76.52)$$, '42501', nul
 select pg_temp.as_user(pg_temp.g('s12'));
 select is(jsonb_typeof(public.get_public_config()), 'object', 'authenticated can call get_public_config');
 select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config()) k), 'features,languages,limits,location,versions', 'get_public_config exposes only the documented groups (versions, features, limits, location, languages)');
-select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config() -> 'limits') k), 'cancel_tiers,compensation,jobs,lifecycle,pay,reminders', 'get_public_config limits exclude reliability thresholds and rate limits');
+select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config() -> 'limits') k), 'cancel_tiers,compensation,feed,jobs,lifecycle,pay,reminders', 'get_public_config limits exclude reliability thresholds and rate limits');
 select ok(public.get_public_config()::text !~* 'pepper|secret|reliability', 'get_public_config leaks no pepper, secret or reliability threshold');
 
 -- ---- H-04: un-onboarded user fails every RPC with PT412 (except the onboarding trio) ----
@@ -234,7 +234,7 @@ select is(pg_temp.sqlstate_of(format($$select %s$$, c)), 'PT412', 'H-04: un-onbo
 select is((select count(*)::int from public.nearby_jobs(9.5950, 76.5300, 20000)), 0, 'N-17: un-onboarded caller gets an empty feed');
 select pg_temp.as_user(pg_temp.g('s12'));
 select ok((select count(*) from public.nearby_jobs(9.5950, 76.5300, 20000) where job_id = '10000000-0000-4000-8000-000000000001') = 1, 'onboarded seeker sees seed job J1 in the feed');
-select ok((select lat <> 9.4450 or lng <> 76.5420 from public.nearby_jobs(9.5950, 76.5300, 30000) where job_id = '10000000-0000-4000-8000-000000000002'), 'D12: the feed shows the published centre of the home job J2, not its exact point');
+select ok((select (public.get_job('10000000-0000-4000-8000-000000000002') ->> 'lat')::float <> 9.4450 or (public.get_job('10000000-0000-4000-8000-000000000002') ->> 'lng')::float <> 76.5420), 'D12: the detail shows the published centre of the home job J2, not its exact point (the feed rows carry no coordinates since slice 3)');
 select ok((select distance_m is null from public.nearby_jobs(9.5950, 76.5300, 30000) where job_id = '10000000-0000-4000-8000-000000000002'), 'D12: no exact distance for an approximate job (a band only)');
 select ok((select band_hi_km - band_lo_km = 2 and distance_m is not null from public.nearby_jobs(9.5950, 76.5300, 30000) where job_id = '10000000-0000-4000-8000-000000000001'), 'D12: bands are 2 km wide; exact premises show a rounded distance');
 select ok((select count(*) from public.nearby_jobs(9.5950, 76.5300, 30000) where job_id = '10000000-0000-4000-8000-000000000006') = 0, 'N-02: the held first job (J6) is not in the feed');

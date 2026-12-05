@@ -11,7 +11,7 @@
     "test:concurrency": "node tests/concurrency/run.js",
     "test:concurrency:quick": "node tests/concurrency/run.js --quick",
     "test:concurrency:cleanup": "node tests/concurrency/run.js --cleanup",
-    "test:api": "node tests/api/identity.test.js && node tests/api/post_job.test.js && node tests/api/admin_backend2.test.js"
+    "test:api": "node tests/api/identity.test.js && node tests/api/post_job.test.js && node tests/api/admin_backend2.test.js && node tests/api/slice3_feed.test.js"
   },
   "keywords": [],
   "author": "",

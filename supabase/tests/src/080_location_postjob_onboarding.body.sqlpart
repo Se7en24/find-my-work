@@ -44,7 +44,7 @@ select pg_temp.as_user('00000000-0000-4000-8000-000000000012');
 select is((select band_lo_km from public.nearby_jobs(9.5222, 76.5222, 40000) where job_id = pg_temp.g('ja')),
           (select (floor(st_distance(public_location, st_setsrid(st_makepoint(76.5222, 9.5222), 4326)::geography) / 1000.0 / 2) * 2)::int from public.jobs where id = pg_temp.g('ja')), 'T-N01: distance band is computed from the published centre');
 select ok((select distance_m is null from public.nearby_jobs(9.5222, 76.5222, 40000) where job_id = pg_temp.g('ja')), 'D12: an approximate job shows no exact distance');
-select is((select lat from public.nearby_jobs(9.5222, 76.5222, 40000) where job_id = pg_temp.g('ja')), (select st_y(public_location::geometry) from public.jobs where id = pg_temp.g('ja')), 'D12: the feed lat is the published lat');
+select ok(abs((public.get_job(pg_temp.g('ja')) ->> 'lat')::float - (select st_y(public_location::geometry) from public.jobs where id = pg_temp.g('ja'))) < 1e-9, 'D12: the detail lat is the published lat (feed rows carry no coordinates since slice 3)');
 select is(pg_temp.sv(format($q$select count(*)::text from public.jobs where employer_id in (%L, %L) and public_radius_m = 750$q$, pg_temp.g('h1'), pg_temp.g('h2'))), '6', 'D12: every household job carries the 750 m circle');
 select throws_ok($$select jp.location from app_private.job_private jp$$, '42501', null, 'H-05: the exact point is not selectable by clients');
 
