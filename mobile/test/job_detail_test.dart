@@ -6,6 +6,7 @@ import 'package:find_my_work/app/feed_providers.dart';
 import 'package:find_my_work/app/providers.dart';
 import 'package:find_my_work/app/router.dart';
 import 'package:find_my_work/app/session.dart';
+import 'package:find_my_work/app/work_providers.dart';
 import 'package:find_my_work/core/mode.dart';
 import 'package:find_my_work/core/theme.dart';
 import 'package:find_my_work/data/feed/feed_models.dart';
@@ -21,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'helpers.dart';
+import 'support/fake_work.dart';
 import 'support/fakes.dart';
 import 'support/feed_helpers.dart';
 
@@ -65,6 +67,7 @@ Future<ProviderContainer> pumpDetail(
       authRepositoryProvider.overrideWithValue(backend),
       identityApiProvider.overrideWithValue(backend),
       feedApiProvider.overrideWithValue(feed),
+      workApiProvider.overrideWithValue(FakeWorkApi()),
     ],
   );
   addTearDown(container.dispose);
@@ -129,7 +132,8 @@ void main() {
       expect(find.text('Workshop helper'), findsOneWidget);
       expect(find.text('Raju Motors'), findsOneWidget);
       expect(find.byType(SkeletonBox), findsWidgets);
-      expect(find.text('Applying opens soon.'), findsOneWidget);
+      // The bar is already there, dimmed, so nothing shifts when the detail lands.
+      expect(t.widget<FmwButton>(find.widgetWithText(FmwButton, 'Apply')).onPressed, isNull);
       feed.holdDetail!.complete();
       await t.pumpAndSettle();
       expect(find.text('Help at the counter.'), findsOneWidget);
@@ -268,22 +272,14 @@ void main() {
       expect(find.text('Workshop'), findsNothing);
     });
 
-    testWidgets('S3-29 Apply is shown but off, with its reason; a tap sends nothing', (t) async {
+    testWidgets('opening the Apply sheet makes no network call (2.19.3)', (t) async {
       final feed = feedWith(exact);
       await pumpDetail(t, feed: feed, jobId: 'x1', card: exact);
-      final apply = find.widgetWithText(FmwButton, 'Apply');
-      expect(t.widget<FmwButton>(apply).onPressed, isNull);
-      expect(find.text('Applying opens soon.'), findsOneWidget);
-      final h = t.ensureSemantics();
-      final s = t.getSemantics(apply);
-      expect(s.label, 'Apply');
-      expect(s.hint, 'Applying opens soon.');
-      h.dispose();
       final calls = [...feed.calls];
-      await t.tap(apply, warnIfMissed: false);
+      await t.tap(find.widgetWithText(FmwButton, 'Apply'));
       await t.pumpAndSettle();
-      expect(feed.calls, calls, reason: 'no request, no write');
-      expect(find.byType(SnackBar), findsNothing);
+      expect(find.text('Apply for Workshop helper'), findsOneWidget);
+      expect(feed.calls, calls);
     });
 
     testWidgets('S3-31 a job that is not visible shows one plain screen, whatever the reason', (t) async {
@@ -349,7 +345,7 @@ void main() {
       await pumpDetail(t, feed: feedWith(exact), jobId: 'x1', card: exact, textScale: 2.0);
       expect(t.takeException(), isNull);
       final scrollBottom = t.getRect(find.byType(SingleChildScrollView).first).bottom;
-      final barTop = t.getTopLeft(find.text('Applying opens soon.')).dy;
+      final barTop = t.getTopLeft(find.widgetWithText(FmwButton, 'Apply')).dy;
       expect(scrollBottom, lessThanOrEqualTo(barTop));
       // The last line of the page can be scrolled into view above the bar.
       await t.ensureVisible(find.text('Pay is settled directly with the employer, outside the app.'));
@@ -383,7 +379,7 @@ void main() {
       await pumpFeed(t, feed: feed);
       await t.tap(find.text('Job 1'));
       await t.pumpAndSettle();
-      expect(find.text('Applying opens soon.'), findsOneWidget);
+      expect(find.widgetWithText(FmwButton, 'Apply'), findsOneWidget);
       expect(find.text('Work near you. Today.'), findsNothing);
       await t.tap(find.bySemanticsLabel('Back').first);
       await t.pumpAndSettle();

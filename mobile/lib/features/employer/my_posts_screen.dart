@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/employer_providers.dart';
 import '../../app/session.dart';
+import '../../app/work_providers.dart';
 import '../../app/router.dart';
 import '../../core/app_config.dart';
 import '../../core/icons.dart';
@@ -24,6 +25,7 @@ import '../../widgets/fmw_top_bar.dart';
 import '../../widgets/screen_frame.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_banner.dart';
+import '../../widgets/visible_refresh.dart';
 import '../../widgets/when_text.dart';
 import '../auth/error_text.dart';
 import 'post/post_logic.dart';
@@ -42,6 +44,13 @@ class MyPostsScreen extends ConsumerStatefulWidget {
 
 class _MyPostsScreenState extends ConsumerState<MyPostsScreen> {
   PostsSegment _segment = PostsSegment.active;
+
+  /// The list and the waiting counts, on open, pull down and every minute.
+  Future<void> _refresh() async {
+    await ref.read(myPostsProvider.notifier).refresh();
+    if (!mounted) return;
+    await ref.read(waitingCountsProvider.notifier).refresh(ref.read(myPostsProvider).posts ?? const []);
+  }
 
   List<MyPost> _inSegment(List<MyPost> all) {
     final list = all.where((p) {
@@ -87,7 +96,7 @@ class _MyPostsScreenState extends ConsumerState<MyPostsScreen> {
     } else {
       final shown = _inSegment(posts);
       body = RefreshIndicator(
-        onRefresh: () => ref.read(myPostsProvider.notifier).refresh(),
+        onRefresh: _refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(FmwSizes.screenMargin, FmwSpacing.s2, FmwSizes.screenMargin, FmwSpacing.s6),
@@ -115,6 +124,11 @@ class _MyPostsScreenState extends ConsumerState<MyPostsScreen> {
         ),
       );
     }
+
+    // The first load of the list brings its counts with it.
+    ref.listen(myPostsProvider, (was, next) {
+      if (next.posts != null && was?.posts == null) ref.read(waitingCountsProvider.notifier).refresh(next.posts!);
+    });
 
     return ScreenFrame(
       topBar: FmwTopBar.home(mode: AppMode.employer, area: AppConfig.area, onBellTap: () => context.go(Routes.employerAlerts)),
@@ -148,7 +162,13 @@ class _MyPostsScreenState extends ConsumerState<MyPostsScreen> {
               ),
             ),
           ),
-          Expanded(child: body),
+          Expanded(
+            child: VisibleRefresh(
+              onRefresh: _refresh,
+              isOffline: () => ref.read(myPostsProvider).error?.code == ApiErrorCode.network,
+              child: body,
+            ),
+          ),
         ],
       ),
     );
@@ -236,7 +256,11 @@ class _PostCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final wallNow = Ist.wall(now);
-    final counts = '${l.postsConfirmedOf(post.confirmedCount, post.neededCount)}  ${l.postsPendingCount(0)}';
+    final waiting = ref.watch(waitingCountsProvider.select((m) => m[post.id] ?? 0));
+    final counts = [
+      l.postsConfirmedOf(post.confirmedCount, post.neededCount),
+      if (waiting > 0) l.postsWaiting(waiting),
+    ].join('  ');
     return Semantics(
       button: true,
       label: l.postCardSemantics(post.title, statusLabel(l, post.status), _spoken(l, wallNow), counts),

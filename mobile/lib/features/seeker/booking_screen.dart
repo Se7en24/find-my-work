@@ -1,0 +1,328 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/providers.dart';
+import '../../app/router.dart';
+import '../../app/work_providers.dart';
+import '../../core/format.dart';
+import '../../core/icons.dart';
+import '../../core/secure_window.dart';
+import '../../core/tokens.dart';
+import '../../core/typography.dart';
+import '../../data/identity/api_error.dart';
+import '../../data/work/work_models.dart';
+import '../../l10n/app_localizations.dart';
+import '../../widgets/fmw_button.dart';
+import '../../widgets/fmw_snackbar.dart';
+import '../../widgets/fmw_top_bar.dart';
+import '../../widgets/job_text.dart';
+import '../../widgets/money_text.dart';
+import '../../widgets/skeleton.dart';
+import '../../widgets/status_pill.dart';
+import '../../widgets/visible_refresh.dart';
+import '../../widgets/when_text.dart';
+import '../work/contact_buttons.dart';
+import '../work/work_common.dart';
+import 'apply_sheet.dart';
+import 'booking_card.dart';
+import 'cancel_booking_sheet.dart';
+import 'feed/feed_parts.dart' show StatusBlock;
+
+/// K09 Booking (UX 2.19.5): the full page of one application, and the only
+/// place with the address, the employer's real name, the contact card and
+/// "Cancel my booking". The window is secure while the booking is confirmed.
+class BookingScreen extends ConsumerStatefulWidget {
+  const BookingScreen({super.key, required this.applicationId});
+  final String applicationId;
+
+  @override
+  ConsumerState<BookingScreen> createState() => _BookingScreenState();
+}
+
+class _BookingScreenState extends ConsumerState<BookingScreen> {
+  bool _confirming = false;
+  bool _opening = false;
+  String? _comingError;
+
+  MyJobsController get _controller => ref.read(myJobsProvider.notifier);
+
+  Future<void> _refresh() async {
+    await _controller.refresh();
+    if (mounted) ref.invalidate(jobPlaceProvider(widget.applicationId));
+  }
+
+  Future<void> _confirm() async {
+    if (_confirming) return;
+    final l = AppLocalizations.of(context);
+    setState(() {
+      _confirming = true;
+      _comingError = null;
+    });
+    final error = await _controller.confirmComing(widget.applicationId);
+    if (!mounted) return;
+    setState(() {
+      _confirming = false;
+      if (error != null && error.code == ApiErrorCode.network) _comingError = l.bookingComingOffline;
+    });
+  }
+
+  Future<void> _cancel(MyApplication app) async {
+    if (_opening) return;
+    setState(() => _opening = true);
+    CancelPreview? preview;
+    try {
+      preview = await ref.read(workApiProvider).cancelPreview(app.id);
+    } on ApiError catch (e, s) {
+      // The sheet still works with the plain warning (S4-Q15).
+      if (mounted) reportUiError(ref, e, s, 'cancel_preview');
+    }
+    if (!mounted) return;
+    setState(() => _opening = false);
+    final messenger = ScaffoldMessenger.of(context);
+    final message = await showWorkSheet<String>(
+      context,
+      dismissible: false,
+      builder: (_) => CancelBookingSheet(app: app, preview: preview),
+    );
+    if (message != null) showFmwSnackOn(messenger, message, duration: const Duration(seconds: 6));
+  }
+
+  Future<void> _withdraw(MyApplication app, {required bool standby}) async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final done = await showWorkSheet<bool>(context, builder: (_) => WithdrawSheet(applicationId: app.id, leaveStandby: standby));
+    if (done == true) showFmwSnackOn(messenger, standby ? l.stubLeftStandby : l.withdrawDone);
+  }
+
+  void _back() => context.canPop() ? context.pop() : context.go(Routes.myJobs);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final s = ref.watch(myJobsProvider);
+    final app = s.byId(widget.applicationId);
+
+    final Widget body;
+    if (app != null) {
+      body = _content(l, s, app);
+    } else if (s.phase == LoadPhase.loading) {
+      body = const Padding(
+        padding: EdgeInsets.all(FmwSizes.screenMargin),
+        child: SkeletonScope(child: SkeletonJobCard()),
+      );
+    } else if (s.phase == LoadPhase.failed) {
+      body = StatusBlock(
+        icon: s.offline ? FmwIcons.offline : FmwIcons.error,
+        title: l.bookingLoadError,
+        body: '',
+        actions: [FmwButton(label: l.commonRetry, kind: FmwButtonKind.secondary, expand: false, onPressed: _refresh)],
+      );
+    } else {
+      body = StatusBlock(
+        icon: FmwIcons.info,
+        title: l.workerJobUnavailableTitle,
+        body: l.workerJobUnavailableBody,
+        actions: [FmwButton(label: l.workerJobBack, expand: false, onPressed: () => context.go(Routes.jobs))],
+      );
+    }
+
+    return SecureScreen(
+      active: app?.isAccepted ?? false,
+      child: Scaffold(
+        backgroundColor: FmwColors.paper,
+        body: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: FmwSizes.maxContentWidth),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FmwTopBar.title(title: l.bookingTitle, onBack: _back),
+                  Expanded(
+                    child: VisibleRefresh(
+                      onRefresh: _refresh,
+                      isOffline: () => ref.read(myJobsProvider).offline,
+                      child: body,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _section(String title, List<Widget> children) => Padding(
+    padding: const EdgeInsets.only(top: FmwSpacing.s6),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(header: true, child: Text(title, style: FmwType.title3)),
+        const SizedBox(height: FmwSpacing.s2),
+        ...children,
+      ],
+    ),
+  );
+
+  Widget _content(AppLocalizations l, MyJobsState s, MyApplication app) {
+    final now = ref.watch(nowProvider);
+    final start = FmwFormat.ist(app.startAt);
+    final end = FmwFormat.ist(app.endAt);
+    final pill = statusOf(l, app);
+    final accepted = app.isAccepted;
+    final confirmed = app.bucket == MyBucket.confirmed;
+    final offline = s.offline;
+    // The exact place is asked for only on this screen, only when accepted.
+    final place = accepted && !offline && !app.underReview ? ref.watch(jobPlaceProvider(app.id)) : null;
+    final employer = place?.value?.employerName ?? (app.employerName.isEmpty ? l.feedEmployerFallback : app.employerName);
+
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(FmwSizes.screenMargin, FmwSpacing.s2, FmwSizes.screenMargin, FmwSpacing.s8),
+        children: [
+          if (confirmed) ...[
+            const SizedBox(height: 8, child: ColoredBox(color: FmwColors.lime)),
+            const SizedBox(height: FmwSpacing.s3),
+            Semantics(header: true, child: Text(l.bookingConfirmedTitle, style: FmwType.title1)),
+            const SizedBox(height: FmwSpacing.s2),
+          ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: StatusPill(status: pill.status, label: pill.label),
+          ),
+          const SizedBox(height: FmwSpacing.s3),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(FmwIcons.forSlug(app.categorySlug), size: FmwSizes.iconCard),
+              const SizedBox(width: FmwSpacing.s3),
+              Expanded(child: Text(app.title, style: FmwType.title2)),
+            ],
+          ),
+          const SizedBox(height: FmwSpacing.s2),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: MoneyText(amount: app.payInr, period: app.payType.word(l), semanticPeriod: app.payType.spoken(l)),
+            ),
+          ),
+          const SizedBox(height: FmwSpacing.s1),
+          WhenText(start: start, end: end, now: FmwFormat.ist(now)),
+          if (app.areaName != null) Text(app.areaName!, style: FmwType.secondary),
+
+          if (app.bucket == MyBucket.pending) ...[
+            const SizedBox(height: FmwSpacing.s3),
+            if (app.appliedAt != null) Text(l.bookingPendingLine(agoText(l, now, app.appliedAt!)), style: FmwType.body),
+          ] else if (app.bucket == MyBucket.standby) ...[
+            const SizedBox(height: FmwSpacing.s3),
+            for (final line in stubLines(l, app, now, null)) Text(line, style: FmwType.body),
+            Text(l.bookingStandbyContact, style: FmwType.body),
+          ] else if (app.bucket == MyBucket.closed) ...[
+            const SizedBox(height: FmwSpacing.s3),
+            Text(closedLine(l, app, s.ownClose[app.id]), style: FmwType.body),
+          ] else if (app.movedUp && app.confirmedAt == null) ...[
+            const SizedBox(height: FmwSpacing.s3),
+            Text(l.stubPromoted, style: FmwType.body),
+          ],
+
+          if (app.bucket == MyBucket.pending || app.bucket == MyBucket.standby) ...[
+            NoteRow(text: l.workerJobLockExact, icon: FmwIcons.lock, spoken: l.bookingAddressLocked),
+          ],
+
+          _section(l.bookingEmployer, [Text(employer, style: FmwType.bodyStrong)]),
+
+          if (accepted && !app.underReview) _section(l.bookingAddress, _address(l, app, offline, place)),
+
+          if (app.canConfirm) ...[
+            const SizedBox(height: FmwSpacing.s6),
+            if (_comingError != null) ...[
+              Semantics(liveRegion: true, child: Text(_comingError!, style: FmwType.body.copyWith(color: FmwColors.danger))),
+              const SizedBox(height: FmwSpacing.s2),
+            ],
+            FmwButton(label: l.bookingComingButton, hint: l.bookingComingHint, loading: _confirming, onPressed: _confirm),
+            const SizedBox(height: FmwSpacing.s2),
+            Text(l.bookingComingHelp, style: FmwType.secondary),
+          ] else if (confirmed && app.confirmedAt != null) ...[
+            const SizedBox(height: FmwSpacing.s4),
+            // W05: the line replaces the button once.
+            NoteRow(text: l.bookingComingDoneAt(whenShort(app.confirmedAt!)), icon: FmwIcons.check, color: FmwColors.success),
+          ],
+
+          if (accepted) _section(l.bookingContact, _contact(l, app, offline, employer, now)),
+
+          if (app.cancelAction == CancelAction.withdraw) ...[
+            const SizedBox(height: FmwSpacing.s6),
+            FmwButton(label: l.workerJobWithdraw, kind: FmwButtonKind.secondary, onPressed: () => _withdraw(app, standby: false)),
+          ],
+          if (app.cancelAction == CancelAction.leaveStandby) ...[
+            const SizedBox(height: FmwSpacing.s6),
+            FmwButton(label: l.leaveStandby, kind: FmwButtonKind.secondary, onPressed: () => _withdraw(app, standby: true)),
+          ],
+          if (app.cancelAction == CancelAction.cancelBooking) ...[
+            const SizedBox(height: FmwSpacing.s6),
+            FmwButton(
+              label: l.cancelBookingButton,
+              kind: FmwButtonKind.secondary,
+              loading: _opening,
+              onPressed: () => _cancel(app),
+            ),
+          ],
+          if (accepted) ...[const SizedBox(height: FmwSpacing.s4), Text(l.bookingPayNote, style: FmwType.secondary)],
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _connect(AppLocalizations l, String message) => [
+    Text(message, style: FmwType.body),
+    Align(
+      alignment: Alignment.centerLeft,
+      child: FmwButton(label: l.commonRetry, kind: FmwButtonKind.secondary, expand: false, onPressed: _refresh),
+    ),
+  ];
+
+  List<Widget> _address(AppLocalizations l, MyApplication app, bool offline, AsyncValue<JobPlace>? place) {
+    if (offline || place == null) return _connect(l, l.bookingOffline);
+    final error = place.hasError ? place.error : null;
+    if (error is ApiError) {
+      // The server refuses after the window (job end plus 6 hours).
+      if (error.code == ApiErrorCode.notAccepted) return [Text(l.bookingAddressHidden, style: FmwType.body)];
+      return _connect(l, error.code == ApiErrorCode.network ? l.bookingOffline : l.bookingLoadError);
+    }
+    final p = place.value;
+    if (p == null) {
+      return const [SkeletonScope(child: SkeletonBox(height: 40))];
+    }
+    return [
+      if (p.address != null) Text(p.address!, style: FmwType.body),
+      if (p.lat != null && p.lng != null) ...[
+        const SizedBox(height: FmwSpacing.s2),
+        FmwButton(
+          label: l.bookingDirections,
+          icon: FmwIcons.directions,
+          kind: FmwButtonKind.secondary,
+          onPressed: () => unawaited(ref.read(contactLauncherProvider).directions(p.lat!, p.lng!)),
+        ),
+      ],
+    ];
+  }
+
+  List<Widget> _contact(AppLocalizations l, MyApplication app, bool offline, String employer, DateTime now) {
+    if (app.underReview) return [Text(l.contactHeld, style: FmwType.body)];
+    if (offline) return _connect(l, l.bookingOffline);
+    if (app.contactAllowed) {
+      return [ContactButtons(applicationId: app.id, name: employer, until: app.contactExpiresAt, onDenied: _refresh)];
+    }
+    final ended = app.contactExpiresAt != null && now.isAfter(app.contactExpiresAt!);
+    return [Text(ended ? l.contactClosed : l.contactDenied, style: FmwType.body)];
+  }
+}

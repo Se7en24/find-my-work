@@ -1,0 +1,118 @@
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+
+import '../identity/api_error.dart';
+import '../identity/supabase_backend.dart' show mapSupabaseError;
+import 'work_api.dart';
+import 'work_models.dart';
+
+/// Real [WorkApi]. Everything goes through the S4 functions; the app has no
+/// direct read of `applications`.
+class SupabaseWork implements WorkApi {
+  SupabaseWork(this._client);
+
+  final sb.SupabaseClient _client;
+
+  Future<Object?> _rpc(String name, Map<String, dynamic> params) async {
+    try {
+      return await _client.rpc(name, params: params);
+    } catch (e) {
+      // The mapped error carries a code and a hint only; the original (which
+      // could quote a value) is dropped.
+      throw mapSupabaseError(e);
+    }
+  }
+
+  T _need<T>(T? v) => v ?? (throw const ApiError(ApiErrorCode.unknown));
+
+  @override
+  Future<ApplyResult> apply(String jobId, List<ApplyNote> notes) async {
+    final raw = await _rpc('apply_to_job', {
+      'p_job_id': jobId,
+      if (notes.isNotEmpty) 'p_message': [for (final n in notes) n.wire].join(','),
+    });
+    if (raw is! Map) throw const ApiError(ApiErrorCode.unknown);
+    if (raw['ok'] == true) {
+      return ApplyResult(applicationId: raw['application_id'] as String?, standbyOnly: raw['standby_only'] == true);
+    }
+    if (raw['code'] == 'MESSAGE_REJECTED') return const ApplyResult(messageRejected: true);
+    throw const ApiError(ApiErrorCode.unknown);
+  }
+
+  @override
+  Future<WithdrawResult> withdraw(String applicationId) async {
+    final raw = await _rpc('withdraw_application', {'p_application_id': applicationId});
+    if (raw is! Map) throw const ApiError(ApiErrorCode.unknown);
+    return WithdrawResult(
+      cancelKind: raw['cancel_kind'] as String?,
+      free: raw['free'] == true,
+      excused: raw['excused'] == true,
+    );
+  }
+
+  @override
+  Future<CancelPreview> cancelPreview(String applicationId) async =>
+      _need(CancelPreview.fromJson(await _rpc('get_cancel_preview', {'p_application_id': applicationId})));
+
+  @override
+  Future<void> confirmComing(String applicationId) async {
+    await _rpc('confirm_attendance', {'p_application_id': applicationId});
+  }
+
+  @override
+  Future<MyApplicationsPage> myApplications(MyBucket bucket, {int limit = 30, ListCursor? after}) async => _need(
+    MyApplicationsPage.fromJson(
+      await _rpc('my_applications', {
+        'p_bucket': bucket.name,
+        'p_limit': limit,
+        if (after != null) ...{'p_after_at': after.at, 'p_after_id': after.id},
+      }),
+    ),
+  );
+
+  @override
+  Future<Contact> contact(String applicationId) async =>
+      _need(Contact.fromJson(await _rpc('get_contact', {'p_application_id': applicationId})));
+
+  @override
+  Future<JobPlace> jobPlace(String applicationId) async =>
+      _need(JobPlace.fromJson(await _rpc('get_job_location', {'p_application_id': applicationId})));
+
+  @override
+  Future<ApplicantsPage> applicants(String jobId, ApplicantBucket bucket, {int limit = 30, ListCursor? after}) async => _need(
+    ApplicantsPage.fromJson(
+      await _rpc('list_applicants', {
+        'p_job_id': jobId,
+        'p_status': bucket.name,
+        'p_limit': limit,
+        if (after != null) ...{'p_after_at': after.at, 'p_after_id': after.id},
+      }),
+    ),
+  );
+
+  @override
+  Future<DecideOutcome> decide(String applicationId, {required bool accept}) async {
+    final raw = await _rpc('decide_application', {'p_application_id': applicationId, 'p_decision': accept ? 'accept' : 'reject'});
+    final outcome = raw is Map ? raw['outcome'] : null;
+    return _need(
+      switch (outcome) {
+        'confirmed' => DecideOutcome.confirmed,
+        'backup' => DecideOutcome.backup,
+        'rejected' => DecideOutcome.rejected,
+        _ => null,
+      },
+    );
+  }
+
+  @override
+  Future<RemovePreview> removePreview(String applicationId) async =>
+      _need(RemovePreview.fromJson(await _rpc('get_remove_preview', {'p_application_id': applicationId})));
+
+  @override
+  Future<void> unaccept(String applicationId, String reason, {String? preferredBackup}) async {
+    await _rpc('unaccept_worker', {
+      'p_application_id': applicationId,
+      'p_reason': reason,
+      'p_preferred_backup': ?preferredBackup,
+    });
+  }
+}

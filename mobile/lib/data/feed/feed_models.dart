@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../employer/job_models.dart' show PayType;
+import '../work/work_models.dart' show OwnApplication;
 
 /// Slice 3 data: the worker's job feed and the job detail.
 ///
@@ -211,6 +212,10 @@ class JobDetail {
     this.lat,
     this.lng,
     this.businessType,
+    this.jobStatus = 'open',
+    this.underReview = false,
+    this.applicationsOpen = true,
+    this.mine,
   });
 
   /// The feed-shaped part (title, pay, time, place text, label, rating).
@@ -227,6 +232,16 @@ class JobDetail {
 
   /// Server value of `employer_business_type`, null for a household.
   final String? businessType;
+
+  /// `jobs.status`: open, filled, cancelled, completed.
+  final String jobStatus;
+  final bool underReview;
+
+  /// The server's answer to "may this worker apply now" (never computed here).
+  final bool applicationsOpen;
+
+  /// The caller's own application to this job, when there is one.
+  final OwnApplication? mine;
 
   /// The requirement chips (the server stores them as one comma separated text).
   List<String> get requirementItems => [
@@ -249,6 +264,11 @@ class JobDetail {
       lat: (j['lat'] as num?)?.toDouble(),
       lng: (j['lng'] as num?)?.toDouble(),
       businessType: j['employer_business_type'] as String?,
+      jobStatus: (j['job_status'] as String?) ?? 'open',
+      underReview: j['under_review'] == true,
+      // Closed unless the server says it is open.
+      applicationsOpen: j['applications_open'] == true,
+      mine: OwnApplication.fromJson(j['my_application']),
     );
   }
 }

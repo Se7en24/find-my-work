@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/providers.dart';
 import '../../core/icons.dart';
 import '../../core/mode.dart';
 import '../../core/secure_window.dart';
@@ -11,7 +9,7 @@ import '../../widgets/fmw_bottom_bar.dart';
 
 /// Tab shell. Seeker: Jobs, My Jobs, Alerts, Me. Employer: My Posts, Post
 /// (raised centre), Alerts, Me. The bar is the custom [FmwBottomBar].
-class AppShell extends ConsumerWidget {
+class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.navigationShell, required this.mode});
 
   final StatefulNavigationShell navigationShell;
@@ -21,15 +19,9 @@ class AppShell extends ConsumerWidget {
   static const int _meIndex = 3;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final unread = ref.watch(unreadAlertsProvider);
-    final alerts = FmwNavItem(
-      icon: FmwIcons.alerts,
-      label: l.navAlerts,
-      badgeCount: unread,
-      badgeSemantics: l.alertsBadgeSemantics(unread),
-    );
+    final alerts = FmwNavItem(icon: FmwIcons.alerts, label: l.navAlerts);
     final items = mode == AppMode.seeker
         ? [
             FmwNavItem(icon: FmwIcons.jobs, label: l.navJobs),

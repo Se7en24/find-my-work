@@ -5,6 +5,7 @@ import 'package:find_my_work/app/employer_providers.dart';
 import 'package:find_my_work/app/feed_providers.dart';
 import 'package:find_my_work/app/providers.dart';
 import 'package:find_my_work/app/session.dart';
+import 'package:find_my_work/app/work_providers.dart';
 import 'package:find_my_work/core/crash_reporter.dart';
 import 'package:find_my_work/core/mode.dart';
 import 'package:find_my_work/core/theme.dart';
@@ -14,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/fake_work.dart';
 import 'support/fakes.dart';
 
 /// Fixed clock so mock times ("Today 4 PM") are deterministic.
@@ -47,6 +49,9 @@ Future<ProviderContainer> pumpApp(
   FakeEmployerJobs? jobs,
   FakeFeedApi? feed,
   MemoryFeedCache? feedCache,
+  FakeWorkApi? work,
+  FakeLauncher? launcher,
+  MemoryMyJobsCache? myJobsCache,
   DateTime? now,
   TestClock? clock,
   CrashReporter? reporter,
@@ -66,6 +71,9 @@ Future<ProviderContainer> pumpApp(
       nowProvider.overrideWithValue(now ?? testNow),
       feedApiProvider.overrideWithValue((feed ?? FakeFeedApi())..backend = fake),
       feedCacheProvider.overrideWithValue(feedCache ?? MemoryFeedCache()),
+      workApiProvider.overrideWithValue(work ?? FakeWorkApi()),
+      contactLauncherProvider.overrideWithValue(launcher ?? FakeLauncher()),
+      myJobsCacheProvider.overrideWithValue(myJobsCache ?? MemoryMyJobsCache()),
       authRepositoryProvider.overrideWithValue(fake),
       identityApiProvider.overrideWithValue(fake),
       employerJobsApiProvider.overrideWithValue(jobs ?? FakeEmployerJobs()),

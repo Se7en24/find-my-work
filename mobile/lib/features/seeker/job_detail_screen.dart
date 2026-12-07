@@ -26,12 +26,13 @@ import '../../widgets/money_text.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_pill.dart';
 import '../../widgets/when_text.dart';
+import 'apply_bar.dart';
 import 'feed/feed_parts.dart';
 import 'job_place_map.dart';
 
-/// K05 Job detail before applying (UX 2.18.7). Opens with the card's fields at
-/// once and loads the rest from `get_job` under them. Apply is shown, dimmed,
-/// with the reason "Applying opens soon."; tapping it sends nothing (slice 4).
+/// K05 Job detail (UX 2.18.7, 2.19.2). Opens with the card's fields at once and
+/// loads the rest from `get_job` under them. The sticky bar ([ApplyBar]) shows
+/// the caller's own state with the job.
 class JobDetailScreen extends ConsumerStatefulWidget {
   const JobDetailScreen({super.key, required this.jobId, this.card, this.tileProvider});
 
@@ -134,40 +135,10 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                           tileProvider: widget.tileProvider,
                         ),
                 ),
-                if (!unavailable && job != null) const _ApplyBar(),
+                if (!unavailable && job != null && (error == null || loaded != null)) ApplyBar(detail: loaded),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The sticky bar: the reason line and the dimmed Apply button. It is a
-/// separate row under the scroll area, so it never covers content.
-class _ApplyBar extends StatelessWidget {
-  const _ApplyBar();
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: FmwColors.paper,
-        border: Border(top: BorderSide(color: FmwColors.hairline)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(FmwSizes.screenMargin, FmwSpacing.s2, FmwSizes.screenMargin, FmwSpacing.s3),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l.workerJobApplyReason, style: FmwType.secondary),
-            const SizedBox(height: FmwSpacing.s2),
-            // No handler: the button is off and sends nothing until slice 4.
-            FmwButton(label: l.workerJobApply, onPressed: null, disabledReason: l.workerJobApplyReason),
-          ],
         ),
       ),
     );

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/employer_providers.dart';
 import '../../app/router.dart';
 import '../../app/session.dart';
+import '../../app/work_providers.dart';
 import '../../core/format.dart';
 import '../../core/icons.dart';
 import '../../core/safe_report.dart';
@@ -21,6 +22,7 @@ import '../../widgets/fmw_top_bar.dart';
 import '../../widgets/screen_frame.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/status_banner.dart';
+import '../../widgets/visible_refresh.dart';
 import '../auth/error_text.dart';
 import 'post/post_logic.dart';
 import 'post/post_widgets.dart';
@@ -42,7 +44,17 @@ class PostDetailScreen extends ConsumerWidget {
       if (p.id == jobId) post = p;
     }
 
+    final waiting = ref.watch(waitingCountsProvider.select((m) => m[jobId] ?? 0));
     void back() => context.canPop() ? context.pop() : context.go(Routes.posts);
+
+    Future<void> refresh() async {
+      final counts = ref.read(waitingCountsProvider.notifier);
+      final posts = ref.read(myPostsProvider.notifier);
+      await posts.refresh();
+      if (!context.mounted) return;
+      final mine = ref.read(myPostsProvider).posts ?? const <MyPost>[];
+      await counts.refresh([for (final p in mine) if (p.id == jobId) p]);
+    }
 
     Widget body;
     if (post == null && s.posts == null && s.error == null) {
@@ -83,6 +95,14 @@ class PostDetailScreen extends ConsumerWidget {
           ),
           const SizedBox(height: FmwSpacing.s4),
           Text('${l.postsConfirmedOf(p.confirmedCount, p.neededCount)}   ${l.jobDetailBackupsOf(p.backupFilled, p.backupCount)}', style: FmwType.bodyStrong),
+          if (waiting > 0) Text(l.postsWaiting(waiting), style: FmwType.bodyStrong),
+          if (p.status == PostStatus.live || p.status == PostStatus.filled || p.status == PostStatus.ended) ...[
+            const SizedBox(height: FmwSpacing.s3),
+            FmwButton(
+              label: waiting > 0 ? l.postsSeeApplicantsWaiting(waiting) : l.postsSeeApplicants,
+              onPressed: () => context.push(Routes.applicantsPath(p.id)),
+            ),
+          ],
           const SizedBox(height: FmwSpacing.s3),
           PostFactRow(label: l.postWhatWork, value: categoryName(l, categories, p.categorySlug)),
           if (p.description.trim().isNotEmpty) ...[
@@ -115,7 +135,14 @@ class PostDetailScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: FmwColors.paper,
-      body: ScreenFrame(topBar: FmwTopBar.title(title: l.jobDetailTitle, onBack: back), child: body),
+      body: ScreenFrame(
+        topBar: FmwTopBar.title(title: l.jobDetailTitle, onBack: back),
+        child: VisibleRefresh(
+          onRefresh: refresh,
+          isOffline: () => ref.read(myPostsProvider).error?.code == ApiErrorCode.network,
+          child: body,
+        ),
+      ),
     );
   }
 
@@ -127,7 +154,7 @@ class PostDetailScreen extends ConsumerWidget {
       isScrollControlled: true,
       useSafeArea: true,
       constraints: const BoxConstraints(maxWidth: FmwSizes.maxContentWidth),
-      builder: (_) => CancelSheet(jobId: p.id),
+      builder: (_) => CancelSheet(jobId: p.id, waiting: ref.read(waitingCountsProvider)[p.id] ?? 0),
     );
     if (done == true) {
       showFmwSnackOn(messenger, l.cancelDone);
@@ -140,8 +167,11 @@ class PostDetailScreen extends ConsumerWidget {
 /// E11 (light): ask one reason, then call `cancel_job`. Only reached for a post
 /// nobody is confirmed on, so it costs nothing.
 class CancelSheet extends ConsumerStatefulWidget {
-  const CancelSheet({super.key, required this.jobId});
+  const CancelSheet({super.key, required this.jobId, this.waiting = 0});
   final String jobId;
+
+  /// Pending applicants, who will see that the job was cancelled.
+  final int waiting;
 
   @override
   ConsumerState<CancelSheet> createState() => _CancelSheetState();
@@ -210,6 +240,10 @@ class _CancelSheetState extends ConsumerState<CancelSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(l.cancelBody, style: FmwType.body),
+          if (widget.waiting > 0) ...[
+            const SizedBox(height: FmwSpacing.s2),
+            Text(l.postsCancelApplied(widget.waiting), style: FmwType.body),
+          ],
           const SizedBox(height: FmwSpacing.s4),
           Text(l.cancelReasonLabel, style: FmwType.secondaryStrong.copyWith(color: FmwColors.ink2)),
           Semantics(

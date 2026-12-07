@@ -163,6 +163,8 @@ void main() {
       final label = tester.getSemantics(find.byType(JobCard)).label;
       expect(label, contains('Workshop helper'));
       expect(label, contains('800 rupees per day'));
+      // Start first, then end (the placeholders were once declared the wrong way round).
+      expect(label.indexOf('4:30'), lessThan(label.indexOf('10:30')));
       expect(label, contains('Today'));
       expect(label, contains('2 spots left'));
     });

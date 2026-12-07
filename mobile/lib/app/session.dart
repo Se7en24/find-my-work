@@ -10,6 +10,7 @@ import '../data/feed/feed_cache.dart';
 import '../data/identity/api_error.dart';
 import '../data/identity/models.dart';
 import '../data/identity/repositories.dart';
+import '../data/work/local_stores.dart';
 
 // ---------------------------------------------------------------------------
 // Backend and infrastructure providers. main() and tests override these.
@@ -33,6 +34,12 @@ final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 /// Where the last feed page is kept. The default keeps nothing; main() gives the
 /// real file cache and tests give a fake one. Cleared at log out.
 final feedCacheProvider = Provider<FeedCache>((ref) => const NoFeedCache());
+
+/// The saved My Jobs list, cleared at log out like the feed.
+final myJobsCacheProvider = Provider<MyJobsCache>((ref) => const NoMyJobsCache());
+
+/// "Already seen" marks per user (first-time lines).
+final seenFlagsProvider = Provider<SeenFlags>((ref) => MemorySeenFlags());
 
 final publicConfigProvider = FutureProvider<PublicConfig>((ref) => ref.watch(identityApiProvider).getPublicConfig());
 final areasProvider = FutureProvider<List<Area>>((ref) => ref.watch(identityApiProvider).getAreas());
@@ -130,6 +137,7 @@ class SessionController extends Notifier<SessionState> {
     ref.read(onboardingDraftProvider.notifier).clear();
     ref.invalidate(loginFlowProvider);
     unawaited(ref.read(feedCacheProvider).clear());
+    unawaited(ref.read(myJobsCacheProvider).clear());
   }
 
   /// Instant switch to a space that already exists (S1-31). The UI changes at

@@ -2,8 +2,12 @@
 
 **Find My Work (FMW)**: free hyperlocal micro-job app, Kottayam pilot. Flutter (Android first) + Supabase (local Docker). Decisions: docs/DECISIONS.md (D1 to D22). Commands: docs/COMMANDS.md. Private repo: github.com/Se7en24/find-my-work.
 
-## PAUSED 2026-12-05 (read this first)
-- Slice 4 plan approved and committed (D28, UX 2.19, docs/handoff/slice4_backend_gap.md; commit b565f34). Slice 4 BACKEND is built by the Backend Architect but UNCOMMITTED and NOT yet verified by the main session (migrations 20261127000100/200, suite 180, tests/api/slice4_apply.test.js, employer_surface.json). On resume: db reset, run pgTAP / test:api / concurrency / gates yourself, then commit; then build the slice 4 app (url_launcher approved). My verification run was interrupted by the founder, so the local DB may be mid-reset: do a fresh scripts/local/db_reset_local.ps1 first.
+## STATE 2026-12-08 (read this first)
+- **Slice 4 built and verified by the main session:** backend 6dc6cb5 (17 pgTAP suites / 2056 tests, API 72+116+126+120+109, concurrency quick clean, gates clean after db reset) and app (analyze clean, 593 Flutter tests, url_launcher 6.3.3, emulator run of both sides, 23 screenshots in docs/screens/slice4/, handoff docs/handoff/slice4_mobile_builder.md). Pending founder review of screens.
+- **OPEN (needs founder decision):** the worker cancel reason is asked but NEVER sent or stored (withdraw_application has no reason), yet the app says "We will review this" for emergency/unsafe reasons. Store it (backend + admin view) or remove the wording. Must be fixed before any real user.
+- Other gaps: server cannot distinguish left-standby / cancelled / withdrew; no batch waiting count for My Posts (one call per live post every 60 s); employer call-until computed in app; release-manifest check was run on a build slightly older than the last Dart fixes; fallback number sheet, remove tiers 0/2/3 and offline states not seen on device; no iOS build.
+- Next: slice 5a (employer lifecycle, cancel tiers, auto-complete); wire admin site to admin backend 2.
+- Git: local commits only, nothing pushed.
 
 ## STATE 2026-12-05
 - **Slice 3 complete and verified by the main session:** backend (a4e39f1: 16 pgTAP suites / 1831 tests, API 72+116+126+120, concurrency quick clean, gates clean, after full db reset) and app (b1d73cc: analyze clean, 447 Flutter tests; run on emulator with demo data; 19 screenshots in docs/screens/slice3/; handoff docs/handoff/slice3_mobile_builder.md). Real worker feed, filters, Farther away, job detail with DISABLED Apply (applying is slice 4). Own-jobs-in-own-feed defect found and fixed.

@@ -21,7 +21,6 @@ void main() {
       'PayPeriod': RegExp(r'\bPayPeriod\b'),
       'the mock FeedFilter enum': RegExp(r'\bFeedFilter\b'),
       'feedProvider (the mock feed)': RegExp(r'\bfeedProvider\b'),
-      'myJobsProvider': RegExp(r'\bmyJobsProvider\b'),
       'MyJob / MyJobState': RegExp(r'\bMyJob(State)?\b'),
     };
     final hits = <String>[];
@@ -62,20 +61,13 @@ void main() {
           name(f),
     ];
     expect(bad, isEmpty);
-    // The one placeholder-data file holds applicants and alerts only.
-    final mock = File('lib/data/mock_data.dart').readAsStringSync();
-    expect(mock.contains('Job('), isFalse);
-    expect(mock.contains('FeedJob'), isFalse);
   });
 
-  test('the feed screen and the detail screen do not import the placeholder data', () {
-    for (final p in [
-      'lib/features/seeker/jobs_screen.dart',
-      'lib/features/seeker/job_detail_screen.dart',
-      'lib/app/feed_providers.dart',
-      'lib/features/seeker/my_jobs_screen.dart',
-    ]) {
-      expect(File(p).readAsStringSync().contains('mock_data'), isFalse, reason: p);
+  test('no placeholder data is left at all: no mock file, Applicant or AlertItem rows (2.19.11 item 31)', () {
+    expect(File('lib/data/mock_data.dart').existsSync(), isFalse);
+    for (final f in files) {
+      expect(RegExp(r'MockData|AlertItem|AlertRow').hasMatch(body(f)), isFalse, reason: name(f));
+      expect(RegExp(r'class Applicant').hasMatch(body(f)), isFalse, reason: name(f));
     }
   });
 

@@ -31,7 +31,8 @@ void main() {
 
     await tester.tap(find.text('Alerts').last);
     await tester.pumpAndSettle();
-    expect(find.textContaining('You are confirmed for a job'), findsOneWidget);
+    // No mock rows (S4-Q26): push and alerts are slice 5b.
+    expect(find.text('No alerts yet'), findsOneWidget);
 
     await tester.tap(find.text('Me'));
     await tester.pumpAndSettle();

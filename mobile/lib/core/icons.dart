@@ -9,6 +9,9 @@ abstract final class FmwIcons {
   static const IconData myJobs = LucideIcons.listChecks;
   static const IconData alerts = LucideIcons.bell;
   static const IconData me = LucideIcons.user;
+  static const IconData phone = LucideIcons.phone;
+  static const IconData message = LucideIcons.messageCircle;
+  static const IconData directions = LucideIcons.navigation;
   static const IconData plus = LucideIcons.plus;
   static const IconData back = LucideIcons.chevronLeft;
   static const IconData chevronRight = LucideIcons.chevronRight;

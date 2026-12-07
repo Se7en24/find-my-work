@@ -5,14 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../core/icons.dart';
 import '../../core/mode.dart';
+import '../../data/models.dart';
 import '../../core/theme.dart';
 import '../../core/tokens.dart';
 import '../../core/typography.dart';
-import '../../data/mock_data.dart';
-import '../../data/models.dart';
 import '../../l10n/app_localizations.dart';
-import '../../widgets/alert_row.dart';
-import '../../widgets/applicant_card.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/fmw_bottom_bar.dart';
 import '../../widgets/fmw_button.dart';
@@ -121,21 +118,6 @@ class ComponentGalleryScreen extends ConsumerWidget {
             _Section(
               title: l.galleryJobCards,
               child: const SkeletonScope(child: SkeletonJobCard()),
-            ),
-
-            _Section(
-              title: l.galleryApplicantCard,
-              child: Column(
-                children: [
-                  ApplicantCard(applicant: MockData.applicants[0], onAccept: () {}, onReject: () {}),
-                  _gap,
-                  ApplicantCard(
-                    applicant: MockData.applicants[2],
-                    acceptDisabledReason: l.galleryAcceptDisabled,
-                    onReject: () {},
-                  ),
-                ],
-              ),
             ),
 
             _Section(
@@ -258,19 +240,14 @@ class ComponentGalleryScreen extends ConsumerWidget {
             ),
 
             _Section(
-              title: l.galleryAlertRows,
-              child: Column(children: [for (final a in MockData.alerts(now)) AlertRow(item: a)]),
-            ),
-
-            _Section(
               title: l.galleryEmptyState,
               child: _Both(
                 builder: (context, mode) => SizedBox(
                   height: 360,
                   child: EmptyState(
-                    title: l.emptyMyJobsTitle,
-                    body: l.emptyMyJobsBody,
-                    actionLabel: l.emptyMyJobsAction,
+                    title: l.myJobsEmptyTitle,
+                    body: l.myJobsEmptyBody,
+                    actionLabel: l.myJobsEmptyCta,
                     onAction: () {},
                   ),
                 ),

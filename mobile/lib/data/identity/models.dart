@@ -302,6 +302,7 @@ class PublicConfig {
     required this.bounds,
     this.pay = const PayRules(),
     this.feed = const FeedConfig(),
+    this.pollSeconds = 60,
   });
   final String termsVersion;
   final String privacyVersion;
@@ -311,6 +312,9 @@ class PublicConfig {
   /// Feed rules (page size, thin supply, distance and pay options).
   final FeedConfig feed;
 
+  /// How often the S4 screens refresh while visible (`limits.apply.poll_seconds`).
+  final int pollSeconds;
+
   factory PublicConfig.fromJson(Map<String, dynamic> j) {
     final v = (j['versions'] as Map?)?.cast<String, dynamic>() ?? const {};
     final loc = (j['location'] as Map?)?.cast<String, dynamic>() ?? const {};
@@ -318,6 +322,7 @@ class PublicConfig {
     return PublicConfig(
       pay: PayRules.fromJson((limits['pay'] as Map?)?.cast<String, dynamic>()),
       feed: FeedConfig.fromJson((limits['feed'] as Map?)?.cast<String, dynamic>()),
+      pollSeconds: ((limits['apply'] as Map?)?['poll_seconds'] as num?)?.toInt() ?? 60,
       termsVersion: v['terms_version'] as String? ?? '',
       privacyVersion: v['privacy_version'] as String? ?? '',
       bounds: PilotBounds.fromJson(loc['pilot_bbox'] as List?),

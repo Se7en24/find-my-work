@@ -281,7 +281,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{day}, {from} to {to}'**
-  String whenSemantics(String day, String to, String from);
+  String whenSemantics(String day, String from, String to);
 
   /// No description provided for @ratingSemantics.
   ///
@@ -469,53 +469,17 @@ abstract class AppLocalizations {
   /// **'Received'**
   String get statusReceived;
 
-  /// No description provided for @emptyMyJobsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No jobs yet'**
-  String get emptyMyJobsTitle;
-
-  /// No description provided for @emptyMyJobsBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Jobs you apply for will show up here.'**
-  String get emptyMyJobsBody;
-
-  /// No description provided for @emptyMyJobsAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Find jobs'**
-  String get emptyMyJobsAction;
-
-  /// No description provided for @emptyAlertsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing new'**
-  String get emptyAlertsTitle;
-
   /// No description provided for @emptyAlertsBody.
   ///
   /// In en, this message translates to:
   /// **'We will tell you when something changes.'**
   String get emptyAlertsBody;
 
-  /// No description provided for @emptyEmployerAlertsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No alerts yet'**
-  String get emptyEmployerAlertsTitle;
-
   /// No description provided for @emptyEmployerAlertsBody.
   ///
   /// In en, this message translates to:
   /// **'You will see replies to your posts here.'**
   String get emptyEmployerAlertsBody;
-
-  /// No description provided for @alertNew.
-  ///
-  /// In en, this message translates to:
-  /// **'New'**
-  String get alertNew;
 
   /// No description provided for @meYouAreFinding.
   ///
@@ -583,12 +547,6 @@ abstract class AppLocalizations {
   /// **'Confirmed {done} of {total}'**
   String postsConfirmedOf(int done, int total);
 
-  /// No description provided for @postsPendingCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} waiting'**
-  String postsPendingCount(int count);
-
   /// No description provided for @applicantAccept.
   ///
   /// In en, this message translates to:
@@ -600,12 +558,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reject'**
   String get applicantReject;
-
-  /// No description provided for @applicantLocked.
-  ///
-  /// In en, this message translates to:
-  /// **'Number opens when they say yes'**
-  String get applicantLocked;
 
   /// No description provided for @postTitle.
   ///
@@ -799,18 +751,6 @@ abstract class AppLocalizations {
   /// **'Job cards'**
   String get galleryJobCards;
 
-  /// No description provided for @galleryApplicantCard.
-  ///
-  /// In en, this message translates to:
-  /// **'Applicant card'**
-  String get galleryApplicantCard;
-
-  /// No description provided for @galleryAcceptDisabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Spots and backups are full'**
-  String get galleryAcceptDisabled;
-
   /// No description provided for @galleryTextFields.
   ///
   /// In en, this message translates to:
@@ -918,12 +858,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Arun K. accepted'**
   String get gallerySnackMessage;
-
-  /// No description provided for @galleryAlertRows.
-  ///
-  /// In en, this message translates to:
-  /// **'Alert rows'**
-  String get galleryAlertRows;
 
   /// No description provided for @galleryEmptyState.
   ///
@@ -4054,7 +3988,7 @@ abstract class AppLocalizations {
   /// No description provided for @workerJobPlaces.
   ///
   /// In en, this message translates to:
-  /// **'{needed} workers needed. {left, plural, =1{1 spot left.} other{{left} spots left.}}'**
+  /// **'{needed, plural, =1{1 worker needed.} other{{needed} workers needed.}} {left, plural, =1{1 spot left.} other{{left} spots left.}}'**
   String workerJobPlaces(int needed, int left);
 
   /// No description provided for @workerJobBackups.
@@ -4117,12 +4051,6 @@ abstract class AppLocalizations {
   /// **'Apply'**
   String get workerJobApply;
 
-  /// No description provided for @workerJobApplyReason.
-  ///
-  /// In en, this message translates to:
-  /// **'Applying opens soon.'**
-  String get workerJobApplyReason;
-
   /// No description provided for @workerJobUnavailableTitle.
   ///
   /// In en, this message translates to:
@@ -4164,6 +4092,1344 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'under 0.1 kilometres'**
   String get jobDistanceVeryNearSpoken;
+
+  /// No description provided for @workerJobApplyBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply as backup'**
+  String get workerJobApplyBackup;
+
+  /// No description provided for @workerJobBackupLine.
+  ///
+  /// In en, this message translates to:
+  /// **'All places are taken. If a place opens, backups are called in order.'**
+  String get workerJobBackupLine;
+
+  /// No description provided for @workerJobAppliedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'You applied. Waiting for the employer.'**
+  String get workerJobAppliedLine;
+
+  /// No description provided for @workerJobWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw application'**
+  String get workerJobWithdraw;
+
+  /// No description provided for @workerJobConfirmedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'You are confirmed for this job.'**
+  String get workerJobConfirmedLine;
+
+  /// No description provided for @workerJobStandbyLine.
+  ///
+  /// In en, this message translates to:
+  /// **'You are on standby, number {n}.'**
+  String workerJobStandbyLine(int n);
+
+  /// No description provided for @workerJobOpenBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Open my booking'**
+  String get workerJobOpenBooking;
+
+  /// No description provided for @workerJobNotSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not selected for this job.'**
+  String get workerJobNotSelected;
+
+  /// No description provided for @workerJobClosedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications for this job are closed.'**
+  String get workerJobClosedLine;
+
+  /// No description provided for @workerJobStartedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'This job has started.'**
+  String get workerJobStartedLine;
+
+  /// No description provided for @workerJobEndedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'This job has ended.'**
+  String get workerJobEndedLine;
+
+  /// No description provided for @workerJobCancelledLine.
+  ///
+  /// In en, this message translates to:
+  /// **'This job was cancelled.'**
+  String get workerJobCancelledLine;
+
+  /// No description provided for @applyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply for {title}'**
+  String applyTitle(String title);
+
+  /// No description provided for @applyBackupNote.
+  ///
+  /// In en, this message translates to:
+  /// **'All places are taken now. You apply as a backup.'**
+  String get applyBackupNote;
+
+  /// No description provided for @applyNoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell the employer (optional)'**
+  String get applyNoteTitle;
+
+  /// No description provided for @applyNoteReach.
+  ///
+  /// In en, this message translates to:
+  /// **'I can reach on time'**
+  String get applyNoteReach;
+
+  /// No description provided for @applyNoteExperience.
+  ///
+  /// In en, this message translates to:
+  /// **'I have experience'**
+  String get applyNoteExperience;
+
+  /// No description provided for @applyNoteBike.
+  ///
+  /// In en, this message translates to:
+  /// **'I have a bike'**
+  String get applyNoteBike;
+
+  /// No description provided for @applyNumberNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone number is shared only if the employer confirms you.'**
+  String get applyNumberNote;
+
+  /// No description provided for @applyPayNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay is settled directly with the employer, outside the app.'**
+  String get applyPayNote;
+
+  /// No description provided for @applyClash.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a job at this time. If both employers confirm you, only one can stay.'**
+  String get applyClash;
+
+  /// No description provided for @applySend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send application'**
+  String get applySend;
+
+  /// No description provided for @applyNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get applyNotNow;
+
+  /// No description provided for @applySentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Application sent'**
+  String get applySentTitle;
+
+  /// No description provided for @applySentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We will show the answer in My Jobs. Pull down there to check.'**
+  String get applySentBody;
+
+  /// No description provided for @applySeeJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'See my jobs'**
+  String get applySeeJobs;
+
+  /// No description provided for @applyBackToJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to jobs'**
+  String get applyBackToJobs;
+
+  /// No description provided for @applyAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'You already applied to this job.'**
+  String get applyAlready;
+
+  /// No description provided for @applyErrOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Your application was not sent. Connect and try again.'**
+  String get applyErrOffline;
+
+  /// No description provided for @applyErrFull.
+  ///
+  /// In en, this message translates to:
+  /// **'This job just filled up.'**
+  String get applyErrFull;
+
+  /// No description provided for @applyErrClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications for this job are closed.'**
+  String get applyErrClosed;
+
+  /// No description provided for @applyErrServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on our side. Your application was not sent. Try again.'**
+  String get applyErrServer;
+
+  /// No description provided for @applyErrAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot apply to this job again.'**
+  String get applyErrAgain;
+
+  /// No description provided for @applyErrTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'You have too many open applications. Withdraw one, then try again.'**
+  String get applyErrTooMany;
+
+  /// No description provided for @withdrawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw your application?'**
+  String get withdrawTitle;
+
+  /// No description provided for @withdrawBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can apply again if there is still room.'**
+  String get withdrawBody;
+
+  /// No description provided for @withdrawConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get withdrawConfirm;
+
+  /// No description provided for @withdrawKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep application'**
+  String get withdrawKeep;
+
+  /// No description provided for @withdrawDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Application withdrawn.'**
+  String get withdrawDone;
+
+  /// No description provided for @applicationChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This application has already changed.'**
+  String get applicationChanged;
+
+  /// No description provided for @myJobsChipConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed {count}'**
+  String myJobsChipConfirmed(int count);
+
+  /// No description provided for @myJobsChipPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending {count}'**
+  String myJobsChipPending(int count);
+
+  /// No description provided for @myJobsChipStandby.
+  ///
+  /// In en, this message translates to:
+  /// **'Standby {count}'**
+  String myJobsChipStandby(int count);
+
+  /// No description provided for @myJobsChipClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get myJobsChipClosed;
+
+  /// No description provided for @myJobsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No jobs yet'**
+  String get myJobsEmptyTitle;
+
+  /// No description provided for @myJobsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Jobs you apply for show here.'**
+  String get myJobsEmptyBody;
+
+  /// No description provided for @myJobsEmptyCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Find jobs'**
+  String get myJobsEmptyCta;
+
+  /// No description provided for @myJobsEmptyChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in {chip} right now.'**
+  String myJobsEmptyChip(String chip);
+
+  /// No description provided for @myJobsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load your jobs'**
+  String get myJobsLoadError;
+
+  /// No description provided for @myJobsLoadErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again.'**
+  String get myJobsLoadErrorBody;
+
+  /// No description provided for @myJobsOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet'**
+  String get myJobsOfflineTitle;
+
+  /// No description provided for @myJobsOfflineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to see your jobs.'**
+  String get myJobsOfflineBody;
+
+  /// No description provided for @myJobsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved list from {time}. You are offline.'**
+  String myJobsSaved(String time);
+
+  /// No description provided for @myJobsRefreshFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not refresh. Your list is still here.'**
+  String get myJobsRefreshFailed;
+
+  /// No description provided for @myJobsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated'**
+  String get myJobsUpdated;
+
+  /// No description provided for @myJobsUpdatedSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'My jobs updated.'**
+  String get myJobsUpdatedSpoken;
+
+  /// No description provided for @myJobsNowConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} is now confirmed.'**
+  String myJobsNowConfirmed(String title);
+
+  /// No description provided for @myJobsChipSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, {count}'**
+  String myJobsChipSpoken(String label, int count);
+
+  /// No description provided for @myJobsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get myJobsMore;
+
+  /// No description provided for @stubPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied {time}.'**
+  String stubPending(String time);
+
+  /// No description provided for @stubPendingFull.
+  ///
+  /// In en, this message translates to:
+  /// **'All places are taken now. You may be added as a backup.'**
+  String get stubPendingFull;
+
+  /// No description provided for @stubConfirmedAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to tell the employer you are coming.'**
+  String get stubConfirmedAsk;
+
+  /// No description provided for @stubConfirmedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You told the employer you are coming.'**
+  String get stubConfirmedDone;
+
+  /// No description provided for @stubPromoted.
+  ///
+  /// In en, this message translates to:
+  /// **'A place opened and you moved up.'**
+  String get stubPromoted;
+
+  /// No description provided for @stubStandbyFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'You are first in line.'**
+  String get stubStandbyFirst;
+
+  /// No description provided for @stubStandbyN.
+  ///
+  /// In en, this message translates to:
+  /// **'You are number {n} in line. If a place opens, you move up.'**
+  String stubStandbyN(int n);
+
+  /// No description provided for @stubNotSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not selected.'**
+  String get stubNotSelected;
+
+  /// No description provided for @stubWithdrew.
+  ///
+  /// In en, this message translates to:
+  /// **'You withdrew.'**
+  String get stubWithdrew;
+
+  /// No description provided for @stubLeftStandby.
+  ///
+  /// In en, this message translates to:
+  /// **'You left standby.'**
+  String get stubLeftStandby;
+
+  /// No description provided for @stubICancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'You cancelled this booking.'**
+  String get stubICancelled;
+
+  /// No description provided for @stubRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'The employer removed you from this job. This does not affect your reliability.'**
+  String get stubRemoved;
+
+  /// No description provided for @stubJobCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'This job was cancelled.'**
+  String get stubJobCancelled;
+
+  /// No description provided for @stubJobEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Job ended.'**
+  String get stubJobEnded;
+
+  /// No description provided for @leaveStandby.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave standby'**
+  String get leaveStandby;
+
+  /// No description provided for @bookingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My booking'**
+  String get bookingTitle;
+
+  /// No description provided for @bookingConfirmedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You are confirmed!'**
+  String get bookingConfirmedTitle;
+
+  /// No description provided for @bookingPendingLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied {time}. Waiting for the employer.'**
+  String bookingPendingLine(String time);
+
+  /// No description provided for @bookingStandbyContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact opens if a place opens for you.'**
+  String get bookingStandbyContact;
+
+  /// No description provided for @bookingComingButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I\'m coming'**
+  String get bookingComingButton;
+
+  /// No description provided for @bookingComingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to tell the employer you are coming. Some employers see your number only after you tap.'**
+  String get bookingComingHelp;
+
+  /// No description provided for @bookingComingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tells the employer you will be there.'**
+  String get bookingComingHint;
+
+  /// No description provided for @bookingComingDoneAt.
+  ///
+  /// In en, this message translates to:
+  /// **'You told the employer you are coming. {when}'**
+  String bookingComingDoneAt(String when);
+
+  /// No description provided for @bookingComingOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Not sent. Connect and try again.'**
+  String get bookingComingOffline;
+
+  /// No description provided for @bookingEmployer.
+  ///
+  /// In en, this message translates to:
+  /// **'Employer'**
+  String get bookingEmployer;
+
+  /// No description provided for @bookingAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get bookingAddress;
+
+  /// No description provided for @bookingDirections.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions'**
+  String get bookingDirections;
+
+  /// No description provided for @bookingAddressHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Address hidden.'**
+  String get bookingAddressHidden;
+
+  /// No description provided for @bookingAddressLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked. Address after you are confirmed.'**
+  String get bookingAddressLocked;
+
+  /// No description provided for @bookingContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get bookingContact;
+
+  /// No description provided for @contactCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call {first}'**
+  String contactCall(String first);
+
+  /// No description provided for @contactWhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp {first}'**
+  String contactWhatsApp(String first);
+
+  /// No description provided for @contactUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'You can call until {when}.'**
+  String contactUntil(String when);
+
+  /// No description provided for @contactUseNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this number only for this job.'**
+  String get contactUseNote;
+
+  /// No description provided for @contactClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact closed. Phone numbers are shared only until 48 hours after the job.'**
+  String get contactClosed;
+
+  /// No description provided for @contactDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact is not available now.'**
+  String get contactDenied;
+
+  /// No description provided for @contactHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact is not available right now.'**
+  String get contactHeld;
+
+  /// No description provided for @contactOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Connect and try again.'**
+  String get contactOffline;
+
+  /// No description provided for @contactLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load the contact details. Try again.'**
+  String get contactLoadError;
+
+  /// No description provided for @contactFallbackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get contactFallbackTitle;
+
+  /// No description provided for @contactFallbackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not open the phone app. The number is {number}.'**
+  String contactFallbackBody(String number);
+
+  /// No description provided for @contactFallbackSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not open the phone app. Copy the number to use it.'**
+  String get contactFallbackSpoken;
+
+  /// No description provided for @contactFallbackCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy number'**
+  String get contactFallbackCopy;
+
+  /// No description provided for @contactFallbackCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Number copied.'**
+  String get contactFallbackCopied;
+
+  /// No description provided for @contactFallbackClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get contactFallbackClose;
+
+  /// No description provided for @bookingOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to see the address and contact details.'**
+  String get bookingOffline;
+
+  /// No description provided for @bookingLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load this booking. Try again.'**
+  String get bookingLoadError;
+
+  /// No description provided for @bookingPayNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay is settled directly with the employer, outside the app.'**
+  String get bookingPayNote;
+
+  /// No description provided for @cancelBookingButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel my booking'**
+  String get cancelBookingButton;
+
+  /// No description provided for @cancelBkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel your booking?'**
+  String get cancelBkTitle;
+
+  /// No description provided for @cancelBkEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'More than 24 hours away. This is an early cancel. Your reliability drops a little.'**
+  String get cancelBkEarly;
+
+  /// No description provided for @cancelBkLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than 24 hours away. This is a late cancel. Your reliability drops more. The employer may not find someone in time.'**
+  String get cancelBkLate;
+
+  /// No description provided for @cancelBkFree.
+  ///
+  /// In en, this message translates to:
+  /// **'You were confirmed a short while ago. You can cancel now without affecting your reliability.'**
+  String get cancelBkFree;
+
+  /// No description provided for @cancelBkPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'If you cancel less than 24 hours before the start, it counts as a late cancel.'**
+  String get cancelBkPlain;
+
+  /// No description provided for @cancelBkDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel before {when} to count as early.'**
+  String cancelBkDeadline(String when);
+
+  /// No description provided for @cancelBkExcusedGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first cancel in any 30 days does not count against you.'**
+  String get cancelBkExcusedGeneral;
+
+  /// No description provided for @cancelBkExcusedThis.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your first cancel in 30 days. It will not count against you.'**
+  String get cancelBkExcusedThis;
+
+  /// No description provided for @cancelBkReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why are you cancelling?'**
+  String get cancelBkReason;
+
+  /// No description provided for @cancelBkReasonEmergency.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical or family emergency'**
+  String get cancelBkReasonEmergency;
+
+  /// No description provided for @cancelBkReasonUnsafe.
+  ///
+  /// In en, this message translates to:
+  /// **'I feel unsafe'**
+  String get cancelBkReasonUnsafe;
+
+  /// No description provided for @cancelBkReasonTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport problem'**
+  String get cancelBkReasonTransport;
+
+  /// No description provided for @cancelBkReasonJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Got another job'**
+  String get cancelBkReasonJob;
+
+  /// No description provided for @cancelBkReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get cancelBkReasonOther;
+
+  /// No description provided for @cancelBkReview.
+  ///
+  /// In en, this message translates to:
+  /// **'We will review this.'**
+  String get cancelBkReview;
+
+  /// No description provided for @cancelBkNeedReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a reason to continue.'**
+  String get cancelBkNeedReason;
+
+  /// No description provided for @cancelBkKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my booking'**
+  String get cancelBkKeep;
+
+  /// No description provided for @cancelBkConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel booking'**
+  String get cancelBkConfirm;
+
+  /// No description provided for @cancelBkDoneExcused.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking cancelled. The employer has been told. This cancel did not affect your reliability.'**
+  String get cancelBkDoneExcused;
+
+  /// No description provided for @cancelBkDoneEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking cancelled. The employer has been told. Your reliability drops a little.'**
+  String get cancelBkDoneEarly;
+
+  /// No description provided for @cancelBkDoneLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking cancelled. The employer has been told. Your reliability will drop. Attend jobs to build it back.'**
+  String get cancelBkDoneLate;
+
+  /// No description provided for @cancelBkDoneReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking cancelled. The employer has been told. We will review this.'**
+  String get cancelBkDoneReview;
+
+  /// No description provided for @cancelBkOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Your booking is not cancelled. Connect and try again.'**
+  String get cancelBkOffline;
+
+  /// No description provided for @cancelBkClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This booking is already closed.'**
+  String get cancelBkClosed;
+
+  /// No description provided for @leaveStandbyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave standby?'**
+  String get leaveStandbyTitle;
+
+  /// No description provided for @leaveStandbyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You will leave the waiting list. This does not affect your reliability.'**
+  String get leaveStandbyBody;
+
+  /// No description provided for @leaveStandbyConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave standby'**
+  String get leaveStandbyConfirm;
+
+  /// No description provided for @leaveStandbyStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay on standby'**
+  String get leaveStandbyStay;
+
+  /// No description provided for @postsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} waiting'**
+  String postsWaiting(int count);
+
+  /// No description provided for @postsSeeApplicants.
+  ///
+  /// In en, this message translates to:
+  /// **'See applicants'**
+  String get postsSeeApplicants;
+
+  /// No description provided for @postsSeeApplicantsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'See applicants, {count} waiting'**
+  String postsSeeApplicantsWaiting(int count);
+
+  /// No description provided for @postsCancelApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person has applied. They will see that the job was cancelled.} other{{count} people have applied. They will see that the job was cancelled.}}'**
+  String postsCancelApplied(int count);
+
+  /// No description provided for @applicantsCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed {confirmed} of {needed}. Backups {backups} of {limit}.'**
+  String applicantsCounts(int confirmed, int needed, int backups, int limit);
+
+  /// No description provided for @applicantsFullBackupsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'All places are taken. Backups are open.'**
+  String get applicantsFullBackupsOpen;
+
+  /// No description provided for @applicantsChipPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending {count}'**
+  String applicantsChipPending(int count);
+
+  /// No description provided for @applicantsChipConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed {count}'**
+  String applicantsChipConfirmed(int count);
+
+  /// No description provided for @applicantsChipBackups.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups {count}'**
+  String applicantsChipBackups(int count);
+
+  /// No description provided for @applicantsChipClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get applicantsChipClosed;
+
+  /// No description provided for @applicantsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No applicants yet'**
+  String get applicantsEmptyTitle;
+
+  /// No description provided for @applicantsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Workers who apply show here.'**
+  String get applicantsEmptyBody;
+
+  /// No description provided for @applicantsEmptyChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in {chip} right now.'**
+  String applicantsEmptyChip(String chip);
+
+  /// No description provided for @applicantsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load your applicants'**
+  String get applicantsLoadError;
+
+  /// No description provided for @applicantsOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Connect to see your applicants.'**
+  String get applicantsOffline;
+
+  /// No description provided for @applicantsUpdatedSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Applicants updated.'**
+  String get applicantsUpdatedSpoken;
+
+  /// No description provided for @applicantsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Applicants'**
+  String get applicantsTitle;
+
+  /// No description provided for @applicantJobsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 job done} other{{count} jobs done}}'**
+  String applicantJobsDone(int count);
+
+  /// No description provided for @applicantApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied {time}.'**
+  String applicantApplied(String time);
+
+  /// No description provided for @applicantLockNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Number opens after you accept and they say they are coming.'**
+  String get applicantLockNew;
+
+  /// No description provided for @applicantLockTrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'Number opens when you accept.'**
+  String get applicantLockTrusted;
+
+  /// No description provided for @applicantAcceptBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept as backup'**
+  String get applicantAcceptBackup;
+
+  /// No description provided for @applicantAcceptBackupNote.
+  ///
+  /// In en, this message translates to:
+  /// **'All places are taken. This worker becomes a backup.'**
+  String get applicantAcceptBackupNote;
+
+  /// No description provided for @applicantFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Spots and backups are full.'**
+  String get applicantFull;
+
+  /// No description provided for @applicantAccepting.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepting {name}'**
+  String applicantAccepting(String name);
+
+  /// No description provided for @applicantRejecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejecting {name}'**
+  String applicantRejecting(String name);
+
+  /// No description provided for @applicantSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending in 5 seconds.'**
+  String get applicantSending;
+
+  /// No description provided for @applicantUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get applicantUndo;
+
+  /// No description provided for @applicantAcceptedNew.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is confirmed. You see their number after they say they are coming.'**
+  String applicantAcceptedNew(String name);
+
+  /// No description provided for @applicantAcceptedTrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is confirmed. You can call them now.'**
+  String applicantAcceptedTrusted(String name);
+
+  /// No description provided for @applicantAcceptedBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is a backup. If a confirmed worker cancels, they take the place.'**
+  String applicantAcceptedBackup(String name);
+
+  /// No description provided for @applicantRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was not selected.'**
+  String applicantRejected(String name);
+
+  /// No description provided for @applicantErrFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Places changed while you were deciding. We updated the list.'**
+  String get applicantErrFull;
+
+  /// No description provided for @applicantErrUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} cannot take this job right now. Choose someone else.'**
+  String applicantErrUnavailable(String name);
+
+  /// No description provided for @applicantErrJob.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot accept for this job now.'**
+  String get applicantErrJob;
+
+  /// No description provided for @applicantErrGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This application is no longer there.'**
+  String get applicantErrGone;
+
+  /// No description provided for @applicantErrOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Your choice was not sent. Connect and try again.'**
+  String get applicantErrOffline;
+
+  /// No description provided for @applicantWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {first} to confirm.'**
+  String applicantWaiting(String first);
+
+  /// No description provided for @applicantWaitingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'You see their number after they say they are coming.'**
+  String get applicantWaitingHelp;
+
+  /// No description provided for @applicantSaidYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Said yes'**
+  String get applicantSaidYes;
+
+  /// No description provided for @applicantBackupNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup #{n}'**
+  String applicantBackupNumber(int n);
+
+  /// No description provided for @applicantBackupContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact opens if a place opens.'**
+  String get applicantBackupContact;
+
+  /// No description provided for @backupsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups wait in order. If a confirmed worker cancels, the first backup takes the place. Backups cannot see your phone number.'**
+  String get backupsHeader;
+
+  /// No description provided for @backupsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups are on for this job.'**
+  String get backupsOn;
+
+  /// No description provided for @backupsHow.
+  ///
+  /// In en, this message translates to:
+  /// **'How backups work'**
+  String get backupsHow;
+
+  /// No description provided for @backupsGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get backupsGotIt;
+
+  /// No description provided for @closedNotSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, not selected'**
+  String closedNotSelected(String name);
+
+  /// No description provided for @closedCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, cancelled'**
+  String closedCancelled(String name);
+
+  /// No description provided for @closedRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, you removed them'**
+  String closedRemoved(String name);
+
+  /// No description provided for @workerCancelledNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} cancelled.'**
+  String workerCancelledNote(String name);
+
+  /// No description provided for @backupMovedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{backup} moved up.'**
+  String backupMovedUp(String backup);
+
+  /// No description provided for @swapButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap in {backup}'**
+  String swapButton(String backup);
+
+  /// No description provided for @swapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap in {backup}?'**
+  String swapTitle(String backup);
+
+  /// No description provided for @swapBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} moves to standby. No cost to you and no effect on their reliability. {backup} takes the place.'**
+  String swapBody(String name, String backup);
+
+  /// No description provided for @swapConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap'**
+  String get swapConfirm;
+
+  /// No description provided for @swapKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep {name}'**
+  String swapKeep(String name);
+
+  /// No description provided for @underReviewShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Under review'**
+  String get underReviewShort;
+
+  /// No description provided for @removeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from job'**
+  String get removeButton;
+
+  /// No description provided for @removeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from this job?'**
+  String removeTitle(String name);
+
+  /// No description provided for @removeTier0.
+  ///
+  /// In en, this message translates to:
+  /// **'Free to remove. {name} will be told. No cost to you.'**
+  String removeTier0(String name);
+
+  /// No description provided for @removeTier1.
+  ///
+  /// In en, this message translates to:
+  /// **'This is under 24 hours before the start. It is recorded on your profile. You do not pay {name}.'**
+  String removeTier1(String name);
+
+  /// No description provided for @removeTier2.
+  ///
+  /// In en, this message translates to:
+  /// **'This is under 8 hours before the start. It is recorded on your profile. You may owe {name} Rs {amount}, a quarter of the pay, up to Rs {cap}. You pay them directly. You cannot post new jobs until they say they received it.'**
+  String removeTier2(String name, int amount, int cap);
+
+  /// No description provided for @removeTier3.
+  ///
+  /// In en, this message translates to:
+  /// **'This is under 2 hours before the start. It is recorded on your profile. You may owe {name} Rs {amount}, half of the pay, up to Rs {cap}. You pay them directly. You cannot post new jobs until they say they received it.'**
+  String removeTier3(String name, int amount, int cap);
+
+  /// No description provided for @removeTierOff.
+  ///
+  /// In en, this message translates to:
+  /// **'It is too close to the start to remove {name} here. Contact support.'**
+  String removeTierOff(String name);
+
+  /// No description provided for @removeTierChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This changed because time passed.'**
+  String get removeTierChanged;
+
+  /// No description provided for @removeWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Why?'**
+  String get removeWhy;
+
+  /// No description provided for @removeWhySpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Why are you removing'**
+  String get removeWhySpoken;
+
+  /// No description provided for @removeReasonNotResponding.
+  ///
+  /// In en, this message translates to:
+  /// **'Not responding'**
+  String get removeReasonNotResponding;
+
+  /// No description provided for @removeReasonElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Found someone else'**
+  String get removeReasonElsewhere;
+
+  /// No description provided for @removeReasonAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Worker asked to cancel'**
+  String get removeReasonAsked;
+
+  /// No description provided for @removeReasonChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Job details changed'**
+  String get removeReasonChanged;
+
+  /// No description provided for @removeReasonEmergency.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency'**
+  String get removeReasonEmergency;
+
+  /// No description provided for @removeReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get removeReasonOther;
+
+  /// No description provided for @removeEmergencyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We will review this. You may not have to pay.'**
+  String get removeEmergencyNote;
+
+  /// No description provided for @removeToldNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} will be told. They are not blamed and their reliability is not affected.'**
+  String removeToldNote(String first);
+
+  /// No description provided for @removeBackupNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{backup} moves up to take the place.'**
+  String removeBackupNote(String backup);
+
+  /// No description provided for @removeNoBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is on standby. The place opens again for new workers.'**
+  String get removeNoBackup;
+
+  /// No description provided for @removeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String removeConfirm(String name);
+
+  /// No description provided for @removeConfirmOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove and owe Rs {amount}'**
+  String removeConfirmOwe(int amount);
+
+  /// No description provided for @removeDoneBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed. {backup} moved up.'**
+  String removeDoneBackup(String name, String backup);
+
+  /// No description provided for @removeDoneOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed. The place is open again.'**
+  String removeDoneOpen(String name);
+
+  /// No description provided for @removeErrCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} already cancelled.'**
+  String removeErrCancelled(String name);
+
+  /// No description provided for @removeErrStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'This job has started. You cannot remove workers now.'**
+  String get removeErrStarted;
+
+  /// No description provided for @alertsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No alerts yet'**
+  String get alertsEmptyTitle;
+
+  /// No description provided for @commonClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get commonClose;
+
+  /// No description provided for @myJobsChipStandbyPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Standby'**
+  String get myJobsChipStandbyPlain;
+
+  /// No description provided for @applicantsChipBackupsPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups'**
+  String get applicantsChipBackupsPlain;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

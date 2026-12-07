@@ -118,7 +118,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timeTomorrow => 'Tomorrow';
 
   @override
-  String whenSemantics(String day, String to, String from) {
+  String whenSemantics(String day, String from, String to) {
     return '$day, $from to $to';
   }
 
@@ -233,28 +233,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusReceived => 'Received';
 
   @override
-  String get emptyMyJobsTitle => 'No jobs yet';
-
-  @override
-  String get emptyMyJobsBody => 'Jobs you apply for will show up here.';
-
-  @override
-  String get emptyMyJobsAction => 'Find jobs';
-
-  @override
-  String get emptyAlertsTitle => 'Nothing new';
-
-  @override
   String get emptyAlertsBody => 'We will tell you when something changes.';
 
   @override
-  String get emptyEmployerAlertsTitle => 'No alerts yet';
-
-  @override
   String get emptyEmployerAlertsBody => 'You will see replies to your posts here.';
-
-  @override
-  String get alertNew => 'New';
 
   @override
   String get meYouAreFinding => 'You are finding work';
@@ -292,18 +274,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String postsPendingCount(int count) {
-    return '$count waiting';
-  }
-
-  @override
   String get applicantAccept => 'Accept';
 
   @override
   String get applicantReject => 'Reject';
-
-  @override
-  String get applicantLocked => 'Number opens when they say yes';
 
   @override
   String get postTitle => 'Post a job';
@@ -416,12 +390,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get galleryJobCards => 'Job cards';
 
   @override
-  String get galleryApplicantCard => 'Applicant card';
-
-  @override
-  String get galleryAcceptDisabled => 'Spots and backups are full';
-
-  @override
   String get galleryTextFields => 'Text fields';
 
   @override
@@ -474,9 +442,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gallerySnackMessage => 'Arun K. accepted';
-
-  @override
-  String get galleryAlertRows => 'Alert rows';
 
   @override
   String get galleryEmptyState => 'Empty state';
@@ -2289,8 +2254,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String workerJobPlaces(int needed, int left) {
-    String _temp0 = intl.Intl.pluralLogic(left, locale: localeName, other: '$left spots left.', one: '1 spot left.');
-    return '$needed workers needed. $_temp0';
+    String _temp0 = intl.Intl.pluralLogic(
+      needed,
+      locale: localeName,
+      other: '$needed workers needed.',
+      one: '1 worker needed.',
+    );
+    String _temp1 = intl.Intl.pluralLogic(left, locale: localeName, other: '$left spots left.', one: '1 spot left.');
+    return '$_temp0 $_temp1';
   }
 
   @override
@@ -2335,9 +2306,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workerJobApply => 'Apply';
 
   @override
-  String get workerJobApplyReason => 'Applying opens soon.';
-
-  @override
   String get workerJobUnavailableTitle => 'This job is no longer available';
 
   @override
@@ -2357,4 +2325,804 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get jobDistanceVeryNearSpoken => 'under 0.1 kilometres';
+
+  @override
+  String get workerJobApplyBackup => 'Apply as backup';
+
+  @override
+  String get workerJobBackupLine => 'All places are taken. If a place opens, backups are called in order.';
+
+  @override
+  String get workerJobAppliedLine => 'You applied. Waiting for the employer.';
+
+  @override
+  String get workerJobWithdraw => 'Withdraw application';
+
+  @override
+  String get workerJobConfirmedLine => 'You are confirmed for this job.';
+
+  @override
+  String workerJobStandbyLine(int n) {
+    return 'You are on standby, number $n.';
+  }
+
+  @override
+  String get workerJobOpenBooking => 'Open my booking';
+
+  @override
+  String get workerJobNotSelected => 'Not selected for this job.';
+
+  @override
+  String get workerJobClosedLine => 'Applications for this job are closed.';
+
+  @override
+  String get workerJobStartedLine => 'This job has started.';
+
+  @override
+  String get workerJobEndedLine => 'This job has ended.';
+
+  @override
+  String get workerJobCancelledLine => 'This job was cancelled.';
+
+  @override
+  String applyTitle(String title) {
+    return 'Apply for $title';
+  }
+
+  @override
+  String get applyBackupNote => 'All places are taken now. You apply as a backup.';
+
+  @override
+  String get applyNoteTitle => 'Tell the employer (optional)';
+
+  @override
+  String get applyNoteReach => 'I can reach on time';
+
+  @override
+  String get applyNoteExperience => 'I have experience';
+
+  @override
+  String get applyNoteBike => 'I have a bike';
+
+  @override
+  String get applyNumberNote => 'Your phone number is shared only if the employer confirms you.';
+
+  @override
+  String get applyPayNote => 'Pay is settled directly with the employer, outside the app.';
+
+  @override
+  String get applyClash => 'You already have a job at this time. If both employers confirm you, only one can stay.';
+
+  @override
+  String get applySend => 'Send application';
+
+  @override
+  String get applyNotNow => 'Not now';
+
+  @override
+  String get applySentTitle => 'Application sent';
+
+  @override
+  String get applySentBody => 'We will show the answer in My Jobs. Pull down there to check.';
+
+  @override
+  String get applySeeJobs => 'See my jobs';
+
+  @override
+  String get applyBackToJobs => 'Back to jobs';
+
+  @override
+  String get applyAlready => 'You already applied to this job.';
+
+  @override
+  String get applyErrOffline => 'No internet. Your application was not sent. Connect and try again.';
+
+  @override
+  String get applyErrFull => 'This job just filled up.';
+
+  @override
+  String get applyErrClosed => 'Applications for this job are closed.';
+
+  @override
+  String get applyErrServer => 'Something went wrong on our side. Your application was not sent. Try again.';
+
+  @override
+  String get applyErrAgain => 'You cannot apply to this job again.';
+
+  @override
+  String get applyErrTooMany => 'You have too many open applications. Withdraw one, then try again.';
+
+  @override
+  String get withdrawTitle => 'Withdraw your application?';
+
+  @override
+  String get withdrawBody => 'You can apply again if there is still room.';
+
+  @override
+  String get withdrawConfirm => 'Withdraw';
+
+  @override
+  String get withdrawKeep => 'Keep application';
+
+  @override
+  String get withdrawDone => 'Application withdrawn.';
+
+  @override
+  String get applicationChanged => 'This application has already changed.';
+
+  @override
+  String myJobsChipConfirmed(int count) {
+    return 'Confirmed $count';
+  }
+
+  @override
+  String myJobsChipPending(int count) {
+    return 'Pending $count';
+  }
+
+  @override
+  String myJobsChipStandby(int count) {
+    return 'Standby $count';
+  }
+
+  @override
+  String get myJobsChipClosed => 'Closed';
+
+  @override
+  String get myJobsEmptyTitle => 'No jobs yet';
+
+  @override
+  String get myJobsEmptyBody => 'Jobs you apply for show here.';
+
+  @override
+  String get myJobsEmptyCta => 'Find jobs';
+
+  @override
+  String myJobsEmptyChip(String chip) {
+    return 'Nothing in $chip right now.';
+  }
+
+  @override
+  String get myJobsLoadError => 'We could not load your jobs';
+
+  @override
+  String get myJobsLoadErrorBody => 'Try again.';
+
+  @override
+  String get myJobsOfflineTitle => 'No internet';
+
+  @override
+  String get myJobsOfflineBody => 'Connect to see your jobs.';
+
+  @override
+  String myJobsSaved(String time) {
+    return 'Saved list from $time. You are offline.';
+  }
+
+  @override
+  String get myJobsRefreshFailed => 'We could not refresh. Your list is still here.';
+
+  @override
+  String get myJobsUpdated => 'Updated';
+
+  @override
+  String get myJobsUpdatedSpoken => 'My jobs updated.';
+
+  @override
+  String myJobsNowConfirmed(String title) {
+    return '$title is now confirmed.';
+  }
+
+  @override
+  String myJobsChipSpoken(String label, int count) {
+    return '$label, $count';
+  }
+
+  @override
+  String get myJobsMore => 'Show more';
+
+  @override
+  String stubPending(String time) {
+    return 'Applied $time.';
+  }
+
+  @override
+  String get stubPendingFull => 'All places are taken now. You may be added as a backup.';
+
+  @override
+  String get stubConfirmedAsk => 'Tap to tell the employer you are coming.';
+
+  @override
+  String get stubConfirmedDone => 'You told the employer you are coming.';
+
+  @override
+  String get stubPromoted => 'A place opened and you moved up.';
+
+  @override
+  String get stubStandbyFirst => 'You are first in line.';
+
+  @override
+  String stubStandbyN(int n) {
+    return 'You are number $n in line. If a place opens, you move up.';
+  }
+
+  @override
+  String get stubNotSelected => 'Not selected.';
+
+  @override
+  String get stubWithdrew => 'You withdrew.';
+
+  @override
+  String get stubLeftStandby => 'You left standby.';
+
+  @override
+  String get stubICancelled => 'You cancelled this booking.';
+
+  @override
+  String get stubRemoved => 'The employer removed you from this job. This does not affect your reliability.';
+
+  @override
+  String get stubJobCancelled => 'This job was cancelled.';
+
+  @override
+  String get stubJobEnded => 'Job ended.';
+
+  @override
+  String get leaveStandby => 'Leave standby';
+
+  @override
+  String get bookingTitle => 'My booking';
+
+  @override
+  String get bookingConfirmedTitle => 'You are confirmed!';
+
+  @override
+  String bookingPendingLine(String time) {
+    return 'Applied $time. Waiting for the employer.';
+  }
+
+  @override
+  String get bookingStandbyContact => 'Contact opens if a place opens for you.';
+
+  @override
+  String get bookingComingButton => 'Yes, I\'m coming';
+
+  @override
+  String get bookingComingHelp =>
+      'Tap to tell the employer you are coming. Some employers see your number only after you tap.';
+
+  @override
+  String get bookingComingHint => 'Tells the employer you will be there.';
+
+  @override
+  String bookingComingDoneAt(String when) {
+    return 'You told the employer you are coming. $when';
+  }
+
+  @override
+  String get bookingComingOffline => 'No internet. Not sent. Connect and try again.';
+
+  @override
+  String get bookingEmployer => 'Employer';
+
+  @override
+  String get bookingAddress => 'Address';
+
+  @override
+  String get bookingDirections => 'Directions';
+
+  @override
+  String get bookingAddressHidden => 'Address hidden.';
+
+  @override
+  String get bookingAddressLocked => 'Locked. Address after you are confirmed.';
+
+  @override
+  String get bookingContact => 'Contact';
+
+  @override
+  String contactCall(String first) {
+    return 'Call $first';
+  }
+
+  @override
+  String contactWhatsApp(String first) {
+    return 'WhatsApp $first';
+  }
+
+  @override
+  String contactUntil(String when) {
+    return 'You can call until $when.';
+  }
+
+  @override
+  String get contactUseNote => 'Use this number only for this job.';
+
+  @override
+  String get contactClosed => 'Contact closed. Phone numbers are shared only until 48 hours after the job.';
+
+  @override
+  String get contactDenied => 'Contact is not available now.';
+
+  @override
+  String get contactHeld => 'Contact is not available right now.';
+
+  @override
+  String get contactOffline => 'No internet. Connect and try again.';
+
+  @override
+  String get contactLoadError => 'We could not load the contact details. Try again.';
+
+  @override
+  String get contactFallbackTitle => 'Number';
+
+  @override
+  String contactFallbackBody(String number) {
+    return 'We could not open the phone app. The number is $number.';
+  }
+
+  @override
+  String get contactFallbackSpoken => 'We could not open the phone app. Copy the number to use it.';
+
+  @override
+  String get contactFallbackCopy => 'Copy number';
+
+  @override
+  String get contactFallbackCopied => 'Number copied.';
+
+  @override
+  String get contactFallbackClose => 'Close';
+
+  @override
+  String get bookingOffline => 'Connect to see the address and contact details.';
+
+  @override
+  String get bookingLoadError => 'We could not load this booking. Try again.';
+
+  @override
+  String get bookingPayNote => 'Pay is settled directly with the employer, outside the app.';
+
+  @override
+  String get cancelBookingButton => 'Cancel my booking';
+
+  @override
+  String get cancelBkTitle => 'Cancel your booking?';
+
+  @override
+  String get cancelBkEarly => 'More than 24 hours away. This is an early cancel. Your reliability drops a little.';
+
+  @override
+  String get cancelBkLate =>
+      'Less than 24 hours away. This is a late cancel. Your reliability drops more. The employer may not find someone in time.';
+
+  @override
+  String get cancelBkFree =>
+      'You were confirmed a short while ago. You can cancel now without affecting your reliability.';
+
+  @override
+  String get cancelBkPlain => 'If you cancel less than 24 hours before the start, it counts as a late cancel.';
+
+  @override
+  String cancelBkDeadline(String when) {
+    return 'Cancel before $when to count as early.';
+  }
+
+  @override
+  String get cancelBkExcusedGeneral => 'Your first cancel in any 30 days does not count against you.';
+
+  @override
+  String get cancelBkExcusedThis => 'This is your first cancel in 30 days. It will not count against you.';
+
+  @override
+  String get cancelBkReason => 'Why are you cancelling?';
+
+  @override
+  String get cancelBkReasonEmergency => 'Medical or family emergency';
+
+  @override
+  String get cancelBkReasonUnsafe => 'I feel unsafe';
+
+  @override
+  String get cancelBkReasonTransport => 'Transport problem';
+
+  @override
+  String get cancelBkReasonJob => 'Got another job';
+
+  @override
+  String get cancelBkReasonOther => 'Other';
+
+  @override
+  String get cancelBkReview => 'We will review this.';
+
+  @override
+  String get cancelBkNeedReason => 'Choose a reason to continue.';
+
+  @override
+  String get cancelBkKeep => 'Keep my booking';
+
+  @override
+  String get cancelBkConfirm => 'Cancel booking';
+
+  @override
+  String get cancelBkDoneExcused =>
+      'Booking cancelled. The employer has been told. This cancel did not affect your reliability.';
+
+  @override
+  String get cancelBkDoneEarly => 'Booking cancelled. The employer has been told. Your reliability drops a little.';
+
+  @override
+  String get cancelBkDoneLate =>
+      'Booking cancelled. The employer has been told. Your reliability will drop. Attend jobs to build it back.';
+
+  @override
+  String get cancelBkDoneReview => 'Booking cancelled. The employer has been told. We will review this.';
+
+  @override
+  String get cancelBkOffline => 'No internet. Your booking is not cancelled. Connect and try again.';
+
+  @override
+  String get cancelBkClosed => 'This booking is already closed.';
+
+  @override
+  String get leaveStandbyTitle => 'Leave standby?';
+
+  @override
+  String get leaveStandbyBody => 'You will leave the waiting list. This does not affect your reliability.';
+
+  @override
+  String get leaveStandbyConfirm => 'Leave standby';
+
+  @override
+  String get leaveStandbyStay => 'Stay on standby';
+
+  @override
+  String postsWaiting(int count) {
+    return '$count waiting';
+  }
+
+  @override
+  String get postsSeeApplicants => 'See applicants';
+
+  @override
+  String postsSeeApplicantsWaiting(int count) {
+    return 'See applicants, $count waiting';
+  }
+
+  @override
+  String postsCancelApplied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people have applied. They will see that the job was cancelled.',
+      one: '1 person has applied. They will see that the job was cancelled.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String applicantsCounts(int confirmed, int needed, int backups, int limit) {
+    return 'Confirmed $confirmed of $needed. Backups $backups of $limit.';
+  }
+
+  @override
+  String get applicantsFullBackupsOpen => 'All places are taken. Backups are open.';
+
+  @override
+  String applicantsChipPending(int count) {
+    return 'Pending $count';
+  }
+
+  @override
+  String applicantsChipConfirmed(int count) {
+    return 'Confirmed $count';
+  }
+
+  @override
+  String applicantsChipBackups(int count) {
+    return 'Backups $count';
+  }
+
+  @override
+  String get applicantsChipClosed => 'Closed';
+
+  @override
+  String get applicantsEmptyTitle => 'No applicants yet';
+
+  @override
+  String get applicantsEmptyBody => 'Workers who apply show here.';
+
+  @override
+  String applicantsEmptyChip(String chip) {
+    return 'Nothing in $chip right now.';
+  }
+
+  @override
+  String get applicantsLoadError => 'We could not load your applicants';
+
+  @override
+  String get applicantsOffline => 'No internet. Connect to see your applicants.';
+
+  @override
+  String get applicantsUpdatedSpoken => 'Applicants updated.';
+
+  @override
+  String get applicantsTitle => 'Applicants';
+
+  @override
+  String applicantJobsDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count jobs done', one: '1 job done');
+    return '$_temp0';
+  }
+
+  @override
+  String applicantApplied(String time) {
+    return 'Applied $time.';
+  }
+
+  @override
+  String get applicantLockNew => 'Number opens after you accept and they say they are coming.';
+
+  @override
+  String get applicantLockTrusted => 'Number opens when you accept.';
+
+  @override
+  String get applicantAcceptBackup => 'Accept as backup';
+
+  @override
+  String get applicantAcceptBackupNote => 'All places are taken. This worker becomes a backup.';
+
+  @override
+  String get applicantFull => 'Spots and backups are full.';
+
+  @override
+  String applicantAccepting(String name) {
+    return 'Accepting $name';
+  }
+
+  @override
+  String applicantRejecting(String name) {
+    return 'Rejecting $name';
+  }
+
+  @override
+  String get applicantSending => 'Sending in 5 seconds.';
+
+  @override
+  String get applicantUndo => 'Undo';
+
+  @override
+  String applicantAcceptedNew(String name) {
+    return '$name is confirmed. You see their number after they say they are coming.';
+  }
+
+  @override
+  String applicantAcceptedTrusted(String name) {
+    return '$name is confirmed. You can call them now.';
+  }
+
+  @override
+  String applicantAcceptedBackup(String name) {
+    return '$name is a backup. If a confirmed worker cancels, they take the place.';
+  }
+
+  @override
+  String applicantRejected(String name) {
+    return '$name was not selected.';
+  }
+
+  @override
+  String get applicantErrFull => 'Places changed while you were deciding. We updated the list.';
+
+  @override
+  String applicantErrUnavailable(String name) {
+    return '$name cannot take this job right now. Choose someone else.';
+  }
+
+  @override
+  String get applicantErrJob => 'You cannot accept for this job now.';
+
+  @override
+  String get applicantErrGone => 'This application is no longer there.';
+
+  @override
+  String get applicantErrOffline => 'No internet. Your choice was not sent. Connect and try again.';
+
+  @override
+  String applicantWaiting(String first) {
+    return 'Waiting for $first to confirm.';
+  }
+
+  @override
+  String get applicantWaitingHelp => 'You see their number after they say they are coming.';
+
+  @override
+  String get applicantSaidYes => 'Said yes';
+
+  @override
+  String applicantBackupNumber(int n) {
+    return 'Backup #$n';
+  }
+
+  @override
+  String get applicantBackupContact => 'Contact opens if a place opens.';
+
+  @override
+  String get backupsHeader =>
+      'Backups wait in order. If a confirmed worker cancels, the first backup takes the place. Backups cannot see your phone number.';
+
+  @override
+  String get backupsOn => 'Backups are on for this job.';
+
+  @override
+  String get backupsHow => 'How backups work';
+
+  @override
+  String get backupsGotIt => 'Got it';
+
+  @override
+  String closedNotSelected(String name) {
+    return '$name, not selected';
+  }
+
+  @override
+  String closedCancelled(String name) {
+    return '$name, cancelled';
+  }
+
+  @override
+  String closedRemoved(String name) {
+    return '$name, you removed them';
+  }
+
+  @override
+  String workerCancelledNote(String name) {
+    return '$name cancelled.';
+  }
+
+  @override
+  String backupMovedUp(String backup) {
+    return '$backup moved up.';
+  }
+
+  @override
+  String swapButton(String backup) {
+    return 'Swap in $backup';
+  }
+
+  @override
+  String swapTitle(String backup) {
+    return 'Swap in $backup?';
+  }
+
+  @override
+  String swapBody(String name, String backup) {
+    return '$name moves to standby. No cost to you and no effect on their reliability. $backup takes the place.';
+  }
+
+  @override
+  String get swapConfirm => 'Swap';
+
+  @override
+  String swapKeep(String name) {
+    return 'Keep $name';
+  }
+
+  @override
+  String get underReviewShort => 'Under review';
+
+  @override
+  String get removeButton => 'Remove from job';
+
+  @override
+  String removeTitle(String name) {
+    return 'Remove $name from this job?';
+  }
+
+  @override
+  String removeTier0(String name) {
+    return 'Free to remove. $name will be told. No cost to you.';
+  }
+
+  @override
+  String removeTier1(String name) {
+    return 'This is under 24 hours before the start. It is recorded on your profile. You do not pay $name.';
+  }
+
+  @override
+  String removeTier2(String name, int amount, int cap) {
+    return 'This is under 8 hours before the start. It is recorded on your profile. You may owe $name Rs $amount, a quarter of the pay, up to Rs $cap. You pay them directly. You cannot post new jobs until they say they received it.';
+  }
+
+  @override
+  String removeTier3(String name, int amount, int cap) {
+    return 'This is under 2 hours before the start. It is recorded on your profile. You may owe $name Rs $amount, half of the pay, up to Rs $cap. You pay them directly. You cannot post new jobs until they say they received it.';
+  }
+
+  @override
+  String removeTierOff(String name) {
+    return 'It is too close to the start to remove $name here. Contact support.';
+  }
+
+  @override
+  String get removeTierChanged => 'This changed because time passed.';
+
+  @override
+  String get removeWhy => 'Why?';
+
+  @override
+  String get removeWhySpoken => 'Why are you removing';
+
+  @override
+  String get removeReasonNotResponding => 'Not responding';
+
+  @override
+  String get removeReasonElsewhere => 'Found someone else';
+
+  @override
+  String get removeReasonAsked => 'Worker asked to cancel';
+
+  @override
+  String get removeReasonChanged => 'Job details changed';
+
+  @override
+  String get removeReasonEmergency => 'Emergency';
+
+  @override
+  String get removeReasonOther => 'Other';
+
+  @override
+  String get removeEmergencyNote => 'We will review this. You may not have to pay.';
+
+  @override
+  String removeToldNote(String first) {
+    return '$first will be told. They are not blamed and their reliability is not affected.';
+  }
+
+  @override
+  String removeBackupNote(String backup) {
+    return '$backup moves up to take the place.';
+  }
+
+  @override
+  String get removeNoBackup => 'Nobody is on standby. The place opens again for new workers.';
+
+  @override
+  String removeConfirm(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String removeConfirmOwe(int amount) {
+    return 'Remove and owe Rs $amount';
+  }
+
+  @override
+  String removeDoneBackup(String name, String backup) {
+    return '$name removed. $backup moved up.';
+  }
+
+  @override
+  String removeDoneOpen(String name) {
+    return '$name removed. The place is open again.';
+  }
+
+  @override
+  String removeErrCancelled(String name) {
+    return '$name already cancelled.';
+  }
+
+  @override
+  String get removeErrStarted => 'This job has started. You cannot remove workers now.';
+
+  @override
+  String get alertsEmptyTitle => 'No alerts yet';
+
+  @override
+  String get commonClose => 'Close';
+
+  @override
+  String get myJobsChipStandbyPlain => 'Standby';
+
+  @override
+  String get applicantsChipBackupsPlain => 'Backups';
 }

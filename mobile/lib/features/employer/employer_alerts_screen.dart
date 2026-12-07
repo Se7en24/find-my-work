@@ -15,7 +15,7 @@ class EmployerAlertsScreen extends StatelessWidget {
     final l = AppLocalizations.of(context);
     return ScreenFrame(
       topBar: FmwTopBar.title(title: l.navAlerts),
-      child: EmptyState(title: l.emptyEmployerAlertsTitle, body: l.emptyEmployerAlertsBody),
+      child: EmptyState(title: l.alertsEmptyTitle, body: l.emptyEmployerAlertsBody),
     );
   }
 }
