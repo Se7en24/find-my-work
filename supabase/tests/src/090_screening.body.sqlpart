@@ -64,5 +64,5 @@ select is(pg_temp.sv(format($q$select decision from app_private.job_screening wh
 select is(pg_temp.sv(format($q$select count(*)::text from public.notifications where user_id = %L and type = 'job_held'$q$, pg_temp.g('e'))), '1', 'post_job: the employer is told the job is held');
 select is(pg_temp.post('e', 'jClear', pg_temp.job_json(now() + interval '3 days', 8, 2, 0, 800, 'business_premises', 9.595, 76.53, 'Waiter job') || '{"description":"Starts 23-11-2026, Rs 800 per day, 9 to 5"}') ->> 'moderation', 'clear', 'post_job: the T-SCR clear fixture posts clear for a verified employer');
 select is(pg_temp.apply('s1', 'jClear', 'call me on 98765 43210') ->> 'code', 'MESSAGE_REJECTED', 'apply_to_job: a phone number in the message is rejected');
-select is(pg_temp.apply('s1', 'jClear', 'I can start at 9, 2 years experience') ->> 'ok', 'true', 'apply_to_job: a clean message is accepted');
+select is(pg_temp.apply('s1', 'jClear', 'have_experience') ->> 'ok', 'true', 'apply_to_job: a fixed note code is accepted (S4: no free text)');
 rollback;

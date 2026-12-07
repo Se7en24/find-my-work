@@ -133,7 +133,7 @@ select pg_temp.post('e', 'j1', pg_temp.job_json(now() + interval '3 days', 8, 2,
 select pg_temp.post('e', 'j3', pg_temp.job_json(now() + interval '5 days', 8, 1, 0, 800, 'business_premises', 9.5950, 76.5300, 'Third job'));
 
 select throws_ok($$select pg_temp.apply('e', 'j1')$$, 'PT403', 'OWN_JOB', 'apply: an employer cannot apply to the own job');
-select is(pg_temp.apply('s1', 'j1', 'I can start at 9') ->> 'ok', 'true', 'apply: a normal application');
+select is(pg_temp.apply('s1', 'j1', 'reach_on_time') ->> 'ok', 'true', 'apply: a normal application');
 select throws_ok($$select pg_temp.apply('s1', 'j1')$$, 'PT409', 'ALREADY_APPLIED', 'apply: a second application is ALREADY_APPLIED');
 select is(pg_temp.sv(format($q$select count(*)::text from public.notifications where user_id = %L and type = 'application_received'$q$, pg_temp.g('e'))), '1', 'apply: the employer is notified once');
 select pg_temp.as_user(pg_temp.g('s1'));

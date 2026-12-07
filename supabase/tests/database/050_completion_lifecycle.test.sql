@@ -326,7 +326,7 @@ select pg_temp.put('stR', (((date_trunc('day', now() at time zone 'Asia/Kolkata'
 select pg_temp.at(pg_temp.gt('stR')::timestamptz - interval '5 hours');
 select pg_temp.post('f', 'jR', pg_temp.job_json(pg_temp.gt('stR')::timestamptz, 4, 1, 0, 800, 'business_premises', 9.5951, 76.5301, 'Job R'));
 select pg_temp.apply('s10', 'jR');
-select pg_temp.at(pg_temp.gt('stR')::timestamptz - interval '20 minutes');
+select pg_temp.at(pg_temp.gt('stR')::timestamptz - interval '31 minutes');
 select pg_temp.decide('f', 'jR', 's10', 'accept');
 select is(pg_temp.sv(format($q$select (confirm_prompt_due_at = app_private.clock())::text || ',' || (unconfirmed_flag_due_at is null)::text || ',' || (reminder_due_at is null)::text from public.applications where id = %L$q$, pg_temp.app(pg_temp.g('jR'), pg_temp.g('s10')))), 'true,true,true', 'T12c: accepted 20 min ahead: prompt now, no flag, no reminder');
 select pg_temp.as_su();

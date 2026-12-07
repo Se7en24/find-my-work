@@ -322,8 +322,8 @@ select pg_temp.put('detail', pg_temp.job_json_of('S1', pg_temp.gt('jV')::uuid)::
 select pg_temp.as_su();
 select is((select string_agg(k, ',' order by k) from jsonb_object_keys(pg_temp.gt('detail')::jsonb) k),
   (select string_agg(k, ',' order by k) from unnest(array['job_id','title','description','requirements','category_slug','pay_type','pay_min_inr','pay_max_inr','start_at','end_at','needed_count','spots_left','backup_count',
-     'backup_spots_left','listing_state','location_exposure','public_radius_m','lat','lng','distance_m','band_lo_km','band_hi_km','area_id','area_name','employer_name','employer_business_type','employer_rating','employer_rating_count']) k),
-  'S3-45: the detail has exactly the 28 documented keys (the 27 of the plan plus area_name, D27)');
+     'backup_spots_left','listing_state','location_exposure','public_radius_m','lat','lng','distance_m','band_lo_km','band_hi_km','area_id','area_name','employer_name','employer_business_type','employer_rating','employer_rating_count','job_status','under_review','applications_open','my_application']) k),
+  'S3-45: the detail has exactly the 32 documented keys (the 27 of the plan, area_name from D27, and since slice 4 job_status, under_review, applications_open, my_application)');
 select ok(not (pg_temp.gt('detail')::jsonb ?| array['employer_id','photo_path','moderation_status','pay_flag','client_request_id','content_hash','version','confirmed_count','address_hint','address_text','phone']), 'S3-34: no employer id, photo, moderation, address, phone or counter in the detail');
 select is(pg_temp.gt('detail')::jsonb ->> 'requirements', 'Bring ID', 'the detail carries the requirements and description');
 select is(pg_temp.gt('detail')::jsonb ->> 'employer_business_type', 'restaurant', 'the detail names the business type of a non-household employer');

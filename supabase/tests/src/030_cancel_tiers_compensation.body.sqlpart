@@ -1,6 +1,7 @@
 -- (f) D15 tier boundaries, compensation record and posting block (T-D15, T-D1, T9, T8 un-accept tiers, T-D17a unconfirmed swap, T-D17c auto-settle, rescue).
 -- NOTE: scenarios run inside savepoints; pgTAP finish() then under-counts the results that were rolled back with them (diagnostic only; the plan line is authoritative).
 select plan(83);
+update app_private.app_config set value = value || '{"remove_tiers_2_3_enabled": true}' where key = 'cancel_tiers';   -- S4 switches tiers 2 and 3 of un-accept off until slice 5a; these tests exercise the money rules, so they switch them on (rolled back with the suite)
 select pg_temp.put('e1', pg_temp.mk_employer(301, 'restaurant', 9.5950, 76.5300, true)::text);
 select pg_temp.put('e2', pg_temp.mk_employer(302, 'restaurant', 9.5970, 76.5320, true)::text);
 select pg_temp.put('s1', pg_temp.mk_seeker(311)::text); select pg_temp.put('s2', pg_temp.mk_seeker(312)::text); select pg_temp.put('s3', pg_temp.mk_seeker(313)::text);

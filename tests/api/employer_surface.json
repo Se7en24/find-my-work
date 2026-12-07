@@ -1,0 +1,271 @@
+{
+  "_doc": "The employer side of the same surface (slice 4). An employer is any signed-in user with an employer space, so the set of calls is the same as seeker_surface.json; here each call says how an EMPLOYER-facing response is scanned and what an employer must never see. tests/api/slice4_apply.test.js compares this file with the database and scans every employer-facing body for the sentinels in never_in_any_employer_response.",
+  "never_in_any_employer_response": [
+    "worker phone number in any form (+91, 10 digits, wa.me, tel:)",
+    "worker photo path",
+    "worker full name (only first name and initial: Arun K.)",
+    "worker id (seeker_id)",
+    "worker area",
+    "early or late cancel kind (cancel_kind)",
+    "apply_count",
+    "free-text application message",
+    "reliability score, percentage or raw counts (only the pills New and Low reliability)",
+    "exact address of another employer or worker data"
+  ],
+  "rpcs": {
+    "accept_terms": {
+      "employer": "exempt",
+      "why": "no list or other user data in the answer: own consent write; no job or employer data in the answer"
+    },
+    "admin_approve_job": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "admin_create_category": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "admin_dashboard_counts": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "admin_list_audit": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "admin_list_categories": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "admin_list_employers_to_verify": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "admin_list_held_jobs": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "admin_metrics": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "admin_reject_employer": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "admin_remove_job": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "admin_rename_category": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "admin_reorder_categories": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "admin_reveal_phone": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "admin_set_category_active": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "admin_upsert_category": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "admin_verify_employer": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "apply_to_job": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "cancel_job": {
+      "employer": "exempt",
+      "why": "employer write on own job; answer holds counters and tier only (S2 and S5a tests)"
+    },
+    "complete_job": {
+      "employer": "exempt",
+      "why": "no list or other user data in the answer: S5a: not read by a worker in this slice; its answer is scanned from the slice that builds it"
+    },
+    "complete_onboarding": {
+      "employer": "exempt",
+      "why": "no list or other user data in the answer: own profile write; no other user data"
+    },
+    "confirm_attendance": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "confirm_compensation_received": {
+      "employer": "exempt",
+      "why": "no list or other user data in the answer: S5a: not read by a worker in this slice; its answer is scanned from the slice that builds it"
+    },
+    "confirm_paid": {
+      "employer": "exempt",
+      "why": "no list or other user data in the answer: S5a: not read by a worker in this slice; its answer is scanned from the slice that builds it"
+    },
+    "decide_application": {
+      "employer": "scanned",
+      "why": "answer keys asserted: counters of the employer's own job only"
+    },
+    "dispute_attendance": {
+      "employer": "exempt",
+      "why": "no list or other user data in the answer: S5a: not read by a worker in this slice; its answer is scanned from the slice that builds it"
+    },
+    "employer_mark_compensation_paid": {
+      "employer": "exempt",
+      "why": "no list or other user data in the answer: S5a: not read by a worker in this slice; its answer is scanned from the slice that builds it"
+    },
+    "get_contact": {
+      "employer": "scanned",
+      "why": "the one call that returns the worker number: only after acceptance (and Yes for a new employer), only to the employer of that job; every list and preview carries a state, never a number"
+    },
+    "get_job": {
+      "employer": "scanned",
+      "why": "an employer reading their own job gets PT404; a worker view carries no employer private data"
+    },
+    "get_job_location": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "get_me": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "get_my_admin_role": {
+      "employer": "exempt",
+      "why": "no list or other user data in the answer: returns the caller's own admin role or nothing"
+    },
+    "get_public_config": {
+      "employer": "scanned",
+      "why": "public config only"
+    },
+    "mark_attendance": {
+      "employer": "exempt",
+      "why": "no list or other user data in the answer: S5a: not read by a worker in this slice; its answer is scanned from the slice that builds it"
+    },
+    "nearby_jobs": {
+      "employer": "scanned",
+      "why": "S3 scan (an employer who is also a worker uses the worker feed)"
+    },
+    "post_job": {
+      "employer": "scanned",
+      "why": "answer holds only the caller's own job"
+    },
+    "set_active_mode": {
+      "employer": "exempt",
+      "why": "no list or other user data in the answer: own mode switch"
+    },
+    "set_seeker_area": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "setup_space": {
+      "employer": "exempt",
+      "why": "no list or other user data in the answer: own profile write"
+    },
+    "submit_rating": {
+      "employer": "exempt",
+      "why": "no list or other user data in the answer: S6: not read by a worker in this slice; its answer is scanned from the slice that builds it"
+    },
+    "unaccept_worker": {
+      "employer": "scanned",
+      "why": "answer keys asserted: tier, compensation, no worker identity"
+    },
+    "update_profile": {
+      "employer": "exempt",
+      "why": "no list or other user data in the answer: own name: not read by a worker in this slice; its answer is scanned from the slice that builds it"
+    },
+    "upsert_employer_profile": {
+      "employer": "exempt",
+      "why": "no list or other user data in the answer: own profile write"
+    },
+    "upsert_seeker_profile": {
+      "employer": "exempt",
+      "why": "no list or other user data in the answer: own profile write"
+    },
+    "waive_compensation": {
+      "employer": "exempt",
+      "why": "no list or other user data in the answer: S5a: not read by a worker in this slice; its answer is scanned from the slice that builds it"
+    },
+    "withdraw_application": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "list_applicants": {
+      "employer": "scanned",
+      "why": "the applicant list: closed-world keys, names as first name and initial, contact_state instead of a number"
+    },
+    "my_applications": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "get_cancel_preview": {
+      "employer": "exempt",
+      "why": "worker-side call; not an employer view (scanned on the worker side)"
+    },
+    "get_remove_preview": {
+      "employer": "scanned",
+      "why": "tier and amount line, first name and initial"
+    }
+  },
+  "tables": {
+    "areas": {
+      "employer": "exempt",
+      "why": "public reference data"
+    },
+    "blocks": {
+      "employer": "exempt",
+      "why": "RLS: own rows"
+    },
+    "categories": {
+      "employer": "exempt",
+      "why": "public reference data"
+    },
+    "compensation_records": {
+      "employer": "exempt",
+      "why": "RLS: own rows; S5a"
+    },
+    "consents": {
+      "employer": "exempt",
+      "why": "RLS: own rows"
+    },
+    "employer_profiles": {
+      "employer": "scanned",
+      "why": "direct reads are column-granted (S3-46) and scanned"
+    },
+    "jobs": {
+      "employer": "scanned",
+      "why": "direct reads are column-granted (S3-46) and scanned"
+    },
+    "notifications": {
+      "employer": "exempt",
+      "why": "RLS: own rows"
+    },
+    "profiles": {
+      "employer": "exempt",
+      "why": "RLS: own row (and a visible employer's display data); no phone column granted"
+    },
+    "rating_tags": {
+      "employer": "exempt",
+      "why": "public reference data"
+    },
+    "reports": {
+      "employer": "exempt",
+      "why": "RLS: own rows; S7"
+    },
+    "seeker_profiles": {
+      "employer": "exempt",
+      "why": "RLS: own row only"
+    },
+    "applications": {
+      "employer": "closed",
+      "why": "SELECT revoked from clients in slice 4: asserted refused for employer and worker"
+    }
+  }
+}

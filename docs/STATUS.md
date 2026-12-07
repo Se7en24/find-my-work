@@ -2,7 +2,10 @@
 
 **Find My Work (FMW)**: free hyperlocal micro-job app, Kottayam pilot. Flutter (Android first) + Supabase (local Docker). Decisions: docs/DECISIONS.md (D1 to D22). Commands: docs/COMMANDS.md. Private repo: github.com/Se7en24/find-my-work.
 
-## STATE 2026-12-05 (read this first)
+## PAUSED 2026-12-05 (read this first)
+- Slice 4 plan approved and committed (D28, UX 2.19, docs/handoff/slice4_backend_gap.md; commit b565f34). Slice 4 BACKEND is built by the Backend Architect but UNCOMMITTED and NOT yet verified by the main session (migrations 20261127000100/200, suite 180, tests/api/slice4_apply.test.js, employer_surface.json). On resume: db reset, run pgTAP / test:api / concurrency / gates yourself, then commit; then build the slice 4 app (url_launcher approved). My verification run was interrupted by the founder, so the local DB may be mid-reset: do a fresh scripts/local/db_reset_local.ps1 first.
+
+## STATE 2026-12-05
 - **Slice 3 complete and verified by the main session:** backend (a4e39f1: 16 pgTAP suites / 1831 tests, API 72+116+126+120, concurrency quick clean, gates clean, after full db reset) and app (b1d73cc: analyze clean, 447 Flutter tests; run on emulator with demo data; 19 screenshots in docs/screens/slice3/; handoff docs/handoff/slice3_mobile_builder.md). Real worker feed, filters, Farther away, job detail with DISABLED Apply (applying is slice 4). Own-jobs-in-own-feed defect found and fixed.
 - Admin-web e2e: all 28 pass on full re-run (a few tests take 30-60 s; one passed alone in 4 s, so timing-sensitive waits are worth tightening).
 - Pending founder review: slice 3 screenshots, slice 2 screens, admin website.
