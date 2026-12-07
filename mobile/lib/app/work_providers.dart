@@ -313,6 +313,13 @@ class MyJobsController extends Notifier<MyJobsState> {
   void rememberClose(String applicationId, OwnClose how) =>
       state = state.copyWith(ownClose: {...state.ownClose, applicationId: how});
 
+  /// A plain withdraw: drop what was remembered, because the same application
+  /// id comes back when a worker applies again.
+  void forgetClose(String applicationId) {
+    if (!state.ownClose.containsKey(applicationId)) return;
+    state = state.copyWith(ownClose: {...state.ownClose}..remove(applicationId));
+  }
+
   /// "Yes, I'm coming". Returns null on success (a second tap is a no-op on the
   /// server). A state error refreshes into whatever the booking is now.
   Future<ApiError?> confirmComing(String applicationId) async {

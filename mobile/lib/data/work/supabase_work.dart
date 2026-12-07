@@ -39,8 +39,8 @@ class SupabaseWork implements WorkApi {
   }
 
   @override
-  Future<WithdrawResult> withdraw(String applicationId) async {
-    final raw = await _rpc('withdraw_application', {'p_application_id': applicationId});
+  Future<WithdrawResult> withdraw(String applicationId, {WorkerCancelReason? reason}) async {
+    final raw = await _rpc('withdraw_application', {'p_application_id': applicationId, 'p_reason': ?reason?.wire});
     if (raw is! Map) throw const ApiError(ApiErrorCode.unknown);
     return WithdrawResult(
       cancelKind: raw['cancel_kind'] as String?,

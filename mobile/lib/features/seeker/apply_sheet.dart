@@ -260,9 +260,10 @@ class _WithdrawSheetState extends ConsumerState<WithdrawSheet> {
     });
     try {
       await ref.read(workApiProvider).withdraw(widget.applicationId);
-      if (widget.leaveStandby) {
-        ref.read(myJobsProvider.notifier).rememberClose(widget.applicationId, OwnClose.leftStandby);
-      }
+      final jobs = ref.read(myJobsProvider.notifier);
+      widget.leaveStandby
+          ? jobs.rememberClose(widget.applicationId, OwnClose.leftStandby)
+          : jobs.forgetClose(widget.applicationId);
       unawaited(ref.read(myJobsProvider.notifier).refresh(own: true));
       if (mounted) Navigator.of(context).pop(true);
     } on ApiError catch (e, s) {

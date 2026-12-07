@@ -1,12 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:find_my_work/app/router.dart';
+import 'package:find_my_work/app/work_providers.dart';
 import 'package:find_my_work/core/secure_window.dart';
 import 'package:find_my_work/data/identity/api_error.dart';
 import 'package:find_my_work/data/work/work_models.dart';
 import 'package:find_my_work/features/seeker/booking_screen.dart';
 import 'package:find_my_work/features/seeker/cancel_booking_sheet.dart';
 import 'package:find_my_work/features/work/contact_buttons.dart';
+import 'package:find_my_work/features/work/work_common.dart';
 import 'package:find_my_work/widgets/fmw_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -309,6 +312,105 @@ void main() {
         expect(find.text('Address'), findsNothing);
       });
     }
+
+    testWidgets('each of the five rows sends its own code with the cancel', (t) async {
+      for (final (row, code) in [
+        ('Medical or family emergency', WorkerCancelReason.emergency),
+        ('I feel unsafe', WorkerCancelReason.unsafe),
+        ('Transport problem', WorkerCancelReason.transport),
+        ('Got another job', WorkerCancelReason.otherJob),
+        ('Other', WorkerCancelReason.other),
+      ]) {
+        final work = FakeWorkApi(apps: [confirmed()]);
+        await openSheet(t, work);
+        await t.tap(find.text(row));
+        await t.pump();
+        await t.tap(btn('Cancel booking'));
+        await t.pumpAndSettle();
+        expect(work.withdrawReasons, [code], reason: row);
+        expect(find.text('You cancelled this booking.'), findsOneWidget);
+        await t.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('a failed cancel keeps the sheet and the chosen reason; the retry sends it again', (t) async {
+      for (final error in [_net, const ApiError(ApiErrorCode.invalidReason), const ApiError(ApiErrorCode.server)]) {
+        final work = FakeWorkApi(apps: [confirmed()])..withdrawError = error;
+        await openSheet(t, work);
+        await t.tap(find.text('I feel unsafe'));
+        await t.pump();
+        await t.tap(btn('Cancel booking'));
+        await t.pumpAndSettle();
+        expect(find.byType(CancelBookingSheet), findsOneWidget);
+        expect(t.widget<ReasonList<WorkerCancelReason>>(find.byType(ReasonList<WorkerCancelReason>)).selected, WorkerCancelReason.unsafe);
+        expect(find.byType(SnackBar), findsNothing, reason: 'nothing claims a review before the call succeeds');
+        work.withdrawError = null;
+        await t.tap(btn('Cancel booking'));
+        await t.pumpAndSettle();
+        expect(work.withdrawReasons, [WorkerCancelReason.unsafe, WorkerCancelReason.unsafe]);
+        expect(find.descendant(of: find.byType(SnackBar), matching: find.textContaining('We will review this.')), findsOneWidget);
+        await t.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('withdrawing a pending application and leaving standby send no reason', (t) async {
+      for (final (bucket, open, confirm, line) in [
+        (MyBucket.pending, 'Withdraw application', 'Withdraw', 'You withdrew.'),
+        (MyBucket.standby, 'Leave standby', 'Leave standby', 'You left standby.'),
+      ]) {
+        final work = FakeWorkApi(apps: [testApp(bucket: bucket)]);
+        await openBooking(t, work);
+        await t.tap(btn(open));
+        await t.pumpAndSettle();
+        await t.tap(btn(confirm).last);
+        await t.pumpAndSettle();
+        expect(work.withdrawReasons, [null], reason: bucket.name);
+        expect(find.text(line), findsWidgets);
+        await t.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('after a cancel and a new application, a plain withdraw reads "You withdrew."', (t) async {
+      final work = FakeWorkApi(apps: [confirmed()]);
+      final c = await openBooking(t, work);
+      await t.tap(btn('Cancel my booking'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Other'));
+      await t.pump();
+      await t.tap(btn('Cancel booking'));
+      await t.pumpAndSettle();
+      expect(find.text('You cancelled this booking.'), findsOneWidget);
+      // A free cancel may apply again: the same application id is pending once more.
+      work.apps = [testApp()];
+      await c.read(myJobsProvider.notifier).refresh();
+      await t.pumpAndSettle();
+      await t.tap(btn('Withdraw application'));
+      await t.pumpAndSettle();
+      await t.tap(btn('Withdraw'));
+      await t.pumpAndSettle();
+      expect(find.text('You withdrew.'), findsOneWidget);
+      expect(find.text('You cancelled this booking.'), findsNothing);
+    });
+
+    testWidgets('the reason is not in the saved list or in a crash report', (t) async {
+      final cache = MemoryMyJobsCache();
+      final reporter = RecordingReporter();
+      final work = FakeWorkApi(apps: [confirmed()])..withdrawError = const ApiError(ApiErrorCode.server);
+      final c = await pumpWork(t, work: work, cache: cache, reporter: reporter, path: Routes.bookingPath('app-1'));
+      await t.tap(btn('Cancel my booking'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('I feel unsafe'));
+      await t.pump();
+      await t.tap(btn('Cancel booking'));
+      await t.pumpAndSettle();
+      work.withdrawError = null;
+      await t.tap(btn('Cancel booking'));
+      await t.pumpAndSettle();
+      expect(reporter.reports, isNotEmpty);
+      expect(reporter.reports.join(), isNot(contains('unsafe')));
+      expect(jsonEncode([for (final a in cache.saved!.items) a.toCacheJson()]), isNot(contains('unsafe')));
+      expect(c.read(myJobsProvider).ownClose['app-1'], OwnClose.cancelled);
+    });
 
     testWidgets('item 19: errors keep the sheet', (t) async {
       final work = FakeWorkApi(apps: [confirmed()])..withdrawError = _net;

@@ -219,6 +219,22 @@ void main() {
       expect(server.requests.last.path, '/rest/v1/rpc/confirm_attendance');
     });
 
+    test('a booking cancel carries each of the five reason codes; without one no p_reason is sent', () async {
+      server.body = {'application_id': 'a', 'status': 'withdrawn', 'cancel_kind': 'early', 'free': false, 'excused': false};
+      expect([for (final r in WorkerCancelReason.values) r.wire], ['emergency', 'unsafe', 'transport', 'other_job', 'other']);
+      for (final r in WorkerCancelReason.values) {
+        await api.withdraw('a', reason: r);
+        expect(server.requests.last.path, '/rest/v1/rpc/withdraw_application');
+        expect(server.requests.last.body, {'p_application_id': 'a', 'p_reason': r.wire});
+      }
+      await api.withdraw('a');
+      expect(server.requests.last.body, {'p_application_id': 'a'});
+      answer('INVALID_REASON', status: 422, hint: 'reason');
+      final e = await failure(() => api.withdraw('a', reason: WorkerCancelReason.unsafe));
+      expect(e.code, ApiErrorCode.invalidReason);
+      expect(e.toString(), isNot(contains('unsafe')));
+    });
+
     test('the two lists send the bucket, the page size and the cursor as received', () async {
       server.body = {
         'ok': true,

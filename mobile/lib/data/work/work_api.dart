@@ -8,7 +8,8 @@ abstract interface class WorkApi {
   Future<ApplyResult> apply(String jobId, List<ApplyNote> notes);
 
   /// `withdraw_application`: withdraw, leave standby or cancel a booking.
-  Future<WithdrawResult> withdraw(String applicationId);
+  /// [reason] is passed for a booking cancel only; the server stores it only then.
+  Future<WithdrawResult> withdraw(String applicationId, {WorkerCancelReason? reason});
 
   Future<CancelPreview> cancelPreview(String applicationId);
 

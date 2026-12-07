@@ -1,4 +1,5 @@
 import 'package:find_my_work/app/router.dart';
+import 'package:find_my_work/core/crash_reporter.dart';
 import 'package:find_my_work/core/mode.dart';
 import 'package:find_my_work/data/feed/feed_models.dart';
 import 'package:find_my_work/data/work/work_models.dart';
@@ -25,6 +26,7 @@ Future<ProviderContainer> pumpWork(
   FakeEmployerJobs? posts,
   String? path,
   Object? extra,
+  CrashReporter? reporter,
   bool settle = true,
 }) async {
   final c = await pumpApp(
@@ -40,6 +42,7 @@ Future<ProviderContainer> pumpWork(
     size: size,
     backend: backend,
     jobs: posts,
+    reporter: reporter,
   );
   if (path != null) {
     c.read(routerProvider).push(path, extra: extra);

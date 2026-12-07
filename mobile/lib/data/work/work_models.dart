@@ -494,6 +494,23 @@ class JobPlace {
   String toString() => 'JobPlace(hidden)';
 }
 
+/// Why a worker cancels a confirmed booking (the five K13 rows, `p_reason`).
+/// It is sent once with the cancel and held nowhere else: not in app state, the
+/// saved list, a log or a report.
+enum WorkerCancelReason {
+  emergency('emergency'),
+  unsafe('unsafe'),
+  transport('transport'),
+  otherJob('other_job'),
+  other('other');
+
+  const WorkerCancelReason(this.wire);
+  final String wire;
+
+  /// The two reasons the founder reviews ("We will review this.").
+  bool get isReviewed => this == emergency || this == unsafe;
+}
+
 /// `get_cancel_preview`.
 @immutable
 class CancelPreview {

@@ -17,13 +17,10 @@ import '../../widgets/fmw_sheet.dart';
 import '../../widgets/status_banner.dart';
 import '../work/work_common.dart';
 
-/// The reasons of K13. `withdraw_application` takes no reason, so the choice
-/// stays on the phone (reported as a backend gap in the slice 4 handoff).
-enum CancelReasonChoice { emergency, unsafe, transport, otherJob, other }
-
 /// K13 Cancel my booking (UX 2.19.6). The words about early, late and excused
-/// come from `get_cancel_preview`; without it the plain warning shows. Pops the
-/// snackbar sentence when the booking was cancelled.
+/// come from `get_cancel_preview`; without it the plain warning shows. The
+/// chosen reason goes to the server with the cancel and lives only in this
+/// sheet's memory. Pops the snackbar sentence when the booking was cancelled.
 class CancelBookingSheet extends ConsumerStatefulWidget {
   const CancelBookingSheet({super.key, required this.app, this.preview});
 
@@ -35,18 +32,18 @@ class CancelBookingSheet extends ConsumerStatefulWidget {
 }
 
 class _CancelBookingSheetState extends ConsumerState<CancelBookingSheet> {
-  CancelReasonChoice? _reason;
+  WorkerCancelReason? _reason;
   bool _busy = false;
   String? _error;
 
-  bool get _flagged => _reason == CancelReasonChoice.emergency || _reason == CancelReasonChoice.unsafe;
+  bool get _flagged => _reason?.isReviewed ?? false;
 
-  String _label(AppLocalizations l, CancelReasonChoice r) => switch (r) {
-    CancelReasonChoice.emergency => l.cancelBkReasonEmergency,
-    CancelReasonChoice.unsafe => l.cancelBkReasonUnsafe,
-    CancelReasonChoice.transport => l.cancelBkReasonTransport,
-    CancelReasonChoice.otherJob => l.cancelBkReasonJob,
-    CancelReasonChoice.other => l.cancelBkReasonOther,
+  String _label(AppLocalizations l, WorkerCancelReason r) => switch (r) {
+    WorkerCancelReason.emergency => l.cancelBkReasonEmergency,
+    WorkerCancelReason.unsafe => l.cancelBkReasonUnsafe,
+    WorkerCancelReason.transport => l.cancelBkReasonTransport,
+    WorkerCancelReason.otherJob => l.cancelBkReasonJob,
+    WorkerCancelReason.other => l.cancelBkReasonOther,
   };
 
   Future<void> _cancel() async {
@@ -56,7 +53,7 @@ class _CancelBookingSheetState extends ConsumerState<CancelBookingSheet> {
       _error = null;
     });
     try {
-      final result = await ref.read(workApiProvider).withdraw(widget.app.id);
+      final result = await ref.read(workApiProvider).withdraw(widget.app.id, reason: _reason);
       final jobs = ref.read(myJobsProvider.notifier)..rememberClose(widget.app.id, OwnClose.cancelled);
       unawaited(jobs.refresh(own: true));
       if (!mounted) return;
@@ -133,9 +130,9 @@ class _CancelBookingSheetState extends ConsumerState<CancelBookingSheet> {
             if (p != null && p.kind != 'free') NoteRow(text: p.wouldBeExcused ? l.cancelBkExcusedThis : l.cancelBkExcusedGeneral),
             const SizedBox(height: FmwSpacing.s4),
             Text(l.cancelBkReason, style: FmwType.secondaryStrong),
-            ReasonList<CancelReasonChoice>(
+            ReasonList<WorkerCancelReason>(
               groupLabel: l.cancelBkReason,
-              options: CancelReasonChoice.values,
+              options: WorkerCancelReason.values,
               labelOf: (r) => _label(l, r),
               selected: _reason,
               onSelected: _busy ? null : (r) => setState(() => _reason = r),

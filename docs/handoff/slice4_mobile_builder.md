@@ -36,7 +36,7 @@ Apply, My Jobs, the booking screen, the employer's applicants, and contact revea
 The emulator walk used a temporary script outside the repo: two "S4 Demo" jobs and a temporary household space on test phone 919999900013 (the seeded household 919999900001 cannot post: COMPENSATION_OWED). All of it was removed afterwards.
 
 ## Backend gaps found (not changed: the backend is finished)
-1. **`withdraw_application` takes no reason.** K13 asks for one (required by UX and S4-Q37) and shows "We will review this." for the emergency and unsafe reasons, but the choice is never sent. **Nobody can review it.** Needs a parameter, or the wording removed. Founder decision.
+1. **Resolved (backend b634059): the cancel reason is now sent.** K13 passes `p_reason` (`emergency`, `unsafe`, `transport`, `other_job`, `other`) with a booking cancel only; withdraw and leave standby send none. It lives only in the sheet's memory: not in app state, the saved list, logs or reports. Checked on the emulator: an "unsafe" cancel created one unreviewed row in `app_private.cancel_reasons` (then removed). 599 tests pass.
 2. **`my_applications` cannot tell "left standby" from "cancelled booking" from "withdrew"** (all `withdrawn`). The app shows the exact line only for an action done on this phone in this session; otherwise "You withdrew."
 3. **No request id on `apply_to_job`** (UX 2.19.3 mentions one). The app allows one send at a time and treats `ALREADY_APPLIED` as success.
 4. **No batch count of waiting applicants** for My Posts: one `list_applicants` call per live post (up to 20), also on the 60 s refresh.

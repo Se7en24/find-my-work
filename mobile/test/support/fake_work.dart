@@ -154,6 +154,9 @@ class FakeWorkApi implements WorkApi {
   Completer<void>? holdContact;
   List<ApplyNote>? lastNotes;
   String? lastReason;
+
+  /// The reason of every withdraw call, null when none was passed.
+  final List<WorkerCancelReason?> withdrawReasons = [];
   String? lastPreferred;
 
   int count(String call) => calls.where((c) => c == call).length;
@@ -168,8 +171,9 @@ class FakeWorkApi implements WorkApi {
   }
 
   @override
-  Future<WithdrawResult> withdraw(String applicationId) async {
+  Future<WithdrawResult> withdraw(String applicationId, {WorkerCancelReason? reason}) async {
     calls.add('withdraw');
+    withdrawReasons.add(reason);
     if (withdrawError != null) throw withdrawError!;
     apps = [
       for (final a in apps)
