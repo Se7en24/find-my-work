@@ -1,0 +1,150 @@
+-- admin_reveal_safety_phone (2026-12-08): the worker's number behind one emergency or unsafe cancel reason, admin only, fresh, audited, rate limited. Nothing else carries the number.
+select plan(1);
+select pg_temp.as_su();
+
+create function pg_temp.err(p_sql text) returns text language plpgsql as $$
+declare m text; h text;
+begin execute p_sql; return 'ok';
+exception when others then get stacked diagnostics m = message_text, h = pg_exception_hint; return sqlstate || '|' || m || '|' || coalesce(h, ''); end $$;
+grant execute on function pg_temp.err(text) to public;
+create temp table corpus(t text); grant all on corpus to public;
+create function pg_temp.keep(p_t text) returns void language sql security definer as $$ insert into corpus values (p_t) $$;
+grant execute on function pg_temp.keep(text) to public;
+create function pg_temp.aj(p_who text, p_aal text, p_age int, p_expr text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.as_user(pg_temp.g(p_who), p_aal, p_age); execute 'select ' || p_expr into r; return r; end $$;
+grant execute on function pg_temp.aj(text, text, int, text) to public;
+create function pg_temp.ae(p_who text, p_aal text, p_age int, p_expr text) returns text language plpgsql as $$
+declare r text;
+begin perform pg_temp.as_user(pg_temp.g(p_who), p_aal, p_age); r := pg_temp.err('select ' || p_expr); perform pg_temp.keep(r); return r; end $$;
+grant execute on function pg_temp.ae(text, text, int, text) to public;
+create function pg_temp.sv2(p_sql text) returns text language plpgsql security definer as $$ declare r text; begin execute p_sql into r; return r; end $$;
+grant execute on function pg_temp.sv2(text) to public;
+create function pg_temp.reveal(p_id text) returns text language sql as $$ select 'public.admin_reveal_safety_phone(' || p_id || ')' $$;
+grant execute on function pg_temp.reveal(text) to public;
+
+select pg_temp.x($q$delete from app_private.cancel_reasons$q$);                                    -- inside this rolled-back transaction only
+select pg_temp.put('eT', pg_temp.mk_employer(9101, 'restaurant', 9.5950, 76.5300, true)::text);
+select pg_temp.put('w1', pg_temp.mk_seeker(9111)::text); select pg_temp.put('w2', pg_temp.mk_seeker(9112)::text); select pg_temp.put('w3', pg_temp.mk_seeker(9113)::text); select pg_temp.put('w4', pg_temp.mk_seeker(9114)::text);
+select pg_temp.put('adm', pg_temp.mk_seeker(9121)::text); select pg_temp.put('adm2', pg_temp.mk_seeker(9122)::text); select pg_temp.put('mod', pg_temp.mk_seeker(9123)::text); select pg_temp.put('rev', pg_temp.mk_seeker(9124)::text);
+select pg_temp.x(format($q$insert into app_private.admin_roles(user_id, role) values (%L, 'admin'), (%L, 'admin'), (%L, 'moderator'), (%L, 'admin')$q$, pg_temp.g('adm'), pg_temp.g('adm2'), pg_temp.g('mod'), pg_temp.g('rev')));
+select pg_temp.x(format($q$update app_private.admin_roles set revoked_at = now() where user_id = %L$q$, pg_temp.g('rev')));
+
+-- one booked and cancelled job per reason, through the real functions
+create function pg_temp.cancelled(p_w text, p_jk text, p_reason text) returns bigint language plpgsql as $$
+declare v_app uuid;
+begin
+  perform pg_temp.x(format($q$delete from app_private.rate_events where user_id = %L$q$, pg_temp.g('eT')));
+  perform pg_temp.post('eT', p_jk, pg_temp.job_json(now() + interval '10 days', 4, 2, 0, 800, 'business_premises', 9.5950, 76.5300, 'T200 ' || p_jk)); perform pg_temp.as_su();
+  perform pg_temp.apply(p_w, p_jk); perform pg_temp.as_su();
+  perform pg_temp.decide('eT', p_jk, p_w, 'accept'); perform pg_temp.as_su();
+  v_app := pg_temp.app(pg_temp.g(p_jk), pg_temp.g(p_w));
+  perform pg_temp.as_user(pg_temp.g(p_w)); perform public.withdraw_application(v_app, p_reason); perform pg_temp.as_su();
+  return pg_temp.sv2(format($q$select max(id)::text from app_private.cancel_reasons where application_id = %L$q$, v_app))::bigint;
+end $$;
+grant execute on function pg_temp.cancelled(text, text, text) to public;
+select pg_temp.put('U', pg_temp.cancelled('w1', 'JU', 'unsafe')::text);
+select pg_temp.put('E', pg_temp.cancelled('w2', 'JE', 'emergency')::text);
+select pg_temp.put('T', pg_temp.cancelled('w3', 'JT', 'transport')::text);
+select pg_temp.put('O', pg_temp.cancelled('w3', 'JO', 'other')::text);
+select pg_temp.put('J', pg_temp.cancelled('w3', 'JJ', 'other_job')::text);
+select pg_temp.put('D', pg_temp.cancelled('w4', 'JD', 'unsafe')::text);
+select pg_temp.put('P1', '919999909111'); select pg_temp.put('P2', '919999909112');
+
+-- ================= who may call =================
+select is(pg_temp.ae('adm', 'aal1', 0, pg_temp.reveal(pg_temp.gt('U'))), 'PT403|FORBIDDEN|', 'aal1: FORBIDDEN');
+select is(pg_temp.ae('mod', 'aal2', 0, pg_temp.reveal(pg_temp.gt('U'))), 'PT403|FORBIDDEN|', 'a moderator may not reveal (admin role only)');
+select is(pg_temp.ae('rev', 'aal2', 0, pg_temp.reveal(pg_temp.gt('U'))), 'PT403|FORBIDDEN|', 'a revoked admin: FORBIDDEN');
+select is(pg_temp.ae('eT', 'aal2', 0, pg_temp.reveal(pg_temp.gt('U'))), 'PT403|FORBIDDEN|', 'the employer of that job: FORBIDDEN');
+select is(pg_temp.ae('w1', 'aal2', 0, pg_temp.reveal(pg_temp.gt('U'))), 'PT403|FORBIDDEN|', 'the worker themselves: FORBIDDEN');
+select is(pg_temp.ae('adm', 'aal2', 301, pg_temp.reveal(pg_temp.gt('U'))), 'PT403|REAUTH_REQUIRED|reauth', 'a second factor older than 5 minutes: REAUTH_REQUIRED');
+select is(pg_temp.ae('adm', 'aal2', null, pg_temp.reveal(pg_temp.gt('U'))), 'PT403|REAUTH_REQUIRED|reauth', 'an aal2 claim with no code time: REAUTH_REQUIRED');
+select pg_temp.as_anon();
+select is(pg_temp.err('select public.admin_reveal_safety_phone(1)'), '42501|permission denied for function admin_reveal_safety_phone|', 'anon has no execute grant');
+select pg_temp.as_su();
+select is(pg_temp.sv2($q$select count(*)::text from app_private.audit_log where action = 'reveal_safety_phone' and created_at = now()$q$), '0', 'every refusal so far wrote no audit row');
+
+-- ================= which rows =================
+select is(pg_temp.ae('adm', 'aal2', 0, pg_temp.reveal(pg_temp.gt('T'))), 'PT409|INVALID_STATE|', 'a transport reason cannot be revealed');
+select is(pg_temp.ae('adm', 'aal2', 0, pg_temp.reveal(pg_temp.gt('O'))), 'PT409|INVALID_STATE|', 'nor other');
+select is(pg_temp.ae('adm', 'aal2', 0, pg_temp.reveal(pg_temp.gt('J'))), 'PT409|INVALID_STATE|', 'nor got another job');
+select is(pg_temp.ae('adm', 'aal2', 0, pg_temp.reveal('999999999')), 'PT404|NOT_FOUND|', 'an unknown id: NOT_FOUND');
+select is(pg_temp.ae('adm', 'aal2', 0, pg_temp.reveal('null')), 'PT422|INVALID_PAYLOAD|', 'a null id: INVALID_PAYLOAD');
+select pg_temp.as_su();
+
+-- ================= the reveal =================
+select pg_temp.put('rU', pg_temp.aj('adm', 'aal2', 10, pg_temp.reveal(pg_temp.gt('U')))::text);
+select pg_temp.as_su();
+select is((select string_agg(k, ',' order by k) from jsonb_object_keys(pg_temp.gt('rU')::jsonb) k), 'id,ok,phone', 'the answer has exactly id, ok, phone');
+select is(pg_temp.gt('rU')::jsonb ->> 'phone', '+' || pg_temp.gt('P1'), 'the unsafe row reveals that worker''s number');
+select is(pg_temp.aj('adm', 'aal2', 10, pg_temp.reveal(pg_temp.gt('E'))) ->> 'phone', '+' || pg_temp.gt('P2'), 'an emergency row reveals the other worker''s number');
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select count(*)::text || '|' || min(actor_kind) || '|' || bool_and(actor_id = %L)::text || '|' || min(target_type) || '|' || min(details::text) from app_private.audit_log where action = 'reveal_safety_phone' and target_id = %L and created_at = now()$q$, pg_temp.g('adm'), pg_temp.gt('U'))),
+          '1|admin|true|cancel_reason|{"purpose": "safety_follow_up"}', 'one audit row: who, which row, purpose safety_follow_up');
+select is(pg_temp.sv2($q$select count(*)::text from app_private.audit_log where created_at = now() and action = 'reveal_safety_phone' and (details::text ~ '9999909|[+]91|unsafe|emergency' or target_id ~ '9999909' or length(target_id) > 20)$q$), '0',
+          'the reveal rows hold no number, no reason code and no worker id');
+select is(pg_temp.sv2($q$select count(*)::text from app_private.audit_log where details::text ~ '9199999091|9999909111|9999909112'$q$), '0', 'the number is nowhere in the audit log');
+select is(pg_temp.sv2($q$select count(*)::text from public.notifications where payload::text ~ '9199999091|9999909111|9999909112'$q$), '0', 'and in no notification');
+select is(pg_temp.sv2($q$select count(*)::text from app_private.contact_reveals where via not in ('window', 'compensation')$q$), '0', 'get_contact''s own reveal table is not used by the admin reveal');
+-- reviewed rows may still be revealed within retention
+select is(pg_temp.aj('adm', 'aal2', 0, format('public.admin_mark_cancel_reason_reviewed(%s)', pg_temp.gt('U'))) ->> 'changed', 'true', 'fixture: mark the unsafe row reviewed');
+select is(pg_temp.aj('adm', 'aal2', 0, pg_temp.reveal(pg_temp.gt('U'))) ->> 'phone', '+' || pg_temp.gt('P1'), 'a reviewed row can still be revealed');
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select count(*)::text from app_private.audit_log where action = 'reveal_safety_phone' and target_id = %L and created_at = now()$q$, pg_temp.gt('U'))), '2', 'each successful reveal writes its own audit row');
+
+-- ================= gone: expired, deleted account, no number, purged =================
+select pg_temp.at((select end_at + interval '179 days 23 hours' from public.jobs where id = pg_temp.g('JU')));
+select is(pg_temp.ae('adm', 'aal2', 0, pg_temp.reveal(pg_temp.gt('U'))), 'ok', 'still inside the 180 days: revealed');
+select pg_temp.as_su();
+select pg_temp.at((select end_at + interval '180 days 1 hour' from public.jobs where id = pg_temp.g('JU')));
+select is(pg_temp.ae('adm', 'aal2', 0, pg_temp.reveal(pg_temp.gt('U'))), 'PT404|NOT_FOUND|', 'past the 180 days: NOT_FOUND even before the nightly job has deleted the row');
+select pg_temp.as_su();
+select pg_temp.at_clear();
+select pg_temp.x(format($q$update public.profiles set account_status = 'deleted' where id = %L$q$, pg_temp.g('w4')));
+select is(pg_temp.ae('adm', 'aal2', 0, pg_temp.reveal(pg_temp.gt('D'))), 'PT404|NOT_FOUND|', 'a deleted account: NOT_FOUND');
+select pg_temp.as_su();
+select pg_temp.x(format($q$update public.profiles set account_status = 'banned' where id = %L$q$, pg_temp.g('w4')));
+select is(pg_temp.ae('adm', 'aal2', 0, pg_temp.reveal(pg_temp.gt('D'))), 'ok', 'a banned (not deleted) account can still be reached for safety');
+select pg_temp.as_su();
+select pg_temp.x(format($q$delete from app_private.cancel_reasons where id = %s$q$, pg_temp.gt('D')));
+select is(pg_temp.ae('adm', 'aal2', 0, pg_temp.reveal(pg_temp.gt('D'))), 'PT404|NOT_FOUND|', 'a purged row: NOT_FOUND');
+select pg_temp.as_su();
+
+-- ================= rate limit: 30 a day per admin, apart from the employer reveals =================
+select pg_temp.x($q$delete from app_private.rate_events where action in ('admin_reveal_safety_phone', 'admin_reveal_phone')$q$);
+select pg_temp.x(format($q$insert into app_private.rate_events(user_id, action) select %L, 'admin_reveal_safety_phone' from generate_series(1, 29)$q$, pg_temp.g('adm')));
+select is(pg_temp.ae('adm', 'aal2', 0, pg_temp.reveal(pg_temp.gt('U'))), 'ok', 'the 30th reveal of the day works');
+select is(pg_temp.ae('adm', 'aal2', 0, pg_temp.reveal(pg_temp.gt('U'))), 'PT429|RATE_LIMITED|admin_reveal_safety_phone', 'the 31st is RATE_LIMITED');
+select is(pg_temp.ae('adm2', 'aal2', 0, pg_temp.reveal(pg_temp.gt('U'))), 'ok', 'the limit is per admin');
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select count(*)::text from app_private.rate_events where user_id = %L and action = 'admin_reveal_phone'$q$, pg_temp.g('adm'))), '0', 'it does not use up the employer-verification reveal budget');
+select pg_temp.x(format($q$delete from app_private.rate_events where user_id = %L$q$, pg_temp.g('adm')));
+select pg_temp.x(format($q$insert into app_private.rate_events(user_id, action, created_at) select %L, 'admin_reveal_safety_phone', now() - interval '25 hours' from generate_series(1, 30)$q$, pg_temp.g('adm')));
+select is(pg_temp.ae('adm', 'aal2', 0, pg_temp.reveal(pg_temp.gt('U'))), 'ok', 'reveals older than a day no longer count');
+select pg_temp.as_su();
+-- a refused call costs nothing
+select pg_temp.x(format($q$delete from app_private.rate_events where user_id = %L$q$, pg_temp.g('adm')));
+select pg_temp.ae('adm', 'aal2', 0, pg_temp.reveal(pg_temp.gt('T'))); select pg_temp.ae('adm', 'aal2', 0, pg_temp.reveal('999999999'));
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select count(*)::text from app_private.rate_events where user_id = %L$q$, pg_temp.g('adm'))), '0', 'refused calls use none of the allowance');
+
+-- ================= the number is nowhere else =================
+select pg_temp.keep(pg_temp.aj('adm', 'aal2', 0, 'public.admin_list_cancel_reasons(100, null, true)')::text);
+select pg_temp.keep(pg_temp.aj('adm', 'aal2', 0, 'public.admin_dashboard_counts()')::text);
+select pg_temp.keep(pg_temp.aj('adm', 'aal2', 0, 'public.admin_list_audit(200, null, ''reveal_safety_phone'')')::text);
+select pg_temp.keep(pg_temp.aj('adm', 'aal2', 0, 'public.admin_list_employers_to_verify(100)')::text);
+select pg_temp.keep(pg_temp.aj('adm', 'aal2', 0, 'public.admin_list_held_jobs(100)')::text);
+select pg_temp.keep(pg_temp.aj('eT', 'aal1', 0, format('public.list_applicants(%L::uuid, null, 50)', pg_temp.g('JU')))::text);
+select pg_temp.keep(pg_temp.aj('w1', 'aal1', 0, 'public.my_applications()')::text);
+select pg_temp.as_su();
+select cmp_ok((select count(*)::int from corpus), '>=', 20, 'scan: lists, dashboard, audit and every error answer collected');
+select is((select count(*)::int from corpus where t ~ '9199999091|9999909111|9999909112|9999909114|[+]91 ?9999'), 0, 'scan: no worker number in any list, audit page, dashboard or error');
+select ok('x +919999909111 y' ~ '9199999091|9999909111|9999909112|9999909114|[+]91 ?9999', 'scan self-test: the pattern finds a planted number');
+select is((select count(*)::int from jsonb_array_elements((select (pg_temp.aj('adm', 'aal2', 0, 'public.admin_list_cancel_reasons(100, null, true)')) -> 'items')) i where i ? 'phone' or i ? 'phone_masked'), 0, 'the cancel-reason list still has no phone key');
+select pg_temp.as_su();
+select is((select prosecdef and exists (select 1 from unnest(proconfig) c where c like 'search_path=%') from pg_proc where proname = 'admin_reveal_safety_phone'), true, 'SECURITY DEFINER with a pinned search_path');
+select is((select count(*)::int from app_private.ci_gate_violations()), 0, 'gates 1 to 9 return no row');
+select is((select status from app_private.rpc_catalogue where name = 'admin_reveal_safety_phone'), 'written', 'catalogue entry written');
+
+select finish();
+rollback;

@@ -2,7 +2,12 @@
 
 **Find My Work (FMW)**: free hyperlocal micro-job app, Kottayam pilot. Flutter (Android first) + Supabase (local Docker). Decisions: docs/DECISIONS.md (D1 to D22). Commands: docs/COMMANDS.md. Private repo: github.com/Se7en24/find-my-work.
 
-## STATE 2026-12-08 (read this first)
+## SAVED TO GITHUB 2026-12-08 (read this first)
+- Branch docs/slice2-admin-site-plans pushed to GitHub (no PR, main untouched).
+- Complete and verified: slices 0 to 4, admin website v1 + admin backend 2, cancel reasons (backend, app, admin screen).
+- IN PROGRESS, UNVERIFIED (WIP commit): safety follow-up phone reveal. Backend Architect was stopped mid-task: migration 20261129000100_safety_phone.sql, suite 200 exist; API tests, registries, docs and verification are NOT done. On resume: db reset, finish and verify it, then add the admin-site Show number button.
+
+## STATE 2026-12-08 (detail)
 - **Slice 4 built and verified by the main session:** backend 6dc6cb5 (17 pgTAP suites / 2056 tests, API 72+116+126+120+109, concurrency quick clean, gates clean after db reset) and app (analyze clean, 593 Flutter tests, url_launcher 6.3.3, emulator run of both sides, 23 screenshots in docs/screens/slice4/, handoff docs/handoff/slice4_mobile_builder.md). Pending founder review of screens.
 - **Cancel reasons are now saved and reviewable** (b634059 backend: 18 pgTAP suites / 2135 tests, API 72+116+138+120+124; 4ba43fc app: 599 Flutter tests; admin site screen: typecheck, 50 unit, 35 Playwright). Admin-only, 180-day retention.
 - **OPEN (founder decision, before pilot):** no audited way to get a worker phone number for a safety follow-up. Also: privacy notice must mention the 180 days; check hosted API logs do not record the reason.
