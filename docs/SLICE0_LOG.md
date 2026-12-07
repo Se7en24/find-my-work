@@ -319,3 +319,20 @@ V1 (feed and detail): open, or filled with a free standby place; clear moderatio
 **Results (run on the local stack):** pgTAP 18 suites, **2135 tests all green**; `npm run test:api` identity 72, post_job 116, admin_backend2 138, slice3_feed 120, slice4_apply 124, all green; `test:concurrency:quick` PASS (0 deadlocks); `ci_gate_violations()` zero rows, `gate8.py` OK, `forbid_hosted_commands.py` clean.
 
 **Not done / before the pilot:** the app does not send `p_reason` yet (mobile `withdraw()` and the sheet need the one argument; the comment in `cancel_booking_sheet.dart` is now out of date); the admin website has no screen for the queue (runbook snippets K and KR until then); no audited way to reveal the worker's phone for a safety follow-up (`admin_reveal_phone` only covers unverified employers); reading the queue is not itself audited; whether hosted API request logs record RPC bodies (which now can carry the reason code) is unverified, the same open item as in PII_ENCRYPTION; the privacy notice should mention that this reason is kept for 180 days.
+
+
+## Safety follow-up phone reveal 2026-12-08 (founder approved)
+
+**What:** one NEW migration `20261129000100_safety_phone` (applied; the coordinator later reset the local database, and the results below are from that rebuilt database): `admin_reveal_safety_phone`. New pgTAP suite `200_safety_phone` (43 tests). `get_contact` and `admin_reveal_phone` are unchanged.
+
+| Function | Request | Response | Errors |
+|---|---|---|---|
+| `admin_reveal_safety_phone(p_cancel_reason_id bigint)` | `admin` role (a moderator is refused) at aal2 with a second factor at most 5 minutes old; the row's reason must be `emergency` or `unsafe` (reviewed or not) | `{ok, id, phone:'+91...'}`: the WORKER's number for that one row | 403 `FORBIDDEN`, `REAUTH_REQUIRED`; 404 `NOT_FOUND` (unknown or purged row, row past its 180 days even before the nightly job removed it, account status deleted, no number); 409 `INVALID_STATE` (any other reason); 422 `INVALID_PAYLOAD`; 429 `RATE_LIMITED` (hint `admin_reveal_safety_phone`) |
+
+**Audit and limit:** one row per successful reveal, action `reveal_safety_phone`, actor the admin, target `cancel_reason` + the row id, details `{purpose:'safety_follow_up'}` (no number, no reason code, no worker id). 30 successful reveals per admin per rolling day, counted apart from the employer-verification reveals (those stay 30 an hour); refused calls use none of the allowance. A banned or suspended (not deleted) account can still be reached. No list, notification, audit page or error carries the number.
+
+**Tests changed:** 150 (`admin_` functions 18 to 19), admin and slice 4 API tests extended, both surface registries list the function, runbook section 8 gained snippet KP (run by the slice 4 API test).
+
+**Results (run on the local stack):** pgTAP 19 suites, **2178 tests all green**; `npm run test:api` identity 72, post_job 116, admin_backend2 144, slice3_feed 120, slice4_apply 133 (585), all green; `test:concurrency:quick` PASS (0 deadlocks); `ci_gate_violations()` zero rows, `gate8.py` OK, `forbid_hosted_commands.py` clean.
+
+**Not done:** the admin website has no reveal button yet (and its audit page should mark `reveal_safety_phone` as sensitive, like `reveal_phone`); no audited way to see a verified employer's number for a safety matter; the "no number on the account" refusal is not tested (the database blocks removing a phone from an account); whether a hosted API logs response bodies is unverified.

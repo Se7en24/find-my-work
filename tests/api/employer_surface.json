@@ -221,6 +221,10 @@
     "admin_mark_cancel_reason_reviewed": {
       "employer": "exempt",
       "why": "admin role only write: refused for workers and employers; answers an id and a flag, no data"
+    },
+    "admin_reveal_safety_phone": {
+      "employer": "scanned",
+      "why": "admin role only, fresh code: returns one worker number for an emergency or unsafe cancel; a worker or employer is refused with 403 FORBIDDEN and the refusal is scanned"
     }
   },
   "tables": {

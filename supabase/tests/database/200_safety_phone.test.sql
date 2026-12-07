@@ -124,7 +124,7 @@ create function pg_temp.sqlstate_of(p_sql text) returns text language plpgsql as
 grant execute on function pg_temp.sqlstate_of(text) to public;
 
 -- admin_reveal_safety_phone (2026-12-08): the worker's number behind one emergency or unsafe cancel reason, admin only, fresh, audited, rate limited. Nothing else carries the number.
-select plan(1);
+select plan(43);
 select pg_temp.as_su();
 
 create function pg_temp.err(p_sql text) returns text language plpgsql as $$

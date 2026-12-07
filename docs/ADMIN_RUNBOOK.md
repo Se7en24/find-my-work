@@ -199,5 +199,22 @@ select public.admin_mark_cancel_reason_reviewed(<REASON_ID>);
 commit;
 ```
 
-**Reaching the people.** The list has no phone number. `admin_reveal_phone` does **not** cover this: it only shows the number of a not yet verified **employer**, for verification. There is today **no audited way to see the worker's number (or a verified employer's number)** for a safety follow-up. Decide how you want to do that before the pilot (an audited reveal with a purpose such as `safety_follow_up` is the clean option).
+**Snippet KP: reach the worker (safety follow-up).** The list has no phone number. For an **emergency** or **unsafe** row only, and only when you are going to contact the person about it, reveal the worker's number for that one row (needs a fresh second factor; `admin` role only; 30 a day; every reveal is written to the audit log as `reveal_safety_phone` with the row id and the purpose, never the number or the reason). A reviewed row can still be revealed until it is deleted.
+```sql
+-- @snippet KP
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+set local role authenticated;
+select public.admin_reveal_safety_phone(<REASON_ID>);
+commit;
+```
+Do not copy the number into notes, chats or tickets. What this does **not** give you: the employer's number. `admin_reveal_phone` only shows the number of a not yet verified employer, for verification, so there is no audited way to see a verified employer's number for a safety matter.
+
+| Answer | Meaning |
+|---|---|
+| `FORBIDDEN` | not the `admin` role at `aal2` (a moderator cannot) |
+| `REAUTH_REQUIRED` | your code is older than 5 minutes (section 7) |
+| `INVALID_STATE` | the reason of that row is not emergency or unsafe |
+| `NOT_FOUND` | no such row, it is past its 180 days, or the account was deleted |
+| `RATE_LIMITED` | more than 30 safety reveals in a day |
 

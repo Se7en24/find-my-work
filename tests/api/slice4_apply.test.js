@@ -325,6 +325,25 @@ const hasForbidden = (o) => JSON.stringify(o).match(new RegExp('"(' + FORBIDDEN_
     r = await rpc('admin_list_cancel_reasons', admin.token, { p_limit: 100 }); check(!r.body.items.some((i) => i.id === rec.id), 'it leaves the default queue', r.status);
     check(/"changed": false/.test(psql(snip('KR').replace('<REASON_ID>', String(rec.id)))), 'runbook snippet KR runs (already reviewed, so changed false)');
 
+    console.log('\n[safety follow-up: the audited phone reveal]');
+    r = await rpc('admin_reveal_safety_phone', admin.token, { p_cancel_reason_id: rec.id });
+    check(r.status === 200 && keysOf(r.body) === 'id,ok,phone' && r.body.id === rec.id && r.body.phone === '+' + PH.W2, 'the admin gets the worker number of an unsafe cancel (a reviewed row too): exactly id, ok, phone', r.status === 200 ? keysOf(r.body) : r.body);
+    const audit = (await rpc('admin_list_audit', admin.token, { p_limit: 5, p_action: 'reveal_safety_phone' }));
+    check(audit.status === 200 && audit.body.items[0].target_type === 'cancel_reason' && audit.body.items[0].target_id === String(rec.id) && audit.body.items[0].actor_id === admin.id && JSON.stringify(audit.body.items[0].details) === '{"purpose":"safety_follow_up"}', 'one audit row: who, which row, purpose safety_follow_up', audit.body.items && audit.body.items[0]);
+    check(!audit.text.includes(PH.W2.slice(2)) && !/unsafe|emergency/.test(audit.text), 'the audit page holds no number and no reason code');
+    check(psql(snip('KP').replace('<REASON_ID>', String(rec.id))).includes('"phone": "+' + PH.W2 + '"'), 'runbook snippet KP runs and reveals that one number');
+    for (const [who, tok] of [['the employer', EV.token], ['the worker', W2.token]]) {
+      r = await rpc('admin_reveal_safety_phone', tok, { p_cancel_reason_id: rec.id }); empScan.scan('safety reveal by ' + who, r.text);
+      check(isErr(r, 403, 'FORBIDDEN'), who + ' calling the safety reveal is FORBIDDEN', r);
+    }
+    r = await Wk('W3', W3.token, 'withdraw_application', { p_application_id: a3, p_reason: 'transport' });
+    check(r.status === 200, 'fixture: another worker cancels for transport', r.body);
+    const t = (await rpc('admin_list_cancel_reasons', admin.token, { p_limit: 100 })).body.items.find((i) => i.reason_code === 'transport' && i.job_title === 'Counter helper');
+    r = await rpc('admin_reveal_safety_phone', admin.token, { p_cancel_reason_id: t.id });
+    check(isErr(r, 409, 'INVALID_STATE') && !r.text.includes(PH.W3.slice(2)), 'a transport reason cannot be revealed (409 INVALID_STATE)', r);
+    r = await rpc('admin_list_cancel_reasons', admin.token, { p_limit: 100, p_include_reviewed: true });
+    check(![PH.W2, PH.W3].some((p) => r.text.includes(p.slice(2))), 'the cancel-reason list still carries no number');
+
     // ---------- cut-off over HTTP ----------
     console.log('\n[cut-off]');
     r = await post(EX, { title: 'Soon job', start_at: iso(3 * H), end_at: iso(8 * H), pay_min_inr: 700 }); const jS = r.body.job_id;
