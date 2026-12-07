@@ -126,6 +126,9 @@ select.input { padding-right: var(--sp-2); }
 .row-flagged { background: var(--danger-tint); box-shadow: inset 4px 0 0 var(--danger); }
 .review-cell { display: grid; gap: var(--sp-1); justify-items: start; }
 .toolbar { margin-bottom: var(--sp-2); }
+.worker-cell .phone, .worker-cell .phone-confirm { justify-items: start; min-width: 160px; }
+.worker-cell .btn-link { padding-left: 0; }
+.review-cell .btn { white-space: nowrap; }
 .phone { display: grid; gap: 2px; }
 .phone-full { font-weight: 700; }
 .phone-confirm { display: grid; gap: var(--sp-1); max-width: 260px; }

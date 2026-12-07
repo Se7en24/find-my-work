@@ -63,6 +63,18 @@ export function authMessage(f: AuthFailure, step: 'password' | 'code'): string {
   return T.errUnknown('AUTH');
 }
 
+/** Why a safety follow-up number was not shown. Chosen by code only. */
+export function safetyRevealMessage(code: ApiCode, detail = ''): string {
+  switch (code) {
+    case 'RATE_LIMITED': return T.safetyRate;
+    case 'NOT_FOUND': return T.safetyNotFound;
+    case 'INVALID_STATE': return T.safetyNotAllowed;
+    case 'NETWORK': return T.safetyNetwork;
+    case 'REAUTH_REQUIRED': case 'FORBIDDEN': case 'UNAUTHENTICATED': return actionMessage(code);
+    default: return T.safetyFail(code === 'UNKNOWN' ? detail || 'UNKNOWN' : code);
+  }
+}
+
 /** Message for a failed admin action, by code. `ctx` lets a screen word the conflict for its own item. */
 export function actionMessage(code: ApiCode, detail = ''): string {
   switch (code) {

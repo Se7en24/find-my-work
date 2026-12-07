@@ -2,8 +2,8 @@
 // The database is shared, so assertions look at this file's own rows and never mark anyone else's row.
 import { expect, test, type Page } from '@playwright/test';
 import {
-  ADMIN_EMAIL, MODERATOR_EMAIL, account, auditCount, auditDetails, bookAndCancel, cleanupAll, db, fillCode, makeEmployer, makeWorker, postHeldJob, recordRequests,
-  signInUi, watchCsp, type Account, type Employer,
+  ADMIN_EMAIL, K, MODERATOR_EMAIL, account, auditCount, auditDetails, bookAndCancel, cleanupAll, db, fillCode, makeEmployer, makeWorker, postHeldJob, recordRequests,
+  signInUi, storageDump, watchCsp, type Account, type Employer,
 } from './fixtures';
 
 declare const process: { env: Record<string, string | undefined> };
@@ -12,6 +12,9 @@ const MIN = 60_000;
 const LIST = '**/rest/v1/rpc/admin_list_cancel_reasons';
 const MARK = '**/rest/v1/rpc/admin_mark_cancel_reason_reviewed';
 const PHONES = /99999064\d\d|98765\s?43210/;
+const REVEAL = '**/rest/v1/rpc/admin_reveal_safety_phone';
+const NUMBER = { unsafe: '+919999906402', emergency: '+919999906403' };
+const consoleLines: string[] = [];
 
 test.describe.configure({ mode: 'serial' });
 
@@ -34,11 +37,28 @@ async function reload(): Promise<void> {
   await page.getByRole('button', { name: 'Refresh' }).click();
 }
 
+/** The 30 a day safety limit is per admin and survives between runs: only that counter is cleared. */
+const clearRevealLimit = (): Promise<unknown> => db((c) => c.query("delete from app_private.rate_events where user_id = $1 and action = 'admin_reveal_safety_phone'", [admin.id]));
+const byId = (id: number) => page.locator(`tbody tr[data-id="${id}"]`);
+const revealAudits = (id: number): Promise<number> => auditCount('reveal_safety_phone', String(id));
+
+/** The number is gone from the markup, URL, title, storage and console. */
+async function expectNoNumber(): Promise<void> {
+  await expect(page.locator('[data-revealed]')).toHaveCount(0);
+  const everywhere = [await page.content(), page.url(), await page.title(), JSON.stringify(await storageDump(page)), consoleLines.join('\n')].join('\n');
+  expect(everywhere).not.toMatch(PHONES);
+}
+
+async function askAndConfirm(id: number): Promise<void> {
+  await byId(id).getByRole('button', { name: /^Show number for/ }).click();
+  await byId(id).getByRole('button', { name: /^Yes, show it/ }).click();
+}
+
 async function removeAudit(): Promise<void> {
   await db(async (c) => {
     await c.query('begin');
     await c.query('set local session_replication_role = replica');
-    await c.query("delete from app_private.audit_log where action = 'review_cancel_reason' and target_id = any($1)", [Object.values(ids).map(String)]);
+    await c.query("delete from app_private.audit_log where action in ('review_cancel_reason','reveal_safety_phone') and target_id = any($1)", [Object.values(ids).map(String)]);
     await c.query('commit');
   });
 }
@@ -64,6 +84,8 @@ test.beforeAll(async ({ browser }) => {
   page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   getCsp = await watchCsp(page);
   requests = recordRequests(page);
+  page.on('console', (m) => consoleLines.push(m.text()));
+  await clearRevealLimit();
   await page.clock.install();
   await signInUi(page, admin);
 });
@@ -71,6 +93,7 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(async () => {
   await page?.close();
   await removeAudit();
+  await clearRevealLimit();
   await cleanupAll();
 });
 
@@ -105,12 +128,120 @@ test('admin sees the nav link, the dashboard tile and the list with the urgent o
   const flags = rows.map((r) => r.includes('Follow up'));
   expect(flags.lastIndexOf(true)).toBeLessThan(flags.includes(false) ? flags.indexOf(false) : flags.length);
 
-  // no phone number, full surname or reveal control
+  // no phone number or full surname in the list; the reveal exists on the two flagged kinds only
   const text = await page.locator('main').innerText();
   expect(text).not.toMatch(PHONES);
   expect(text).not.toMatch(/Kumar|Thomas|Nair/);
-  await expect(page.locator('main').getByRole('button', { name: /reveal|number|phone/i })).toHaveCount(0);
+  await expect(rowOf('Anita K.').getByRole('button', { name: 'Show number for Anita K.' })).toHaveText('Show number');
+  await expect(rowOf('Biju T.').getByRole('button', { name: 'Show number for Biju T.' })).toHaveText('Show number');
+  await expect(rowOf('Chitra N.').getByRole('button', { name: /number|phone|reveal/i })).toHaveCount(0);
+  await expect(page.locator('tbody tr').getByRole('button', { name: /^Show number/ })).toHaveCount(await page.locator('tbody tr', { hasText: 'Follow up' }).count());
+  await expect(page.locator('main')).toContainText('recorded in the audit log, up to 30 a day');
   await shot('02-list');
+});
+
+test('safety reveal: asks first, shows one number, then hide, timeout and a dialog all remove it', async () => {
+  const id = ids.emergency!;
+  const calls = (): number => requests.filter((u) => u.endsWith('/admin_reveal_safety_phone')).length;
+  await byId(id).getByRole('button', { name: 'Show number for Biju T.' }).click();
+  await expect(byId(id)).toContainText('This is recorded in the audit log.');
+  await shot('09-reveal-confirm');
+  await byId(id).getByRole('button', { name: 'Cancel', exact: true }).click();
+  expect(calls()).toBe(0);
+  expect(await revealAudits(id)).toBe(0);
+
+  await askAndConfirm(id);
+  await expect(byId(id).locator('[data-revealed]')).toHaveText(NUMBER.emergency);
+  await expect(page.locator('[data-revealed]')).toHaveCount(1);
+  expect((await page.content()).split('9999906403').length - 1).toBe(1); // in that one cell only
+  expect(await page.content()).not.toContain('9999906402');
+  expect(page.url() + (await page.title()) + JSON.stringify(await storageDump(page)) + consoleLines.join()).not.toMatch(PHONES);
+  await expect(page.locator('#live-status')).toHaveText('Shown. Recorded.');
+  expect(await revealAudits(id)).toBe(1);
+  expect(await auditDetails('reveal_safety_phone', String(id))).toEqual([{ purpose: 'safety_follow_up' }]);
+  await shot('10-reveal-shown');
+
+  await byId(id).getByRole('button', { name: 'Hide number: Biju T.' }).click();
+  await expectNoNumber();
+  // hides by itself after 30 seconds
+  await askAndConfirm(id);
+  await expect(page.locator('[data-revealed]')).toHaveCount(1);
+  await page.clock.fastForward('00:31');
+  await expectNoNumber();
+  // opening a dialog drops it
+  await askAndConfirm(id);
+  await expect(page.locator('[data-revealed]')).toHaveCount(1);
+  await byId(ids.unsafe!).getByRole('button', { name: /^Mark reviewed/ }).click();
+  await expectNoNumber();
+  await page.keyboard.press('Escape');
+  // leaving the page forgets it
+  await askAndConfirm(id);
+  await expect(page.locator('[data-revealed]')).toHaveCount(1);
+  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await expectNoNumber();
+  await page.getByRole('link', { name: 'Cancel reasons' }).click();
+  await expect(byId(id)).toBeVisible();
+  await expectNoNumber();
+  expect(await revealAudits(id)).toBe(4);
+
+  await page.getByRole('link', { name: 'Audit log' }).click();
+  const entry = page.locator('tbody tr', { hasText: 'Revealed worker number (safety)' }).first();
+  await expect(entry.getByText('Sensitive')).toBeVisible();
+  await expect(entry).toContainText('Purpose: safety follow-up');
+  await expect(entry).toHaveClass(/row-sensitive/);
+  expect(await page.locator('main').innerText()).not.toMatch(PHONES);
+  await shot('11-audit-sensitive');
+  await page.getByRole('link', { name: 'Cancel reasons' }).click();
+  await expect(byId(id)).toBeVisible();
+});
+
+test('safety reveal refusals from the real server give fixed messages and show nothing', async () => {
+  // two extra urgent rows to break after the page has loaded them
+  const spare = async (): Promise<number> => db(async (c) => Number((await c.query(
+    `insert into app_private.cancel_reasons(application_id, job_id, worker_id, reason_code, hours_before, cancelled_at)
+     select a.id, a.job_id, a.seeker_id, 'unsafe', 5, now() from public.applications a where a.id = $1 returning id`, [apps.unsafe])).rows[0].id));
+  ids.gone = await spare();
+  ids.changed = await spare();
+  await reload();
+  await expect(byId(ids.changed)).toBeVisible();
+  const notice = page.locator('#cancel-notice');
+
+  await db((c) => c.query('delete from app_private.cancel_reasons where id = $1', [ids.gone]));
+  await askAndConfirm(ids.gone);
+  await expect(notice).toHaveText('That number is not available. The record was removed or the account was deleted.');
+  await expect(byId(ids.gone)).toHaveCount(0); // the list was reloaded
+  await expectNoNumber();
+
+  await db((c) => c.query("update app_private.cancel_reasons set reason_code = 'transport' where id = $1", [ids.changed]));
+  await askAndConfirm(ids.changed);
+  await expect(notice).toHaveText('A number can be shown only for a felt unsafe or emergency cancellation. No number was shown.');
+  await expect(byId(ids.changed).getByRole('button', { name: /^Show number/ })).toHaveCount(0);
+  await expectNoNumber();
+
+  await db((c) => c.query("insert into app_private.rate_events(user_id, action) select $1, 'admin_reveal_safety_phone' from generate_series(1, 30)", [admin.id]));
+  await askAndConfirm(ids.unsafe!);
+  await expect(notice).toHaveText('You have reached the limit of 30 safety numbers in a day. No number was shown. Try again later.');
+  await expectNoNumber();
+  expect(await revealAudits(ids.unsafe!)).toBe(0);
+  await shot('12-reveal-limit');
+  await clearRevealLimit();
+
+  // answers that cannot be provoked on the real server
+  await page.route(REVEAL, (r) => r.request().method() === 'POST'
+    ? r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ code: 'XX000', message: 'boom 9876543210 secret detail' }) }) : r.continue());
+  await askAndConfirm(ids.unsafe!);
+  await expect(notice).toHaveText('Could not show the number. Code: XX000.');
+  expect(await page.locator('body').innerText()).not.toMatch(/secret detail|boom|9876543210/);
+  await page.unroute(REVEAL);
+  await page.route(REVEAL, (r) => r.abort());
+  await askAndConfirm(ids.unsafe!);
+  await expect(notice).toHaveText('Could not reach the server. No number was shown. Try again.');
+  await page.unroute(REVEAL);
+  await expectNoNumber();
+
+  await db((c) => c.query('delete from app_private.cancel_reasons where id = $1', [ids.changed]));
+  await reload();
+  await expect(byId(ids.changed)).toHaveCount(0);
 });
 
 test('paging passes the opaque cursor back and keeps every row once', async () => {
@@ -191,6 +322,31 @@ test('mark reviewed: a code older than 5 minutes is asked for first; cancelling 
   await shot('05-show-reviewed');
   await page.getByLabel('Show reviewed').uncheck();
   await expect(rowOf('Biju T.')).toHaveCount(0);
+});
+
+test('safety reveal on a reviewed row: an old code is asked for first, cancelling records nothing', async () => {
+  test.setTimeout(180_000);
+  const id = ids.unsafe!;
+  await page.getByLabel('Show reviewed').check();
+  await expect(byId(id)).toContainText('Reviewed');
+  const before = await revealAudits(id);
+  const calls = requests.filter((u) => u.endsWith('/admin_reveal_safety_phone')).length;
+  await askAndConfirm(id);
+  await expect(codePrompt()).toBeVisible();
+  await page.getByRole('dialog', { name: 'Enter a new code' }).getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('#cancel-notice')).toHaveText('Enter your code to continue.');
+  expect(requests.filter((u) => u.endsWith('/admin_reveal_safety_phone')).length).toBe(calls);
+  expect(await revealAudits(id)).toBe(before);
+  await askAndConfirm(id);
+  await expect(codePrompt()).toBeVisible();
+  await fillCode(page, admin.secret);
+  await expect(byId(id).locator('[data-revealed]')).toHaveText(NUMBER.unsafe);
+  await expect(page.locator('#cancel-notice')).toBeHidden();
+  expect(await revealAudits(id)).toBe(before + 1);
+  // changing the filter drops it
+  await page.getByLabel('Show reviewed').uncheck();
+  await expect(byId(id)).toHaveCount(0);
+  await expectNoNumber();
 });
 
 test('error states use stable messages and never raw server text; phone-like text in a title is hidden', async () => {
@@ -287,7 +443,7 @@ test('adding and renaming a category ask for a fresh code, which the server now 
   expect(await getCsp()).toEqual([]);
 });
 
-test('a moderator sees no link, no tile and no data, even by typing the address', async ({ browser }) => {
+test('a moderator sees no link, no tile, no data and no reveal, and the server refuses one', async ({ browser }) => {
   const mod = await account(MODERATOR_EMAIL, { role: 'moderator', fresh: true });
   const p = await browser.newPage();
   const urls = recordRequests(p);
@@ -300,6 +456,18 @@ test('a moderator sees no link, no tile and no data, even by typing the address'
   await expect(p.getByText('Cancel reasons are for the admin role only.')).toBeVisible();
   await expect(p.locator('tbody tr')).toHaveCount(0);
   await expect(p.getByLabel('Show reviewed')).toHaveCount(0);
-  expect(urls.filter((u) => /admin_list_cancel_reasons|admin_mark_cancel/.test(u))).toEqual([]);
+  await expect(p.getByRole('button', { name: /Show number/ })).toHaveCount(0);
+  expect(urls.filter((u) => /admin_list_cancel_reasons|admin_mark_cancel|admin_reveal_safety/.test(u))).toEqual([]);
+  // not only hidden: the server refuses this moderator's own fresh token
+  const before = await revealAudits(ids.unsafe!);
+  const direct = await fetch(`${K.url}/rest/v1/rpc/admin_reveal_safety_phone`, {
+    method: 'POST', headers: { apikey: K.anon, authorization: `Bearer ${(mod as Account & { token: string }).token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ p_cancel_reason_id: ids.unsafe }),
+  });
+  expect(direct.status).toBe(403);
+  const answer = await direct.text();
+  expect(answer).toContain('FORBIDDEN');
+  expect(answer).not.toMatch(PHONES);
+  expect(await revealAudits(ids.unsafe!)).toBe(before);
   await p.close();
 });

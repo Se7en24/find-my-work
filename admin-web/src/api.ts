@@ -212,6 +212,13 @@ export async function markCancelReasonReviewed(id: number): Promise<ChangeResult
   return call<ChangeResult>('admin_mark_cancel_reason_reviewed', { p_id: id });
 }
 
+/** The WORKER's number behind one emergency or unsafe cancel reason. Admin role, fresh code, audited, 30 a day. */
+export async function revealSafetyPhone(cancelReasonId: number): Promise<string> {
+  const r = await call<{ ok: boolean; phone?: string }>('admin_reveal_safety_phone', { p_cancel_reason_id: cancelReasonId });
+  if (!r.ok || !r.phone) throw new ApiError('UNKNOWN', 'REVEAL');
+  return r.phone;
+}
+
 // ---------- not wired on this site yet (HANDOFF.md); never invented ----------
 export async function getMetrics(): Promise<MetricRow[] | NotAvailable> { return { available: false }; }
 export async function reorderCategories(_slugs: string[]): Promise<NotAvailable> { return { available: false }; }

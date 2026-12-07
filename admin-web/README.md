@@ -68,12 +68,13 @@ Screenshots: `$env:SHOTS_DIR='<folder>'; npx playwright test screens.spec.ts`.
   `credentials: 'omit'`. A test checks this.
 - Session: supabase-js with `sessionStorage` (dies with the tab), no cookies, no IndexedDB; `localStorage` holds only the "letter shortcuts off"
   preference. 15 minutes idle and 8 hours total sign-out (timers in `src/lib/session.ts`), countdown in the last minute. Consequential actions
-  (reveal, verify, reject, approve, remove, every category change, mark a cancel reason reviewed) ask for a fresh code when the last TOTP step
+  (both reveals, verify, reject, approve, remove, every category change, mark a cancel reason reviewed) ask for a fresh code when the last TOTP step
   is older than 5 minutes, read from the token's `amr` entry. The server enforces the same rule (`REAUTH_REQUIRED`); if it answers that,
   the site asks for a code and runs the call once more.
-- Cancel reasons can reveal a medical or safety matter: the screen is for the admin role only, shows no phone number and has no reveal, and
-  hides phone-like digit runs in typed job titles and names.
-- Phones are masked by the server; the full number comes only from `admin_reveal_phone` (audited), is shown for 30 seconds and cleared on hide,
+- Cancel reasons can reveal a medical or safety matter: the screen is for the admin role only and hides phone-like digit runs in typed job
+  titles and names. The list carries no phone number. On "felt unsafe" and emergency rows only, `admin_reveal_safety_phone` shows the
+  worker's number (fresh code, audited, 30 a day) through the same component as the employer reveal (`src/ui/phoneReveal.ts`).
+- Phones are masked by the server; a full number comes only from the two audited reveal functions, is shown for 30 seconds and cleared on hide,
   on opening any dialog, on tab hide and on sign out.
 - Errors are shown by code (`src/lib/errors.ts`); raw server messages, hints and details are never rendered or logged.
 - Hosting protection (access gateway or IP allow-list) is a before-pilot item (G22); nothing is deployed.

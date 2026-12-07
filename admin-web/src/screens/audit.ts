@@ -9,6 +9,7 @@ import { button, emptyState, errorPanel, field, pageHead, skeleton, type Ctx } f
 
 const PAGE = 50;
 const CODE = /^[a-z_]{2,32}$/;
+const SENSITIVE: ReadonlySet<string> = new Set(['reveal_phone', 'reveal_safety_phone']);
 
 /** Turns the details object into short coded phrases. Unknown keys and any non-code value are dropped. */
 export function detailPhrases(d: Record<string, unknown> | null): string[] {
@@ -16,7 +17,7 @@ export function detailPhrases(d: Record<string, unknown> | null): string[] {
   const out: string[] = [];
   if (typeof d.reason === 'string' && CODE.test(d.reason)) out.push(T.auditDetailReason(reasonLabel(d.reason)));
   if (typeof d.assisted === 'boolean') out.push(T.auditDetailAssisted(d.assisted));
-  if (typeof d.purpose === 'string' && CODE.test(d.purpose)) out.push(T.auditDetailPurpose(d.purpose));
+  if (typeof d.purpose === 'string' && CODE.test(d.purpose)) out.push(T.auditDetailPurpose(d.purpose === 'safety_follow_up' ? T.auditPurposeSafety : d.purpose));
   if (typeof d.created === 'boolean') out.push(T.auditDetailCreated(d.created));
   if (typeof d.active === 'boolean') out.push(T.auditDetailActive(d.active));
   if (d.note_present === true) out.push(T.auditDetailNote);
@@ -93,7 +94,7 @@ export function mountAudit(ctx: Ctx, meId: string): () => void {
         el('thead', {}, el('tr', {}, ...[T.auditColWhen, T.auditColAdmin, T.auditColAction, T.auditColTarget, T.auditColDetail].map((h) => el('th', { text: h, attrs: { scope: 'col' } })))));
       const tb = el('tbody');
       shown.forEach((r, i) => {
-        const sensitive = r.action === 'reveal_phone';
+        const sensitive = SENSITIVE.has(r.action);
         const tr = el('tr', { class: `${sensitive ? 'row-sensitive ' : ''}${i === selected ? 'row-selected' : ''}`, attrs: { tabindex: i === selected ? '0' : '-1', 'data-audit': String(r.id) } },
           el('th', { attrs: { scope: 'row' } }, el('time', { text: formatIst(r.created_at, true), attrs: { datetime: r.created_at, title: r.created_at } })),
           el('td', { text: r.actor_id === meId ? T.auditYou : r.actor_id ? r.actor_id.slice(0, 6) : r.actor_kind }),

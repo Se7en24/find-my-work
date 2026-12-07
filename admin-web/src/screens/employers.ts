@@ -6,18 +6,16 @@ import { actionMessage } from '../lib/errors';
 import { relative } from '../lib/format';
 import type { KeyAction } from '../lib/keys';
 import { checkNote, maskPhone } from '../lib/mask';
+import { createPhoneReveal } from '../ui/phoneReveal';
 import { button, emptyState, errorPanel, field, openDialog, pageHead, skeleton, startPoller, textInput, type Ctx } from '../ui/common';
 
-const REVEAL_MS = 30_000;
 const LIMIT = 100;
 
 export function mountEmployers(ctx: Ctx): () => void {
   let items: EmployerItem[] = [];
   let status: 'loading' | 'ready' | 'error' = 'loading';
   let selected = 0;
-  let confirming: string | null = null; // employer id with the inline reveal confirm open
   const working = new Set<string>();
-  const revealed = new Map<string, { phone: string; timer: number }>();
   let loadedOnce = false;
   let disposed = false;
 
@@ -25,13 +23,18 @@ export function mountEmployers(ctx: Ctx): () => void {
   const body = el('div', { class: 'page-body' });
   ctx.main.append(head.root, body);
 
-  const clearReveals = (): void => {
-    for (const r of revealed.values()) window.clearTimeout(r.timer);
-    revealed.clear();
-    confirming = null;
-    if (!disposed) render();
-  };
-  const offSensitive = ctx.onSensitiveClear(clearReveals);
+  const phones = createPhoneReveal<string>({
+    ctx,
+    confirmText: T.phoneConfirm,
+    openLabel: T.phoneReveal,
+    confirmLabel: T.phoneShow,
+    openAria: T.phoneRevealFor,
+    fetch: (id) => revealPhone(id),
+    onFail: (err) => ctx.announce(err.apiCode === 'RATE_LIMITED' ? `${T.phoneFail} ${T.errRate}` : T.phoneFail, 'alert'),
+    working,
+    render: () => render(),
+    focus: (id, sel) => focusRow(id, sel),
+  });
 
   async function load(manual = false): Promise<void> {
     if (!loadedOnce) { status = 'loading'; render(); }
@@ -87,7 +90,7 @@ export function mountEmployers(ctx: Ctx): () => void {
       el('td', { text: it.business_type ?? '' }),
       el('td', { text: it.area_id === null || it.area_id === undefined ? '' : `Area ${it.area_id}` }),
       el('td', {}, it.assisted_onboarding ? T.empJoinedAssisted : T.empJoinedSelf, el('span', { class: 'sub', text: it.assisted_onboarding ? T.empAssistedYes : T.empAssistedNo })),
-      el('td', {}, phoneCell(it, name, busy)),
+      el('td', {}, phones.cell(it.employer_id, name, it.phone_masked ? maskPhone(it.phone_masked) : '')),
       el('td', {}, el('time', { text: relative(waiting), attrs: { datetime: it.signed_up_at, title: it.signed_up_at } })),
       el('td', {}, el('div', { class: 'actions' },
         button(T.verifyButton, () => openVerify(it), { kind: 'primary', label: T.verifyFor(name), disabled: busy }),
@@ -98,71 +101,15 @@ export function mountEmployers(ctx: Ctx): () => void {
     return tr;
   }
 
-  function phoneCell(it: EmployerItem, name: string, busy: boolean): Node {
-    const r = revealed.get(it.employer_id);
-    if (r) {
-      return el('div', { class: 'phone' },
-        el('span', { class: 'phone-full', text: r.phone, attrs: { 'data-revealed': 'true' } }),
-        el('span', { class: 'sub', text: T.phoneShown }),
-        el('div', { class: 'inline-actions' },
-          button(T.phoneCopy, () => void copyPhone(r.phone), { kind: 'secondary' }),
-          button(T.phoneHide, () => hide(it.employer_id), { kind: 'secondary', label: `${T.phoneHide}: ${name}` })));
-    }
-    if (confirming === it.employer_id) {
-      return el('div', { class: 'phone-confirm', attrs: { role: 'group', 'aria-label': T.phoneConfirm } },
-        el('span', { text: T.phoneConfirm }),
-        el('div', { class: 'inline-actions' },
-          button(T.phoneShow, () => void doReveal(it), { kind: 'primary', label: `${T.phoneShow}: ${name}`, disabled: busy }),
-          button(T.cancel, () => { confirming = null; render(); focusRow(it.employer_id, '.phone button'); }, { kind: 'secondary' })));
-    }
-    return el('div', { class: 'phone' },
-      el('span', { class: 'phone-masked', text: it.phone_masked ? maskPhone(it.phone_masked) : '' }),
-      button(T.phoneReveal, () => { confirming = it.employer_id; render(); focusRow(it.employer_id, '.phone-confirm button'); }, { kind: 'link', label: T.phoneRevealFor(name), disabled: busy }));
-  }
-
   function focusRow(id: string, sel?: string): void {
     const tr = body.querySelector<HTMLElement>(`tr[data-id="${CSS.escape(id)}"]`);
     (sel ? tr?.querySelector<HTMLElement>(sel) : tr)?.focus();
   }
 
-  function hide(id: string): void {
-    const r = revealed.get(id);
-    if (r) window.clearTimeout(r.timer);
-    revealed.delete(id);
-    render();
-    focusRow(id, '.phone button');
-  }
-
-  async function copyPhone(p: string): Promise<void> {
-    try { await navigator.clipboard.writeText(p); ctx.announce(T.phoneCopied); } catch { ctx.announce(T.errUnknown('CLIPBOARD'), 'alert'); }
-  }
-
-  async function doReveal(it: EmployerItem): Promise<void> {
-    if (working.has(it.employer_id)) return;
-    working.add(it.employer_id);
-    render();
-    const r = await ctx.guard(() => revealPhone(it.employer_id), { consequential: true });
-    working.delete(it.employer_id);
-    confirming = null;
-    if (disposed) return;
-    if (!r.ok) {
-      ctx.announce(r.error.apiCode === 'RATE_LIMITED' ? `${T.phoneFail} ${T.errRate}` : T.phoneFail, 'alert');
-      render();
-      focusRow(it.employer_id, '.phone button');
-      return;
-    }
-    const timer = window.setTimeout(() => hide(it.employer_id), REVEAL_MS);
-    revealed.set(it.employer_id, { phone: r.value, timer });
-    ctx.announce(T.phoneShown);
-    render();
-    focusRow(it.employer_id, '.phone button');
-  }
-
   function afterRemoved(id: string): void {
     const idx = items.findIndex((x) => x.employer_id === id);
     items = items.filter((x) => x.employer_id !== id);
-    const r = revealed.get(id);
-    if (r) { window.clearTimeout(r.timer); revealed.delete(id); }
+    phones.drop(id);
     selected = Math.min(idx, items.length - 1);
     ctx.setCounts({ employers: items.length });
     render();
@@ -262,7 +209,7 @@ export function mountEmployers(ctx: Ctx): () => void {
     } else if (!cur) return;
     else if (a.type === 'approve') openVerify(cur);
     else if (a.type === 'remove') openReject(cur);
-    else if (a.type === 'reveal') { if (!revealed.has(cur.employer_id)) { confirming = cur.employer_id; render(); focusRow(cur.employer_id, '.phone-confirm button'); } }
+    else if (a.type === 'reveal') phones.ask(cur.employer_id);
   }
   ctx.setKeyHandler(onKey);
 
@@ -271,9 +218,7 @@ export function mountEmployers(ctx: Ctx): () => void {
   return () => {
     disposed = true;
     stopPoll();
-    offSensitive();
-    for (const r of revealed.values()) window.clearTimeout(r.timer);
-    revealed.clear();
+    phones.dispose();
     ctx.setKeyHandler(null);
   };
 }

@@ -1,12 +1,14 @@
 // Cancel reasons (admin role only): why workers cancelled a confirmed booking. The server puts "felt unsafe" and "medical or family
-// emergency" first; the order is never changed here. This screen has no phone number and deliberately no way to reveal one.
-import { listCancelReasons, markCancelReasonReviewed, type CancelReasonItem } from '../api';
+// emergency" first; the order is never changed here. The list carries no phone number; on those two kinds of row only, the worker's
+// number can be revealed for a safety follow-up through the same audited component as the employer queue.
+import { listCancelReasons, markCancelReasonReviewed, revealSafetyPhone, type CancelReasonItem } from '../api';
 import { T, cancelReasonLabel } from '../lib/copy';
 import { clear, el, chip, icon } from '../lib/dom';
-import { actionMessage } from '../lib/errors';
+import { actionMessage, safetyRevealMessage } from '../lib/errors';
 import { formatIst, hoursBefore } from '../lib/format';
 import { redactPhoneRuns } from '../lib/mask';
 import { button, dialogOpen, emptyState, errorPanel, openDialog, pageHead, skeleton, startPoller, type Ctx } from '../ui/common';
+import { createPhoneReveal } from '../ui/phoneReveal';
 
 const PAGE = 50;
 
@@ -28,7 +30,23 @@ export function mountCancels(ctx: Ctx): () => void {
   const notice = el('div', { class: 'strip strip-danger', attrs: { hidden: true, role: 'alert', id: 'cancel-notice' } });
   const body = el('div', { class: 'page-body' });
   ctx.main.append(head.root, ...(allowed ? [toolbar, notice] : []), body);
-  toggle.addEventListener('change', () => { status = 'loading'; items = []; next = null; void load(true); });
+  toggle.addEventListener('change', () => { phones.clearAll(); status = 'loading'; items = []; next = null; void load(true); });
+
+  const phones = createPhoneReveal<number>({
+    ctx,
+    confirmText: T.safetyConfirm,
+    openLabel: T.phoneShow,
+    confirmLabel: T.safetyConfirmButton,
+    openAria: T.safetyOpenFor,
+    fetch: (id) => { setNotice(''); return revealSafetyPhone(id); },
+    onFail: (err) => {
+      setNotice(safetyRevealMessage(err.apiCode, err.detail));
+      if (err.apiCode === 'NOT_FOUND' || err.apiCode === 'INVALID_STATE') void load();
+    },
+    working: new Set<number>(),
+    render: () => draw(),
+    focus: (id, sel) => body.querySelector<HTMLElement>(`tr[data-id="${id}"] ${sel}`)?.focus(),
+  });
 
   function setNotice(message: string): void {
     clear(notice);
@@ -118,13 +136,13 @@ export function mountCancels(ctx: Ctx): () => void {
       el('td', { text: hoursBefore(Number(it.hours_before_start)) }),
       el('td', { class: 'pre', text: jobOf(it) }),
       el('td', { text: redactPhoneRuns(it.employer_name ?? '') }),
-      el('td', { text: workerOf(it) }),
+      el('td', { class: 'worker-cell' }, el('span', { text: workerOf(it) }), it.flagged ? phones.cell(it.id, workerOf(it), null) : null),
       el('td', {}, review));
   }
 
   function focusRow(id: number): void {
     const tr = body.querySelector<HTMLElement>(`tr[data-id="${id}"]`);
-    (tr?.querySelector<HTMLElement>('button') ?? tr)?.focus();
+    (tr?.querySelector<HTMLElement>('.review-cell button') ?? tr)?.focus();
   }
 
   function openMark(it: CancelReasonItem): void {
@@ -174,5 +192,5 @@ export function mountCancels(ctx: Ctx): () => void {
   void load();
   // quiet refresh of the first page only: it never throws away loaded pages or moves under an open dialog
   const stop = allowed ? startPoller(() => { if (!extraPages && !loadingMore && !dialogOpen()) void load(); }) : () => undefined;
-  return () => { disposed = true; stop(); };
+  return () => { disposed = true; stop(); phones.dispose(); };
 }

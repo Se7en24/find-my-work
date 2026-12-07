@@ -5,7 +5,10 @@
 ## SAVED TO GITHUB 2026-12-08 (read this first)
 - Branch docs/slice2-admin-site-plans pushed to GitHub (no PR, main untouched).
 - Complete and verified: slices 0 to 4, admin website v1 + admin backend 2, cancel reasons (backend, app, admin screen).
-- IN PROGRESS, UNVERIFIED (WIP commit): safety follow-up phone reveal. Backend Architect was stopped mid-task: migration 20261129000100_safety_phone.sql, suite 200 exist; API tests, registries, docs and verification are NOT done. On resume: db reset, finish and verify it, then add the admin-site Show number button.
+- Safety follow-up phone reveal COMPLETE and verified (f2412bb backend: 19 pgTAP suites / 2178 tests, API 72+116+144+120+133; admin site: 52 unit, 38 Playwright). Admin-only, unsafe/emergency rows, fresh code, audited, 30 a day.
+- How to open everything: docs/COMMANDS.md Quick start.
+- NEXT: slice 5a (employer lifecycle, cancel tiers, auto-complete).
+- Small open items: admin Metrics screen and category note out of date; audit log shows raw codes for category actions; no audited reveal of a verified employer number for safety.
 
 ## STATE 2026-12-08 (detail)
 - **Slice 4 built and verified by the main session:** backend 6dc6cb5 (17 pgTAP suites / 2056 tests, API 72+116+126+120+109, concurrency quick clean, gates clean after db reset) and app (analyze clean, 593 Flutter tests, url_launcher 6.3.3, emulator run of both sides, 23 screenshots in docs/screens/slice4/, handoff docs/handoff/slice4_mobile_builder.md). Pending founder review of screens.

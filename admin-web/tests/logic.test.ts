@@ -6,7 +6,8 @@ import { capCount, countdown, formatIst, formatRupees, istDayKey, maskEmail, rel
 import { KeyRouter, type KeyInput } from '../src/lib/keys.ts';
 import { decodeClaims, firstPasswordAt, isFresh, lastTotpAt } from '../src/lib/jwt.ts';
 import { hashFor, parseHash } from '../src/lib/router.ts';
-import { cancelReasonLabel } from '../src/lib/copy.ts';
+import { cancelReasonLabel, AUDIT_ACTIONS } from '../src/lib/copy.ts';
+import { safetyRevealMessage } from '../src/lib/errors.ts';
 import { redactPhoneRuns } from '../src/lib/mask.ts';
 import { hoursBefore } from '../src/lib/format.ts';
 import { startChipInfo, matchCodes } from '../src/screens/held.ts';
@@ -270,5 +271,21 @@ describe('cancel reasons screen logic', () => {
   it('routes to the cancel reasons screen', () => {
     expect(parseHash('#/cancel-reasons').page).toBe('cancels');
     expect(hashFor('cancels')).toBe('#/cancel-reasons');
+  });
+});
+
+describe('safety follow-up reveal', () => {
+  it('chooses a fixed message by code', () => {
+    expect(safetyRevealMessage('RATE_LIMITED')).toContain('limit of 30');
+    expect(safetyRevealMessage('NOT_FOUND')).toContain('not available');
+    expect(safetyRevealMessage('INVALID_STATE')).toContain('only for a felt unsafe or emergency');
+    expect(safetyRevealMessage('NETWORK')).toContain('Could not reach the server');
+    expect(safetyRevealMessage('FORBIDDEN')).toBe('Your role cannot do this.');
+    expect(safetyRevealMessage('INVALID_PAYLOAD')).toBe('Could not show the number. Code: INVALID_PAYLOAD.');
+    expect(safetyRevealMessage('UNKNOWN', 'XX000')).toBe('Could not show the number. Code: XX000.');
+  });
+  it('has a readable audit label and purpose', () => {
+    expect(AUDIT_ACTIONS.reveal_safety_phone).toBe('Revealed worker number (safety)');
+    expect(detailPhrases({ purpose: 'safety_follow_up' })).toEqual(['Purpose: safety follow-up']);
   });
 });
