@@ -98,7 +98,7 @@ export function mountCategories(ctx: Ctx): () => void {
       // the server upserts: an existing slug would be renamed, so a duplicate is refused here
       if (items.some((c) => c.slug === s)) { sf.error.textContent = T.catSlugTaken; return; }
       h.setBusy(true);
-      const r = await ctx.guard(() => upsertCategory(s, label, null, true), { consequential: false });
+      const r = await ctx.guard(() => upsertCategory(s, label, null, true), { consequential: true });
       if (disposed) return;
       if (!r.ok) { h.setBusy(false); msg.textContent = serverMessage(r.error.apiCode, r.error.detail); return; }
       h.close();
@@ -126,7 +126,7 @@ export function mountCategories(ctx: Ctx): () => void {
       if (!checkLabel(label)) { nf.error.textContent = T.catNameBad; return; }
       if (items.some((x) => x.slug !== c.slug && x.label_en.toLowerCase() === label.toLowerCase())) { nf.error.textContent = T.catNameTaken; return; }
       h.setBusy(true);
-      const r = await ctx.guard(() => upsertCategory(c.slug, label, null, null), { consequential: false });
+      const r = await ctx.guard(() => upsertCategory(c.slug, label, null, null), { consequential: true });
       if (disposed) return;
       if (!r.ok) { h.setBusy(false); msg.textContent = serverMessage(r.error.apiCode, r.error.detail); return; }
       h.close();
@@ -150,7 +150,7 @@ export function mountCategories(ctx: Ctx): () => void {
     });
   }
 
-  /** Returns an error message, or null on success. Hiding and showing ask for a fresh code (SA-08). */
+  /** Returns an error message, or null on success. Every category change asks for a fresh code (SA-08). */
   async function setActive(c: CategoryItem, active: boolean): Promise<string | null> {
     if (working.has(c.slug)) return null;
     working.add(c.slug);

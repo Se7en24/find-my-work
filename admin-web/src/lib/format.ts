@@ -76,6 +76,14 @@ export function capCount(n: number): string {
   return n > 99 ? '99+' : String(n);
 }
 
+/** "30 minutes", "1 hour", "25.5 hours": how long before the start a booking was cancelled. */
+export function hoursBefore(h: number): string {
+  if (!Number.isFinite(h) || h < 0) return '';
+  if (h < 1) { const m = Math.round(h * 60); return `${m} ${m === 1 ? 'minute' : 'minutes'}`; }
+  const v = Math.round(h * 10) / 10;
+  return `${v} ${v === 1 ? 'hour' : 'hours'}`;
+}
+
 /** "m:ss" countdown. */
 export function countdown(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));

@@ -118,6 +118,32 @@ export async function makeEmployer(phone: string, name: string): Promise<Employe
   return { id: user.id, token, phone, name };
 }
 
+/** A seeker only (no employer space), made through the real API. */
+export async function makeWorker(phone: string, displayName: string): Promise<{ id: string; token: string }> {
+  await removeUserByPhone(phone);
+  const u = await fetch(K.url + '/auth/v1/admin/users', { method: 'POST', headers: { apikey: K.svc, authorization: 'Bearer ' + K.svc, 'content-type': 'application/json' }, body: JSON.stringify({ phone, phone_confirm: true, password: PASS }) });
+  const user = (await u.json()) as any;
+  if (u.status !== 200) throw new Error('create worker failed ' + u.status);
+  created.push(user.id);
+  const token = (await http('POST', '/auth/v1/token?grant_type=password', { body: { phone, password: PASS } })).body.access_token as string;
+  const v = (await rpc('get_public_config', token, {})).body.versions;
+  await rpc('accept_terms', token, { p_terms_version: v.terms_version, p_privacy_version: v.privacy_version, p_age_confirmed: true, p_locale: 'en' });
+  const ob = await rpc('complete_onboarding', token, { p_mode: 'seeker', p_display_name: displayName, p_dob: '1990-01-01', p_area_id: null, p_lat: 9.5916, p_lng: 76.5222, p_skills: ['catering_waiter'], p_radius_km: 15 });
+  if (!ob.body?.ok) throw new Error('complete_onboarding failed');
+  return { id: user.id, token };
+}
+
+/** Apply, accept, then cancel the confirmed booking with a reason: the same calls the app makes. */
+export async function bookAndCancel(employer: Employer, worker: { token: string }, jobId: string, reason: string): Promise<string> {
+  const a = await rpc('apply_to_job', worker.token, { p_job_id: jobId });
+  if (!a.body?.application_id) throw new Error('apply_to_job failed: ' + JSON.stringify(a.body));
+  const d = await rpc('decide_application', employer.token, { p_application_id: a.body.application_id, p_decision: 'accept' });
+  if (d.status !== 200) throw new Error('decide_application failed: ' + JSON.stringify(d.body));
+  const w = await rpc('withdraw_application', worker.token, { p_application_id: a.body.application_id, p_reason: reason });
+  if (w.status !== 200) throw new Error('withdraw_application failed: ' + JSON.stringify(w.body));
+  return a.body.application_id as string;
+}
+
 const H = 3_600_000;
 export async function postHeldJob(e: Employer, o: { title: string; description?: string; startInMs: number; category?: string }): Promise<string> {
   const start = new Date(Date.now() + o.startInMs);

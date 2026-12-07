@@ -54,7 +54,20 @@ export interface ChangeResult { ok: boolean; changed?: boolean; code?: string }
 
 // Not built on the server yet: typed so the screens are ready, the call returns "not available" (never invented data).
 export type NotAvailable = { available: false };
-export interface DashboardCounts { available: true; employersWaiting: number; heldJobs: number }
+export interface DashboardCounts {
+  as_of: string; employers_waiting: number; held_jobs: number; held_starting_24h: number; pay_flagged: number;
+  /** Unreviewed unsafe and emergency cancel reasons. null for a moderator, who may not read that queue. */
+  cancel_reasons_to_review: number | null;
+  today: {
+    new_employers: number; jobs_posted: number; jobs_approved: number; jobs_removed: number;
+    new_seekers: number; applications: number; verified: number; admin_actions: number;
+  };
+}
+export interface CancelReasonItem {
+  id: number; cancelled_at: string; reason_code: string; flagged: boolean; hours_before_start: number;
+  job_title: string | null; employer_name: string | null; worker_name: string | null; reviewed_at: string | null;
+}
+export interface CancelReasonPage { items: CancelReasonItem[]; nextCursor: string | null; unreviewedFlagged: number }
 export interface MetricRow { id: string; value: number | null; numerator: number | null; denominator: number | null; sampleSize: number }
 
 // ---------- generic RPC ----------
@@ -186,7 +199,19 @@ export async function upsertCategory(slug: string, label: string, sortOrder: num
   return call('admin_upsert_category', { p_slug: slug, p_label_en: label, p_sort_order: sortOrder, p_is_active: active });
 }
 
-// ---------- functions that do NOT exist yet (documented in HANDOFF.md / README); never invented ----------
-export async function getDashboardCounts(): Promise<DashboardCounts | NotAvailable> { return { available: false }; }
+export async function getDashboardCounts(): Promise<DashboardCounts> {
+  return call<DashboardCounts>('admin_dashboard_counts');
+}
+/** Admin role only. The cursor is opaque: it is passed back exactly as the server gave it. */
+export async function listCancelReasons(limit: number, cursor: string | null, includeReviewed: boolean): Promise<CancelReasonPage> {
+  const r = await call<{ items: CancelReasonItem[]; next_cursor: string | null; unreviewed_flagged: number }>(
+    'admin_list_cancel_reasons', { p_limit: limit, p_cursor: cursor, p_include_reviewed: includeReviewed });
+  return { items: r.items ?? [], nextCursor: r.next_cursor ?? null, unreviewedFlagged: r.unreviewed_flagged ?? 0 };
+}
+export async function markCancelReasonReviewed(id: number): Promise<ChangeResult> {
+  return call<ChangeResult>('admin_mark_cancel_reason_reviewed', { p_id: id });
+}
+
+// ---------- not wired on this site yet (HANDOFF.md); never invented ----------
 export async function getMetrics(): Promise<MetricRow[] | NotAvailable> { return { available: false }; }
 export async function reorderCategories(_slugs: string[]): Promise<NotAvailable> { return { available: false }; }

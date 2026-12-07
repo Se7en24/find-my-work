@@ -256,6 +256,7 @@ test('categories: add, rename, hide with counts, show, Other protected (SA-80 to
   await dlg.getByLabel('Name shown to workers and employers').fill('E2E Painting');
   await dlg.getByLabel(/^Slug/).fill('zz_e2e_paint');
   await dlg.getByRole('button', { name: 'Add category' }).click();
+  await fresh();
   await expect(page.locator('#live-status')).toHaveText('Added: E2E Painting.');
   const row = page.locator('tr', { has: page.locator('code', { hasText: 'zz_e2e_paint' }) });
   await expect(row).toContainText('E2E Painting');
@@ -267,6 +268,7 @@ test('categories: add, rename, hide with counts, show, Other protected (SA-80 to
   await expect(dlg.getByText(/The slug never changes/)).toBeVisible();
   await dlg.getByLabel('New name shown').fill('E2E Painter');
   await dlg.getByRole('button', { name: 'Save name' }).click();
+  await fresh();
   await expect(row).toContainText('E2E Painter');
   await expect(row.locator('code')).toHaveText('zz_e2e_paint');
   // hide asks first, then shows as Hidden
@@ -326,10 +328,11 @@ test('audit log: rows appear with codes only, reveals are marked, filters work (
   }
 });
 
-test('dashboard and metrics say honestly what is not available yet', async () => {
+test('dashboard shows the server counts for today; metrics say honestly what is not available yet', async () => {
   await page.getByRole('link', { name: 'Dashboard' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Today' })).toContainText('Not available yet');
+  await expect(page.getByRole('region', { name: 'Today' })).toContainText('Jobs posted');
+  await expect(page.getByRole('region', { name: 'Today' })).toContainText('Admin actions');
   await expect(page.getByRole('region', { name: 'Waiting for you' })).toContainText('Employers to verify');
   await page.getByRole('link', { name: 'Metrics' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Metrics' })).toBeVisible();

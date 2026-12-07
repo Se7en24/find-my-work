@@ -16,6 +16,11 @@ export function hasPhoneLikeRun(text: string): boolean {
   return /[0-9]{8,}/.test(text.replace(/[\s.()-]/g, ''));
 }
 
+/** Replaces any run of 8 or more digits (spaces, dots, brackets, dashes ignored; any script) in text typed by users. */
+export function redactPhoneRuns(text: string): string {
+  return text.replace(/\+?\p{Nd}(?:[\s.()-]*\p{Nd}){7,}/gu, '(number hidden)');
+}
+
 export type NoteProblem = 'short' | 'long' | 'number' | 'control' | null;
 
 export function checkNote(text: string, opts: { required: boolean; min?: number; max?: number }): NoteProblem {

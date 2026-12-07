@@ -4,7 +4,9 @@
 
 ## STATE 2026-12-08 (read this first)
 - **Slice 4 built and verified by the main session:** backend 6dc6cb5 (17 pgTAP suites / 2056 tests, API 72+116+126+120+109, concurrency quick clean, gates clean after db reset) and app (analyze clean, 593 Flutter tests, url_launcher 6.3.3, emulator run of both sides, 23 screenshots in docs/screens/slice4/, handoff docs/handoff/slice4_mobile_builder.md). Pending founder review of screens.
-- **OPEN (needs founder decision):** the worker cancel reason is asked but NEVER sent or stored (withdraw_application has no reason), yet the app says "We will review this" for emergency/unsafe reasons. Store it (backend + admin view) or remove the wording. Must be fixed before any real user.
+- **Cancel reasons are now saved and reviewable** (b634059 backend: 18 pgTAP suites / 2135 tests, API 72+116+138+120+124; 4ba43fc app: 599 Flutter tests; admin site screen: typecheck, 50 unit, 35 Playwright). Admin-only, 180-day retention.
+- **OPEN (founder decision, before pilot):** no audited way to get a worker phone number for a safety follow-up. Also: privacy notice must mention the 180 days; check hosted API logs do not record the reason.
+- Admin site: Metrics screen and category-order note are out of date (server functions now exist).
 - Other gaps: server cannot distinguish left-standby / cancelled / withdrew; no batch waiting count for My Posts (one call per live post every 60 s); employer call-until computed in app; release-manifest check was run on a build slightly older than the last Dart fixes; fallback number sheet, remove tiers 0/2/3 and offline states not seen on device; no iOS build.
 - Next: slice 5a (employer lifecycle, cancel tiers, auto-complete); wire admin site to admin backend 2.
 - Git: local commits only, nothing pushed.

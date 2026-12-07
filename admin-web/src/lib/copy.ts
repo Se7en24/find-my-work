@@ -7,6 +7,7 @@ export const T = {
   navDashboard: 'Dashboard',
   navEmployers: 'Employers to verify',
   navHeld: 'Held jobs',
+  navCancels: 'Cancel reasons',
   navCategories: 'Categories',
   navAudit: 'Audit log',
   navMetrics: 'Metrics',
@@ -94,7 +95,20 @@ export const T = {
   dashOverDay: 'Over a day',
   dashOpenQueue: 'Open queue',
   dashToday: 'Today',
-  dashTodayNA: 'Counts for today are not available yet. They need a server function that does not exist.',
+  dashTodayError: 'Counts for today could not be loaded.',
+  dashNewEmployers: 'New employers',
+  dashJobsPosted: 'Jobs posted',
+  dashJobsApproved: 'Jobs approved',
+  dashJobsRemoved: 'Jobs removed',
+  dashNewSeekers: 'New seekers',
+  dashApplications: 'Applications',
+  dashVerified: 'Employers verified',
+  dashActions: 'Admin actions',
+  dashStarting24h: (n: number) => (n === 1 ? '1 starts within 24 hours.' : `${n} start within 24 hours.`),
+  dashPayFlagged: (n: number) => (n === 1 ? '1 is flagged for pay.' : `${n} are flagged for pay.`),
+  dashCancels: 'Cancel reasons to review',
+  dashCancelsWhat: 'Felt unsafe, or a medical or family emergency.',
+  dashCancelsError: 'Could not load this count.',
   dashNeedsLook: 'Needs a look',
   dashStartsIn: (rel: string, title: string) => `A held job starts in ${rel}: ${title}.`,
   dashReviewNow: 'Review now',
@@ -275,6 +289,36 @@ export const T = {
   metricsNotAvailable: 'Not available yet',
   metricsNotEnough: 'Not enough data yet',
 
+  cancelTitle: 'Cancel reasons',
+  cancelIntro: 'Why workers cancelled a confirmed booking. Employers do not see this. It is kept for 180 days after the job.',
+  cancelWaiting: (n: number) => (n === 0 ? 'Nothing urgent is waiting.' : `${n} to follow up: felt unsafe, or medical or family emergency. These are listed first.`),
+  cancelShowReviewed: 'Show reviewed',
+  cancelColWhen: 'When (IST)',
+  cancelColReason: 'Reason',
+  cancelColHours: 'Before start',
+  cancelColJob: 'Job',
+  cancelColEmployer: 'Employer',
+  cancelColWorker: 'Worker',
+  cancelColReview: 'Review',
+  cancelFollowUp: 'Follow up',
+  cancelNotReviewed: 'Not reviewed',
+  cancelReviewed: 'Reviewed',
+  cancelMark: 'Mark reviewed',
+  cancelMarkFor: (worker: string, job: string) => `Mark reviewed: ${worker}, ${job}`,
+  cancelMarkTitle: 'Mark as reviewed',
+  cancelMarkBody: 'Do this after you have followed up. It is recorded in the audit log and cannot be undone on this site.',
+  cancelMarkConfirm: 'Yes, mark reviewed',
+  cancelMarkDone: 'Marked reviewed.',
+  cancelMarkAlready: 'Already marked reviewed. Nothing changed.',
+  cancelEmpty: 'No cancel reasons are waiting.',
+  cancelEmptyHint: 'Turn on Show reviewed to see the ones you have dealt with.',
+  cancelEmptyAll: 'No cancel reasons yet.',
+  cancelEmptyAllHint: 'They show here when a worker cancels a confirmed booking.',
+  cancelPageEmpty: 'Everything on this page is reviewed.',
+  cancelMore: 'Load more',
+  cancelNoMore: 'No more rows.',
+  cancelRoleOnly: 'Cancel reasons are for the admin role only.',
+
   stateLoading: 'Loading',
   stateSlow: 'Still loading. This is taking longer than usual.',
   stateStale: (rel: string) => `This list may be out of date. Last updated ${rel} ago.`,
@@ -321,7 +365,20 @@ export const AUDIT_ACTIONS: Readonly<Record<string, string>> = {
   reject_employer: 'Rejected employer',
   reveal_phone: 'Revealed phone number',
   upsert_category: 'Changed category',
+  review_cancel_reason: 'Reviewed cancel reason',
 };
+
+const CANCEL_REASONS: Readonly<Record<string, string>> = {
+  emergency: 'Medical or family emergency',
+  unsafe: 'Felt unsafe',
+  transport: 'Transport problem',
+  other_job: 'Got another job',
+  other: 'Other',
+};
+/** An unknown code is never printed raw. */
+export function cancelReasonLabel(code: string): string {
+  return Object.prototype.hasOwnProperty.call(CANCEL_REASONS, code) ? (CANCEL_REASONS[code] as string) : T.reasonOther;
+}
 
 export function reasonLabel(code: string): string {
   return [...REMOVE_REASONS, ...REJECT_REASONS].find((r) => r.code === code)?.label ?? code;

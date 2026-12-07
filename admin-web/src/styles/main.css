@@ -123,6 +123,9 @@ select.input { padding-right: var(--sp-2); }
 .table tbody th { font-weight: 600; }
 .row-selected { background: var(--lime-tint); box-shadow: inset 2px 0 0 var(--ink); }
 .row-sensitive { background: var(--warning-tint); }
+.row-flagged { background: var(--danger-tint); box-shadow: inset 4px 0 0 var(--danger); }
+.review-cell { display: grid; gap: var(--sp-1); justify-items: start; }
+.toolbar { margin-bottom: var(--sp-2); }
 .phone { display: grid; gap: 2px; }
 .phone-full { font-weight: 700; }
 .phone-confirm { display: grid; gap: var(--sp-1); max-width: 260px; }

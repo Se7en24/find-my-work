@@ -6,6 +6,9 @@ import { capCount, countdown, formatIst, formatRupees, istDayKey, maskEmail, rel
 import { KeyRouter, type KeyInput } from '../src/lib/keys.ts';
 import { decodeClaims, firstPasswordAt, isFresh, lastTotpAt } from '../src/lib/jwt.ts';
 import { hashFor, parseHash } from '../src/lib/router.ts';
+import { cancelReasonLabel } from '../src/lib/copy.ts';
+import { redactPhoneRuns } from '../src/lib/mask.ts';
+import { hoursBefore } from '../src/lib/format.ts';
 import { startChipInfo, matchCodes } from '../src/screens/held.ts';
 import { detailPhrases, filterRows } from '../src/screens/audit.ts';
 import { T } from '../src/lib/copy.ts';
@@ -247,5 +250,25 @@ describe('audit viewer helpers (SA-91)', () => {
 describe('copy table (UX 8 test 24)', () => {
   it('no please and no exclamation mark in any static string', () => {
     for (const v of Object.values(T)) if (typeof v === 'string') { expect(v.toLowerCase()).not.toMatch(/\bplease\b/); expect(v).not.toContain('!'); }
+  });
+});
+
+describe('cancel reasons screen logic', () => {
+  it('maps the five codes and never prints an unknown code', () => {
+    expect(['emergency', 'unsafe', 'transport', 'other_job', 'other'].map(cancelReasonLabel)).toEqual(['Medical or family emergency', 'Felt unsafe', 'Transport problem', 'Got another job', 'Other']);
+    expect(cancelReasonLabel('new_code')).toBe('Other');
+    expect(cancelReasonLabel('constructor')).toBe('Other');
+  });
+  it('formats hours before the start', () => {
+    expect([hoursBefore(0.5), hoursBefore(1), hoursBefore(25.46), hoursBefore(-1), hoursBefore(Number.NaN)]).toEqual(['30 minutes', '1 hour', '25.5 hours', '', '']);
+  });
+  it('hides phone-like runs in typed text and keeps ordinary numbers', () => {
+    expect(redactPhoneRuns('Cook, call +91 98765-43210 now')).toBe('Cook, call (number hidden) now');
+    expect(redactPhoneRuns('\u0D6F\u0D6E\u0D6D\u0D6C\u0D6B\u0D6A\u0D69\u0D68\u0D67\u0D66')).toBe('(number hidden)');
+    expect(redactPhoneRuns('Hall 2, 150 guests')).toBe('Hall 2, 150 guests');
+  });
+  it('routes to the cancel reasons screen', () => {
+    expect(parseHash('#/cancel-reasons').page).toBe('cancels');
+    expect(hashFor('cancels')).toBe('#/cancel-reasons');
   });
 });
