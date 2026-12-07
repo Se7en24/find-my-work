@@ -164,6 +164,7 @@ const totpAge = (t) => { const a = (payloadOf(t).amr || []).find((x) => x.method
       create: ['admin_create_category', { p_slug: 'zz_b2_x', p_label_en: 'Zed x' }], rename: ['admin_rename_category', { p_slug: 'other', p_label_en: 'Other' }],
       active: ['admin_set_category_active', { p_slug: 'other', p_is_active: true }], reorder: ['admin_reorder_categories', { p_slugs: ['other'] }],
       verify: ['admin_verify_employer', { p_employer_id: A.id, p_verified: true }], approve: ['admin_approve_job', { p_job_id: jobA }],
+      reasons: ['admin_list_cancel_reasons', {}], review: ['admin_mark_cancel_reason_reviewed', { p_id: 999999999 }],
     };
     for (const [k, [fn, args]] of Object.entries(calls)) {
       r = await rpc(fn, aal1, args);
@@ -171,7 +172,7 @@ const totpAge = (t) => { const a = (payloadOf(t).amr || []).find((x) => x.method
       r = await rpc(fn, pwOnly, args);
       check(isErr(r, 403, 'FORBIDDEN'), 'a forged aal1 token with an amr entry: ' + k + ' FORBIDDEN', r);
     }
-    for (const k of ['metrics', 'cats', 'audit', 'create', 'rename', 'active', 'reorder']) {
+    for (const k of ['metrics', 'cats', 'audit', 'create', 'rename', 'active', 'reorder', 'reasons', 'review']) {
       r = await rpc(calls[k][0], TM, calls[k][1]);
       check(isErr(r, 403, 'FORBIDDEN'), 'a moderator (fresh, aal2): ' + k + ' is FORBIDDEN (admin role only)', r);
     }
@@ -191,7 +192,7 @@ const totpAge = (t) => { const a = (payloadOf(t).amr || []).find((x) => x.method
     const before = psql("select count(*) from app_private.audit_log where actor_kind = 'admin'").trim();
     const writes = { verify: calls.verify, reject: ['admin_reject_employer', { p_employer_id: B.id, p_reason_code: 'not_met' }], reveal: ['admin_reveal_phone', { p_employer_id: A.id, p_purpose: 'verify' }],
                      approve: calls.approve, remove: ['admin_remove_job', { p_job_id: jobB, p_reason_code: 'other' }], upsert: ['admin_upsert_category', { p_slug: 'zz_b2_x', p_label_en: 'Zed x' }],
-                     create: calls.create, rename: ['admin_rename_category', { p_slug: 'other', p_label_en: 'Other' }], active: calls.active, reorder: calls.reorder };
+                     review: calls.review, create: calls.create, rename: ['admin_rename_category', { p_slug: 'other', p_label_en: 'Other' }], active: calls.active, reorder: calls.reorder };
     for (const [name, tok] of [['400 s old', stale], ['no amr', noAmr]]) {
       for (const [k, [fn, args]] of Object.entries(writes)) {
         r = await rpc(fn, tok, args);
@@ -201,7 +202,7 @@ const totpAge = (t) => { const a = (payloadOf(t).amr || []).find((x) => x.method
     check(psql("select count(*) from app_private.audit_log where actor_kind = 'admin'").trim() === before, 'refused stale calls wrote no audit row', before);
     check(psql(`select verification_level || '/' || (select moderation_status from public.jobs where id = '${jobA}') from public.employer_profiles where user_id = '${A.id}'`).trim() === 'phone/held', 'refused stale calls changed nothing (A not verified, job still held)');
     check(psql("select count(*) from public.categories where slug like 'zz_b2%'").trim() === '0', 'refused stale category calls left nothing');
-    for (const k of ['dashboard', 'metrics', 'emp', 'held', 'audit', 'cats']) {
+    for (const k of ['dashboard', 'metrics', 'emp', 'held', 'audit', 'cats', 'reasons']) {
       r = await rpc(calls[k][0], stale, calls[k][1]);
       check(r.status === 200 && r.body.ok === true, 'reads stay allowed with the old code: ' + k, r);
     }
@@ -237,6 +238,10 @@ const totpAge = (t) => { const a = (payloadOf(t).amr || []).find((x) => x.method
     const d = r.body;
     check(r.status === 200 && d.ok && ['employers_waiting', 'held_jobs', 'held_starting_24h', 'pay_flagged', 'oldest_employer_wait_at', 'soonest_held_start', 'today'].every((k) => k in d), 'the dashboard answers the documented keys', Object.keys(d));
     check(Object.keys(d.today).sort().join() === 'admin_actions,applications,jobs_approved,jobs_posted,jobs_removed,new_employers,new_seekers,verified', 'the today block has the eight counts', Object.keys(d.today));
+    check(Number.isInteger(d.cancel_reasons_to_review), 'the dashboard carries cancel_reasons_to_review for the admin', d.cancel_reasons_to_review);
+    check((await rpc('admin_dashboard_counts', TM, {})).body.cancel_reasons_to_review === null, 'a moderator gets null for cancel_reasons_to_review');
+    r = await rpc('admin_mark_cancel_reason_reviewed', T, { p_id: 999999999 });
+    check(isErr(r, 404, 'NOT_FOUND'), 'marking an unknown cancel reason is 404', r);
     const heldAll = (await rpc('admin_list_held_jobs', T, { p_limit: 100 })).body;
     check(heldAll.items.length > 99 || d.held_jobs === heldAll.items.length, 'held_jobs equals the length of the held queue', [d.held_jobs, heldAll.items.length]);
     check(d.today.jobs_approved >= 1 && d.today.jobs_removed >= 1 && d.today.verified >= 1 && d.today.jobs_posted >= 3 && d.today.admin_actions >= 3, 'today counts reflect this test run', d.today);

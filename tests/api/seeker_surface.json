@@ -183,7 +183,7 @@
     },
     "withdraw_application": {
       "seeker": "scanned",
-      "why": "S4: answer keys asserted and scanned in slice4_apply"
+      "why": "S4: answer keys asserted and scanned in slice4_apply. The optional cancel reason is stored privately and appears in no worker or employer body"
     },
     "list_applicants": {
       "seeker": "scanned",
@@ -200,6 +200,14 @@
     "get_remove_preview": {
       "seeker": "scanned",
       "why": "S4: employer call, scanned; names are first name and initial"
+    },
+    "admin_list_cancel_reasons": {
+      "seeker": "scanned",
+      "why": "admin role only: a worker or employer is refused with 403 FORBIDDEN and the refusal is scanned; the data never reaches them"
+    },
+    "admin_mark_cancel_reason_reviewed": {
+      "seeker": "exempt",
+      "why": "admin role only write: refused for workers and employers; answers an id and a flag, no data"
     }
   },
   "tables": {

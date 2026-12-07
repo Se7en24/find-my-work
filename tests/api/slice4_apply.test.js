@@ -135,7 +135,7 @@ const hasForbidden = (o) => JSON.stringify(o).match(new RegExp('"(' + FORBIDDEN_
     for (const w of [W1, W2, W3, W4, W5]) { empScan.addSentinel('worker phone ' + w.phone.slice(-3), w.phone); empScan.addSentinel('worker phone tail ' + w.phone.slice(-3), w.phone.slice(2)); }
     for (const [label, v] of [['address note', SENT_ADDR], ['household real name', SENT_NAME], ['employer id EV', EV.id], ['employer id EN', EN.id], ['employer id EH', EH.id], ['worker id W1', W1.id], ['worker id W2', W2.id]]) wrkScan.addSentinel(label, v);
     for (const p of [PH.EV, PH.EN, PH.EH, PH.EX, PH.W1, PH.W2, PH.W3, PH.W4, PH.W5]) { wrkScan.addSentinel('phone ' + p.slice(-3), p); wrkScan.addSentinel('phone tail ' + p.slice(-3), p.slice(2)); }
-    const aprx = psql("select count(*) from public.categories").trim();
+    for (const s of [empScan, wrkScan]) { s.addSentinel('cancel reason code unsafe', 'unsafe'); s.addSentinel('reason_code field', 'reason_code'); s.addSentinel('cancel_reason name', 'cancel_reason'); }
 
     // ---------- fixtures ----------
     const day = (n) => iso(n * D + 3 * H);
@@ -291,12 +291,39 @@ const hasForbidden = (o) => JSON.stringify(o).match(new RegExp('"(' + FORBIDDEN_
     r = await Wk('W1', W1.token, 'withdraw_application', { p_application_id: a1 });
     check(isErr(r, 409, 'INVALID_STATE'), 'a removed worker cannot cancel any more (INVALID_STATE)', r);
     r = await Wk('W3', W3.token, 'my_applications', { p_bucket: 'confirmed' }); check(r.body.items.length === 1 && r.body.items[0].moved_up === true && r.body.items[0].can_confirm === true, 'W07: the promoted backup is Confirmed with moved_up and can_confirm');
-    r = await Wk('W2', W2.token, 'withdraw_application', { p_application_id: a2 });
+    r = await Wk('W2', W2.token, 'withdraw_application', { p_application_id: a2, p_reason: 'I broke my leg' });
+    check(isErr(r, 422, 'INVALID_REASON', 'reason') && !r.text.includes('leg'), 'cancel reason: free text is 422 INVALID_REASON and not echoed', r);
+    r = await Wk('W2', W2.token, 'withdraw_application', { p_application_id: a2, p_reason: 'unsafe' });
     check(r.status === 200 && keysOf(r.body) === 'application_id,backup_promoted,cancel_kind,excused,free,status', 'withdraw: keys', r.body);
     r = await E('EV', EV.token, 'list_applicants', { p_job_id: jV, p_limit: 50 });
     const wd = r.body.items.find((i) => i.application_id === a2);
     check(wd && wd.status === 'withdrawn' && !('cancel_kind' in wd), 'Q20: the employer sees the cancelled worker as withdrawn with no kind', wd);
     check(psql(`select count(*) from public.notifications where user_id = '${EV.id}' and type = 'application_withdrawn' and payload ? 'kind'`).trim() === '0', 'Q20: the employer notification carries no early or late kind');
+
+    r = await E('EV', EV.token, 'list_applicants', { p_job_id: jV, p_limit: 50 });
+    check(r.status === 200 && !/unsafe|reason/i.test(r.text), 'the employer list says nothing about the reason');
+    r = await rpc('get_me', EV.token, {}); check(r.status === 200 && !/unsafe/i.test(r.text), 'nor does get_me of the employer (not part of the id scan: it is the caller own data)');
+    r = await Wk('W2', W2.token, 'my_applications', {}); check(r.status === 200 && !/unsafe|reason_code/i.test(r.text), 'nor the worker list');
+    check(psql(`select count(*) from public.notifications where payload::text ~* 'unsafe'`).trim() === '0', 'no notification carries the reason');
+    r = await get('cancel_reasons?select=*', EV.token); check(r.status === 404, 'the private table is not exposed by the API', r.status);
+
+    console.log('\n[cancel reasons: the founder queue]');
+    const admin = await createAdmin({ email: 'api-admin@local.test' });
+    r = await rpc('admin_list_cancel_reasons', admin.token, { p_limit: 100 });
+    const rec = r.status === 200 && r.body.items.find((i) => i.reason_code === 'unsafe' && i.job_title === 'Counter helper');
+    check(rec && keysOf(rec) === 'cancelled_at,employer_name,flagged,hours_before_start,id,job_title,reason_code,reviewed_at,worker_name' && rec.flagged === true && rec.worker_name === 'anu M.' && rec.employer_name === 'Shop Verified', 'the admin sees it: 9 keys, flagged, worker first name and initial', rec || r.body);
+    check(!r.text.includes(PH.W2) && !r.text.includes(PH.W2.slice(2)) && !r.text.includes(W2.id), 'no phone and no user id in the admin list');
+    check(r.body.unreviewed_flagged >= 1 && (await rpc('admin_dashboard_counts', admin.token, {})).body.cancel_reasons_to_review === r.body.unreviewed_flagged, 'the dashboard count matches');
+    r = await rpc('admin_list_cancel_reasons', EV.token, {}); empScan.scan('employer admin call', r.text); check(isErr(r, 403, 'FORBIDDEN'), 'the employer calling the admin list is FORBIDDEN', r);
+    r = await rpc('admin_list_cancel_reasons', W2.token, {}); check(isErr(r, 403, 'FORBIDDEN'), 'so is the worker', r);
+    // the two runbook snippets, exactly as written
+    const md = fs.readFileSync(path.join(ROOT, 'docs', 'ADMIN_RUNBOOK.md'), 'utf8');
+    const snip = (name) => { const m = md.match(new RegExp('```sql\\r?\\n-- @snippet ' + name + '\\r?\\n([\\s\\S]*?)```')); if (!m) throw new Error('snippet ' + name + ' not found'); return m[1].replace(/<ADMIN_ID>/g, admin.id); };
+    check(psql(snip('K')).includes('"reason_code": "unsafe"'), 'runbook snippet K runs and shows the queue');
+    r = await rpc('admin_mark_cancel_reason_reviewed', admin.token, { p_id: rec.id });
+    check(r.status === 200 && r.body.changed === true, 'marking it reviewed works with a fresh code', r.body);
+    r = await rpc('admin_list_cancel_reasons', admin.token, { p_limit: 100 }); check(!r.body.items.some((i) => i.id === rec.id), 'it leaves the default queue', r.status);
+    check(/"changed": false/.test(psql(snip('KR').replace('<REASON_ID>', String(rec.id)))), 'runbook snippet KR runs (already reviewed, so changed false)');
 
     // ---------- cut-off over HTTP ----------
     console.log('\n[cut-off]');

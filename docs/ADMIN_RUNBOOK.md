@@ -174,3 +174,30 @@ Rule: verify, reject, reveal phone, approve, remove and every category change ne
 - **Studio SQL editor with the claims wrapper (section 2):** nothing to do, the wrapper stamps the current time. If you copied an older claims line without the `amr` entry, paste the wrapper again.
 - **A real token on the local stack** (for scripts and curl): `node scriptslocalcreate_admin_user.js --token` signs in as the local admin, verifies the current code and prints a token that is fresh for 5 minutes (add `--email` for another account). To check the age of a token: the `amr` entry with method `totp` in its payload, compared with the current Unix time.
 - Hosted project: same rule, sign in again with the authenticator code. This is not verified against a hosted GoTrue yet (the local stack is the only one tested).
+
+## 8. Why a worker cancelled (founder follow-up)
+
+When a worker cancels a **confirmed** booking the app asks why (medical or family emergency, I feel unsafe, transport, got another job, other) and tells them "We will review this" for the first two. Those are **your** queue. The reason can reveal a medical or safety matter: it is stored privately, the employer never sees it, it is not in notifications, and only the `admin` role may read it (a moderator may not). It is deleted 180 days after the job. The dashboard count `cancel_reasons_to_review` is the number of unreviewed unsafe and emergency items.
+
+**Snippet K: the queue** (unsafe and emergency first, newest first)
+```sql
+-- @snippet K
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+set local role authenticated;
+select public.admin_list_cancel_reasons();
+commit;
+```
+
+**Snippet KR: mark one reviewed** after you have dealt with it (needs a fresh second factor; audited, the audit row does not contain the reason). Take the `id` from K.
+```sql
+-- @snippet KR
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+set local role authenticated;
+select public.admin_mark_cancel_reason_reviewed(<REASON_ID>);
+commit;
+```
+
+**Reaching the people.** The list has no phone number. `admin_reveal_phone` does **not** cover this: it only shows the number of a not yet verified **employer**, for verification. There is today **no audited way to see the worker's number (or a verified employer's number)** for a safety follow-up. Decide how you want to do that before the pilot (an audited reveal with a purpose such as `safety_follow_up` is the clean option).
+

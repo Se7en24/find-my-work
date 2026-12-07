@@ -125,6 +125,7 @@ grant execute on function pg_temp.sqlstate_of(text) to public;
 
 -- (g) D13 reliability goldens (ARCH T11 fixtures), decay boundary at 90 days, early/late boundary at 24h00m vs 23h59m via app.test_now, excused cancel, enforcement, T-D2.
 select plan(44);
+delete from app_private.rate_events where user_id = '00000000-0000-4000-8000-000000000002' and action = 'post_job';   -- the shared seed employer may have posted from the app or the browser tests; rolled back with the suite
 
 -- fixture builder: a fresh seeker with the given events (all 1 day old), refreshed, returns the user
 create function pg_temp.fix(p_n int, p_att int, p_ns int, p_late int, p_early int default 0, p_excused_late int default 0, p_credit int default 0) returns uuid language plpgsql security definer as $$

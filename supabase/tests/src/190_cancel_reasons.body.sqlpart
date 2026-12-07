@@ -1,0 +1,228 @@
+-- Cancel reasons (2026-12-08): the K13 reason is saved privately. Validation, storage, nobody but the admin role at aal2 can read it, marking reviewed, dashboard count, retention, sentinel scan.
+select plan(79);
+select pg_temp.as_su();
+
+create function pg_temp.err(p_sql text) returns text language plpgsql as $$
+declare m text; h text;
+begin execute p_sql; return 'ok';
+exception when others then get stacked diagnostics m = message_text, h = pg_exception_hint; return sqlstate || '|' || m || '|' || coalesce(h, ''); end $$;
+grant execute on function pg_temp.err(text) to public;
+create temp table corpus(t text); grant all on corpus to public;
+create function pg_temp.keep(p_t text) returns void language sql security definer as $$ insert into corpus values (p_t) $$;
+grant execute on function pg_temp.keep(text) to public;
+create function pg_temp.cj(p_who text, p_expr text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.as_user(pg_temp.g(p_who)); execute 'select ' || p_expr into r; perform pg_temp.keep(r::text); return r; end $$;
+grant execute on function pg_temp.cj(text, text) to public;
+create function pg_temp.ce(p_who text, p_expr text) returns text language plpgsql as $$
+begin perform pg_temp.as_user(pg_temp.g(p_who)); return pg_temp.err('select ' || p_expr); end $$;
+grant execute on function pg_temp.ce(text, text) to public;
+create function pg_temp.aj(p_who text, p_aal text, p_age int, p_expr text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.as_user(pg_temp.g(p_who), p_aal, p_age); execute 'select ' || p_expr into r; return r; end $$;
+grant execute on function pg_temp.aj(text, text, int, text) to public;
+create function pg_temp.ae(p_who text, p_aal text, p_age int, p_expr text) returns text language plpgsql as $$
+begin perform pg_temp.as_user(pg_temp.g(p_who), p_aal, p_age); return pg_temp.err('select ' || p_expr); end $$;
+grant execute on function pg_temp.ae(text, text, int, text) to public;
+create function pg_temp.sv2(p_sql text) returns text language plpgsql security definer as $$ declare r text; begin execute p_sql into r; return r; end $$;
+grant execute on function pg_temp.sv2(text) to public;
+create function pg_temp.keys(p_j jsonb) returns text language sql immutable as $$ select string_agg(k, ',' order by k) from jsonb_object_keys(p_j) k $$;
+grant execute on function pg_temp.keys(jsonb) to public;
+create function pg_temp.cl(p_emp text) returns void language sql security definer as $$ delete from app_private.rate_events where user_id = pg_temp.g(p_emp) $$;
+grant execute on function pg_temp.cl(text) to public;
+create function pg_temp.postc(p_emp text, p_jk text, p_payload jsonb) returns jsonb language plpgsql as $$
+begin perform pg_temp.cl(p_emp); return pg_temp.post(p_emp, p_jk, p_payload); end $$;
+grant execute on function pg_temp.postc(text, text, jsonb) to public;
+-- a worker is booked on a fresh job of the trusted employer, starting p_in from now
+create function pg_temp.book(p_w text, p_jk text, p_in interval default '10 days') returns uuid language plpgsql as $$
+begin
+  perform pg_temp.postc('eT', p_jk, pg_temp.job_json(now() + p_in, 4, 2, 1, 800, 'business_premises', 9.5950, 76.5300, 'T190 ' || p_jk)); perform pg_temp.as_su();
+  perform pg_temp.apply(p_w, p_jk); perform pg_temp.as_su();
+  perform pg_temp.decide('eT', p_jk, p_w, 'accept'); perform pg_temp.as_su();
+  return pg_temp.app(pg_temp.g(p_jk), pg_temp.g(p_w));
+end $$;
+grant execute on function pg_temp.book(text, text, interval) to public;
+create function pg_temp.cancel(p_w text, p_app uuid, p_reason text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin r := pg_temp.cj(p_w, format('public.withdraw_application(%L::uuid, %L)', p_app, p_reason)); perform pg_temp.as_su(); return r; end $$;
+grant execute on function pg_temp.cancel(text, uuid, text) to public;
+
+select pg_temp.x($q$delete from app_private.cancel_reasons$q$);                                    -- inside this rolled-back transaction only
+select pg_temp.put('eT', pg_temp.mk_employer(9001, 'restaurant', 9.5950, 76.5300, true)::text);
+select pg_temp.put('w1', pg_temp.mk_seeker(9011)::text); select pg_temp.put('w2', pg_temp.mk_seeker(9012)::text); select pg_temp.put('w3', pg_temp.mk_seeker(9013)::text);
+select pg_temp.put('w4', pg_temp.mk_seeker(9014)::text); select pg_temp.put('w5', pg_temp.mk_seeker(9015)::text); select pg_temp.put('w6', pg_temp.mk_seeker(9016)::text);
+select pg_temp.put('adm', pg_temp.mk_seeker(9021)::text); select pg_temp.put('mod', pg_temp.mk_seeker(9022)::text); select pg_temp.put('rev', pg_temp.mk_seeker(9023)::text);
+select pg_temp.x(format($q$insert into app_private.admin_roles(user_id, role) values (%L, 'admin'), (%L, 'moderator'), (%L, 'admin')$q$, pg_temp.g('adm'), pg_temp.g('mod'), pg_temp.g('rev')));
+select pg_temp.x(format($q$update app_private.admin_roles set revoked_at = now() where user_id = %L$q$, pg_temp.g('rev')));
+select pg_temp.x(format($q$update public.profiles set display_name = 'Arun Kumarsentinel' where id = %L$q$, pg_temp.g('w1')));
+
+-- ================= the function and its validation =================
+select is((select count(*)::int from pg_proc where proname = 'withdraw_application' and pronamespace = 'public'::regnamespace), 1, 'there is exactly one withdraw_application (the old one-argument version is gone)');
+select pg_temp.put('A1', pg_temp.book('w1', 'J1')::text);
+select is(pg_temp.ce('w1', format('public.withdraw_application(%L::uuid, ''ZZSENT'')', pg_temp.gt('A1'))), 'PT422|INVALID_REASON|reason', 'an unknown code is INVALID_REASON (not echoed)');
+select is(pg_temp.ce('w1', format('public.withdraw_application(%L::uuid, '''')', pg_temp.gt('A1'))), 'PT422|INVALID_REASON|reason', 'an empty string is INVALID_REASON');
+select is(pg_temp.ce('w1', format('public.withdraw_application(%L::uuid, ''Unsafe'')', pg_temp.gt('A1'))), 'PT422|INVALID_REASON|reason', 'codes are case sensitive');
+select is(pg_temp.ce('w1', format('public.withdraw_application(%L::uuid, ''I broke my leg'')', pg_temp.gt('A1'))), 'PT422|INVALID_REASON|reason', 'no free text');
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select status::text from public.applications where id = %L$q$, pg_temp.gt('A1'))), 'accepted', 'a refused reason changed nothing (still booked)');
+select is(pg_temp.sv2($q$select count(*)::text from app_private.cancel_reasons$q$), '0', 'and stored nothing');
+
+-- ================= storage: the five codes on a confirmed booking =================
+select pg_temp.put('R1', pg_temp.cancel('w1', pg_temp.gt('A1')::uuid, 'unsafe')::text);
+select is(pg_temp.keys(pg_temp.gt('R1')::jsonb), 'application_id,backup_promoted,cancel_kind,excused,free,status', 'the answer keys are unchanged and carry no reason');
+select is(pg_temp.sv2(format($q$select reason_code || '|' || (worker_id = %L)::text || '|' || (job_id = %L)::text || '|' || (application_id = %L)::text from app_private.cancel_reasons$q$, pg_temp.g('w1'), pg_temp.g('J1'), pg_temp.gt('A1'))),
+          'unsafe|true|true|true', 'one private row: reason, worker, job, application');
+select ok(pg_temp.sv2($q$select hours_before::text from app_private.cancel_reasons$q$)::numeric between 239 and 241, 'hours before start recorded (about 240)');
+select pg_temp.put('A2', pg_temp.book('w2', 'J2', '20 hours')::text);
+select pg_temp.at(now() + interval '3 hours');
+select pg_temp.cancel('w2', pg_temp.gt('A2')::uuid, 'emergency');
+select pg_temp.at_clear();
+select is(pg_temp.sv2($q$select reason_code || '|' || (hours_before between 16 and 18)::text from app_private.cancel_reasons order by id desc limit 1$q$), 'emergency|true', 'a late cancel stores emergency and its hours');
+select pg_temp.put('A3', pg_temp.book('w3', 'J3')::text);
+select pg_temp.put('R3', pg_temp.cancel('w3', pg_temp.gt('A3')::uuid, 'transport')::text);
+select is(pg_temp.gt('R3')::jsonb ->> 'free', 'true', 'fixture: a cancel inside 2 hours of acceptance is free');
+select is(pg_temp.sv2($q$select reason_code from app_private.cancel_reasons order by id desc limit 1$q$), 'transport', 'a free cancel of a booking still stores the reason');
+select pg_temp.put('A4', pg_temp.book('w4', 'J4')::text);
+select pg_temp.cancel('w4', pg_temp.gt('A4')::uuid, 'other_job');
+select pg_temp.put('A5', pg_temp.book('w5', 'J5')::text);
+select pg_temp.cancel('w5', pg_temp.gt('A5')::uuid, 'other');
+select is(pg_temp.sv2($q$select string_agg(reason_code, ',' order by id) from app_private.cancel_reasons$q$), 'unsafe,emergency,transport,other_job,other', 'all five codes are stored');
+select pg_temp.put('A6', pg_temp.book('w6', 'J6')::text);
+select pg_temp.cj('w6', format('public.withdraw_application(%L::uuid)', pg_temp.gt('A6')));                                       -- an old caller: one argument
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select status::text from public.applications where id = %L$q$, pg_temp.gt('A6'))), 'withdrawn', 'backward compatible: the one-argument call still cancels');
+select is(pg_temp.sv2($q$select count(*)::text from app_private.cancel_reasons$q$), '5', 'with no reason nothing is stored');
+
+-- pending and standby: no reason is asked, a valid code is ignored, an invalid one is still refused
+select pg_temp.postc('eT', 'J7', pg_temp.job_json(now() + interval '11 days', 4, 1, 1, 800, 'business_premises', 9.5951, 76.5301, 'T190 J7')); select pg_temp.as_su();
+select pg_temp.apply('w6', 'J7'); select pg_temp.apply('w3', 'J7'); select pg_temp.apply('w4', 'J7'); select pg_temp.as_su();
+select pg_temp.decide('eT', 'J7', 'w6', 'accept'); select pg_temp.decide('eT', 'J7', 'w3', 'accept'); select pg_temp.as_su();
+select is(pg_temp.ce('w4', format('public.withdraw_application(%L::uuid, ''ZZSENT'')', pg_temp.app(pg_temp.g('J7'), pg_temp.g('w4')))), 'PT422|INVALID_REASON|reason', 'an invalid code on a pending application is refused too');
+select pg_temp.as_su();
+select pg_temp.cancel('w4', pg_temp.app(pg_temp.g('J7'), pg_temp.g('w4')), 'unsafe');
+select is(pg_temp.sv2($q$select count(*)::text from app_private.cancel_reasons$q$), '5', 'withdrawing a PENDING application stores no reason');
+select pg_temp.cancel('w3', pg_temp.app(pg_temp.g('J7'), pg_temp.g('w3')), 'emergency');
+select is(pg_temp.sv2($q$select count(*)::text from app_private.cancel_reasons$q$), '5', 'leaving STANDBY stores no reason (UX asks none)');
+select is(pg_temp.ce('w1', format('public.withdraw_application(%L::uuid, ''unsafe'')', pg_temp.gt('A1'))), 'PT409|INVALID_STATE|', 'a second cancel is INVALID_STATE');
+select is(pg_temp.ce('w2', format('public.withdraw_application(%L::uuid, ''unsafe'')', pg_temp.gt('A6'))), 'PT404|NOT_FOUND|', 'someone else''s application is NOT_FOUND');
+select pg_temp.as_su();
+select is(pg_temp.sv2($q$select count(*)::text from app_private.cancel_reasons$q$), '5', 'refused cancels stored nothing');
+
+-- ================= nothing else learns the reason =================
+select is(pg_temp.sv2($q$select count(*)::text from public.notifications where payload::text ~* '(unsafe|transport|other_job|reason)' and type = 'application_withdrawn'$q$), '0', 'no reason in any withdraw notification');
+select is(pg_temp.sv2($q$select count(*)::text from public.notifications where payload::text ~* '(unsafe|other_job)'$q$), '0', 'no reason code in any notification at all');
+select is(pg_temp.sv2($q$select count(*)::text from app_private.audit_log where created_at = now() and (details::text ~* '(unsafe|other_job|transport)' or action ~* 'cancel_reason')$q$), '0', 'cancelling writes nothing about the reason to the audit log');
+select is((select count(*)::int from information_schema.columns where table_schema = 'public' and column_name ~* 'cancel_reason$|reason_code' and table_name in ('applications', 'notifications')), 0, 'no public table holds the worker reason');
+-- direct table access
+select is(has_table_privilege('authenticated', 'app_private.cancel_reasons', 'select'), false, 'authenticated has no SELECT on cancel_reasons');
+select is(has_table_privilege('anon', 'app_private.cancel_reasons', 'select'), false, 'anon has none either');
+select is((select relrowsecurity from pg_class where oid = 'app_private.cancel_reasons'::regclass), true, 'row level security is on');
+select is((select count(*)::int from pg_policy where polrelid = 'app_private.cancel_reasons'::regclass), 0, 'and there is no policy');
+select pg_temp.as_user(pg_temp.g('eT'));
+select is(left(pg_temp.err('select * from app_private.cancel_reasons'), 5), '42501', 'the employer cannot read the table');
+select pg_temp.as_user(pg_temp.g('w1'));
+select is(left(pg_temp.err('select * from app_private.cancel_reasons'), 5), '42501', 'the worker cannot read it either');
+select pg_temp.as_user(pg_temp.g('adm'), 'aal2');
+select is(left(pg_temp.err('select * from app_private.cancel_reasons'), 5), '42501', 'not even an admin session reads the table directly (functions only)');
+select pg_temp.as_su();
+-- every employer and worker call: the reason words never appear
+select pg_temp.cj('eT', format('public.list_applicants(%L::uuid, null, 50)', pg_temp.g('J1')));
+select pg_temp.cj('eT', format('public.list_applicants(%L::uuid, null, 50)', pg_temp.g('J2')));
+select pg_temp.cj('eT', format('public.list_applicants(%L::uuid, ''closed'', 50)', pg_temp.g('J3')));
+select pg_temp.cj('eT', format('public.list_applicants(%L::uuid)', pg_temp.g('J7')));
+select pg_temp.cj('eT', format('public.get_remove_preview(%L::uuid)', pg_temp.app(pg_temp.g('J7'), pg_temp.g('w6'))));
+select pg_temp.cj('eT', 'public.get_me()');
+select pg_temp.cj('w1', 'public.my_applications()');
+select pg_temp.cj('w2', 'public.my_applications(''closed'')');
+select pg_temp.cj('w1', format('public.get_job(%L::uuid)', pg_temp.g('J1')));
+select pg_temp.cj('w1', 'public.get_me()');
+select pg_temp.as_su();
+select is(pg_temp.ce('w1', format('public.get_cancel_preview(%L::uuid)', pg_temp.gt('A1'))), 'PT409|INVALID_STATE|', 'a cancelled booking has no preview');
+select pg_temp.as_su();
+select cmp_ok((select count(*)::int from corpus), '>=', 15, 'scan: employer and worker bodies collected');
+select is((select count(*)::int from corpus where t ~* '(unsafe|other_job|"transport"|reason_code|cancel_reason|hours_before_start)'), 0, 'scan: no reason code or reason field in any employer or worker body');
+select ok('x "unsafe" y' ~* '(unsafe|other_job|"transport"|reason_code|cancel_reason|hours_before_start)' and '{"reason_code":1}' ~* '(unsafe|other_job|"transport"|reason_code|cancel_reason|hours_before_start)', 'scan self-test: the pattern does find a planted code and field');
+
+-- ================= who may read and review =================
+select is(pg_temp.ae('adm', 'aal1', 0, 'public.admin_list_cancel_reasons()'), 'PT403|FORBIDDEN|', 'aal1: FORBIDDEN');
+select is(pg_temp.ae('mod', 'aal2', 0, 'public.admin_list_cancel_reasons()'), 'PT403|FORBIDDEN|', 'a moderator may not read the reasons (admin role only)');
+select is(pg_temp.ae('rev', 'aal2', 0, 'public.admin_list_cancel_reasons()'), 'PT403|FORBIDDEN|', 'a revoked admin: FORBIDDEN');
+select is(pg_temp.ae('eT', 'aal2', 0, 'public.admin_list_cancel_reasons()'), 'PT403|FORBIDDEN|', 'the employer, even with an aal2 claim: FORBIDDEN');
+select is(pg_temp.ae('w1', 'aal2', 0, 'public.admin_list_cancel_reasons()'), 'PT403|FORBIDDEN|', 'the worker: FORBIDDEN');
+select pg_temp.put('rid', pg_temp.sv2($q$select id::text from app_private.cancel_reasons where reason_code = 'unsafe'$q$));
+select is(pg_temp.ae('mod', 'aal2', 0, format('public.admin_mark_cancel_reason_reviewed(%s)', pg_temp.gt('rid'))), 'PT403|FORBIDDEN|', 'a moderator may not mark one reviewed');
+select is(pg_temp.ae('adm', 'aal1', 0, format('public.admin_mark_cancel_reason_reviewed(%s)', pg_temp.gt('rid'))), 'PT403|FORBIDDEN|', 'aal1 may not mark one reviewed');
+select is(pg_temp.ae('adm', 'aal2', 301, format('public.admin_mark_cancel_reason_reviewed(%s)', pg_temp.gt('rid'))), 'PT403|REAUTH_REQUIRED|reauth', 'a code older than 5 minutes: REAUTH_REQUIRED');
+select is(pg_temp.ae('adm', 'aal2', 86400, 'public.admin_list_cancel_reasons()'), 'ok', 'reading stays allowed with an old code (aal2)');
+select pg_temp.as_anon();
+select is(pg_temp.err('select public.admin_list_cancel_reasons()'), '42501|permission denied for function admin_list_cancel_reasons|', 'anon has no execute grant (list)');
+select is(pg_temp.err('select public.admin_mark_cancel_reason_reviewed(1)'), '42501|permission denied for function admin_mark_cancel_reason_reviewed|', 'anon has no execute grant (mark)');
+select pg_temp.as_su();
+select is(pg_temp.sv2($q$select count(*)::text from app_private.cancel_reasons where reviewed_at is not null$q$), '0', 'the refused calls marked nothing');
+
+-- ================= the queue =================
+select pg_temp.x($q$update app_private.cancel_reasons set cancelled_at = case reason_code when 'unsafe' then now() - interval '50 minutes' when 'emergency' then now() - interval '40 minutes'
+                    when 'transport' then now() - interval '30 minutes' when 'other_job' then now() - interval '20 minutes' else now() - interval '10 minutes' end$q$);
+select pg_temp.put('L', pg_temp.aj('adm', 'aal2', 0, 'public.admin_list_cancel_reasons()')::text);
+select pg_temp.as_su();
+select is(pg_temp.keys(pg_temp.gt('L')::jsonb), 'items,next_cursor,ok,unreviewed_flagged', 'list: exactly items, next_cursor, ok, unreviewed_flagged');
+select is(pg_temp.keys(pg_temp.gt('L')::jsonb -> 'items' -> 0), 'cancelled_at,employer_name,flagged,hours_before_start,id,job_title,reason_code,reviewed_at,worker_name', 'list rows: exactly the 9 documented keys (no phone, no user or job id)');
+select is((select string_agg(i ->> 'reason_code', ',' order by o) from jsonb_array_elements(pg_temp.gt('L')::jsonb -> 'items') with ordinality t(i, o)), 'emergency,unsafe,other,other_job,transport',
+          'unsafe and emergency first, newest first inside each group');
+select is(array[pg_temp.gt('L')::jsonb -> 'items' -> 1 ->> 'worker_name', pg_temp.gt('L')::jsonb -> 'items' -> 1 ->> 'job_title', pg_temp.gt('L')::jsonb -> 'items' -> 1 ->> 'flagged'], array['Arun K.', 'T190 J1', 'true'], 'worker as first name and initial, job title, flagged');
+select ok(pg_temp.gt('L')::jsonb -> 'items' -> 1 ->> 'employer_name' is not null, 'the employer display name is there');
+select is(pg_temp.gt('L')::jsonb ->> 'unreviewed_flagged', '2', 'two flagged items wait');
+select ok(pg_temp.gt('L') !~ '(9199999|\+91|Kumarsentinel)' and pg_temp.gt('L') !~ pg_temp.g('w1')::text, 'no phone, no full name, no user id in the admin list');
+create function pg_temp.walk(p_size int) returns text language plpgsql as $$
+declare r jsonb; cur text; out text := ''; n int := 0;
+begin
+  loop
+    r := pg_temp.aj('adm', 'aal2', 0, format('public.admin_list_cancel_reasons(%s, %L)', p_size, cur));
+    select out || coalesce(string_agg(i ->> 'reason_code', ',' order by o) || ';', '') into out from jsonb_array_elements(r -> 'items') with ordinality t(i, o);
+    cur := r ->> 'next_cursor'; n := n + 1; exit when cur is null or n > 20;
+  end loop;
+  return out;
+end $$;
+grant execute on function pg_temp.walk(int) to public;
+select is(pg_temp.walk(2), 'emergency,unsafe;other,other_job;transport;', 'keyset pages of 2 cross the flagged boundary with no repeat and no gap');
+select pg_temp.as_su();
+select is(pg_temp.ae('adm', 'aal2', 0, 'public.admin_list_cancel_reasons(0)'), 'PT422|INVALID_LIMIT|limit', 'limit 0');
+select is(pg_temp.ae('adm', 'aal2', 0, 'public.admin_list_cancel_reasons(101)'), 'PT422|INVALID_LIMIT|limit', 'limit 101');
+select is(pg_temp.ae('adm', 'aal2', 0, 'public.admin_list_cancel_reasons(10, ''ZZSENT'')'), 'PT422|INVALID_CURSOR|cursor', 'a bad cursor, not echoed');
+select is(pg_temp.ae('adm', 'aal2', 0, 'public.admin_list_cancel_reasons(10, ''0|2026-13-45T00:00:00.000000Z|1'')'), 'PT422|INVALID_CURSOR|cursor', 'a well-shaped impossible cursor');
+-- dashboard
+select is(pg_temp.aj('adm', 'aal2', 0, 'public.admin_dashboard_counts()') ->> 'cancel_reasons_to_review', '2', 'dashboard: two flagged reasons wait');
+select is(pg_temp.aj('mod', 'aal2', 0, 'public.admin_dashboard_counts()') -> 'cancel_reasons_to_review', 'null'::jsonb, 'dashboard: a moderator gets null for the count');
+select pg_temp.as_su();
+-- mark reviewed
+select is(pg_temp.aj('adm', 'aal2', 10, format('public.admin_mark_cancel_reason_reviewed(%s)', pg_temp.gt('rid'))), jsonb_build_object('ok', true, 'id', pg_temp.gt('rid')::bigint, 'changed', true), 'mark reviewed: {ok, id, changed:true}');
+select is(pg_temp.aj('adm', 'aal2', 10, format('public.admin_mark_cancel_reason_reviewed(%s)', pg_temp.gt('rid'))) ->> 'changed', 'false', 'a repeat is a no-op');
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select count(*)::text || '|' || min(details::text) || '|' || min(target_type) from app_private.audit_log where action = 'review_cancel_reason' and target_id = %L$q$, pg_temp.gt('rid'))), '1|{}|cancel_reason', 'exactly one audit row, with no reason code in it');
+select is(pg_temp.sv2(format($q$select (reviewed_by = %L)::text || '|' || (reviewed_at is not null)::text from app_private.cancel_reasons where id = %s$q$, pg_temp.g('adm'), pg_temp.gt('rid'))), 'true|true', 'who and when are kept on the row');
+select is(pg_temp.aj('adm', 'aal2', 0, 'public.admin_dashboard_counts()') ->> 'cancel_reasons_to_review', '1', 'dashboard: one left');
+select is(jsonb_array_length(pg_temp.aj('adm', 'aal2', 0, 'public.admin_list_cancel_reasons()') -> 'items'), 4, 'reviewed items leave the default list');
+select is(jsonb_array_length(pg_temp.aj('adm', 'aal2', 0, 'public.admin_list_cancel_reasons(50, null, true)') -> 'items'), 5, 'p_include_reviewed shows them again');
+select is(pg_temp.ae('adm', 'aal2', 0, 'public.admin_mark_cancel_reason_reviewed(999999999)'), 'PT404|NOT_FOUND|', 'unknown id: NOT_FOUND');
+select is(pg_temp.ae('adm', 'aal2', 0, 'public.admin_mark_cancel_reason_reviewed(null)'), 'PT422|INVALID_PAYLOAD|', 'null id: INVALID_PAYLOAD');
+select pg_temp.as_su();
+
+-- ================= retention and deletion =================
+select pg_temp.x($q$select app_private.apply_retention()$q$);
+select is(pg_temp.sv2($q$select count(*)::text from app_private.cancel_reasons$q$), '5', 'retention keeps recent rows');
+select pg_temp.at((select end_at + interval '179 days 23 hours' from public.jobs where id = pg_temp.g('J1')));
+select pg_temp.x($q$select app_private.apply_retention()$q$);
+select is(pg_temp.sv2(format($q$select count(*)::text from app_private.cancel_reasons where job_id = %L$q$, pg_temp.g('J1'))), '1', 'retention: still there 179 days after the job ended');
+select pg_temp.at((select end_at + interval '180 days 1 hour' from public.jobs where id = pg_temp.g('J1')));
+select pg_temp.x($q$select app_private.apply_retention()$q$);
+select is(pg_temp.sv2(format($q$select count(*)::text from app_private.cancel_reasons where job_id = %L$q$, pg_temp.g('J1'))), '0', 'retention: deleted 180 days after the job ended');
+select pg_temp.at_clear();
+select pg_temp.x(format($q$update public.profiles set account_status = 'deleted' where id = %L$q$, pg_temp.g('w4')));
+select pg_temp.x($q$select app_private.apply_retention()$q$);
+select is(pg_temp.sv2(format($q$select count(*)::text from app_private.cancel_reasons where worker_id = %L$q$, pg_temp.g('w4'))), '0', 'a deleted account loses its reasons at the next retention run');
+select is((select count(*)::int from pg_constraint where conrelid = 'app_private.cancel_reasons'::regclass and contype = 'f' and confdeltype = 'c'), 3, 'the row also cascades with the application, the job and the profile (a hard purge removes it)');
+select is((select count(*)::int from app_private.ci_gate_violations()), 0, 'gates 1 to 9 return no row');
+select is((select string_agg(name || ':' || status, ',' order by name) from app_private.rpc_catalogue where name in ('admin_list_cancel_reasons', 'admin_mark_cancel_reason_reviewed')), 'admin_list_cancel_reasons:written,admin_mark_cancel_reason_reviewed:written', 'catalogue entries written');
+
+select finish();
+rollback;

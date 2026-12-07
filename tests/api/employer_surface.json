@@ -10,7 +10,8 @@
     "apply_count",
     "free-text application message",
     "reliability score, percentage or raw counts (only the pills New and Low reliability)",
-    "exact address of another employer or worker data"
+    "exact address of another employer or worker data",
+    "the reason a worker gave for cancelling (reason codes, in particular unsafe and emergency)"
   ],
   "rpcs": {
     "accept_terms": {
@@ -195,7 +196,7 @@
     },
     "withdraw_application": {
       "employer": "exempt",
-      "why": "worker-side call; not an employer view (scanned on the worker side)"
+      "why": "worker-side call; not an employer view (scanned on the worker side). The optional cancel reason is stored privately and appears in no worker or employer body"
     },
     "list_applicants": {
       "employer": "scanned",
@@ -212,6 +213,14 @@
     "get_remove_preview": {
       "employer": "scanned",
       "why": "tier and amount line, first name and initial"
+    },
+    "admin_list_cancel_reasons": {
+      "employer": "scanned",
+      "why": "admin role only: a worker or employer is refused with 403 FORBIDDEN and the refusal is scanned; the data never reaches them"
+    },
+    "admin_mark_cancel_reason_reviewed": {
+      "employer": "exempt",
+      "why": "admin role only write: refused for workers and employers; answers an id and a flag, no data"
     }
   },
   "tables": {
