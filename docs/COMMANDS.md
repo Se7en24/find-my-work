@@ -4,6 +4,25 @@ Open a terminal and start in the project root:
 
     cd C:\Users\LENOVO\Desktop\app
 
+## Quick start: what to open and where
+| What you want | Command (from the project root) | Then open |
+|---|---|---|
+| 1. Start the database (always first) | `.scriptslocaldev_up.ps1` | |
+| 2. Admin website (browser) | `.scriptslocaladmin_web.ps1` | http://127.0.0.1:5173 |
+| 3. Phone app (emulator) | `flutter emulators --launch Pixel_8`, then `.scriptslocalun_app.ps1` | the Pixel 8 window |
+| 4. Database tables (Studio) | nothing extra | http://127.0.0.1:54323 |
+
+The phone app has **no browser version**: it is Android (iPhone later). The only browser pages are the admin website and Studio.
+Everything here runs on this computer only; nothing is hosted on the internet.
+
+### Signing in to the admin website
+    node scriptslocalcreate_admin_user.js          # creates admin@local.test and prints its password (do this after every database reset)
+    node scriptslocalcreate_admin_user.js --code   # prints the current 6 digit code
+Enter the email and password on the site, then the code. It asks for a new code before sensitive actions if the last one is over 5 minutes old.
+
+### Signing in to the phone app (test numbers, code 123456)
+`+919999900011` to `16` are seeded users; `41` to `45` are free for trying sign-up.
+
 ## 0. Every time after a PC restart
 Docker Desktop must be running before anything database-related. Start it from the Start menu, wait for "Engine running", or:
 
@@ -18,7 +37,8 @@ If PowerShell blocks a `.ps1` script, run it like this instead (example):
 |---|---|
 | Start the local stack (with the test OTP 123456) | `.\scripts\local\dev_up.ps1` |
 | Reset the database, re-apply migrations, load seed, run safety gates | `.\scripts\local\db_reset_local.ps1` |
-| Run the 11 database test suites (1,018 tests) | `npx supabase test db` |
+| Run all database test suites | `npx supabase test db` |
+| Run the API tests | `npm run test:api` |
 | Run the concurrency tests (about 75 s; keep workers at 60 or fewer) | `npm run test:concurrency` |
 | Quick concurrency run | `npm run test:concurrency:quick` |
 | Back up the local database | `.\scripts\local\db_dump.ps1` |
@@ -34,13 +54,21 @@ If PowerShell blocks a `.ps1` script, run it like this instead (example):
 |---|---|
 | Install packages | `flutter pub get` |
 | Check code quality | `flutter analyze` |
-| Run all 115 tests | `flutter test` |
+| Run all tests | `flutter test` |
 | Start the Pixel 8 emulator | `flutter emulators --launch Pixel_8` |
 | List running devices | `flutter devices` |
-| Run the app on the emulator | `flutter run -d emulator-5554` |
+| Run the app on the emulator | from the project root: `.scriptslocalun_app.ps1` (add `-Screenshots` to allow screenshots) |
 | While it runs: hot reload / restart / quit | press `r` / `R` / `q` |
 | Rebuild strings after editing `lib/l10n/app_en.arb` | `flutter gen-l10n` |
 | Build a debug APK | `flutter build apk --debug` |
+
+## 2b. Admin website tests (in the `admin-web` folder)
+| What | Command |
+|---|---|
+| Type check | `npm run typecheck` |
+| Unit tests | `npm test` |
+| Build | `npm run build` |
+| Browser tests (about 12 minutes, needs the database running) | `npm run test:e2e` |
 
 ## 3. Safety checks and git
 | What | Command |
@@ -48,7 +76,7 @@ If PowerShell blocks a `.ps1` script, run it like this instead (example):
 | Config safety check (gate 8) | `python scripts\ci\gate8.py` |
 | No hosted-project commands / unpinned actions | `python scripts\ci\forbid_hosted_commands.py` |
 | See what changed | `git status` |
-| Push to the private repo (runs GitHub CI) | `git push origin main` |
+| Push the work branch (GitHub CI runs only on `main` or a pull request) | `git push origin docs/slice2-admin-site-plans` |
 | See CI results | `gh run list --repo Se7en24/find-my-work --limit 3` |
 
 ## 4. Emulator troubleshooting (seen on 2026-11-22)
