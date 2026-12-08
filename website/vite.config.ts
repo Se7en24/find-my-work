@@ -15,8 +15,8 @@ function html(): Plugin {
   const include = (source: string): string =>
     source.replace(/<!--@([\w-]+)((?:\s+\w+="[^"]*")*)\s*-->/g, (_m, name: string, attrs: string) => {
       let part = readFileSync(path(`./partials/${name}.html`), 'utf8');
-      const vars = Object.fromEntries([...attrs.matchAll(/(\w+)="([^"]*)"/g)].map((a) => [a[1], a[2]]));
-      part = part.replace(/\{\{(\w+)\}\}/g, (_x, key: string) => vars[key] ?? '');
+      const vars: Record<string, string> = Object.fromEntries([...attrs.matchAll(/(\w+)="([^"]*)"/g)].map((a) => [a[1], a[2]]));
+      part = part.replace(/\{\{(\w+)\}\}/g, (_x: string, key: string) => vars[key] ?? '');
       return include(part);
     });
   return {
@@ -31,18 +31,15 @@ function html(): Plugin {
   };
 }
 
+// `npm run preview` sends the same security headers as the host, so a policy mistake shows up locally
+const hosting = JSON.parse(readFileSync(path('./vercel.json'), 'utf8')) as {
+  headers: { headers: { key: string; value: string }[] }[];
+};
+const headers = Object.fromEntries(hosting.headers[0]!.headers.map((h) => [h.key, h.value]));
+
 export default defineConfig({
   base: './',
   plugins: [html()],
-  build: {
-    modulePreload: { polyfill: false },
-    rolldownOptions: {
-      input: {
-        index: path('./index.html'),
-        a: path('./a/index.html'),
-        b: path('./b/index.html'),
-        c: path('./c/index.html'),
-      },
-    },
-  },
+  build: { modulePreload: { polyfill: false } },
+  preview: { headers },
 });
