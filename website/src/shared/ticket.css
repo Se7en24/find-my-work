@@ -1,0 +1,64 @@
+/* The app's job card, recreated from mobile/lib/widgets/job_card.dart: card, 1px hairline,
+   radius 12, pay is the largest text, dashed divider with 8px notches. */
+.ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.jc, .slip, .ap, .yes { --notch-bg: var(--paper); color: var(--ink); font-variant-numeric: tabular-nums; text-align: left; }
+.jc { background: var(--card); border: 1px solid var(--hairline); border-radius: 12px; }
+.jc-top { padding: 16px 16px 8px; }
+.jc-head { display: flex; gap: 12px; align-items: flex-start; }
+.jc-head .ico { width: 28px; height: 28px; }
+.jc-title { font-weight: 600; font-size: 1.125rem; line-height: 1.33; flex: 1; }
+.jc-ex { flex: none; font-size: .75rem; font-weight: 600; line-height: 1; padding: 5px 6px; border-radius: 4px; background: var(--sage); color: var(--ink2); }
+.jc-pay { margin-top: 8px; display: flex; align-items: baseline; gap: 2px; line-height: 1.15; }
+.jc-rs { font-weight: 600; font-size: .95rem; color: var(--ink2); }
+.jc-num { font-weight: 700; font-size: 1.75rem; }
+.jc-per { margin-left: 6px; font-size: .875rem; color: var(--muted); }
+.jc-when { margin-top: 4px; display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.jc-when .ico, .jc-place .ico { color: var(--muted); }
+.jc-div {
+  position: relative; height: 16px;
+  background: repeating-linear-gradient(90deg, #cdd3c5 0 4px, transparent 4px 7px) 14px 50% / calc(100% - 28px) 1px no-repeat;
+}
+.jc-div::before, .jc-div::after, .notch::before, .notch::after {
+  content: ''; position: absolute; top: 0; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--notch-bg); border: 1px solid var(--hairline);
+}
+.jc-div::before, .notch::before { left: -9px; clip-path: inset(0 0 0 50%); }
+.jc-div::after, .notch::after { right: -9px; clip-path: inset(0 50% 0 0); }
+.jc-bot { padding: 8px 16px 16px; }
+.jc-place { display: flex; gap: 4px; align-items: center; font-size: .875rem; color: var(--muted); }
+.jc-who { margin-top: 4px; font-weight: 600; font-size: .875rem; }
+.jc-meta { margin-top: 4px; display: flex; gap: 12px; align-items: center; font-weight: 600; font-size: .875rem; }
+.pill { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 8px; font-weight: 600; font-size: .875rem; }
+.pill .ico { width: 16px; height: 16px; }
+.pill-new { border: 1.5px solid var(--edge); border-radius: 4px; background: var(--card); }
+
+.slip { background: var(--card); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; }
+.slip-h { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 1.125rem; }
+.slip dl { margin-top: 8px; }
+.slip dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--hairline); }
+.slip dt { color: var(--muted); }
+.slip dd { font-weight: 600; text-align: right; }
+.fake-btn { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 12px; background: var(--btn-bg); color: var(--btn-fg); font-weight: 700; }
+.fake-btn-employer { margin-top: 12px; min-height: 44px; }
+
+/* applicant card: deliberately a different silhouette from the job card (left bar, no notch) */
+.ap { background: var(--card); border: 1px solid var(--hairline); border-left: 4px solid var(--edge); border-radius: 12px; padding: 16px; }
+.ap-head { display: flex; gap: 12px; }
+.ap-av { width: 40px; height: 40px; border-radius: 50%; background: var(--sage); display: grid; place-items: center; font-weight: 700; flex: none; color: var(--ink); }
+.ap-name { font-weight: 600; font-size: 1.125rem; display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
+.ap-msg { margin-top: 12px; }
+.ap-lock { margin-top: 8px; display: flex; gap: 8px; align-items: center; font-size: .875rem; color: var(--ink2); }
+
+.msg-in { background: var(--card); border: 1px solid var(--hairline); border-left: 4px solid var(--blue); border-radius: 12px; padding: 10px 16px; }
+.yes p.msg-in span { display: block; font-size: .875rem; color: var(--muted); }
+.msg-in b { font-size: 1.25rem; }
+.yes-after { margin-top: 8px; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: .9375rem; background: var(--success-tint); color: var(--success); border-radius: 999px; padding: 8px 14px; width: fit-content; }
+
+.stamp {
+  display: inline-flex; align-items: center; gap: 8px; padding: 4px 18px 4px 14px; margin: 0;
+  border: 4px double var(--success); border-radius: 12px; color: var(--success); background: var(--success-tint);
+  font-weight: 700; font-size: 2.25rem; font-stretch: 80%; line-height: 1.2; transform: rotate(-9deg);
+}
+.stamp .ico { width: .9em; height: .9em; stroke-width: 3; }
+.snap-stamped { position: relative; }
+.snap-stamped .stamp { position: absolute; right: 8px; bottom: 28px; font-size: 1.75rem; }

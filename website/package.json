@@ -1,0 +1,20 @@
+{
+  "name": "find-my-work-website",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Public marketing website (static HTML/CSS/TypeScript, Vite multi-page)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "gsap": "3.15.1"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "8.3.6"
+  }
+}
