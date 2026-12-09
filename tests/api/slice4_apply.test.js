@@ -98,8 +98,8 @@ async function onboard(u, kind, name, type, address, lat, lng) {
 }
 const { makeScanner } = require('./lib/leak_scan.js');
 const keysOf = (o) => Object.keys(o).sort().join();
-const APPLICANT_KEYS = ['application_id', 'applied_at', 'backup_position', 'can_swap', 'can_unaccept', 'confirmed_coming_at', 'contact_state', 'decided_at', 'display_name', 'jobs_done', 'notes', 'rating_avg', 'rating_count', 'reliability_label', 'said_yes', 'status'].sort().join();
-const MY_KEYS = ['application_id', 'applied_at', 'bucket', 'can_confirm', 'cancel_action', 'compensation_inr', 'compensation_status', 'confirmed_at', 'contact_allowed', 'contact_expires_at', 'decided_at', 'employer_name', 'job', 'job_id', 'moved_up', 'notes', 'standby_position', 'status'].sort().join();
+const APPLICANT_KEYS = ['application_id', 'applied_at', 'attendance', 'attendance_marked_at', 'backup_position', 'can_correct_until', 'can_swap', 'can_unaccept', 'confirmed_coming_at', 'contact_state', 'decided_at', 'disputed', 'display_name', 'jobs_done', 'notes', 'rating_avg', 'rating_count', 'reliability_label', 'said_yes', 'status'].sort().join();
+const MY_KEYS = ['application_id', 'applied_at', 'awaiting_completion', 'bucket', 'can_confirm', 'cancel_action', 'closed_automatically', 'closed_reason', 'compensation_id', 'compensation_inr', 'compensation_status', 'completed_at', 'confirmed_at', 'contact_allowed', 'contact_expires_at', 'decided_at', 'employer_name', 'job', 'job_id', 'moved_up', 'notes', 'outcome', 'rescue_day', 'standby_position', 'status'].sort().join();
 const MY_JOB_KEYS = ['area_name', 'category_slug', 'end_at', 'job_status', 'location_exposure', 'pay_max_inr', 'pay_min_inr', 'pay_type', 'start_at', 'title', 'under_review'].sort().join();
 const FORBIDDEN_KEYS = ['seeker_id', 'employer_id', 'phone', 'phone_e164', 'whatsapp_url', 'photo_path', 'cancel_kind', 'apply_count', 'message', 'area_id', 'area_name', 'date_of_birth', 'reliability', 'scored_events', 'no_shows', 'late_cancels'];
 const empScan = makeScanner(), wrkScan = makeScanner();            // employer-facing bodies and worker-facing bodies
@@ -179,7 +179,7 @@ const hasForbidden = (o) => JSON.stringify(o).match(new RegExp('"(' + FORBIDDEN_
     r = await E('EV', EV.token, 'list_applicants', { p_job_id: jV, p_limit: 50 });
     const L = r.body;
     check(r.status === 200 && keysOf(L) === 'counts,items,job,next_cursor,ok', 'list: exactly counts, items, job, next_cursor, ok', L && Object.keys(L));
-    check(L.items.length === 5 && L.items.every((i) => keysOf(i) === APPLICANT_KEYS), 'list: every row has exactly the 16 documented keys', L.items[0] && Object.keys(L.items[0]));
+    check(L.items.length === 5 && L.items.every((i) => keysOf(i) === APPLICANT_KEYS), 'list: every row has exactly the 20 documented keys', L.items[0] && Object.keys(L.items[0]));
     check(!hasForbidden(L.items), 'list: no seeker_id, phone, photo, area, message, cancel_kind, apply_count or score key anywhere');
     check(JSON.stringify(L.items.map((i) => i.display_name)) === JSON.stringify(['Arun K.', 'anu M.', 'Ravi', 'Worker', 'Divya P.']), 'A4: names are first name and initial only; a single word stays; a number name is Worker', L.items.map((i) => i.display_name));
     check(JSON.stringify(L.items.map((i) => i.application_id)) === JSON.stringify([a1, a2, a3, a4, a5]), 'order: oldest application first');
@@ -238,7 +238,7 @@ const hasForbidden = (o) => JSON.stringify(o).match(new RegExp('"(' + FORBIDDEN_
     r = await Wk('W1', W1.token, 'my_applications', {});
     const M = r.body;
     check(r.status === 200 && keysOf(M) === 'as_of,counts,items,next_cursor,ok', 'my_applications: exactly as_of, counts, items, next_cursor, ok', M && Object.keys(M));
-    check(M.items.length === 2 && M.items.every((i) => keysOf(i) === MY_KEYS && keysOf(i.job) === MY_JOB_KEYS), 'rows: exactly the 18 documented keys and the 11 job keys', M.items[0] && Object.keys(M.items[0]));
+    check(M.items.length === 2 && M.items.every((i) => keysOf(i) === MY_KEYS && keysOf(i.job) === MY_JOB_KEYS), 'rows: exactly the 25 documented keys and the 11 job keys', M.items[0] && Object.keys(M.items[0]));
     check(!hasForbidden(M.items.map((i) => ({ ...i, job: { ...i.job, area_name: undefined } }))), 'rows: no phone, id of another user, photo or score key');
     check(M.counts.confirmed === 2 && M.counts.pending === 0, 'W1 has two confirmed bookings', M.counts);
     const mv = M.items.find((i) => i.application_id === a1);
@@ -280,14 +280,17 @@ const hasForbidden = (o) => JSON.stringify(o).match(new RegExp('"(' + FORBIDDEN_
     r = await E('worker', W1.token, 'get_remove_preview', { p_application_id: a1 }); check(isErr(r, 404, 'NOT_FOUND'), 'remove preview: a worker gets 404', r);
     // move the start to 90 minutes ahead: tier 3
     psql(`set session_replication_role = replica; update public.jobs set start_at = now() + interval '90 minutes', end_at = now() + interval '5 hours' where id = '${jV}'`, 'supabase_admin');
+    const flagS4 = psql("select value ->> 'remove_tiers_2_3_enabled' from app_private.app_config where key = 'cancel_tiers'").trim();
+    psql("update app_private.app_config set value = value || '{\"remove_tiers_2_3_enabled\": false}' where key = 'cancel_tiers'");     // slice 5a turns the flag on for good; this test proves the rollback behaviour
     r = await E('EV', EV.token, 'get_remove_preview', { p_application_id: a1 });
     check(r.body.tier === 3 && r.body.available === false && r.body.amount_inr === 300, 'remove preview: 90 minutes before the start is tier 3, unavailable (flag off), amount Rs 300', r.body);
     r = await E('EV', EV.token, 'unaccept_worker', { p_application_id: a1, p_reason: 'other' });
     check(isErr(r, 409, 'REMOVAL_UNAVAILABLE', 'contact_support'), 'D28: unaccept at tier 3 is 409 REMOVAL_UNAVAILABLE (hint contact_support)', r);
     check(psql(`select status || '/' || (select count(*) from public.compensation_records where application_id = '${a1}') from public.applications where id = '${a1}'`).trim() === 'accepted/0', 'D28: nothing changed and nothing recorded');
+    psql(`update app_private.app_config set value = value || '{"remove_tiers_2_3_enabled": ${flagS4 === 'true'}}' where key = 'cancel_tiers'`);
     psql(`set session_replication_role = replica; update public.jobs set start_at = now() + interval '3 days', end_at = now() + interval '3 days 6 hours' where id = '${jV}'`, 'supabase_admin');
     r = await E('EV', EV.token, 'unaccept_worker', { p_application_id: a1, p_reason: 'found_other_worker' });
-    check(r.status === 200 && keysOf(r.body) === 'compensation_inr,promoted_application_id,released_application_id,tier,worker_status' && r.body.tier === 0 && r.body.promoted_application_id === a3, 'unaccept: tier 0 works, keys, the first backup is promoted', r.body);
+    check(r.status === 200 && keysOf(r.body) === 'compensation_inr,promoted_application_id,released_application_id,tier,under_review,worker_status' && r.body.tier === 0 && r.body.promoted_application_id === a3, 'unaccept: tier 0 works, keys, the first backup is promoted', r.body);
     r = await Wk('W1', W1.token, 'withdraw_application', { p_application_id: a1 });
     check(isErr(r, 409, 'INVALID_STATE'), 'a removed worker cannot cancel any more (INVALID_STATE)', r);
     r = await Wk('W3', W3.token, 'my_applications', { p_bucket: 'confirmed' }); check(r.body.items.length === 1 && r.body.items[0].moved_up === true && r.body.items[0].can_confirm === true, 'W07: the promoted backup is Confirmed with moved_up and can_confirm');

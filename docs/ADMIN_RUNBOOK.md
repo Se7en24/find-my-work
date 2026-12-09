@@ -218,3 +218,41 @@ Do not copy the number into notes, chats or tickets. What this does **not** give
 | `NOT_FOUND` | no such row, it is past its 180 days, or the account was deleted |
 | `RATE_LIMITED` | more than 30 safety reveals in a day |
 
+## 9. Late cancels, money owed and emergency reviews (slice 5a)
+
+An employer who cancels a job (or removes a confirmed worker) less than 8 hours before the start owes the affected workers money: 25 percent of the pay, capped, under 8 hours; 50 percent under 2 hours. The app records it, blocks the employer from posting until each worker says "I received it" (or 7 days pass after the record was created: the server then closes it by itself, "closed automatically") and lets the pair keep each other's number for those 7 days. You do not handle normal cases.
+
+**Emergency.** When the employer says "Medical or family emergency" (the first two in 90 days), nothing is owed and posting is not blocked until you decide. The worker only reads "We are checking this cancel". The dashboard count `compensation_reviews_to_decide` is the number waiting.
+
+**Snippet CR: the queue** (reviews waiting first, then records the server closed by itself in the last 60 days; first name and initial, no phone)
+```sql
+-- @snippet CR
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+set local role authenticated;
+select public.admin_list_compensation_issues();
+commit;
+```
+
+**Snippet CRR: decide a review** (`admin` role, fresh second factor, audited with the outcome only). Take the `id` from CR. `upheld` means the money is owed: the records become owed, the worker is told, and the 7 days start now. `waived` means nothing is owed: the records are voided and the incident does not count toward the employer's "Cancels late" word.
+```sql
+-- @snippet CRR
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+set local role authenticated;
+select public.admin_resolve_cancel_review('<INCIDENT_ID>', 'upheld');
+commit;
+```
+
+| Answer | Meaning |
+|---|---|
+| `FORBIDDEN` | not the `admin` role at `aal2` (a moderator cannot) |
+| `REAUTH_REQUIRED` | your code is older than 5 minutes (section 7) |
+| `NOT_FOUND` | no such review (or it was not an emergency claim) |
+| `INVALID_STATE` | the review was already decided the other way |
+| `INVALID_OUTCOME` | the outcome is not `upheld` or `waived` |
+
+**The "Cancels late" word.** Two late cancels (8 to under 24 hours, or under 8 hours, including removing a worker that late) inside 30 days make workers see "Cancels late" on that employer's jobs. Never a number. It clears by itself 30 days after the earlier one. An emergency under review does not count until you uphold it.
+
+**The switch.** Removing a confirmed worker under 8 hours was switched off ("Contact support") in slice 4 and is switched on by migration `20261201000900_s5a_remove_tiers_on`. To switch it off again run `update app_private.app_config set value = value || '{"remove_tiers_2_3_enabled": false}' where key = 'cancel_tiers';` (existing records keep blocking until settled).
+

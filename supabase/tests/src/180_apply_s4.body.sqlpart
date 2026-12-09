@@ -1,6 +1,7 @@
 -- Slice 4 backend (2026-12-06): list_applicants, my_applications, get_job (application-aware), cancel and remove previews, the apply cut-off, note codes, touch_activity on every S4 action,
 -- applications closed to direct reads, and the boundary tests the gap analysis listed (B5, C3, E1, F2, key lists). Every case runs on the real functions with the mocked clock.
-select plan(225);
+select plan(226);
+update app_private.app_config set value = value || '{"remove_tiers_2_3_enabled": false}' where key = 'cancel_tiers';       -- slice 5a switches the flag ON in migration 20261201000900; this suite proves the OFF (rollback) behaviour, rolled back with the suite
 select pg_temp.as_su();
 
 create function pg_temp.err(p_sql text) returns text language plpgsql as $$
@@ -168,9 +169,9 @@ select pg_temp.x(format($q$update public.applications set applied_at = now() - i
 select pg_temp.put('L1', pg_temp.cj('eT', format('public.list_applicants(%L::uuid, null, 50)', pg_temp.g('J1')))::text);
 select pg_temp.as_su();
 select is(pg_temp.keys(pg_temp.gt('L1')::jsonb), 'counts,items,job,next_cursor,ok', 'list_applicants: the answer has exactly counts, items, job, next_cursor, ok');
-select is(pg_temp.keys(pg_temp.gt('L1')::jsonb -> 'job'), 'backup_count,backup_filled,confirmed_count,end_at,job_id,needed_count,start_at,status,title,under_review', 'list_applicants: the job header keys');
-select is(pg_temp.keys(pg_temp.gt('L1')::jsonb -> 'items' -> 0), 'application_id,applied_at,backup_position,can_swap,can_unaccept,confirmed_coming_at,contact_state,decided_at,display_name,jobs_done,notes,rating_avg,rating_count,reliability_label,said_yes,status',
-          'S3-45 style: list_applicants rows have exactly the 16 documented keys (no seeker_id, phone, photo, area, message, cancel_kind, apply_count)');
+select is(pg_temp.keys(pg_temp.gt('L1')::jsonb -> 'job'), 'auto_closed,auto_complete_at,backup_count,backup_filled,can_complete,completed_at,confirmed_count,end_at,job_id,needed_count,start_at,status,title,under_review', 'list_applicants: the job header keys');
+select is(pg_temp.keys(pg_temp.gt('L1')::jsonb -> 'items' -> 0), 'application_id,applied_at,attendance,attendance_marked_at,backup_position,can_correct_until,can_swap,can_unaccept,confirmed_coming_at,contact_state,decided_at,display_name,disputed,jobs_done,notes,rating_avg,rating_count,reliability_label,said_yes,status',
+          'S3-45 style: list_applicants rows have exactly the 20 documented keys (no seeker_id, phone, photo, area, message, cancel_kind, apply_count)');
 select is((select jsonb_agg(i ->> 'display_name' order by o) from jsonb_array_elements(pg_temp.gt('L1')::jsonb -> 'items') with ordinality t(i, o)), '["Arun K.", "anu M.", "Ravi", "Worker", "Divya P."]'::jsonb,
           'A4: names are first name and initial only ("Arun K."), a single word stays single, a phone number name is Worker, in oldest-application-first order');
 select is((select jsonb_agg(i ->> 'application_id' order by o) from jsonb_array_elements(pg_temp.gt('L1')::jsonb -> 'items') with ordinality t(i, o)), jsonb_build_array(pg_temp.gt('A1'), pg_temp.gt('A2'), pg_temp.gt('A3'), pg_temp.gt('A4'), pg_temp.gt('A5')),
@@ -294,8 +295,8 @@ select pg_temp.at_clear();
 -- ================= get_job: application-aware =================
 select pg_temp.put('G', pg_temp.cj('w1', format('public.get_job(%L::uuid)', pg_temp.g('J1')))::text);
 select pg_temp.as_su();
-select is(pg_temp.keys(pg_temp.gt('G')::jsonb), 'applications_open,area_id,area_name,backup_count,backup_spots_left,band_hi_km,band_lo_km,category_slug,description,distance_m,employer_business_type,employer_name,employer_rating,employer_rating_count,end_at,job_id,job_status,lat,listing_state,lng,location_exposure,my_application,needed_count,pay_max_inr,pay_min_inr,pay_type,public_radius_m,requirements,spots_left,start_at,title,under_review',
-          'get_job: exactly the 32 documented keys');
+select is(pg_temp.keys(pg_temp.gt('G')::jsonb), 'applications_open,area_id,area_name,backup_count,backup_spots_left,band_hi_km,band_lo_km,category_slug,description,distance_m,employer_business_type,employer_cancels_late,employer_name,employer_rating,employer_rating_count,end_at,job_id,job_status,lat,listing_state,lng,location_exposure,my_application,needed_count,pay_max_inr,pay_min_inr,pay_type,public_radius_m,requirements,spots_left,start_at,title,under_review',
+          'get_job: exactly the 33 documented keys');
 select is(pg_temp.gt('G')::jsonb -> 'my_application' ->> 'status', 'accepted', 'get_job: my_application shows my own accepted application');
 select is(pg_temp.gt('G')::jsonb ->> 'applications_open', 'false', 'get_job: applications_open is false for a worker who already has a live application');
 select is(pg_temp.keys(pg_temp.gt('G')::jsonb -> 'my_application'), 'application_id,applied_at,confirmed,standby_position,status', 'get_job: my_application keys');
@@ -356,10 +357,10 @@ select pg_temp.as_su();
 select pg_temp.put('MA', pg_temp.cj('wm', 'public.my_applications()')::text);
 select pg_temp.as_su();
 select is(pg_temp.keys(pg_temp.gt('MA')::jsonb), 'as_of,counts,items,next_cursor,ok', 'my_applications: the answer has exactly as_of, counts, items, next_cursor, ok');
-select is(pg_temp.keys(pg_temp.gt('MA')::jsonb -> 'items' -> 0), 'application_id,applied_at,bucket,can_confirm,cancel_action,compensation_inr,compensation_status,confirmed_at,contact_allowed,contact_expires_at,decided_at,employer_name,job,job_id,moved_up,notes,standby_position,status',
-          'my_applications rows: exactly the 18 documented keys (no phone, no employer id, no other worker)');
+select is(pg_temp.keys(pg_temp.gt('MA')::jsonb -> 'items' -> 0), 'application_id,applied_at,awaiting_completion,bucket,can_confirm,cancel_action,closed_automatically,closed_reason,compensation_id,compensation_inr,compensation_status,completed_at,confirmed_at,contact_allowed,contact_expires_at,decided_at,employer_name,job,job_id,moved_up,notes,outcome,rescue_day,standby_position,status',
+          'my_applications rows: exactly the 25 documented keys (no phone, no employer id, no other worker)');
 select is(pg_temp.keys(pg_temp.gt('MA')::jsonb -> 'items' -> 0 -> 'job'), 'area_name,category_slug,end_at,job_status,location_exposure,pay_max_inr,pay_min_inr,pay_type,start_at,title,under_review', 'my_applications: the job summary keys');
-select is(pg_temp.gt('MA')::jsonb -> 'counts', '{"confirmed": 1, "pending": 1, "standby": 2, "closed": 1}'::jsonb, 'buckets: 1 confirmed, 1 pending, 2 standby, 1 closed');
+select is(pg_temp.gt('MA')::jsonb -> 'counts', '{"confirmed": 1, "pending": 1, "standby": 2, "done": 0, "closed": 1}'::jsonb, 'buckets: 1 confirmed, 1 pending, 2 standby, 0 done, 1 closed');
 select is(jsonb_array_length(pg_temp.cj('wm', 'public.my_applications(''confirmed'')') -> 'items'), 1, 'confirmed bucket: one card');
 select is(pg_temp.cj('wm', 'public.my_applications(''confirmed'')') -> 'items' -> 0 ->> 'can_confirm', 'true', 'D1: a confirmed booking can say Yes (can_confirm)');
 select is(pg_temp.cj('wm', 'public.my_applications(''confirmed'')') -> 'items' -> 0 ->> 'cancel_action', 'cancel_booking', 'D1: a confirmed booking can be cancelled (cancel_booking)');
@@ -409,7 +410,8 @@ select pg_temp.at(pg_temp.gt('base')::timestamptz + interval '2 days 1 hour');
 select is(pg_temp.cj('wm', 'public.my_applications()') -> 'counts' ->> 'confirmed', '1', 'a booking stays Confirmed while the job runs (until its end)');
 select pg_temp.as_su();
 select pg_temp.at(pg_temp.gt('base')::timestamptz + interval '2 days 6 hours');
-select is(pg_temp.cj('wm', 'public.my_applications()') -> 'counts' ->> 'closed', '2', 'after the end the booking is in Closed (rejected + ended)');
+select is(pg_temp.cj('wm', 'public.my_applications()') -> 'counts' ->> 'closed', '1', 'S5a: after the end an unmarked booking stays Confirmed (it does not fall into Closed): only the rejected one is closed');
+select is(pg_temp.cj('wm', 'public.my_applications(''confirmed'')') -> 'items' -> 0 ->> 'awaiting_completion', 'true', 'S5a: and it says it is waiting for the employer');
 select pg_temp.as_su();
 select pg_temp.at_clear();
 
@@ -525,7 +527,7 @@ select pg_temp.as_su();
 select pg_temp.at((select start_at - interval '1 hour' from public.jobs where id = pg_temp.g('JR')));
 select is(pg_temp.cj('eX', format('public.get_remove_preview(%L::uuid)', pg_temp.gt('RA'))) ->> 'available', 'true', 'with the flag on, the tier 3 preview is available');
 select pg_temp.as_su();
-select is(pg_temp.cj('eX', format('public.unaccept_worker(%L::uuid, ''emergency'')', pg_temp.gt('RA'))) ->> 'compensation_inr', '300', 'with the flag on a tier 3 removal records the compensation (capped at Rs 300)');
+select is(pg_temp.cj('eX', format('public.unaccept_worker(%L::uuid, ''other'')', pg_temp.gt('RA'))) ->> 'compensation_inr', '300', 'with the flag on a tier 3 removal records the compensation (capped at Rs 300)');
 select pg_temp.as_su();
 select pg_temp.at_clear();
 select pg_temp.x($q$update app_private.app_config set value = value || '{"remove_tiers_2_3_enabled": false}' where key = 'cancel_tiers'$q$);

@@ -428,7 +428,7 @@ select is(pg_temp.cnt($q$select count(*)::text from app_private.audit_log where 
 select is((select string_agg(gate::text || detail, ',') from app_private.ci_gate_violations()), null, 'S2-65: CI gates 1 to 9 return no row with the new functions');
 select is((select count(*)::int from app_private.rpc_catalogue where slice = 'S2' and name like '%admin%' and status = 'written'), 11, 'S2-65: the eleven admin catalogue entries (ten admin_ functions and get_my_admin_role) are written');
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'admin\_%' and p.prosecdef
-            and exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')), 19, 'every admin_ function is SECURITY DEFINER with a pinned search_path');
+            and exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')), 21, 'every admin_ function is SECURITY DEFINER with a pinned search_path');
 select is(pg_temp.ae('adm', 'aal2', 'public.get_my_admin_role()::text'), 'ok', 'get_my_admin_role runs');
 select is(pg_temp.asq('adm', $$select count(*) from public.get_my_admin_role()$$, 'aal2'), '1', 'S2-60: an aal2 admin gets one row');
 select is(pg_temp.asq('mod', $$select role::text from public.get_my_admin_role()$$, 'aal2'), 'moderator', 'S2-60: a moderator sees only their own role');

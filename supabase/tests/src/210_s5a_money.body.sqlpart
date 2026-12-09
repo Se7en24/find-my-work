@@ -1,0 +1,474 @@
+-- Slice 5a round 1 (2026-12-09): money read side, cancel preview and band, auto-settle anchor, idempotent settle, unaccept emergency, attendance and completion, Done bucket, founder review.
+select plan(207);
+select pg_temp.as_su();
+update app_private.app_config set value = value || '{"remove_tiers_2_3_enabled": true}' where key = 'cancel_tiers';       -- the final 5a migration switches it on for good; these tests do not depend on that migration
+
+create function pg_temp.err(p_sql text) returns text language plpgsql as $$
+declare m text; h text;
+begin execute p_sql; return 'ok';
+exception when others then get stacked diagnostics m = message_text, h = pg_exception_hint; return sqlstate || '|' || m || '|' || coalesce(h, ''); end $$;
+grant execute on function pg_temp.err(text) to public;
+create temp table corpus(t text); grant all on corpus to public;
+create temp table sentinels(label text, s text); grant all on sentinels to public;
+create function pg_temp.keep(p_t text) returns void language sql security definer as $$ insert into corpus values (p_t) $$;
+grant execute on function pg_temp.keep(text) to public;
+create function pg_temp.cj(p_who text, p_expr text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.as_user(pg_temp.g(p_who)); execute 'select ' || p_expr into r; perform pg_temp.keep(r::text); perform pg_temp.as_su(); return r; end $$;
+grant execute on function pg_temp.cj(text, text) to public;
+create function pg_temp.cjn(p_who text, p_expr text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.as_user(pg_temp.g(p_who)); execute 'select ' || p_expr into r; perform pg_temp.as_su(); return r; end $$;   -- not kept for the scan: get_me carries the caller's own id
+grant execute on function pg_temp.cjn(text, text) to public;
+create function pg_temp.ce(p_who text, p_expr text) returns text language plpgsql as $$
+declare r text;
+begin perform pg_temp.as_user(pg_temp.g(p_who)); r := pg_temp.err('select ' || p_expr); perform pg_temp.keep(r); perform pg_temp.as_su(); return r; end $$;
+grant execute on function pg_temp.ce(text, text) to public;
+create function pg_temp.aj(p_who text, p_aal text, p_age int, p_expr text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.as_user(pg_temp.g(p_who), p_aal, p_age); execute 'select ' || p_expr into r; perform pg_temp.keep(r::text); perform pg_temp.as_su(); return r; end $$;
+grant execute on function pg_temp.aj(text, text, int, text) to public;
+create function pg_temp.ae(p_who text, p_aal text, p_age int, p_expr text) returns text language plpgsql as $$
+declare r text;
+begin perform pg_temp.as_user(pg_temp.g(p_who), p_aal, p_age); r := pg_temp.err('select ' || p_expr); perform pg_temp.keep(r); perform pg_temp.as_su(); return r; end $$;
+grant execute on function pg_temp.ae(text, text, int, text) to public;
+create function pg_temp.sv2(p_sql text) returns text language plpgsql security definer as $$ declare r text; begin execute p_sql into r; return r; end $$;
+grant execute on function pg_temp.sv2(text) to public;
+create function pg_temp.keys(p_j jsonb) returns text language sql immutable as $$ select string_agg(k, ',' order by k) from jsonb_object_keys(p_j) k $$;
+grant execute on function pg_temp.keys(jsonb) to public;
+create function pg_temp.cl(p_emp text) returns void language sql security definer as $$ delete from app_private.rate_events where user_id = pg_temp.g(p_emp) $$;
+grant execute on function pg_temp.cl(text) to public;
+create function pg_temp.postc(p_emp text, p_jk text, p_payload jsonb) returns jsonb language plpgsql as $$
+begin perform pg_temp.cl(p_emp); return pg_temp.post(p_emp, p_jk, p_payload); end $$;
+grant execute on function pg_temp.postc(text, text, jsonb) to public;
+-- post a clear job and book the given workers (comma separated keys); the clock is real while booking
+create function pg_temp.booked(p_emp text, p_jk text, p_in interval, p_needed int, p_backup int, p_pay int, p_workers text, p_hours numeric default 4) returns void language plpgsql as $$
+declare w text;
+begin
+  perform pg_temp.postc(p_emp, p_jk, pg_temp.job_json(now() + p_in, p_hours, p_needed, p_backup, p_pay, 'business_premises', 9.5950, 76.5300, 'T210 ' || p_jk)); perform pg_temp.as_su();
+  perform pg_temp.x(format($q$update public.jobs set moderation_status = 'clear' where id = %L$q$, pg_temp.g(p_jk)));
+  foreach w in array string_to_array(p_workers, ',') loop
+    perform pg_temp.apply(w, p_jk); perform pg_temp.as_su();
+    perform pg_temp.decide(p_emp, p_jk, w, 'accept'); perform pg_temp.as_su();
+  end loop;
+end $$;
+grant execute on function pg_temp.booked(text, text, interval, int, int, int, text, numeric) to public;
+create function pg_temp.cancel_job(p_emp text, p_jk text, p_reason text default 'no_longer_needed') returns jsonb language sql as $$
+  select pg_temp.cj(p_emp, format('public.cancel_job(%L::uuid, %L)', pg_temp.g(p_jk), p_reason)) $$;
+grant execute on function pg_temp.cancel_job(text, text, text) to public;
+create function pg_temp.rec(p_jk text, p_w text, p_col text default 'id') returns text language sql as $$
+  select pg_temp.sv2(format($q$select %s::text from public.compensation_records where application_id = %L order by created_at desc limit 1$q$, p_col, pg_temp.app(pg_temp.g(p_jk), pg_temp.g(p_w)))) $$;
+grant execute on function pg_temp.rec(text, text, text) to public;
+
+-- ================= people =================
+select pg_temp.put('eC', pg_temp.mk_employer(10001, 'restaurant', 9.5950, 76.5300, true)::text);     -- cancels (tier 2 and 3)
+select pg_temp.put('eP', pg_temp.mk_employer(10002, 'restaurant', 9.5951, 76.5301, true)::text);     -- previews
+select pg_temp.put('eU', pg_temp.mk_employer(10003, 'restaurant', 9.5952, 76.5302, true)::text);     -- removals
+select pg_temp.put('eB', pg_temp.mk_employer(10004, 'restaurant', 9.5953, 76.5303, true)::text);     -- the band
+select pg_temp.put('eK', pg_temp.mk_employer(10005, 'restaurant', 9.5954, 76.5304, true)::text);     -- completion
+select pg_temp.put('eN', pg_temp.mk_employer(10006, 'shop', 9.5955, 76.5305, false)::text);          -- a NEW employer
+select pg_temp.put('eX', pg_temp.mk_employer(10007, 'restaurant', 9.5956, 76.5306, true)::text);     -- a stranger
+select pg_temp.put('eD', pg_temp.mk_employer(10008, 'restaurant', 9.5957, 76.5307, true)::text);     -- deleted-worker scenario
+do $$ begin for i in 1..8 loop perform pg_temp.put('w' || i, pg_temp.mk_seeker(10010 + i)::text); end loop; end $$;
+select pg_temp.put('adm', pg_temp.mk_seeker(10031)::text); select pg_temp.put('mod', pg_temp.mk_seeker(10032)::text);
+select pg_temp.x(format($q$insert into app_private.admin_roles(user_id, role) values (%L, 'admin'), (%L, 'moderator')$q$, pg_temp.g('adm'), pg_temp.g('mod')));
+select pg_temp.x(format($q$update public.profiles set display_name = 'Arun Kumarsentinel' where id = %L$q$, pg_temp.g('w1')));
+select pg_temp.x(format($q$update public.profiles set display_name = 'Anu Menonsentinel' where id = %L$q$, pg_temp.g('w2')));
+select pg_temp.x(format($q$update public.profiles set display_name = 'Ravi' where id = %L$q$, pg_temp.g('w3')));
+insert into sentinels values ('worker phone w1', '919999910011'), ('worker phone w1 tail', '9999910011'), ('worker phone w2', '919999910012'), ('employer phone eC', '919999910001'), ('employer phone eC tail', '9999910001'),
+  ('employer phone eN', '919999910006'), ('country code', '+91'), ('wa.me', 'wa.me'), ('last name w1', 'Kumarsentinel'), ('last name w2', 'Menonsentinel'),
+  ('worker id w1', pg_temp.g('w1')::text), ('worker id w2', pg_temp.g('w2')::text), ('worker id w3', pg_temp.g('w3')::text), ('employer id eC', pg_temp.g('eC')::text), ('employer id eN', pg_temp.g('eN')::text);
+
+-- ================= the money: a tier 2 cancel owes three workers =================
+select pg_temp.booked('eC', 'JC', interval '5 hours', 3, 1, 800, 'w1,w2,w3');
+select pg_temp.put('cx', pg_temp.cancel_job('eC', 'JC')::text);
+select is(pg_temp.gt('cx')::jsonb ->> 'compensation_per_worker_inr', '200', 'fixture: a cancel 5 hours before the start owes Rs 200 each (a quarter of Rs 800)');
+select is(pg_temp.sv2($q$select count(*)::text from public.compensation_records where status = 'owed'$q$)::int >= 3, true, 'fixture: three records are owed');
+select pg_temp.put('mw1', pg_temp.cj('w1', 'public.my_compensation()')::text);
+select pg_temp.put('me1', pg_temp.cj('eC', 'public.my_compensation()')::text);
+select is(pg_temp.keys(pg_temp.gt('mw1')::jsonb), 'as_of,employer,ok,worker', 'my_compensation: exactly as_of, employer, ok, worker');
+select is(pg_temp.keys(pg_temp.gt('mw1')::jsonb -> 'worker'), 'items,owed_count,owed_total_inr', 'worker block: items, owed_count, owed_total_inr');
+select is(pg_temp.keys(pg_temp.gt('mw1')::jsonb -> 'worker' -> 'items' -> 0), 'amount_inr,application_id,auto_settles_at,can_settle,contact_allowed,contact_until,created_at,employer_name,job_start_at,job_title,record_id,settled_at,state',
+          'worker item: exactly the 13 documented keys (no tier, no phone, no employer or worker id)');
+select is(array[pg_temp.gt('mw1')::jsonb -> 'worker' ->> 'owed_total_inr', pg_temp.gt('mw1')::jsonb -> 'worker' ->> 'owed_count', pg_temp.gt('mw1')::jsonb -> 'worker' -> 'items' -> 0 ->> 'state', pg_temp.gt('mw1')::jsonb -> 'worker' -> 'items' -> 0 ->> 'amount_inr',
+                pg_temp.gt('mw1')::jsonb -> 'worker' -> 'items' -> 0 ->> 'can_settle'], array['200', '1', 'owed', '200', 'true'], 'the worker sees only their own amount and state');
+select is(pg_temp.gt('mw1')::jsonb -> 'employer', 'null'::jsonb, 'a user with no employer space gets employer: null');
+select is(pg_temp.keys(pg_temp.gt('me1')::jsonb -> 'employer'), 'cancels_late,flagged_review_count,items,owed_count,owed_total_inr,posting_blocked', 'employer block keys');
+select is(pg_temp.keys(pg_temp.gt('me1')::jsonb -> 'employer' -> 'items' -> 0), 'amount_inr,application_id,auto_settles_at,can_mark_paid,contact_state,contact_until,created_at,job_id,job_start_at,job_title,record_id,settled_at,state,worker_name',
+          'employer item: exactly the 14 documented keys (no seeker id, no tier, no phone)');
+select is(array[pg_temp.gt('me1')::jsonb -> 'employer' ->> 'owed_total_inr', pg_temp.gt('me1')::jsonb -> 'employer' ->> 'owed_count', pg_temp.gt('me1')::jsonb -> 'employer' ->> 'posting_blocked', pg_temp.gt('me1')::jsonb -> 'employer' ->> 'cancels_late'],
+          array['600', '3', 'true', 'false'], 'the employer owes Rs 600 to 3 workers, posting is blocked, no "Cancels late" yet');
+select is((select string_agg(i ->> 'worker_name', ',' order by i ->> 'worker_name') from jsonb_array_elements(pg_temp.gt('me1')::jsonb -> 'employer' -> 'items') i), 'Anu M.,Arun K.,Ravi', 'workers are first name and initial only');
+select is((select string_agg(distinct i ->> 'contact_state', ',') from jsonb_array_elements(pg_temp.gt('me1')::jsonb -> 'employer' -> 'items') i), 'available', 'a trusted employer has the contact of every owed worker (exception B)');
+select is((select string_agg(distinct (i ->> 'contact_allowed'), ',') from jsonb_array_elements(pg_temp.gt('mw1')::jsonb -> 'worker' -> 'items') i), 'true', 'and the owed worker has the employer contact');
+select is(pg_temp.ce('w1', 'public.my_compensation(0)'), 'PT422|INVALID_LIMIT|limit', 'my_compensation: limit 0');
+select is(pg_temp.ce('w1', 'public.my_compensation(101)'), 'PT422|INVALID_LIMIT|limit', 'my_compensation: limit 101');
+-- posting block, get_me, error amount
+select is(pg_temp.cjn('eC', 'public.get_me()') -> 'employer' ->> 'owed_total_inr', '600', 'get_me: owed_total_inr');
+select is(array[pg_temp.cjn('eC', 'public.get_me()') -> 'employer' ->> 'owed_count', pg_temp.cjn('eC', 'public.get_me()') -> 'employer' ->> 'posting_blocked', pg_temp.cjn('eC', 'public.get_me()') -> 'employer' ->> 'cancels_late'], array['3', 'true', 'false'], 'get_me: owed_count, posting_blocked, cancels_late');
+select is(pg_temp.ce('eC', format('public.post_job(%L::jsonb, gen_random_uuid())', pg_temp.job_json(now() + interval '3 days', 4, 2, 0, 800, 'business_premises', 9.5950, 76.5300, 'T210 blocked'))), 'PT403|COMPENSATION_OWED|owed_inr:600', 'COMPENSATION_OWED names the amount (hint owed_inr:600)');
+select is(pg_temp.cjn('w1', 'public.get_me()') -> 'employer', 'null'::jsonb, 'a worker has no employer block in get_me');
+-- compensation_id on my_applications
+select pg_temp.put('rec1', pg_temp.rec('JC', 'w1'));
+select is(pg_temp.cj('w1', 'public.my_applications(''closed'')') -> 'items' -> 0 ->> 'compensation_id', pg_temp.gt('rec1'), 'my_applications carries compensation_id (so "I received it" can name the record)');
+select is(array[pg_temp.cj('w1', 'public.my_applications(''closed'')') -> 'items' -> 0 ->> 'compensation_status', pg_temp.cj('w1', 'public.my_applications(''closed'')') -> 'items' -> 0 ->> 'compensation_inr',
+                pg_temp.cj('w1', 'public.my_applications(''closed'')') -> 'items' -> 0 ->> 'contact_allowed', pg_temp.cj('w1', 'public.my_applications(''closed'')') -> 'items' -> 0 ->> 'closed_reason'], array['owed', '200', 'true', 'job_cancelled'],
+          'the closed card: owed Rs 200, contact allowed (exception B), closed because the job was cancelled');
+select is(pg_temp.gt('mw1')::jsonb -> 'worker' -> 'items' -> 0 ->> 'record_id', pg_temp.gt('rec1'), 'my_compensation and my_applications name the same record');
+-- exception B in the lists matches get_contact, before and after 7 days
+select is((select i ->> 'contact_state' from jsonb_array_elements(pg_temp.cj('eC', format('public.list_applicants(%L::uuid, null, 50)', pg_temp.g('JC'))) -> 'items') i where i ->> 'application_id' = pg_temp.app(pg_temp.g('JC'), pg_temp.g('w1'))::text), 'available',
+          'L1: list_applicants shows contact_state available for a cancelled but owed worker');
+select is(pg_temp.ce('eC', format('public.get_contact(%L::uuid)', pg_temp.app(pg_temp.g('JC'), pg_temp.g('w1')))), 'ok', 'L1: ... and get_contact agrees');
+select is(pg_temp.ce('w1', format('public.get_contact(%L::uuid)', pg_temp.app(pg_temp.g('JC'), pg_temp.g('w1')))), 'ok', 'L1: ... for the worker too');
+select is(pg_temp.sv2(format($q$select count(*)::text from public.notifications where payload::text ~ '9199999100|9999910011' $q$)), '0', 'no notification carries a number');
+
+-- ================= settle calls: idempotent, INVALID_STATE, NOT_FOUND =================
+select pg_temp.put('r2', pg_temp.rec('JC', 'w2')); select pg_temp.put('r3', pg_temp.rec('JC', 'w3'));
+select is(pg_temp.cj('eC', format('public.employer_mark_compensation_paid(%L::uuid)', pg_temp.gt('r2'))) ->> 'changed', 'true', '"I paid": first tap');
+select is(pg_temp.cj('eC', format('public.employer_mark_compensation_paid(%L::uuid)', pg_temp.gt('r2'))), '{"status": "employer_marked_paid", "changed": false}'::jsonb, '"I paid": a second tap is a no-op, not NOT_FOUND');
+select is(pg_temp.ce('eX', format('public.employer_mark_compensation_paid(%L::uuid)', pg_temp.gt('r3'))), 'PT404|NOT_FOUND|', '"I paid" on someone else''s record: NOT_FOUND');
+select is(pg_temp.ce('w3', format('public.employer_mark_compensation_paid(%L::uuid)', pg_temp.gt('r3'))), 'PT404|NOT_FOUND|', '"I paid" by the worker: NOT_FOUND');
+select is(pg_temp.cj('w2', 'public.my_compensation()') -> 'worker' -> 'items' -> 0 ->> 'state', 'employer_says_paid', 'the worker sees "employer says paid"');
+select is(pg_temp.cj('w2', format('public.confirm_compensation_received(%L::uuid)', pg_temp.gt('r2'))) ->> 'changed', 'true', '"I received it": first tap');
+select is(pg_temp.cj('w2', format('public.confirm_compensation_received(%L::uuid)', pg_temp.gt('r2'))), '{"status": "received", "changed": false}'::jsonb, '"I received it": a second tap is a no-op');
+select is(pg_temp.ce('eC', format('public.employer_mark_compensation_paid(%L::uuid)', pg_temp.gt('r2'))), 'PT409|INVALID_STATE|', '"I paid" after it was received: INVALID_STATE');
+select is(pg_temp.ce('w2', format('public.waive_compensation(%L::uuid)', pg_temp.gt('r2'))), 'PT409|INVALID_STATE|', 'waive after received: INVALID_STATE');
+select is(pg_temp.ce('w1', format('public.confirm_compensation_received(%L::uuid)', pg_temp.gt('r2'))), 'PT404|NOT_FOUND|', 'someone else''s record: NOT_FOUND');
+select is(pg_temp.cj('w3', format('public.waive_compensation(%L::uuid)', pg_temp.gt('r3'))) ->> 'changed', 'true', 'waive: first tap');
+select is(pg_temp.cj('w3', format('public.waive_compensation(%L::uuid)', pg_temp.gt('r3'))) ->> 'changed', 'false', 'waive: repeat is a no-op');
+select is(pg_temp.ce('w3', format('public.confirm_compensation_received(%L::uuid)', pg_temp.gt('r3'))), 'PT409|INVALID_STATE|', 'received after waive: INVALID_STATE');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.cj('w3', 'public.my_compensation()') -> 'worker' -> 'items')), 0, 'a waived record is not shown to the worker');
+select is(jsonb_array_length(pg_temp.cj('eC', 'public.my_compensation()') -> 'employer' -> 'items'), 2, 'and a waived one leaves the employer list too (two rows: the received one and the owed one)');
+select is(pg_temp.cj('eC', 'public.my_compensation()') -> 'employer' ->> 'owed_total_inr', '200', 'the owed total is down to Rs 200');
+select is(pg_temp.ce('eC', format('public.post_job(%L::jsonb, gen_random_uuid())', pg_temp.job_json(now() + interval '3 days', 4, 2, 0, 800, 'business_premises', 9.5950, 76.5300, 'T210 blocked 2'))), 'PT403|COMPENSATION_OWED|owed_inr:200', 'still blocked: the hint now says Rs 200');
+-- no direct table access
+select pg_temp.as_user(pg_temp.g('eC'));
+select is(left(pg_temp.err('select * from public.compensation_records'), 5), '42501', 'RLS: the employer cannot read compensation_records (worker_id stays hidden)');
+select is(left(pg_temp.err('select worker_id from public.compensation_records'), 5), '42501', 'RLS: not worker_id either');
+select pg_temp.as_user(pg_temp.g('w1'));
+select is(left(pg_temp.err('select * from public.compensation_records'), 5), '42501', 'RLS: the worker reads it through my_compensation only');
+select pg_temp.as_su();
+select is(has_table_privilege('authenticated', 'public.compensation_records', 'select'), false, 'authenticated has no SELECT on compensation_records');
+select is((select count(*)::int from information_schema.column_privileges where table_name = 'compensation_records' and table_schema = 'public' and grantee = 'authenticated'), 0, 'and no column privilege');
+
+-- ================= auto-settle anchor: 7 days after CREATION =================
+select pg_temp.put('t0', pg_temp.sv2(format($q$select created_at::text from public.compensation_records where id = %L$q$, pg_temp.gt('rec1'))));
+select pg_temp.at(pg_temp.gt('t0')::timestamptz + interval '6 days 23 hours 59 minutes 59 seconds');
+select is(pg_temp.ce('w1', format('public.get_contact(%L::uuid)', pg_temp.app(pg_temp.g('JC'), pg_temp.g('w1')))), 'ok', 'day 6 + 23:59:59: the contact is still open');
+select pg_temp.x($q$select app_private.auto_settle_compensation()$q$);
+select is(pg_temp.rec('JC', 'w1', 'status'), 'owed', 'one second before 7 days: the record is not settled');
+select pg_temp.at(pg_temp.gt('t0')::timestamptz + interval '7 days');
+select is(pg_temp.sv2($q$select app_private.auto_settle_compensation()::text$q$)::int >= 1, true, 'exactly 7 days after creation the unpaid record is settled by the server (the employer never tapped "I paid")');
+select is(pg_temp.sv2(format($q$select status::text || ',' || auto_settled::text from public.compensation_records where id = %L$q$, pg_temp.gt('rec1'))), 'received,true', 'it is received and marked auto_settled');
+select is(pg_temp.ce('w1', format('public.get_contact(%L::uuid)', pg_temp.app(pg_temp.g('JC'), pg_temp.g('w1')))), 'PT403|NOT_ACCEPTED|', 'after the settlement the contact is closed');
+select is((select i ->> 'contact_state' from jsonb_array_elements(pg_temp.cj('eC', format('public.list_applicants(%L::uuid, null, 50)', pg_temp.g('JC'))) -> 'items') i where i ->> 'application_id' = pg_temp.app(pg_temp.g('JC'), pg_temp.g('w1'))::text), 'none', 'and so is contact_state in the list');
+select is(pg_temp.cj('w1', 'public.my_compensation()') -> 'worker' -> 'items' -> 0 ->> 'state', 'closed_automatically', 'the worker sees "closed automatically"');
+select is(pg_temp.cj('eC', 'public.my_compensation()') -> 'employer' ->> 'posting_blocked', 'false', 'the posting block is gone');
+select is(pg_temp.sv2(format($q$select count(*)::text from public.notifications where type = 'compensation_received' and payload ->> 'auto' = 'true' and user_id in (%L, %L)$q$, pg_temp.g('eC'), pg_temp.g('w1'))), '2', 'both sides are told it closed automatically');
+select pg_temp.at_clear();
+
+-- an "I paid" tap does not move the anchor
+select pg_temp.booked('eX', 'JX', interval '5 hours', 1, 0, 800, 'w4');
+select pg_temp.cancel_job('eX', 'JX');
+select pg_temp.put('t1', pg_temp.rec('JX', 'w4', 'created_at'));
+select pg_temp.at(pg_temp.gt('t1')::timestamptz + interval '6 days');
+select pg_temp.cj('eX', format('public.employer_mark_compensation_paid(%L::uuid)', pg_temp.rec('JX', 'w4')));
+select pg_temp.at(pg_temp.gt('t1')::timestamptz + interval '7 days');
+select pg_temp.x($q$select app_private.auto_settle_compensation()$q$);
+select is(pg_temp.rec('JX', 'w4', 'status'), 'received', 'tapping "I paid" on day 6 does not extend the 7 days');
+select pg_temp.at_clear();
+-- a deleted or banned worker never blocks an employer for ever
+select pg_temp.booked('eD', 'JD', interval '5 hours', 1, 0, 800, 'w5');
+select pg_temp.cancel_job('eD', 'JD');
+select pg_temp.x(format($q$update public.profiles set account_status = 'deleted' where id = %L$q$, pg_temp.g('w5')));
+select is(pg_temp.cj('eD', 'public.my_compensation()') -> 'employer' ->> 'posting_blocked', 'true', 'fixture: the employer is blocked by a record of a worker who then deletes the account');
+select pg_temp.at(pg_temp.rec('JD', 'w5', 'created_at')::timestamptz + interval '7 days 1 hour');
+select pg_temp.x($q$select app_private.auto_settle_compensation()$q$);
+select is(pg_temp.cj('eD', 'public.my_compensation()') -> 'employer' ->> 'posting_blocked', 'false', 'the server closes it after 7 days: no state blocks posting for ever');
+select pg_temp.at_clear();
+
+-- ================= cron schedules =================
+select is((select string_agg(jobname || '=' || schedule, ',' order by jobname) from cron.job where jobname in ('job-lifecycle', 'comp-autosettle', 'backup-release', 'payment-nudges')),
+          'backup-release=*/5 * * * *,comp-autosettle=27 * * * *,job-lifecycle=*/10 * * * *,payment-nudges=17 * * * *', 'cron: lifecycle every 10 minutes, auto-settle hourly at :27, backup release every 5 minutes, payment nudges hourly at :17');
+select is((select count(*)::int from cron.job where command ~ 'app_private.(run_job_lifecycle|auto_settle_compensation)\(\)'), 2, 'cron: the two functions are the ones the tests call');
+
+-- ================= whole-job cancel preview and the tier boundaries =================
+select pg_temp.booked('eP', 'JP', interval '20 days', 3, 1, 800, 'w1,w2');
+select pg_temp.put('stP', (select start_at::text from public.jobs where id = pg_temp.g('JP')));
+select pg_temp.put('pv', pg_temp.cj('eP', format('public.get_job_cancel_preview(%L::uuid)', pg_temp.g('JP')))::text);
+select is(pg_temp.keys(pg_temp.gt('pv')::jsonb), 'backup_count,base_inr,cap_inr,confirmed_count,emergency_available,hours_to_start,is_hourly,logged_on_record,next_tier_at,ok,pending_count,per_worker_inr,percent,tier,total_inr,will_block_posting,workers',
+          'cancel preview: exactly the 17 documented keys');
+select is(array[pg_temp.gt('pv')::jsonb ->> 'tier', pg_temp.gt('pv')::jsonb ->> 'per_worker_inr', pg_temp.gt('pv')::jsonb ->> 'total_inr', pg_temp.gt('pv')::jsonb ->> 'confirmed_count', pg_temp.gt('pv')::jsonb ->> 'will_block_posting', pg_temp.gt('pv')::jsonb ->> 'logged_on_record'],
+          array['0', '0', '0', '2', 'false', 'false'], 'twenty days ahead: tier 0, nothing owed, not logged');
+select ok((pg_temp.gt('pv')::jsonb ->> 'next_tier_at')::timestamptz = pg_temp.gt('stP')::timestamptz - interval '24 hours', 'next_tier_at is 24 hours before the start');
+select is((select string_agg(w ->> 'display_name', ',' order by w ->> 'display_name') from jsonb_array_elements(pg_temp.gt('pv')::jsonb -> 'workers') w), 'Anu M.,Arun K.', 'the workers are first name and initial');
+select is(pg_temp.keys(pg_temp.gt('pv')::jsonb -> 'workers' -> 0), 'amount_inr,display_name', 'a worker row has only a name and an amount (no id)');
+create function pg_temp.prev_at(p_when interval) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.at(pg_temp.gt('stP')::timestamptz - p_when); r := pg_temp.cj('eP', format('public.get_job_cancel_preview(%L::uuid)', pg_temp.g('JP'))); perform pg_temp.at_clear(); return r; end $$;
+grant execute on function pg_temp.prev_at(interval) to public;
+select is(pg_temp.prev_at(interval '24 hours') ->> 'tier', '0', 'E11: exactly 24:00:00 before the start is tier 0');
+select is(pg_temp.prev_at(interval '23 hours 59 minutes 59 seconds') ->> 'tier', '1', 'E11: 23:59:59 is tier 1');
+select is(array[pg_temp.prev_at(interval '20 hours') ->> 'per_worker_inr', pg_temp.prev_at(interval '20 hours') ->> 'will_block_posting', pg_temp.prev_at(interval '20 hours') ->> 'logged_on_record'], array['0', 'false', 'true'], 'tier 1: logged on the record, nothing owed, posting not blocked');
+select is(pg_temp.prev_at(interval '8 hours') ->> 'tier', '1', 'E11: exactly 8:00:00 is tier 1');
+select is(array[pg_temp.prev_at(interval '7 hours 59 minutes 59 seconds') ->> 'tier', pg_temp.prev_at(interval '7 hours 59 minutes 59 seconds') ->> 'per_worker_inr', pg_temp.prev_at(interval '7 hours 59 minutes 59 seconds') ->> 'total_inr',
+                pg_temp.prev_at(interval '7 hours 59 minutes 59 seconds') ->> 'percent', pg_temp.prev_at(interval '7 hours 59 minutes 59 seconds') ->> 'will_block_posting'], array['2', '200', '400', '25', 'true'],
+          'E11: 7:59:59 is tier 2: Rs 200 each, Rs 400 for two workers, 25 percent, posting would be blocked');
+select is(pg_temp.prev_at(interval '2 hours') ->> 'tier', '2', 'E11: exactly 2:00:00 is tier 2');
+select is(array[pg_temp.prev_at(interval '1 hour 59 minutes 59 seconds') ->> 'tier', pg_temp.prev_at(interval '1 hour 59 minutes 59 seconds') ->> 'per_worker_inr', pg_temp.prev_at(interval '1 hour 59 minutes 59 seconds') ->> 'percent',
+                pg_temp.prev_at(interval '1 hour 59 minutes 59 seconds') ->> 'next_tier_at'], array['3', '300', '50', null], 'E11: 1:59:59 is tier 3: half of Rs 800 is Rs 400, capped at Rs 300; no later tier');
+select is(pg_temp.ce('eX', format('public.get_job_cancel_preview(%L::uuid)', pg_temp.g('JP'))), 'PT404|NOT_FOUND|', 'cancel preview: another employer gets NOT_FOUND');
+select is(pg_temp.ce('w1', format('public.get_job_cancel_preview(%L::uuid)', pg_temp.g('JP'))), 'PT404|NOT_FOUND|', 'cancel preview: a worker gets NOT_FOUND');
+select is(pg_temp.ce('eP', 'public.get_job_cancel_preview(gen_random_uuid())'), 'PT404|NOT_FOUND|', 'cancel preview: an unknown job is the same');
+select pg_temp.at(pg_temp.gt('stP')::timestamptz + interval '1 minute');
+select is(pg_temp.ce('eP', format('public.get_job_cancel_preview(%L::uuid)', pg_temp.g('JP'))), 'PT409|INVALID_STATE|', 'cancel preview: a job that has started is INVALID_STATE');
+select pg_temp.at_clear();
+-- nobody confirmed: tier 0 whatever the time (S5a-Q10)
+select pg_temp.postc('eP', 'JE', pg_temp.job_json(now() + interval '3 hours', 4, 2, 0, 800, 'business_premises', 9.5958, 76.5308, 'T210 empty')); select pg_temp.as_su();
+select is(array[pg_temp.cj('eP', format('public.get_job_cancel_preview(%L::uuid)', pg_temp.g('JE'))) ->> 'tier', pg_temp.cj('eP', format('public.get_job_cancel_preview(%L::uuid)', pg_temp.g('JE'))) ->> 'total_inr'], array['0', '0'], 'S5a-Q10: with nobody confirmed a late cancel is free');
+-- the numbers of the BACKLOG
+select pg_temp.booked('eP', 'JM600', interval '21 days', 1, 0, 600, 'w3');
+select pg_temp.put('s600', (select start_at::text from public.jobs where id = pg_temp.g('JM600')));
+create function pg_temp.pv(p_jk text, p_when interval) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.at((select start_at from public.jobs where id = pg_temp.g(p_jk)) - p_when); r := pg_temp.cj('eP', format('public.get_job_cancel_preview(%L::uuid)', pg_temp.g(p_jk))); perform pg_temp.at_clear(); return r; end $$;
+grant execute on function pg_temp.pv(text, interval) to public;
+select is(array[pg_temp.pv('JM600', interval '5 hours') ->> 'per_worker_inr', pg_temp.pv('JM600', interval '1 hour') ->> 'per_worker_inr'], array['150', '300'], 'BACKLOG fixture: pay Rs 600 gives Rs 150 under 8 hours and Rs 300 under 2 hours');
+select pg_temp.booked('eP', 'JM2000', interval '22 days', 1, 0, 2000, 'w4');
+select is(pg_temp.pv('JM2000', interval '5 hours') ->> 'per_worker_inr', '300', 'BACKLOG fixture: pay Rs 2000 gives Rs 300 (the cap)');
+select pg_temp.postc('eP', 'JH10', pg_temp.job_json(now() + interval '23 days', 10, 1, 0, 100, 'business_premises', 9.5959, 76.5309, 'T210 hourly 10h') || '{"pay_type": "per_hour"}'::jsonb); select pg_temp.as_su();
+select pg_temp.x(format($q$update public.jobs set moderation_status = 'clear' where id = %L$q$, pg_temp.g('JH10')));
+select pg_temp.apply('w7', 'JH10'); select pg_temp.as_su(); select pg_temp.decide('eP', 'JH10', 'w7', 'accept'); select pg_temp.as_su();
+select is(array[pg_temp.pv('JH10', interval '5 hours') ->> 'base_inr', pg_temp.pv('JH10', interval '5 hours') ->> 'per_worker_inr', pg_temp.pv('JH10', interval '1 hour') ->> 'per_worker_inr', pg_temp.pv('JH10', interval '5 hours') ->> 'is_hourly'],
+          array['800', '200', '300', 'true'], 'BACKLOG fixture: hourly Rs 100 x 10 hours: base Rs 800 (8 hour cap), Rs 200 under 8 hours, Rs 300 under 2 hours (cap)');
+select pg_temp.postc('eP', 'JH15', pg_temp.job_json(now() + interval '24 days', 1.5, 1, 0, 100, 'business_premises', 9.5960, 76.5310, 'T210 hourly 1.5h') || '{"pay_type": "per_hour"}'::jsonb); select pg_temp.as_su();
+select pg_temp.x(format($q$update public.jobs set moderation_status = 'clear' where id = %L$q$, pg_temp.g('JH15')));
+select pg_temp.apply('w6', 'JH15'); select pg_temp.as_su(); select pg_temp.decide('eP', 'JH15', 'w6', 'accept'); select pg_temp.as_su();
+select is(array[pg_temp.pv('JH15', interval '5 hours') ->> 'base_inr', pg_temp.pv('JH15', interval '5 hours') ->> 'per_worker_inr'], array['150', '38'], 'BACKLOG: a 1.5 hour job at Rs 100 an hour has base Rs 150 (hours are not rounded up), a quarter is Rs 38');
+-- emergency reviews left
+select is(pg_temp.pv('JM600', interval '5 hours') ->> 'emergency_available', 'true', 'emergency reviews are available');
+
+-- ================= the employer band: 2 late cancels in 30 days =================
+select pg_temp.booked('eB', 'B1', interval '30 days', 1, 0, 800, 'w1');
+select pg_temp.booked('eB', 'B2', interval '31 days', 1, 0, 800, 'w2');
+select pg_temp.booked('eB', 'B3', interval '32 days', 2, 0, 800, 'w3');
+select pg_temp.put('stB1', (select start_at::text from public.jobs where id = pg_temp.g('B1'))); select pg_temp.put('stB2', (select start_at::text from public.jobs where id = pg_temp.g('B2')));
+create function pg_temp.late_flag() returns text language plpgsql as $$
+declare r text;
+begin r := pg_temp.cj('w4', format('public.get_job(%L::uuid)', pg_temp.g('B3')))::jsonb ->> 'employer_cancels_late'; return r; end $$;
+grant execute on function pg_temp.late_flag() to public;
+select is(pg_temp.late_flag(), 'false', 'band: no late cancel yet: employer_cancels_late is false in get_job');
+select pg_temp.at(pg_temp.gt('stB1')::timestamptz - interval '20 hours');
+select pg_temp.cancel_job('eB', 'B1');
+select is(pg_temp.late_flag(), 'false', 'band: one late cancel (tier 1) is not enough');
+select pg_temp.at(pg_temp.gt('stB2')::timestamptz - interval '20 hours');
+select pg_temp.cancel_job('eB', 'B2');
+select is(pg_temp.late_flag(), 'true', 'band: the second late cancel inside 30 days shows "Cancels late" (a yes or no, never a count)');
+select is(pg_temp.cj('eB', 'public.my_compensation()') -> 'employer' ->> 'cancels_late', 'true', 'band: the employer sees it on their own screen too');
+select is(pg_temp.cjn('eB', 'public.get_me()') -> 'employer' ->> 'cancels_late', 'true', 'band: and in get_me');
+select is((select count(*)::int from jsonb_object_keys(pg_temp.cj('w4', format('public.get_job(%L::uuid)', pg_temp.g('B3')))) k where k ~ 'cancel' and k <> 'employer_cancels_late'), 0, 'band: get_job carries no count, date or tier');
+select is(pg_temp.sv2(format($q$select count(*)::text from app_private.employer_incidents where employer_id = %L and tier = 1$q$, pg_temp.g('eB'))), '2', 'band: two tier 1 incidents recorded');
+select pg_temp.at(pg_temp.gt('stB1')::timestamptz - interval '20 hours' + interval '30 days' + interval '1 second');
+select is(pg_temp.sv2(format($q$select app_private.employer_cancels_late(%L)::text$q$, pg_temp.g('eB'))), 'false', 'band: 30 days after the first one it clears (only one is inside the window)');
+select pg_temp.at(pg_temp.gt('stB1')::timestamptz - interval '20 hours' + interval '30 days' - interval '1 second');
+select is(pg_temp.sv2(format($q$select app_private.employer_cancels_late(%L)::text$q$, pg_temp.g('eB'))), 'true', 'band: one second earlier both are still inside the window');
+select pg_temp.at_clear();
+
+-- ================= un-accept: reason kept, emergency is reviewed =================
+select pg_temp.booked('eU', 'U1', interval '25 days', 2, 1, 800, 'w1,w2');
+select pg_temp.put('stU1', (select start_at::text from public.jobs where id = pg_temp.g('U1')));
+select pg_temp.at(pg_temp.gt('stU1')::timestamptz - interval '5 hours');
+select pg_temp.put('uE', pg_temp.cj('eU', format('public.unaccept_worker(%L::uuid, ''emergency'')', pg_temp.app(pg_temp.g('U1'), pg_temp.g('w1'))))::text);
+select pg_temp.at_clear();
+select is(array[pg_temp.gt('uE')::jsonb ->> 'tier', pg_temp.gt('uE')::jsonb ->> 'compensation_inr', pg_temp.gt('uE')::jsonb ->> 'under_review'], array['2', '0', 'true'], 'un-accept at tier 2 with reason emergency: no amount, under review');
+select is(pg_temp.keys(pg_temp.gt('uE')::jsonb), 'compensation_inr,promoted_application_id,released_application_id,tier,under_review,worker_status', 'un-accept answer keys (under_review added)');
+select is(pg_temp.rec('U1', 'w1', 'status'), 'flagged_review', 'the record waits for the founder (flagged_review)');
+select is(pg_temp.sv2(format($q$select review_status || ',' || emergency_claimed::text from app_private.employer_incidents where application_id = %L$q$, pg_temp.app(pg_temp.g('U1'), pg_temp.g('w1')))), 'pending,true', 'the incident is pending review');
+select is(pg_temp.sv2(format($q$select reason_code || ',' || tier from app_private.removal_reasons where application_id = %L$q$, pg_temp.app(pg_temp.g('U1'), pg_temp.g('w1')))), 'emergency,2', 'the reason is kept (private table)');
+select is(pg_temp.sv2(format($q$select payload ->> 'compensation_inr' || ',' || (payload ->> 'under_review') from public.notifications where user_id = %L and type = 'worker_unaccepted'$q$, pg_temp.g('w1'))), '0,true', 'the worker is told nothing is owed yet and a check exists');
+select is(pg_temp.cj('w1', 'public.my_compensation()') -> 'worker' -> 'items' -> 0 ->> 'state', 'under_review', 'the worker sees "under review" and no amount');
+select is(pg_temp.cj('w1', 'public.my_compensation()') -> 'worker' -> 'items' -> 0 -> 'amount_inr', 'null'::jsonb, 'no amount under review');
+select is(pg_temp.cj('eU', 'public.my_compensation()') -> 'employer' ->> 'flagged_review_count', '1', 'the employer sees that one review waits');
+select is(pg_temp.cj('eU', 'public.my_compensation()') -> 'employer' ->> 'posting_blocked', 'false', 'an emergency under review does not block posting');
+select is(pg_temp.cj('eU', 'public.my_compensation()') -> 'employer' ->> 'owed_total_inr', '0', 'and adds nothing to the total');
+select is(pg_temp.ce('eU', format('public.post_job(%L::jsonb, gen_random_uuid())', pg_temp.job_json(now() + interval '3 days', 4, 2, 0, 800, 'business_premises', 9.5950, 76.5300, 'T210 post while review'))), 'ok', 'posting still works while a review waits');
+select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('stU1')::timestamptz - interval '5 hours');
+select is(pg_temp.cj('eU', format('public.unaccept_worker(%L::uuid, ''other'')', pg_temp.app(pg_temp.g('U1'), pg_temp.g('w2')))) ->> 'compensation_inr', '200', 'an ordinary reason at tier 2 owes Rs 200');
+select pg_temp.at_clear();
+select is(pg_temp.sv2(format($q$select reason_code from app_private.removal_reasons where application_id = %L$q$, pg_temp.app(pg_temp.g('U1'), pg_temp.g('w2')))), 'other', 'that reason is kept too');
+select is(pg_temp.cj('w2', 'public.my_compensation()') -> 'worker' -> 'items' -> 0 ->> 'state', 'owed', 'and it shows as owed');
+select is(pg_temp.ce('eU', 'public.my_compensation()') , 'ok', 'my_compensation answers');
+select is((select i ->> 'contact_state' from jsonb_array_elements(pg_temp.cj('eU', format('public.list_applicants(%L::uuid, null, 50)', pg_temp.g('U1'))) -> 'items') i where i ->> 'application_id' = pg_temp.app(pg_temp.g('U1'), pg_temp.g('w2'))::text), 'available', 'U1: exception B after an un-accept: the removed but owed worker keeps contact (list)');
+select is(pg_temp.ce('eU', format('public.get_contact(%L::uuid)', pg_temp.app(pg_temp.g('U1'), pg_temp.g('w2')))), 'ok', 'U1: ... and get_contact agrees');
+select is((select i ->> 'contact_allowed' from jsonb_array_elements(pg_temp.cj('w2', 'public.my_applications(''closed'')') -> 'items') i where i -> 'job' ->> 'title' = 'T210 U1'), 'true', 'U1: the worker card allows contact (flag only)');
+select is(pg_temp.sv2(format($q$select count(*)::text from app_private.rescue_windows where user_id = %L and source_job_id = %L$q$, pg_temp.g('w2'), pg_temp.g('U1'))), '1', 'U1: a removal under 24 hours opens the same-day rescue window for that worker');
+select is((select i ->> 'rescue_day' is not null from jsonb_array_elements(pg_temp.cj('w2', 'public.my_applications(''closed'')') -> 'items') i where i -> 'job' ->> 'title' = 'T210 U1'), true, 'U1: and my_applications names the rescue day');
+select pg_temp.as_user(pg_temp.g('eU'));
+select is(left(pg_temp.err('select * from app_private.removal_reasons'), 5), '42501', 'the removal reasons are not readable by the employer');
+select pg_temp.as_su();
+select is(pg_temp.sv2($q$select count(*)::text from public.notifications where payload::text ~* 'emergency'$q$), '0', 'no notification carries the word emergency');
+
+-- ================= attendance and completion =================
+select pg_temp.booked('eK', 'K1', interval '3 hours', 3, 1, 800, 'w1,w2,w3', 1);
+select pg_temp.put('stK1', (select start_at::text from public.jobs where id = pg_temp.g('K1'))); select pg_temp.put('enK1', (select end_at::text from public.jobs where id = pg_temp.g('K1')));
+select pg_temp.apply('w4', 'K1'); select pg_temp.as_su(); select pg_temp.decide('eK', 'K1', 'w4', 'accept'); select pg_temp.as_su();
+select is((select status::text from public.jobs where id = pg_temp.g('K1')), 'filled', 'fixture: K1 is filled (w4 is a backup)');
+select is(pg_temp.sv2(format($q$select status::text from public.applications where id = %L$q$, pg_temp.app(pg_temp.g('K1'), pg_temp.g('w4')))), 'backup', 'fixture: w4 is a backup');
+select pg_temp.at(pg_temp.gt('stK1')::timestamptz + interval '1 minute');
+select pg_temp.x($q$select app_private.release_unused_backups()$q$);
+select is(pg_temp.sv2(format($q$select status::text || ',' || decision_reason from public.applications where id = %L$q$, pg_temp.app(pg_temp.g('K1'), pg_temp.g('w4')))), 'released,unused_backup', 'A4: the unused backup is released when the job STARTS (the code the gap analysis recommended keeping)');
+select pg_temp.at_clear();
+select is((select i ->> 'closed_reason' from jsonb_array_elements(pg_temp.cj('w4', 'public.my_applications(''closed'')') -> 'items') i where i -> 'job' ->> 'title' = 'T210 K1'), 'not_needed', 'the worker card says they were not needed');
+select pg_temp.at(pg_temp.gt('stK1')::timestamptz + interval '30 minutes');
+select is(pg_temp.ce('eK', format('public.complete_job(%L::uuid, ''[]''::jsonb)', pg_temp.g('K1'))), 'PT409|NOT_ENDED|', 'before the end: NOT_ENDED');
+select is(pg_temp.cj('eK', format('public.list_applicants(%L::uuid)', pg_temp.g('K1'))) -> 'job' ->> 'can_complete', 'false', 'can_complete is false before the end');
+select pg_temp.at_clear();
+select pg_temp.at(pg_temp.gt('enK1')::timestamptz + interval '1 minute');
+select is(pg_temp.cj('eK', format('public.list_applicants(%L::uuid)', pg_temp.g('K1'))) -> 'job' ->> 'can_complete', 'true', 'can_complete is true after the end');
+select is((pg_temp.cj('eK', format('public.list_applicants(%L::uuid)', pg_temp.g('K1'))) -> 'job' ->> 'auto_complete_at')::timestamptz, pg_temp.gt('enK1')::timestamptz + interval '72 hours', 'auto_complete_at is end + 72 hours');
+select is((select i ->> 'awaiting_completion' from jsonb_array_elements(pg_temp.cj('w1', 'public.my_applications(''confirmed'')') -> 'items') i where i -> 'job' ->> 'title' = 'T210 K1'), 'true', 'the worker card says the employer has not marked attendance yet');
+create function pg_temp.att(p_json text) returns text language plpgsql as $$
+begin return pg_temp.ce('eK', format('public.complete_job(%L::uuid, %L::jsonb)', pg_temp.g('K1'), p_json)); end $$;
+grant execute on function pg_temp.att(text) to public;
+select is(pg_temp.att('{"a": 1}'), 'PT422|INVALID_PAYLOAD|', 'attendance: an object is not an array');
+select is(pg_temp.att('[{"application_id": "' || pg_temp.app(pg_temp.g('K1'), pg_temp.g('w1')) || '"}]'), 'PT422|INVALID_PAYLOAD|', 'attendance: a missing attended is INVALID_PAYLOAD (it used to count as a no-show)');
+select is(pg_temp.att('[{"application_id": "' || pg_temp.app(pg_temp.g('K1'), pg_temp.g('w1')) || '", "attended": null}]'), 'PT422|INVALID_PAYLOAD|', 'attendance: attended null is INVALID_PAYLOAD');
+select is(pg_temp.att('[{"application_id": "' || pg_temp.app(pg_temp.g('K1'), pg_temp.g('w1')) || '", "attended": "yes"}]'), 'PT422|INVALID_PAYLOAD|', 'attendance: attended "yes" is INVALID_PAYLOAD');
+select is(pg_temp.att('[{"application_id": "not-a-uuid", "attended": true}]'), 'PT422|INVALID_PAYLOAD|', 'attendance: a bad id is INVALID_PAYLOAD, not a raw cast error');
+select is(pg_temp.att('[1, 2]'), 'PT422|INVALID_PAYLOAD|', 'attendance: elements that are not objects');
+select is(pg_temp.att('[{"application_id": "' || pg_temp.app(pg_temp.g('K1'), pg_temp.g('w1')) || '", "attended": true}, {"application_id": "' || pg_temp.app(pg_temp.g('K1'), pg_temp.g('w1')) || '", "attended": false}]'), 'PT422|INVALID_PAYLOAD|', 'attendance: the same worker twice');
+select is(pg_temp.att('[{"application_id": "' || pg_temp.app(pg_temp.g('K1'), pg_temp.g('w4')) || '", "attended": true}]'), 'PT422|INVALID_PAYLOAD|', 'attendance: a released backup in the list is INVALID_PAYLOAD (it used to be ignored)');
+select is(pg_temp.att('[{"application_id": "' || gen_random_uuid() || '", "attended": true}]'), 'PT422|INVALID_PAYLOAD|', 'attendance: an unknown id');
+select is(pg_temp.att('[{"application_id": "' || pg_temp.app(pg_temp.g('K1'), pg_temp.g('w1')) || '", "attended": true}]'), 'PT422|ATTENDANCE_INCOMPLETE|', 'attendance: not everyone marked is ATTENDANCE_INCOMPLETE');
+select is((select status::text from public.jobs where id = pg_temp.g('K1')), 'filled', 'refused completions changed nothing');
+select pg_temp.at_clear();
+-- one second before +72 h: the employer's own completion is a normal one
+select pg_temp.at(pg_temp.gt('enK1')::timestamptz + interval '71 hours 59 minutes 59 seconds');
+select is(pg_temp.cj('eK', format('public.complete_job(%L::uuid, %L::jsonb)', pg_temp.g('K1'), jsonb_build_array(
+          jsonb_build_object('application_id', pg_temp.app(pg_temp.g('K1'), pg_temp.g('w1')), 'attended', true), jsonb_build_object('application_id', pg_temp.app(pg_temp.g('K1'), pg_temp.g('w2')), 'attended', true),
+          jsonb_build_object('application_id', pg_temp.app(pg_temp.g('K1'), pg_temp.g('w3')), 'attended', false))::text)) ->> 'status', 'completed', 'A5: completing one second before +72 hours works');
+select is((select auto_closed::text from public.jobs where id = pg_temp.g('K1')), 'false', 'A5: and it is NOT an automatic completion');
+select is(pg_temp.sv2(format($q$select count(*)::text from public.notifications where type = 'rate_prompt' and (payload ->> 'job_id') = %L$q$, pg_temp.g('K1')::text)), '3', 'A5: the rating prompts fire (two workers and the employer), as in a normal completion');
+select pg_temp.x($q$select app_private.run_job_lifecycle()$q$);
+select is(pg_temp.sv2(format($q$select count(*)::text from public.notifications where type = 'job_auto_completed' and (payload ->> 'job_id') = %L$q$, pg_temp.g('K1')::text)), '0', 'A5: the lifecycle tick does not auto-close a completed job');
+select pg_temp.at_clear();
+select is(pg_temp.cj('w1', 'public.my_applications(''done'')') -> 'items' -> 0 ->> 'outcome', 'attended', 'Done bucket: the worker marked present sees outcome attended');
+select is(pg_temp.cj('w3', 'public.my_applications(''done'')') -> 'items' -> 0 ->> 'outcome', 'no_show', 'Done bucket: outcome no_show');
+select is(pg_temp.cj('w1', 'public.my_applications()') -> 'counts' ->> 'done', '1', 'counts carry done');
+select is(pg_temp.cj('w1', 'public.my_applications(''done'')') -> 'items' -> 0 ->> 'bucket', 'done', 'bucket done');
+select is(pg_temp.cj('w1', 'public.my_applications(''done'')') -> 'items' -> 0 ->> 'closed_automatically', 'false', 'not closed automatically');
+select is(pg_temp.ce('w1', 'public.my_applications(''weekly'')'), 'PT422|INVALID_FILTER|bucket', 'my_applications: weekly is still invalid');
+select pg_temp.put('LK', pg_temp.cj('eK', format('public.list_applicants(%L::uuid, null, 50)', pg_temp.g('K1')))::text);
+select is((select string_agg(i ->> 'attendance', ',' order by i ->> 'attendance') from jsonb_array_elements(pg_temp.gt('LK')::jsonb -> 'items') i where i ->> 'status' in ('attended', 'no_show')), 'attended,attended,no_show', 'list_applicants: marked workers show their mark');
+select is(pg_temp.gt('LK')::jsonb -> 'counts', '{"pending": 0, "confirmed": 3, "backup": 0, "closed": 1}'::jsonb, 'list_applicants: marked workers stay in the confirmed group (3), the released backup is closed (1)');
+select is(jsonb_array_length(pg_temp.cj('eK', format('public.list_applicants(%L::uuid, ''confirmed'', 50)', pg_temp.g('K1'))) -> 'items'), 3, 'the confirmed chip holds the marked workers');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.gt('LK')::jsonb -> 'items') i where (i ->> 'can_correct_until') is not null), 3, 'each marked worker has can_correct_until while the 48 hours last');
+select is(pg_temp.gt('LK')::jsonb -> 'job' ->> 'completed_at' is not null and pg_temp.gt('LK')::jsonb -> 'job' ->> 'auto_closed' = 'false', true, 'the job header says completed, not automatically');
+-- correction window
+select pg_temp.put('mk', pg_temp.sv2(format($q$select attendance_marked_at::text from public.applications where id = %L$q$, pg_temp.app(pg_temp.g('K1'), pg_temp.g('w3')))));
+select pg_temp.at(pg_temp.gt('mk')::timestamptz + interval '48 hours');
+select is(pg_temp.cj('eK', format('public.mark_attendance(%L::uuid, true)', pg_temp.app(pg_temp.g('K1'), pg_temp.g('w3')))) ->> 'status', 'attended', 'exactly 48 hours after the marking a correction still works');
+select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('mk')::timestamptz + interval '48 hours 1 second');
+select is(pg_temp.ce('eK', format('public.mark_attendance(%L::uuid, false)', pg_temp.app(pg_temp.g('K1'), pg_temp.g('w3')))), 'PT409|CORRECTION_WINDOW_CLOSED|', '48 hours + 1 second: CORRECTION_WINDOW_CLOSED');
+select is(pg_temp.cj('eK', format('public.list_applicants(%L::uuid, ''confirmed'', 50)', pg_temp.g('K1'))) -> 'items' -> 0 -> 'can_correct_until', 'null'::jsonb, 'after the window can_correct_until is null (the rows go read only)');
+select pg_temp.at_clear();
+-- the late tick: +80 h with nobody having marked anything
+select pg_temp.x(format($q$update public.profiles set account_status = 'active' where id = %L$q$, pg_temp.g('w5')));
+select pg_temp.booked('eK', 'K2', interval '3 hours', 2, 0, 800, 'w6,w7', 1);
+select pg_temp.put('enK2', (select end_at::text from public.jobs where id = pg_temp.g('K2')));
+select pg_temp.at(pg_temp.gt('enK2')::timestamptz + interval '71 hours 59 minutes 59 seconds');
+select pg_temp.x($q$select app_private.run_job_lifecycle()$q$);
+select is((select status::text from public.jobs where id = pg_temp.g('K2')), 'filled', 'A3: one second before +72 hours the job is not auto-completed');
+select pg_temp.at(pg_temp.gt('enK2')::timestamptz + interval '80 hours');
+select pg_temp.x($q$select app_private.run_job_lifecycle()$q$);
+select is(pg_temp.sv2(format($q$select string_agg(split_part(dedupe_key, ':', 1), ',' order by dedupe_key) from public.notifications where user_id = %L and dedupe_key in ('attn1:' || %L, 'attn2:' || %L, 'autoc:' || %L)$q$, pg_temp.g('eK'), pg_temp.g('K2'), pg_temp.g('K2'), pg_temp.g('K2'))), 'attn1,attn2,autoc', 'a tick at +80 hours writes all three events in one run (reminder 1, reminder 2, auto-complete)');
+select is((select status::text || ',' || auto_closed::text from public.jobs where id = pg_temp.g('K2')), 'completed,true', 'and the job is closed automatically');
+select pg_temp.x($q$select app_private.run_job_lifecycle()$q$);
+select is(pg_temp.sv2(format($q$select count(*)::text from public.notifications where dedupe_key like 'autoc:%%' and dedupe_key = 'autoc:' || %L$q$, pg_temp.g('K2'))), '1', 'a second tick adds nothing (idempotent)');
+select is(pg_temp.ce('eK', format('public.mark_attendance(%L::uuid, true)', pg_temp.app(pg_temp.g('K2'), pg_temp.g('w6')))), 'PT409|INVALID_STATE|', 'S5a-Q23: no marking after an automatic completion');
+select pg_temp.at_clear();
+select is(pg_temp.cj('w6', 'public.my_applications(''done'')') -> 'items' -> 0 ->> 'outcome', 'not_marked', 'Done bucket: an automatically closed job shows outcome not_marked');
+select is(pg_temp.cj('w6', 'public.my_applications(''done'')') -> 'items' -> 0 ->> 'closed_automatically', 'true', 'and closed_automatically true');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.cj('w6', 'public.my_applications(''confirmed'')') -> 'items') i where i -> 'job' ->> 'title' = 'T210 K2'), 0, 'it is no longer in Confirmed');
+
+-- ================= the founder side =================
+select pg_temp.put('ri', pg_temp.sv2(format($q$select id::text from app_private.employer_incidents where application_id = %L$q$, pg_temp.app(pg_temp.g('U1'), pg_temp.g('w1')))));
+select pg_temp.put('LI', pg_temp.aj('adm', 'aal2', 0, 'public.admin_list_compensation_issues(50, null, ''review'')')::text);
+select is(pg_temp.keys(pg_temp.gt('LI')::jsonb), 'items,next_cursor,ok,reviews_waiting', 'admin list: exactly items, next_cursor, ok, reviews_waiting');
+select is(pg_temp.keys(pg_temp.gt('LI')::jsonb -> 'items' -> 0), 'created_at,employer_name,hours_before,id,job_title,kind,per_worker_inr,reason_code,source,tier,total_inr,worker_name,workers', 'admin list rows: the 13 documented keys (no phone, no user id)');
+select is(array[pg_temp.gt('LI')::jsonb -> 'items' -> 0 ->> 'kind', pg_temp.gt('LI')::jsonb -> 'items' -> 0 ->> 'source', pg_temp.gt('LI')::jsonb -> 'items' -> 0 ->> 'worker_name', pg_temp.gt('LI')::jsonb -> 'items' -> 0 ->> 'per_worker_inr',
+                pg_temp.gt('LI')::jsonb -> 'items' -> 0 ->> 'reason_code', pg_temp.gt('LI')::jsonb -> 'items' -> 0 ->> 'id'], array['review', 'unaccept', 'Arun K.', '200', 'emergency', pg_temp.gt('ri')], 'a pending emergency removal: kind, source, worker as first name and initial, the amount that may be owed');
+select is(pg_temp.ae('adm', 'aal1', 0, 'public.admin_list_compensation_issues()'), 'PT403|FORBIDDEN|', 'admin list: aal1 is FORBIDDEN');
+select is(pg_temp.ae('mod', 'aal2', 0, 'public.admin_list_compensation_issues()'), 'PT403|FORBIDDEN|', 'admin list: a moderator is FORBIDDEN');
+select is(pg_temp.ae('eU', 'aal2', 0, 'public.admin_list_compensation_issues()'), 'PT403|FORBIDDEN|', 'admin list: the employer is FORBIDDEN');
+select is(pg_temp.ae('adm', 'aal2', 0, 'public.admin_list_compensation_issues(0)'), 'PT422|INVALID_LIMIT|limit', 'admin list: limit 0');
+select is(pg_temp.ae('adm', 'aal2', 0, 'public.admin_list_compensation_issues(10, ''ZZSENT'')'), 'PT422|INVALID_CURSOR|cursor', 'admin list: a bad cursor');
+select is(pg_temp.ae('adm', 'aal2', 0, 'public.admin_list_compensation_issues(10, null, ''ZZSENT'')'), 'PT422|INVALID_FILTER|kind', 'admin list: a bad kind');
+select is(pg_temp.aj('adm', 'aal2', 0, 'public.admin_dashboard_counts()') ->> 'compensation_reviews_to_decide', '1', 'dashboard: one review waits');
+select is(pg_temp.aj('mod', 'aal2', 0, 'public.admin_dashboard_counts()') -> 'compensation_reviews_to_decide', 'null'::jsonb, 'dashboard: a moderator gets null');
+select is(pg_temp.ae('adm', 'aal2', 301, format('public.admin_resolve_cancel_review(%L::uuid, ''upheld'')', pg_temp.gt('ri'))), 'PT403|REAUTH_REQUIRED|reauth', 'resolve: an old code is REAUTH_REQUIRED');
+select is(pg_temp.ae('mod', 'aal2', 0, format('public.admin_resolve_cancel_review(%L::uuid, ''upheld'')', pg_temp.gt('ri'))), 'PT403|FORBIDDEN|', 'resolve: a moderator is FORBIDDEN');
+select is(pg_temp.ae('adm', 'aal2', 0, format('public.admin_resolve_cancel_review(%L::uuid, ''maybe'')', pg_temp.gt('ri'))), 'PT422|INVALID_OUTCOME|', 'resolve: a bad outcome');
+select is(pg_temp.ae('adm', 'aal2', 0, 'public.admin_resolve_cancel_review(gen_random_uuid(), ''upheld'')'), 'PT404|NOT_FOUND|', 'resolve: an unknown incident');
+select is(pg_temp.ae('adm', 'aal2', 0, 'public.admin_resolve_cancel_review(null, ''upheld'')'), 'PT422|INVALID_PAYLOAD|', 'resolve: a null id');
+select pg_temp.as_anon();
+select is(pg_temp.err('select public.admin_resolve_cancel_review(gen_random_uuid(), ''upheld'')'), '42501|permission denied for function admin_resolve_cancel_review|', 'anon has no execute grant');
+select pg_temp.as_su();
+select is(pg_temp.sv2($q$select count(*)::text from app_private.audit_log where action = 'resolve_cancel_review' and created_at = now()$q$), '0', 'refused calls wrote no audit row');
+select pg_temp.put('rr', pg_temp.aj('adm', 'aal2', 10, format('public.admin_resolve_cancel_review(%L::uuid, ''upheld'')', pg_temp.gt('ri')))::text);
+select is(pg_temp.gt('rr')::jsonb, jsonb_build_object('ok', true, 'id', pg_temp.gt('ri'), 'outcome', 'upheld', 'changed', true, 'records', 1), 'resolve upheld: {ok, id, outcome, changed, records}');
+select is(pg_temp.rec('U1', 'w1', 'status'), 'owed', 'upheld: the record is now owed');
+select is(pg_temp.sv2(format($q$select (created_at = now())::text from public.compensation_records where id = %L$q$, pg_temp.rec('U1', 'w1'))), 'true', 'upheld: the contact window and the 7 days start at the decision');
+select is(pg_temp.cj('eU', 'public.my_compensation()') -> 'employer' ->> 'posting_blocked', 'true', 'upheld: the employer is blocked until it is settled');
+select is(pg_temp.sv2(format($q$select count(*)::text from public.notifications where type = 'compensation_owed' and user_id = %L$q$, pg_temp.g('w1'))), '1', 'upheld: the worker is told');
+select is(pg_temp.sv2(format($q$select count(*)::text || '|' || min(details::text) from app_private.audit_log where action = 'resolve_cancel_review' and target_id = %L$q$, pg_temp.gt('ri'))), '1|{"outcome": "upheld"}', 'one audit row with the outcome only (no amount, no reason)');
+select is(pg_temp.aj('adm', 'aal2', 10, format('public.admin_resolve_cancel_review(%L::uuid, ''upheld'')', pg_temp.gt('ri'))) ->> 'changed', 'false', 'a repeat of the same outcome is a no-op');
+select is(pg_temp.ae('adm', 'aal2', 10, format('public.admin_resolve_cancel_review(%L::uuid, ''waived'')', pg_temp.gt('ri'))), 'PT409|INVALID_STATE|', 'the other outcome after a decision is INVALID_STATE');
+select is(pg_temp.aj('adm', 'aal2', 0, 'public.admin_dashboard_counts()') ->> 'compensation_reviews_to_decide', '0', 'dashboard: no review waits');
+-- waived: void, no band, no block
+select pg_temp.booked('eN', 'N1', interval '5 hours', 1, 0, 800, 'w8');
+select pg_temp.put('stN', (select start_at::text from public.jobs where id = pg_temp.g('N1')));
+select is(pg_temp.cjn('eN', 'public.get_me()') -> 'employer' ->> 'tier', 'new', 'fixture: eN is a new employer');
+select pg_temp.cancel_job('eN', 'N1', 'emergency');
+select is(pg_temp.rec('N1', 'w8', 'status'), 'flagged_review', 'fixture: an emergency cancel under 8 hours is flagged for review');
+select pg_temp.put('ri2', pg_temp.sv2(format($q$select id::text from app_private.employer_incidents where job_id = %L$q$, pg_temp.g('N1'))));
+select is(pg_temp.aj('adm', 'aal2', 0, format('public.admin_resolve_cancel_review(%L::uuid, ''waived'')', pg_temp.gt('ri2'))) ->> 'records', '1', 'resolve waived: one record');
+select is(pg_temp.rec('N1', 'w8', 'status'), 'void', 'waived: the record is void');
+select is(jsonb_array_length(pg_temp.cj('w8', 'public.my_compensation()') -> 'worker' -> 'items'), 0, 'a voided record disappears for the worker');
+select is(pg_temp.sv2(format($q$select review_status from app_private.employer_incidents where id = %L$q$, pg_temp.gt('ri2'))), 'waived', 'the incident is waived (it does not count toward the band)');
+select is(pg_temp.cj('eN', 'public.my_compensation()') -> 'employer' ->> 'posting_blocked', 'false', 'waived: not blocked');
+-- a third emergency claim in 90 days is ordinary
+select pg_temp.put('claims', pg_temp.sv2(format($q$select count(*)::text from app_private.employer_incidents where employer_id = %L and emergency_claimed$q$, pg_temp.g('eN'))));
+select is(pg_temp.gt('claims'), '1', 'the cancel counted as one emergency claim');
+-- auto-settled records show in the founder list
+select pg_temp.put('LA', pg_temp.aj('adm', 'aal2', 0, 'public.admin_list_compensation_issues(50, null, ''auto_settled'')')::text);
+select is((select count(*)::int from jsonb_array_elements(pg_temp.gt('LA')::jsonb -> 'items') i where i ->> 'kind' = 'auto_settled'), (select count(*)::int from public.compensation_records where auto_settled and settled_at > now() - interval '60 days')::int,
+          'the founder list shows every record the server closed by itself (last 60 days)');
+select is((pg_temp.aj('adm', 'aal2', 0, 'public.admin_list_compensation_issues(1)') ->> 'next_cursor') is not null, true, 'paging: a page of 1 has a cursor when more wait');
+create function pg_temp.walk_issues() returns int language plpgsql as $$
+declare r jsonb; cur text; n int := 0; pages int := 0;
+begin
+  loop
+    r := pg_temp.aj('adm', 'aal2', 0, format('public.admin_list_compensation_issues(1, %L)', cur)); n := n + jsonb_array_length(r -> 'items'); cur := r ->> 'next_cursor'; pages := pages + 1; exit when cur is null or pages > 30;
+  end loop;
+  return n;
+end $$;
+grant execute on function pg_temp.walk_issues() to public;
+select is(pg_temp.walk_issues(), jsonb_array_length(pg_temp.aj('adm', 'aal2', 0, 'public.admin_list_compensation_issues(100)') -> 'items'), 'paging: walking one by one visits every row once');
+
+-- ================= nothing leaks =================
+select cmp_ok((select count(*)::int from corpus), '>=', 80, 'scan: at least 80 response bodies collected');
+select is((select string_agg(distinct s.label, ', ') from corpus c, sentinels s where position(s.s in c.t) > 0), null, 'scan: no phone, last name, worker id or employer id in any money, list, preview or admin body');
+select is((select count(*)::int from corpus c where regexp_replace(regexp_replace(regexp_replace(c.t, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '', 'g'), '[0-9]*[.][0-9]+', '', 'g'), '[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9:.+Z-]*)?', '', 'g') ~ '[0-9]{8,}'), 0, 'scan: no run of 8 or more digits');
+create temp table corpus_self(t text);
+insert into corpus_self select 'x ' || s || ' y' from sentinels;
+select is((select count(*)::int from corpus_self c, sentinels s where position(s.s in c.t) > 0 and c.t = 'x ' || s.s || ' y'), (select count(*)::int from sentinels), 'scan self-test: every planted sentinel is found');
+select is((select count(*)::int from corpus where t ~* '(cancel_kind|apply_count|"seeker_id"|"worker_id"|"employer_id")'), 0, 'scan: no worker_id, employer_id, seeker_id, cancel_kind or apply_count key in any body');
+select is((select count(*)::int from app_private.ci_gate_violations()), 0, 'gates 1 to 9 return no row');
+select is((select string_agg(name || ':' || status, ',' order by name) from app_private.rpc_catalogue where name in ('my_compensation', 'get_job_cancel_preview', 'admin_list_compensation_issues', 'admin_resolve_cancel_review')),
+          'admin_list_compensation_issues:written,admin_resolve_cancel_review:written,get_job_cancel_preview:written,my_compensation:written', 'catalogue entries written');
+
+select finish();
+rollback;

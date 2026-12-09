@@ -86,7 +86,7 @@ select pg_temp.as_user(pg_temp.g('e'));
 select pg_temp.at(pg_temp.gt('endK')::timestamptz + interval '1 minute' + interval '48 hours');
 select is(public.mark_attendance(pg_temp.g('a2'), true) ->> 'status', 'attended', 'T-E02: exactly 48 h after the marking the correction is still allowed');
 select pg_temp.at(pg_temp.gt('endK')::timestamptz + interval '1 minute' + interval '48 hours 1 second');
-select throws_ok(format($$select public.mark_attendance(%L, false)$$, pg_temp.g('a2')), 'PT409', 'INVALID_STATE', 'T-E02: 48 h + 1 s after the marking the correction is refused (the flip did not slide the window)');
+select throws_ok(format($$select public.mark_attendance(%L, false)$$, pg_temp.g('a2')), 'PT409', 'CORRECTION_WINDOW_CLOSED', 'T-E02: 48 h + 1 s after the marking the correction is refused (the flip did not slide the window)');
 -- rating window
 select pg_temp.at((select completed_at + interval '7 days' from public.jobs where id = pg_temp.g('jK')));
 select pg_temp.as_user(pg_temp.g('s2'));

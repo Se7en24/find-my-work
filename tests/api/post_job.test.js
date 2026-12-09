@@ -226,8 +226,8 @@ const MASK = /^\+91 [0-9]{2}xxx xx[0-9]{3}$/;
     check(r.body[0].status === 'cancelled', 'S2-76: the post is cancelled for the owner', r.body);
     r = await rpc('cancel_job', A.token, { p_job_id: job2, p_reason_code: 'other' });
     check(isErr(r, 409, 'INVALID_STATE'), 'S2-76: a second cancel is HTTP 409 INVALID_STATE', r);
-    r = await get('compensation_records?select=id&employer_id=eq.' + A.id, A.token);
-    check(r.status === 200 && r.body.length === 0, 'S2-76: no compensation record exists', r);
+    r = await rpc('my_compensation', A.token, {});
+    check(r.status === 200 && r.body.employer.items.length === 0 && r.body.employer.owed_total_inr === 0, 'S2-76: no compensation record exists (read through my_compensation, the table is closed since slice 5a)', r.body);
 
     // ---------- household: sentinel run ----------
     console.log('\n[household sentinel run (S2-46)]');

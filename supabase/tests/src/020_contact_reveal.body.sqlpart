@@ -92,7 +92,7 @@ savepoint sp_comp;
 select pg_temp.at((select start_at - interval '5 hours' from public.jobs where id = pg_temp.g('jT')));
 select pg_temp.as_user(pg_temp.g('et'));
 select is(public.cancel_job(pg_temp.g('jT'), 'no_longer_needed') ->> 'tier', '2', 'D17b: cancel 5 h before start is tier 2');
-select pg_temp.put('cr1', (select id::text from public.compensation_records where application_id = pg_temp.g('a1')));
+select pg_temp.put('cr1', pg_temp.sv(format($q$select id::text from public.compensation_records where application_id = %L$q$, pg_temp.g('a1'))));
 select is(public.get_contact(pg_temp.g('a1')) ->> 'via', 'compensation', 'D17b: employer keeps the worker number via the compensation exception (trusted: no confirmation gate)');
 select pg_temp.as_user(pg_temp.g('s1'));
 select is(public.get_contact(pg_temp.g('a1')) ->> 'via', 'compensation', 'D17b: worker keeps the employer number via the compensation exception');
@@ -101,10 +101,10 @@ select is(pg_temp.sv(format($q$select count(*)::text from app_private.contact_re
 select pg_temp.as_user(pg_temp.g('s4'));
 select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a4')), 'PT403', 'NOT_ACCEPTED', 'D17b: a backup gets no compensation contact');
 -- day 7 boundary measured from the record created_at (a now() column, not clock)
-select pg_temp.at((select created_at + interval '6 days 23 hours 59 minutes 59 seconds' from public.compensation_records where id = pg_temp.g('cr1')));
+select pg_temp.at(pg_temp.sv(format($q$select (created_at + interval '6 days 23 hours 59 minutes 59 seconds')::text from public.compensation_records where id = %L$q$, pg_temp.g('cr1')))::timestamptz);
 select pg_temp.as_user(pg_temp.g('s1'));
 select is(public.get_contact(pg_temp.g('a1')) ->> 'via', 'compensation', 'D17b: still allowed at created_at + 6d23h59m59s');
-select pg_temp.at((select created_at + interval '7 days 1 second' from public.compensation_records where id = pg_temp.g('cr1')));
+select pg_temp.at(pg_temp.sv(format($q$select (created_at + interval '7 days 1 second')::text from public.compensation_records where id = %L$q$, pg_temp.g('cr1')))::timestamptz);
 select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT403', 'NOT_ACCEPTED', 'D17b: denied after 7 days');
 select pg_temp.at_clear();
 -- settlement ends it early

@@ -188,7 +188,7 @@ select is(pg_temp.dd('dash0', 'dash1', array['today', 'new_seekers']), 4, 'dashb
 select ok((pg_temp.gt('dash1')::jsonb ->> 'oldest_employer_wait_at')::timestamptz <= now() - interval '25 seconds', 'dashboard: oldest_employer_wait_at is the oldest waiting employer');
 select ok((pg_temp.gt('dash1')::jsonb ->> 'soonest_held_start')::timestamptz <= now() + interval '5 hours 1 minute', 'dashboard: soonest_held_start is at most the earliest fixture start');
 select is((select array_agg(k order by k collate "C") from jsonb_object_keys(pg_temp.gt('dash1')::jsonb) k),
-          array['as_of','cancel_reasons_to_review','employers_waiting','held_jobs','held_starting_24h','ok','oldest_employer_wait_at','pay_flagged','soonest_held_start','today'], 'SA-50: exactly the documented keys (aggregates, no ids, no phones)');
+          array['as_of','cancel_reasons_to_review','compensation_reviews_to_decide','employers_waiting','held_jobs','held_starting_24h','ok','oldest_employer_wait_at','pay_flagged','soonest_held_start','today'], 'SA-50: exactly the documented keys (aggregates, no ids, no phones)');
 select is((select array_agg(k order by k collate "C") from jsonb_object_keys((pg_temp.gt('dash1')::jsonb) -> 'today') k),
           array['admin_actions','applications','jobs_approved','jobs_posted','jobs_removed','new_employers','new_seekers','verified'], 'SA-50: the today block has exactly the eight documented counts');
 select is(pg_temp.ae2('mod', 'aal2', 0, 'public.admin_dashboard_counts()'), 'ok', 'SA-50: a moderator may read the dashboard counts');
