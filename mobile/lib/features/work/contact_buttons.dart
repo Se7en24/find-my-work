@@ -28,7 +28,7 @@ enum _Kind { call, whatsApp }
 /// put in a label. The one exception is the fallback sheet, when the phone
 /// cannot open the app.
 class ContactButtons extends ConsumerStatefulWidget {
-  const ContactButtons({super.key, required this.applicationId, required this.name, this.until, this.onDenied});
+  const ContactButtons({super.key, required this.applicationId, required this.name, this.until, this.onDenied, this.dated = false});
 
   final String applicationId;
 
@@ -37,6 +37,9 @@ class ContactButtons extends ConsumerStatefulWidget {
 
   /// "You can call until ..." (job end plus 48 hours).
   final DateTime? until;
+
+  /// Write the date with the weekday (a deadline a week away).
+  final bool dated;
 
   /// The server refused: refresh so the card catches up.
   final VoidCallback? onDenied;
@@ -156,7 +159,7 @@ class _ContactButtonsState extends ConsumerState<ContactButtons> {
         ],
         if (widget.until != null) ...[
           const SizedBox(height: FmwSpacing.s2),
-          Text(l.contactUntil(whenShort(widget.until!)), style: FmwType.secondary),
+          Text(l.contactUntil(widget.dated ? whenDated(widget.until!) : whenShort(widget.until!)), style: FmwType.secondary),
         ],
         NoteRow(text: l.contactUseNote, color: FmwColors.info),
       ],

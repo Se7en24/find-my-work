@@ -14,12 +14,14 @@ import '../features/auth/splash_screen.dart';
 import '../features/auth/under18_screen.dart';
 import '../features/auth/welcome_screen.dart';
 import '../features/employer/applicants_screen.dart';
+import '../features/employer/attendance_screen.dart';
+import '../features/employer/owed_blocked.dart';
+import '../features/employer/owed_screen.dart';
 import '../features/employer/employer_alerts_screen.dart';
 import '../features/employer/my_posts_screen.dart';
 import '../features/employer/post/post_result_screens.dart';
 import '../features/employer/post_detail_screen.dart';
 import '../features/employer/post_preview_screen.dart';
-import '../features/employer/post_screen.dart';
 import '../features/gallery/component_gallery_screen.dart';
 import '../features/map/pin_picker_screen.dart';
 import '../features/me/me_screen.dart';
@@ -46,6 +48,7 @@ abstract final class Routes {
   static const areaChange = '/area/change';
   static const booking = '/booking/:id';
   static const applicants = '/posts/:id/applicants';
+  static const attendance = '/posts/:id/attendance';
   static const myJobs = '/my-jobs';
   static const alerts = '/alerts';
   static const me = '/me';
@@ -59,6 +62,7 @@ abstract final class Routes {
   static const postDetail = '/posts/:id';
   static const employerAlerts = '/employer/alerts';
   static const employerMe = '/employer/me';
+  static const owed = '/employer/owed';
   // Sign in and sign up
   static const splash = '/splash';
   static const welcome = '/welcome';
@@ -92,6 +96,7 @@ abstract final class Routes {
     postPosted,
     postHeld,
     postBlocked,
+    owed,
   };
 
   /// One of my applications (K09).
@@ -99,6 +104,9 @@ abstract final class Routes {
 
   /// The applicants of one own post (E08).
   static String applicantsPath(String jobId) => '/posts/$jobId/applicants';
+
+  /// Who came? for one own post (E12).
+  static String attendancePath(String jobId) => '/posts/$jobId/attendance';
 
   /// The detail of one job in the feed (K05).
   static String jobDetailPath(String id) => '/jobs/$id';
@@ -108,7 +116,8 @@ abstract final class Routes {
 
   static bool _isEmployerPath(String path) => _employerPaths.contains(path) || path.startsWith('/posts/');
   static const _seekerPaths = {jobs, myJobs, alerts, me, areaChange};
-  static bool _isSeekerPath(String path) => _seekerPaths.contains(path) || path.startsWith('/jobs/') || path.startsWith('/booking/');
+  static bool _isSeekerPath(String path) =>
+      _seekerPaths.contains(path) || path.startsWith('/jobs/') || path.startsWith('/booking/');
   static const _signedOutPaths = {welcome, phone, code};
   static const _onboardingPaths = {dob, role, profile, area, pin, legalTerms, legalPrivacy};
   static const _preHomePaths = {splash, welcome, phone, code, consent, dob, role, profile, under18, blocked, loadError};
@@ -217,7 +226,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           card: state.extra is FeedJob ? state.extra! as FeedJob : null,
         ),
       ),
-      GoRoute(path: Routes.booking, builder: (_, state) => BookingScreen(applicationId: state.pathParameters['id']!)),
+      GoRoute(
+        path: Routes.booking,
+        builder: (_, state) => BookingScreen(applicationId: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: Routes.applicants,
         builder: (_, state) => SecureScreen(child: ApplicantsScreen(jobId: state.pathParameters['id']!)),
@@ -251,7 +263,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.postHeld,
         builder: (_, state) => PostHeldScreen(args: state.extra! as PostedArgs),
       ),
-      GoRoute(path: Routes.postBlocked, builder: (_, _) => const PostBlockedScreen()),
+      GoRoute(
+        path: Routes.postBlocked,
+        builder: (_, state) => PostBlockedScreen(hintTotal: state.extra is int ? state.extra! as int : null),
+      ),
+      GoRoute(
+        path: Routes.owed,
+        builder: (_, state) =>
+            SecureScreen(child: OwedScreen(topLine: state.extra is String ? state.extra! as String : null)),
+      ),
+      GoRoute(
+        path: Routes.attendance,
+        builder: (_, state) => AttendanceScreen(jobId: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: Routes.postDetail,
         builder: (_, state) => PostDetailScreen(jobId: state.pathParameters['id']!),
@@ -280,7 +304,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [GoRoute(path: Routes.posts, builder: (_, _) => const MyPostsScreen())],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: Routes.post, builder: (_, _) => const PostScreen())],
+            routes: [GoRoute(path: Routes.post, builder: (_, _) => const PostGate())],
           ),
           StatefulShellBranch(
             routes: [GoRoute(path: Routes.employerAlerts, builder: (_, _) => const EmployerAlertsScreen())],

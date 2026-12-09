@@ -17,25 +17,50 @@ import '../../widgets/when_text.dart';
 import '../work/work_common.dart';
 
 /// The status pill of an application: an icon and a word, a shape per state.
-({PillStatus status, String label}) statusOf(AppLocalizations l, MyApplication a) => switch (a.bucket) {
-  MyBucket.confirmed => (status: PillStatus.confirmed, label: l.statusConfirmed),
-  MyBucket.pending => (status: PillStatus.pending, label: l.statusPending),
-  MyBucket.standby => (status: PillStatus.standby, label: l.statusStandby(a.standbyPosition ?? 1)),
-  MyBucket.closed => (status: PillStatus.closed, label: l.statusClosed),
-};
+({PillStatus status, String label}) statusOf(AppLocalizations l, MyApplication a) {
+  // Money still owed shows as the Owed pill (rupee icon, warning shape, the word and the amount).
+  if (a.bucket == MyBucket.closed && a.isOwed) {
+    return (status: PillStatus.owed, label: l.statusOwed(a.compensationInr ?? 0));
+  }
+  return switch (a.bucket) {
+    MyBucket.confirmed => (status: PillStatus.confirmed, label: l.statusConfirmed),
+    MyBucket.pending => (status: PillStatus.pending, label: l.statusPending),
+    MyBucket.standby => (status: PillStatus.standby, label: l.statusStandby(a.standbyPosition ?? 1)),
+    MyBucket.done => (status: PillStatus.done, label: l.statusDone),
+    MyBucket.closed => (status: PillStatus.closed, label: l.statusClosed),
+  };
+}
 
 /// The one neutral line of a closed application (UX 2.19.4). [own] is what this
 /// phone did, for the two cases the server row cannot tell apart.
-String closedLine(AppLocalizations l, MyApplication a, OwnClose? own) => switch (a.status) {
-  AppStatus.rejected => l.stubNotSelected,
-  AppStatus.released => l.stubRemoved,
-  AppStatus.jobCancelled => l.stubJobCancelled,
-  AppStatus.withdrawn => switch (own) {
-    OwnClose.leftStandby => l.stubLeftStandby,
-    OwnClose.cancelled => l.stubICancelled,
-    null => l.stubWithdrew,
-  },
-  _ => a.jobStatus == 'cancelled' ? l.stubJobCancelled : l.stubJobEnded,
+String closedLine(AppLocalizations l, MyApplication a, OwnClose? own) {
+  if (a.status == AppStatus.jobCancelled || a.closedReason == ClosedReason.jobCancelled) {
+    // The server flags only a booked worker with an amount, a review or a rescue day.
+    if (a.compensationStatus == CompState.underReview) return l.stubCancelledReview;
+    if (a.isOwed) return l.stubCancelledOwed;
+    if (a.wasBooked) return l.stubCancelledBooked;
+    return l.stubJobCancelled;
+  }
+  if (a.closedReason == ClosedReason.notNeeded) return l.stubBackupReleased;
+  if (a.status == AppStatus.released || a.closedReason == ClosedReason.removed) {
+    return a.isOwed ? l.stubRemovedOwed : l.stubRemoved;
+  }
+  return switch (a.status) {
+    AppStatus.rejected => l.stubNotSelected,
+    AppStatus.withdrawn => switch (own) {
+      OwnClose.leftStandby => l.stubLeftStandby,
+      OwnClose.cancelled => l.stubICancelled,
+      null => l.stubWithdrew,
+    },
+    _ => a.jobStatus == 'cancelled' ? l.stubJobCancelled : l.stubJobEnded,
+  };
+}
+
+/// The one line of a finished job (Done chip).
+String doneLine(AppLocalizations l, MyApplication a) => switch (a.outcome) {
+  AttendanceOutcome.attended => l.stubDonePresent,
+  AttendanceOutcome.noShow => l.stubDoneNoShow,
+  _ => l.stubDoneAuto,
 };
 
 /// The stub lines under the ticket notch.
@@ -47,6 +72,7 @@ List<String> stubLines(AppLocalizations l, MyApplication a, DateTime now, OwnClo
         if (a.jobStatus == 'filled') l.stubPendingFull,
       ];
     case MyBucket.confirmed:
+      if (a.awaitingCompletion) return [l.stubAwaitingMark];
       return [
         if (a.movedUp && a.confirmedAt == null) l.stubPromoted,
         if (a.confirmedAt != null) l.stubConfirmedDone else if (a.canConfirm) l.stubConfirmedAsk,
@@ -54,8 +80,11 @@ List<String> stubLines(AppLocalizations l, MyApplication a, DateTime now, OwnClo
     case MyBucket.standby:
       final n = a.standbyPosition ?? 1;
       return [n <= 1 ? l.stubStandbyFirst : l.stubStandbyN(n)];
+    case MyBucket.done:
+      return [doneLine(l, a)];
     case MyBucket.closed:
-      return [closedLine(l, a, own)];
+      final rescue = rescueText(l, a, now);
+      return [closedLine(l, a, own), ?rescue];
   }
 }
 
@@ -141,7 +170,12 @@ class BookingCard extends StatelessWidget {
                             Icon(FmwIcons.forSlug(app.categorySlug), size: FmwSizes.iconCard),
                             const SizedBox(width: FmwSpacing.s3),
                             Expanded(
-                              child: Text(app.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: FmwType.title3),
+                              child: Text(
+                                app.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: FmwType.title3,
+                              ),
                             ),
                           ],
                         ),
@@ -149,14 +183,20 @@ class BookingCard extends StatelessWidget {
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
-                          child: MoneyText(amount: app.payInr, period: app.payType.word(l), semanticPeriod: app.payType.spoken(l)),
+                          child: MoneyText(
+                            amount: app.payInr,
+                            period: app.payType.word(l),
+                            semanticPeriod: app.payType.spoken(l),
+                          ),
                         ),
                         const SizedBox(height: FmwSpacing.s1),
                         WhenText(start: start, end: end, now: istNow),
                         const SizedBox(height: FmwSpacing.s1),
                         // A household label already names its area ("Home in Kottayam").
                         Text(
-                          app.areaName == null || employer.endsWith(app.areaName!) ? employer : '$employer, ${app.areaName}',
+                          app.areaName == null || employer.endsWith(app.areaName!)
+                              ? employer
+                              : '$employer, ${app.areaName}',
                           style: FmwType.secondary,
                         ),
                       ],
@@ -185,7 +225,9 @@ class BookingCard extends StatelessWidget {
                                   const SizedBox(
                                     width: 8,
                                     height: 8,
-                                    child: DecoratedBox(decoration: BoxDecoration(color: FmwColors.info, shape: BoxShape.circle)),
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(color: FmwColors.info, shape: BoxShape.circle),
+                                    ),
                                   ),
                                   const SizedBox(width: FmwSpacing.s1),
                                   Text(l.myJobsUpdated, style: FmwType.secondaryStrong.copyWith(color: FmwColors.info)),
@@ -193,7 +235,10 @@ class BookingCard extends StatelessWidget {
                               ),
                           ],
                         ),
-                        for (final line in lines) ...[const SizedBox(height: FmwSpacing.s1), Text(line, style: FmwType.body)],
+                        for (final line in lines) ...[
+                          const SizedBox(height: FmwSpacing.s1),
+                          Text(line, style: FmwType.body),
+                        ],
                       ],
                     ),
                   ),
@@ -208,11 +253,19 @@ class BookingCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (error != null) ...[
-                    Semantics(liveRegion: true, child: Text(error!, style: FmwType.body.copyWith(color: FmwColors.danger))),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(error!, style: FmwType.body.copyWith(color: FmwColors.danger)),
+                    ),
                     const SizedBox(height: FmwSpacing.s2),
                   ],
                   if (onConfirm != null)
-                    FmwButton(label: l.bookingComingButton, hint: l.bookingComingHint, loading: confirming, onPressed: onConfirm),
+                    FmwButton(
+                      label: l.bookingComingButton,
+                      hint: l.bookingComingHint,
+                      loading: confirming,
+                      onPressed: onConfirm,
+                    ),
                   if (onWithdraw != null)
                     FmwButton(label: l.withdrawConfirm, kind: FmwButtonKind.secondary, onPressed: onWithdraw),
                   if (onLeaveStandby != null)

@@ -128,6 +128,7 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
     if (_opening != null) return;
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
     setState(() {
       _opening = row.applicationId;
       _banner = null;
@@ -153,16 +154,27 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
     }
     if (!mounted) return;
     setState(() => _opening = null);
-    final message = await showWorkSheet<String>(
+    final outcome = await showWorkSheet<RemoveOutcome>(
       context,
       builder: (_) => RemoveSheet(applicationId: row.applicationId, preview: preview, jobStart: job.startAt),
     );
-    if (message != null) showFmwSnackOn(messenger, message);
+    if (outcome != null) {
+      showFmwSnackOn(
+        messenger,
+        outcome.message,
+        actionLabel: outcome.seeOwed ? l.removeSeeOwed : null,
+        onAction: outcome.seeOwed ? () => unawaited(router.push(Routes.owed)) : null,
+        duration: outcome.seeOwed ? const Duration(seconds: 8) : const Duration(seconds: 4),
+      );
+    }
     if (mounted) unawaited(_controller.refresh(own: true));
   }
 
   Future<void> _swap(ApplicantRow worker, ApplicantRow backup) async {
-    await showWorkSheet<bool>(context, builder: (_) => SwapSheet(worker: worker, backup: backup));
+    await showWorkSheet<bool>(
+      context,
+      builder: (_) => SwapSheet(worker: worker, backup: backup),
+    );
     if (mounted) unawaited(_controller.refresh(own: true));
   }
 
@@ -225,7 +237,12 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
             title: s.offline ? l.applicantsOffline : l.applicantsLoadError,
             body: '',
             actions: [
-              FmwButton(label: l.commonRetry, kind: FmwButtonKind.secondary, expand: false, onPressed: () => _controller.refresh()),
+              FmwButton(
+                label: l.commonRetry,
+                kind: FmwButtonKind.secondary,
+                expand: false,
+                onPressed: () => _controller.refresh(),
+              ),
             ],
           ),
         ),
@@ -236,10 +253,23 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
         padding: const EdgeInsets.all(FmwSizes.screenMargin),
         child: Column(
           children: [
-            const SkeletonScope(child: Column(children: [SkeletonJobCard(), SizedBox(height: FmwSpacing.s3), SkeletonJobCard()])),
+            const SkeletonScope(
+              child: Column(
+                children: [
+                  SkeletonJobCard(),
+                  SizedBox(height: FmwSpacing.s3),
+                  SkeletonJobCard(),
+                ],
+              ),
+            ),
             if (s.slow) ...[
               Semantics(liveRegion: true, child: Text(l.commonSlow, style: FmwType.secondary)),
-              FmwButton(label: l.commonRetry, kind: FmwButtonKind.text, expand: false, onPressed: () => _controller.refresh()),
+              FmwButton(
+                label: l.commonRetry,
+                kind: FmwButtonKind.text,
+                expand: false,
+                onPressed: () => _controller.refresh(),
+              ),
             ],
           ],
         ),
@@ -249,7 +279,8 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
     final queued = ref.watch(decisionQueueProvider);
     final now = ref.watch(nowProvider);
     final total = ApplicantBucket.values.fold(0, (a, b) => a + s.count(b));
-    final chosen = _chosen ?? (s.count(ApplicantBucket.pending) > 0 ? ApplicantBucket.pending : ApplicantBucket.confirmed);
+    final chosen =
+        _chosen ?? (s.count(ApplicantBucket.pending) > 0 ? ApplicantBucket.pending : ApplicantBucket.confirmed);
     final start = FmwFormat.ist(job.startAt);
     final end = FmwFormat.ist(job.endAt);
 
@@ -272,7 +303,10 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('${FmwFormat.day(start, FmwFormat.ist(now), l)} ${FmwFormat.range(start, end)}', style: FmwType.secondaryStrong),
+                Text(
+                  '${FmwFormat.day(start, FmwFormat.ist(now), l)} ${FmwFormat.range(start, end)}',
+                  style: FmwType.secondaryStrong,
+                ),
                 Text(
                   l.applicantsCounts(job.confirmedCount, job.neededCount, job.backupFilled, job.backupCount),
                   style: FmwType.bodyStrong,
@@ -285,14 +319,23 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(l.backupsOn, style: FmwType.secondary),
-                      FmwButton(label: l.backupsHow, kind: FmwButtonKind.text, expand: false, onPressed: _howBackupsWork),
+                      FmwButton(
+                        label: l.backupsHow,
+                        kind: FmwButtonKind.text,
+                        expand: false,
+                        onPressed: _howBackupsWork,
+                      ),
                     ],
                   ),
               ],
             ),
           ),
           if (s.changeSerial > 0)
-            Semantics(liveRegion: true, label: l.applicantsUpdatedSpoken, child: const SizedBox(width: double.infinity, height: 1)),
+            Semantics(
+              liveRegion: true,
+              label: l.applicantsUpdatedSpoken,
+              child: const SizedBox(width: double.infinity, height: 1),
+            ),
           if (s.offline || _banner != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(FmwSizes.screenMargin, FmwSpacing.s2, FmwSizes.screenMargin, 0),
@@ -323,8 +366,10 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
             ),
             const SizedBox(height: FmwSpacing.s2),
             if (chosen == ApplicantBucket.backup) _note(l.backupsHeader),
-            if (chosen == ApplicantBucket.confirmed && s.movedUp != null) _note(l.backupMovedUp(s.movedUp!), updated: true),
-            if (chosen == ApplicantBucket.closed && s.cancelled != null) _note(l.workerCancelledNote(s.cancelled!), updated: true),
+            if (chosen == ApplicantBucket.confirmed && s.movedUp != null)
+              _note(l.backupMovedUp(s.movedUp!), updated: true),
+            if (chosen == ApplicantBucket.closed && s.cancelled != null)
+              _note(l.workerCancelledNote(s.cancelled!), updated: true),
             if (rows.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(FmwSpacing.s6),
@@ -365,9 +410,18 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
     child: NoteRow(text: text, color: updated ? FmwColors.info : FmwColors.ink2),
   );
 
-  List<Widget> _notes(AppLocalizations l, ApplicantRow r) => [for (final n in r.notes) Text(noteLabel(l, n), style: FmwType.body)];
+  List<Widget> _notes(AppLocalizations l, ApplicantRow r) => [
+    for (final n in r.notes) Text(noteLabel(l, n), style: FmwType.body),
+  ];
 
-  Widget _pending(AppLocalizations l, ApplicantRow r, PendingDecision? queued, int confirmedLeft, int backupLeft, DateTime now) {
+  Widget _pending(
+    AppLocalizations l,
+    ApplicantRow r,
+    PendingDecision? queued,
+    int confirmedLeft,
+    int backupLeft,
+    DateTime now,
+  ) {
     final details = [
       ..._notes(l, r),
       if (r.appliedAt != null) Text(l.applicantApplied(agoText(l, now, r.appliedAt!)), style: FmwType.secondary),
@@ -432,9 +486,19 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
       details: [
         // W05: "Said yes" appears when the worker has tapped.
         if (r.saidYes) NoteRow(text: l.applicantSaidYes, icon: FmwIcons.check, color: FmwColors.success),
+        // After completion: the employer's own mark (E12 changes it inside the 48 hours).
+        if (r.attendance != null)
+          NoteRow(
+            text: r.attendance == AttendanceOutcome.attended ? l.attCame : l.attNoShow,
+            icon: r.attendance == AttendanceOutcome.attended ? FmwIcons.check : FmwIcons.minus,
+            color: FmwColors.ink,
+          ),
         if (waiting) ...[
           const SizedBox(height: FmwSpacing.s1),
-          Align(alignment: Alignment.centerLeft, child: StatusPill(status: PillStatus.waiting, label: l.statusWaiting)),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: StatusPill(status: PillStatus.waiting, label: l.statusWaiting),
+          ),
           const SizedBox(height: FmwSpacing.s1),
           Text(l.applicantWaiting(r.firstName), style: FmwType.bodyStrong),
           NoteRow(text: l.applicantWaitingHelp, icon: FmwIcons.lock, color: FmwColors.info),
@@ -474,7 +538,10 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
   Widget _backup(AppLocalizations l, ApplicantRow r) => ApplicantCard(
     row: r,
     statusPill: StatusPill(status: PillStatus.standby, label: l.applicantBackupNumber(r.backupPosition ?? 1)),
-    details: [..._notes(l, r), NoteRow(text: l.applicantBackupContact, icon: FmwIcons.lock, color: FmwColors.info)],
+    details: [
+      ..._notes(l, r),
+      NoteRow(text: l.applicantBackupContact, icon: FmwIcons.lock, color: FmwColors.info),
+    ],
   );
 
   /// Neutral rows with no actions. A worker's cancel shows no kind and no reason.
@@ -516,7 +583,8 @@ class _DrainLine extends StatelessWidget {
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 1, end: reduce ? 1 : 0),
         duration: reduce ? Duration.zero : undoWindow,
-        builder: (context, v, _) => LinearProgressIndicator(value: v, color: FmwColors.lime, backgroundColor: FmwColors.hairline),
+        builder: (context, v, _) =>
+            LinearProgressIndicator(value: v, color: FmwColors.lime, backgroundColor: FmwColors.hairline),
       ),
     );
   }

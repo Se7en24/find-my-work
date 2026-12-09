@@ -142,6 +142,8 @@ class PostPreviewCard extends StatelessWidget {
     this.employerLabel,
     this.placeLine,
     this.status,
+    this.chip,
+    this.chipLabel,
     this.notchColor = FmwColors.paper,
   });
 
@@ -159,6 +161,10 @@ class PostPreviewCard extends StatelessWidget {
   final String? employerLabel;
   final String? placeLine;
   final PostStatus? status;
+
+  /// Replaces the plain status chip (a job's moment, such as "Done"), with its spoken word.
+  final Widget? chip;
+  final String? chipLabel;
   final Color notchColor;
 
   @override
@@ -169,7 +175,7 @@ class PostPreviewCard extends StatelessWidget {
     final summary = [
       title,
       ?employerLabel,
-      if (status != null) statusLabel(l, status!),
+      if (chipLabel != null) chipLabel! else if (status != null) statusLabel(l, status!),
       l.whenSemantics(day, FmwFormat.time(start), FmwFormat.time(end)),
       '${l.moneySemantics(FmwFormat.number(amountInr))} ${period.spoken(l)}',
       ?placeLine,
@@ -209,7 +215,10 @@ class PostPreviewCard extends StatelessWidget {
                     const SizedBox(height: FmwSpacing.s1),
                     Text(employerLabel!, style: FmwType.secondaryStrong),
                   ],
-                  if (status != null) ...[const SizedBox(height: FmwSpacing.s2), PostStatusChip(status: status!)],
+                  if (chip != null || status != null) ...[
+                    const SizedBox(height: FmwSpacing.s2),
+                    chip ?? PostStatusChip(status: status!),
+                  ],
                   const SizedBox(height: FmwSpacing.s2),
                   FittedBox(
                     fit: BoxFit.scaleDown,

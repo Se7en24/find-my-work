@@ -55,7 +55,7 @@ class MyJobsState {
     this.phase = LoadPhase.loading,
     this.items = const [],
     this.counts = const {},
-    this.closedNext,
+    this.next = const {},
     this.loadingMore = false,
     this.moreFailed = false,
     this.loadedAt,
@@ -75,7 +75,9 @@ class MyJobsState {
   /// All loaded rows, each bucket in the server's order.
   final List<MyApplication> items;
   final Map<MyBucket, int> counts;
-  final ListCursor? closedNext;
+
+  /// The next page of the two long chips (Done and Closed, 20 a page).
+  final Map<MyBucket, ListCursor> next;
   final bool loadingMore;
   final bool moreFailed;
   final DateTime? loadedAt;
@@ -114,8 +116,7 @@ class MyJobsState {
     LoadPhase? phase,
     List<MyApplication>? items,
     Map<MyBucket, int>? counts,
-    ListCursor? closedNext,
-    bool clearNext = false,
+    Map<MyBucket, ListCursor>? next,
     bool? loadingMore,
     bool? moreFailed,
     DateTime? loadedAt,
@@ -133,7 +134,7 @@ class MyJobsState {
     phase: phase ?? this.phase,
     items: items ?? this.items,
     counts: counts ?? this.counts,
-    closedNext: clearNext ? null : (closedNext ?? this.closedNext),
+    next: next ?? this.next,
     loadingMore: loadingMore ?? this.loadingMore,
     moreFailed: moreFailed ?? this.moreFailed,
     loadedAt: loadedAt ?? this.loadedAt,
@@ -197,12 +198,13 @@ class MyJobsController extends Notifier<MyJobsState> {
       final first = await _api.myApplications(MyBucket.confirmed, limit: listPageSize);
       final counts = first.counts;
       final items = [...first.items];
-      ListCursor? next;
-      for (final b in [MyBucket.pending, MyBucket.standby, MyBucket.closed]) {
+      final next = <MyBucket, ListCursor>{};
+      for (final b in [MyBucket.pending, MyBucket.standby, MyBucket.done, MyBucket.closed]) {
         if ((counts[b] ?? 0) == 0) continue;
-        final page = await _api.myApplications(b, limit: b == MyBucket.closed ? closedPageSize : listPageSize);
+        final long = b == MyBucket.done || b == MyBucket.closed;
+        final page = await _api.myApplications(b, limit: long ? closedPageSize : listPageSize);
         items.addAll(page.items);
-        if (b == MyBucket.closed) next = page.next;
+        if (long && page.next != null) next[b] = page.next!;
       }
       if (gen != _gen) return;
       _slow?.cancel();
@@ -216,7 +218,12 @@ class MyJobsController extends Notifier<MyJobsState> {
     }
   }
 
-  void _apply(List<MyApplication> items, Map<MyBucket, int> counts, ListCursor? next, {required bool own}) {
+  void _apply(
+    List<MyApplication> items,
+    Map<MyBucket, int> counts,
+    Map<MyBucket, ListCursor> next, {
+    required bool own,
+  }) {
     final previous = state.phase == LoadPhase.ready && !state.fromCache ? {for (final i in state.items) i.id: i} : null;
     final updated = {...state.updated};
     String? confirmedTitle;
@@ -229,7 +236,10 @@ class MyJobsController extends Notifier<MyJobsState> {
             was.bucket != i.bucket ||
             was.status != i.status ||
             was.standbyPosition != i.standbyPosition ||
-            was.underReview != i.underReview;
+            was.underReview != i.underReview ||
+            was.compensationStatus != i.compensationStatus ||
+            was.outcome != i.outcome ||
+            was.awaitingCompletion != i.awaitingCompletion;
         if (!differs) continue;
         changed = true;
         updated.add(i.id);
@@ -240,7 +250,7 @@ class MyJobsController extends Notifier<MyJobsState> {
       phase: LoadPhase.ready,
       items: items,
       counts: counts,
-      closedNext: next,
+      next: next,
       loadedAt: _now(),
       updated: updated,
       changeSerial: changed ? state.changeSerial + 1 : state.changeSerial,
@@ -279,13 +289,14 @@ class MyJobsController extends Notifier<MyJobsState> {
     state = MyJobsState(phase: LoadPhase.failed, error: e, offline: offline);
   }
 
-  Future<void> loadMoreClosed() async {
-    final next = state.closedNext;
+  /// The next page of Done or Closed.
+  Future<void> loadMore(MyBucket bucket) async {
+    final next = state.next[bucket];
     if (next == null || state.loadingMore) return;
     final gen = _gen;
     state = state.copyWith(loadingMore: true, moreFailed: false);
     try {
-      final page = await _api.myApplications(MyBucket.closed, limit: closedPageSize, after: next);
+      final page = await _api.myApplications(bucket, limit: closedPageSize, after: next);
       if (gen != _gen) return;
       final have = {for (final i in state.items) i.id};
       state = state.copyWith(
@@ -294,8 +305,9 @@ class MyJobsController extends Notifier<MyJobsState> {
           for (final i in page.items)
             if (have.add(i.id)) i,
         ],
-        closedNext: page.next,
-        clearNext: page.next == null,
+        next: {...state.next}
+          ..remove(bucket)
+          ..addAll({if (page.next != null) bucket: page.next!}),
         loadingMore: false,
       );
     } on ApiError catch (e, s) {
@@ -525,7 +537,13 @@ const Duration undoWindow = Duration(seconds: 5);
 
 @immutable
 class PendingDecision {
-  const PendingDecision({required this.jobId, required this.applicationId, required this.name, required this.accept, this.sending = false});
+  const PendingDecision({
+    required this.jobId,
+    required this.applicationId,
+    required this.name,
+    required this.accept,
+    this.sending = false,
+  });
   final String jobId;
   final String applicationId;
   final String name;
@@ -590,7 +608,13 @@ class DecisionQueue extends Notifier<Map<String, PendingDecision>> {
     _timers.remove(applicationId)?.cancel();
     state = {
       ...state,
-      applicationId: PendingDecision(jobId: d.jobId, applicationId: d.applicationId, name: d.name, accept: d.accept, sending: true),
+      applicationId: PendingDecision(
+        jobId: d.jobId,
+        applicationId: d.applicationId,
+        name: d.name,
+        accept: d.accept,
+        sending: true,
+      ),
     };
     DecisionResult result;
     try {
@@ -627,17 +651,188 @@ class WaitingCounts extends Notifier<Map<String, int>> {
   Future<void> refresh(List<MyPost> posts) async {
     final api = ref.read(workApiProvider);
     final next = {...state};
+    final headers = {...ref.read(postHeadersProvider)};
     for (final p in posts.where((p) => p.status == PostStatus.live || p.status == PostStatus.filled).take(20)) {
       try {
         final page = await api.applicants(p.id, ApplicantBucket.pending, limit: 1);
         next[p.id] = page.counts[ApplicantBucket.pending] ?? 0;
+        headers[p.id] = page.job;
       } on ApiError catch (e, s) {
         handleWorkError(ref, e, s, 'waiting_counts');
         if (e.code == ApiErrorCode.network) break;
       }
     }
     if (!mapEquals(next, state)) state = next;
+    ref.read(postHeadersProvider.notifier).set(headers);
   }
 }
 
 final waitingCountsProvider = NotifierProvider<WaitingCounts, Map<String, int>>(WaitingCounts.new);
+
+/// The server's moment of each live post (ready to mark, closes by itself),
+/// read with the waiting counts. In memory only.
+class PostHeaders extends Notifier<Map<String, ApplicantJob>> {
+  @override
+  Map<String, ApplicantJob> build() {
+    ref.watch(sessionProvider.select((s) => s.me?.userId));
+    return const {};
+  }
+
+  void set(Map<String, ApplicantJob> next) => state = next;
+}
+
+final postHeadersProvider = NotifierProvider<PostHeaders, Map<String, ApplicantJob>>(PostHeaders.new);
+
+// ---------------------------------------------------------------------------
+// Money: E15, E16 and K15 (slice 5a)
+// ---------------------------------------------------------------------------
+
+@immutable
+class CompensationState {
+  const CompensationState({
+    this.phase = LoadPhase.loading,
+    this.data,
+    this.error,
+    this.offline = false,
+    this.loadedAt,
+    this.settledNow = const {},
+    this.changeSerial = 0,
+  });
+
+  final LoadPhase phase;
+  final MyCompensation? data;
+  final ApiError? error;
+  final bool offline;
+  final DateTime? loadedAt;
+
+  /// Records the worker just settled on this phone: they show as "Settled"
+  /// until the next refresh drops them from the open list.
+  final Map<String, int> settledNow;
+  final int changeSerial;
+
+  EmployerOwed? get employer => data?.employer;
+  WorkerOwed get worker => data?.worker ?? const WorkerOwed();
+
+  /// Worker records still to settle (they show on the strip).
+  List<WorkerOwedItem> get workerOpen => [
+    for (final i in worker.items)
+      if (i.state.isOpen) i,
+  ];
+
+  bool get postingBlocked => employer?.postingBlocked ?? false;
+
+  CompensationState copyWith({
+    LoadPhase? phase,
+    MyCompensation? data,
+    ApiError? error,
+    bool clearError = false,
+    bool? offline,
+    DateTime? loadedAt,
+    Map<String, int>? settledNow,
+    int? changeSerial,
+  }) => CompensationState(
+    phase: phase ?? this.phase,
+    data: data ?? this.data,
+    error: clearError ? null : (error ?? this.error),
+    offline: offline ?? this.offline,
+    loadedAt: loadedAt ?? this.loadedAt,
+    settledNow: settledNow ?? this.settledNow,
+    changeSerial: changeSerial ?? this.changeSerial,
+  );
+}
+
+/// `my_compensation` for both spaces. Held in memory only: it names other
+/// people and amounts, so nothing of it is written to the phone (UX 2.20.1).
+class CompensationController extends Notifier<CompensationState> {
+  int _gen = 0;
+  Future<void>? _running;
+
+  WorkApi get _api => ref.read(workApiProvider);
+
+  @override
+  CompensationState build() {
+    ref.watch(sessionProvider.select((s) => s.me?.userId));
+    ref.onDispose(() {
+      _gen++;
+      _running = null;
+    });
+    return const CompensationState();
+  }
+
+  Future<void> refresh({bool own = false}) {
+    final running = _running;
+    if (running != null && !own) return running;
+    final f = _load(own: own);
+    _running = f;
+    return f.whenComplete(() {
+      if (identical(_running, f)) _running = null;
+    });
+  }
+
+  Future<void> _load({required bool own}) async {
+    if ((ref.read(sessionProvider).me?.userId ?? '').isEmpty) return;
+    final gen = ++_gen;
+    try {
+      final data = await _api.myCompensation();
+      if (gen != _gen) return;
+      final settledNow = {...state.settledNow}
+        ..removeWhere((id, _) => !data.worker.items.any((i) => i.recordId == id && i.state.isOpen));
+      var serial = state.changeSerial;
+      if (state.phase == LoadPhase.ready && !own && _signature(state.data) != _signature(data)) serial++;
+      state = CompensationState(
+        phase: LoadPhase.ready,
+        data: data,
+        loadedAt: ref.read(clockProvider)(),
+        settledNow: own ? state.settledNow : settledNow,
+        changeSerial: serial,
+      );
+    } on ApiError catch (e, s) {
+      if (gen != _gen) return;
+      handleWorkError(ref, e, s, 'my_compensation');
+      final offline = e.code == ApiErrorCode.network;
+      state = state.phase == LoadPhase.ready
+          ? state.copyWith(error: e, offline: offline)
+          : CompensationState(phase: LoadPhase.failed, error: e, offline: offline);
+    }
+  }
+
+  String _signature(MyCompensation? d) {
+    if (d == null) return '';
+    return [
+      for (final i in d.worker.items) '${i.recordId}:${i.state.wire}:${i.contactAllowed}',
+      for (final i in d.employer?.items ?? const <EmployerOwedItem>[])
+        '${i.recordId}:${i.state.wire}:${i.contactState.name}',
+    ].join('|');
+  }
+
+  /// "I paid". Null on success; an error otherwise (the screen shows its line).
+  Future<ApiError?> markPaid(String recordId) async {
+    try {
+      await _api.markCompensationPaid(recordId);
+      await refresh(own: true);
+      return null;
+    } on ApiError catch (e, s) {
+      handleWorkError(ref, e, s, 'comp_paid');
+      if (e.code == ApiErrorCode.invalidState || e.code == ApiErrorCode.notFound) await refresh(own: true);
+      return e;
+    }
+  }
+
+  /// "I received it". Null on success.
+  Future<ApiError?> confirmReceived(String recordId, int amountInr) async {
+    try {
+      await _api.confirmCompensationReceived(recordId);
+      state = state.copyWith(settledNow: {...state.settledNow, recordId: amountInr});
+      await refresh(own: true);
+      // The refresh keeps the "Settled" card until the next one.
+      state = state.copyWith(settledNow: {...state.settledNow, recordId: amountInr});
+      return null;
+    } on ApiError catch (e, s) {
+      handleWorkError(ref, e, s, 'comp_received');
+      if (e.code == ApiErrorCode.invalidState || e.code == ApiErrorCode.notFound) await refresh(own: true);
+      return e;
+    }
+  }
+}
+
+final compensationProvider = NotifierProvider<CompensationController, CompensationState>(CompensationController.new);

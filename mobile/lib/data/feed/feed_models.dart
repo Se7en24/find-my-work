@@ -216,6 +216,7 @@ class JobDetail {
     this.underReview = false,
     this.applicationsOpen = true,
     this.mine,
+    this.employerCancelsLate = false,
   });
 
   /// The feed-shaped part (title, pay, time, place text, label, rating).
@@ -243,6 +244,9 @@ class JobDetail {
   /// The caller's own application to this job, when there is one.
   final OwnApplication? mine;
 
+  /// The "Cancels late" word for the employer (a yes or no, never a count).
+  final bool employerCancelsLate;
+
   /// The requirement chips (the server stores them as one comma separated text).
   List<String> get requirementItems => [
     for (final p in requirements.split(RegExp(r'[,\n]')))
@@ -269,6 +273,7 @@ class JobDetail {
       // Closed unless the server says it is open.
       applicationsOpen: j['applications_open'] == true,
       mine: OwnApplication.fromJson(j['my_application']),
+      employerCancelsLate: j['employer_cancels_late'] == true,
     );
   }
 }

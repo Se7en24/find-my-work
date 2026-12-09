@@ -29,6 +29,14 @@ MyApplication testApp({
   bool underReview = false,
   String jobStatus = 'open',
   String? area = 'Kottayam',
+  bool awaitingCompletion = false,
+  AttendanceOutcome? outcome,
+  bool closedAutomatically = false,
+  ClosedReason? closedReason,
+  CompState? compState,
+  int? compAmount,
+  String? rescueDay,
+  String? compensationId,
 }) {
   final start = feedAt(startHours);
   final end = start.add(Duration(minutes: (lengthHours * 60).round()));
@@ -38,6 +46,11 @@ MyApplication testApp({
         MyBucket.confirmed => AppStatus.accepted,
         MyBucket.pending => AppStatus.pending,
         MyBucket.standby => AppStatus.backup,
+        MyBucket.done => switch (outcome) {
+          AttendanceOutcome.noShow => AppStatus.noShow,
+          AttendanceOutcome.notMarked => AppStatus.accepted,
+          _ => AppStatus.attended,
+        },
         MyBucket.closed => AppStatus.rejected,
       };
   return MyApplication(
@@ -65,11 +78,19 @@ MyApplication testApp({
         switch (bucket) {
           MyBucket.pending => CancelAction.withdraw,
           MyBucket.standby => CancelAction.leaveStandby,
-          MyBucket.confirmed => CancelAction.cancelBooking,
-          MyBucket.closed => null,
+          MyBucket.confirmed => awaitingCompletion ? null : CancelAction.cancelBooking,
+          MyBucket.done || MyBucket.closed => null,
         },
     contactAllowed: contactAllowed,
     contactExpiresAt: contactExpiresAt ?? (s == AppStatus.accepted ? end.add(const Duration(hours: 48)) : null),
+    awaitingCompletion: awaitingCompletion,
+    outcome: outcome,
+    closedAutomatically: closedAutomatically,
+    closedReason: closedReason,
+    compensationStatus: compState,
+    compensationInr: compAmount,
+    rescueDay: rescueDay,
+    compensationId: compensationId,
   );
 }
 
@@ -87,6 +108,8 @@ ApplicantRow testRow({
   ContactState contact = ContactState.none,
   bool canUnaccept = false,
   bool canSwap = false,
+  AttendanceOutcome? attendance,
+  DateTime? canCorrectUntil,
 }) => ApplicantRow(
   applicationId: id,
   status: status,
@@ -102,6 +125,65 @@ ApplicantRow testRow({
   contactState: contact,
   canUnaccept: canUnaccept,
   canSwap: canSwap,
+  attendance: attendance,
+  canCorrectUntil: canCorrectUntil,
+);
+
+/// One employer-side compensation record.
+EmployerOwedItem testOwed({
+  String id = 'r1',
+  String app = 'a1',
+  String job = 'p1',
+  String title = 'Wedding waiter',
+  String name = 'Arun K.',
+  CompState state = CompState.owed,
+  int? amount = 200,
+  ContactState contact = ContactState.available,
+  bool canMarkPaid = true,
+  DateTime? autoAt,
+  DateTime? until,
+  DateTime? settledAt,
+}) => EmployerOwedItem(
+  recordId: id,
+  applicationId: app,
+  jobId: job,
+  jobTitle: title,
+  workerName: name,
+  state: state,
+  jobStartAt: feedAt(-30),
+  amountInr: state == CompState.underReview ? null : amount,
+  createdAt: feedAt(-24),
+  contactUntil: until ?? feedAt(24 * 6),
+  autoSettlesAt: autoAt ?? feedAt(24 * 6),
+  contactState: state.isOpen ? contact : ContactState.none,
+  canMarkPaid: canMarkPaid && state == CompState.owed,
+  settledAt: settledAt,
+);
+
+/// One worker-side compensation record.
+WorkerOwedItem testWorkerOwed({
+  String id = 'r1',
+  String app = 'app-1',
+  String title = 'Wedding waiter',
+  String employer = 'Hotel Anand',
+  CompState state = CompState.owed,
+  int? amount = 200,
+  bool contactAllowed = true,
+  bool canSettle = true,
+  DateTime? autoAt,
+}) => WorkerOwedItem(
+  recordId: id,
+  applicationId: app,
+  jobTitle: title,
+  employerName: employer,
+  state: state,
+  jobStartAt: feedAt(-30),
+  amountInr: amount,
+  createdAt: feedAt(-24),
+  contactUntil: feedAt(24 * 6),
+  autoSettlesAt: autoAt ?? feedAt(24 * 6),
+  contactAllowed: state.isOpen && contactAllowed,
+  canSettle: state.isOpen && canSettle,
 );
 
 /// The number the fake hands out. It must never appear on a screen except in
@@ -149,6 +231,24 @@ class FakeWorkApi implements WorkApi {
     workerName: 'Arun K.',
     reasons: ['not_responding', 'found_other_worker', 'worker_asked', 'schedule_change', 'emergency', 'other'],
   );
+  ApiError? jobCancelPreviewError;
+  final List<JobCancelPreview> jobCancelPreviews = [];
+  JobCancelPreview jobCancelPreviewValue = const JobCancelPreview(tier: 0);
+  ApiError? cancelJobError;
+  CancelJobResult cancelJobResult = const CancelJobResult();
+  String? lastJobCancelReason;
+  UnacceptResult unacceptResult = const UnacceptResult();
+  MyCompensation compensation = const MyCompensation(employer: EmployerOwed());
+  ApiError? compensationError;
+  Completer<void>? holdCompensation;
+  ApiError? paidError;
+  ApiError? receivedError;
+  final List<String> paidRecords = [];
+  final List<String> receivedRecords = [];
+  ApiError? completeError;
+  final List<List<AttendanceEntry>> completedMarks = [];
+  ApiError? markError;
+  final List<(String, bool)> markedOne = [];
   Completer<void>? holdApply;
   Completer<void>? holdList;
   Completer<void>? holdContact;
@@ -248,7 +348,7 @@ class FakeWorkApi implements WorkApi {
 
   static ApplicantBucket bucketOf(AppStatus s) => switch (s) {
     AppStatus.pending => ApplicantBucket.pending,
-    AppStatus.accepted || AppStatus.attended => ApplicantBucket.confirmed,
+    AppStatus.accepted || AppStatus.attended || AppStatus.noShow => ApplicantBucket.confirmed,
     AppStatus.backup => ApplicantBucket.backup,
     _ => ApplicantBucket.closed,
   };
@@ -305,11 +405,128 @@ class FakeWorkApi implements WorkApi {
   }
 
   @override
-  Future<void> unaccept(String applicationId, String reason, {String? preferredBackup}) async {
+  Future<UnacceptResult> unaccept(String applicationId, String reason, {String? preferredBackup}) async {
     calls.add('unaccept');
     lastReason = reason;
     lastPreferred = preferredBackup;
     if (unacceptError != null) throw unacceptError!;
+    return unacceptResult;
+  }
+
+  @override
+  Future<JobCancelPreview> jobCancelPreview(String jobId) async {
+    calls.add('jobCancelPreview');
+    if (jobCancelPreviewError != null) throw jobCancelPreviewError!;
+    return jobCancelPreviews.isNotEmpty ? jobCancelPreviews.removeAt(0) : jobCancelPreviewValue;
+  }
+
+  @override
+  Future<CancelJobResult> cancelJob(String jobId, String reason) async {
+    calls.add('cancelJob');
+    lastJobCancelReason = reason;
+    if (cancelJobError != null) throw cancelJobError!;
+    return cancelJobResult;
+  }
+
+  @override
+  Future<MyCompensation> myCompensation() async {
+    calls.add('myCompensation');
+    if (holdCompensation != null) await holdCompensation!.future;
+    if (compensationError != null) throw compensationError!;
+    return compensation;
+  }
+
+  @override
+  Future<void> markCompensationPaid(String recordId) async {
+    calls.add('markPaid');
+    if (paidError != null) throw paidError!;
+    paidRecords.add(recordId);
+    final e = compensation.employer;
+    if (e != null) {
+      compensation = MyCompensation(
+        worker: compensation.worker,
+        employer: EmployerOwed(
+          owedTotalInr: e.owedTotalInr,
+          owedCount: e.owedCount,
+          postingBlocked: e.postingBlocked,
+          cancelsLate: e.cancelsLate,
+          items: [
+            for (final i in e.items)
+              if (i.recordId == recordId) testOwed(id: i.recordId, app: i.applicationId, name: i.workerName, state: CompState.employerSaysPaid, canMarkPaid: false) else i,
+          ],
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<void> confirmCompensationReceived(String recordId) async {
+    calls.add('confirmReceived');
+    if (receivedError != null) throw receivedError!;
+    receivedRecords.add(recordId);
+    final w = compensation.worker;
+    compensation = MyCompensation(
+      worker: WorkerOwed(
+        items: [
+          for (final i in w.items)
+            if (i.recordId == recordId)
+              WorkerOwedItem(
+                recordId: i.recordId,
+                applicationId: i.applicationId,
+                jobTitle: i.jobTitle,
+                employerName: i.employerName,
+                state: CompState.received,
+                amountInr: i.amountInr,
+                jobStartAt: i.jobStartAt,
+              )
+            else
+              i,
+        ],
+      ),
+      employer: compensation.employer,
+    );
+  }
+
+  @override
+  Future<void> completeJob(String jobId, List<AttendanceEntry> marks) async {
+    calls.add('completeJob');
+    if (completeError != null) throw completeError!;
+    completedMarks.add(marks);
+    // The server completes the job: marks are stored and the 48 hour window opens.
+    job = ApplicantJob(
+      jobId: job.jobId,
+      title: job.title,
+      startAt: job.startAt,
+      endAt: job.endAt,
+      neededCount: job.neededCount,
+      confirmedCount: job.confirmedCount,
+      backupCount: job.backupCount,
+      backupFilled: job.backupFilled,
+      status: 'completed',
+      completedAt: feedNow,
+    );
+    applicantRows = [
+      for (final r in applicantRows)
+        if (marks.any((m) => m.applicationId == r.applicationId))
+          testRow(
+            id: r.applicationId,
+            name: r.displayName,
+            status: marks.firstWhere((m) => m.applicationId == r.applicationId).attended ? AppStatus.attended : AppStatus.noShow,
+            attendance: marks.firstWhere((m) => m.applicationId == r.applicationId).attended
+                ? AttendanceOutcome.attended
+                : AttendanceOutcome.noShow,
+            canCorrectUntil: feedAt(48),
+          )
+        else
+          r,
+    ];
+  }
+
+  @override
+  Future<void> markAttendance(String applicationId, {required bool attended}) async {
+    calls.add('markAttendance');
+    if (markError != null) throw markError!;
+    markedOne.add((applicationId, attended));
   }
 }
 

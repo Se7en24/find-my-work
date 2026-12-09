@@ -11,7 +11,6 @@ import '../../../core/typography.dart';
 import '../../../data/employer/job_models.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../widgets/fmw_button.dart';
-import '../../../widgets/fmw_snackbar.dart';
 import '../../../widgets/screen_frame.dart';
 import 'post_logic.dart';
 import 'post_widgets.dart';
@@ -91,7 +90,12 @@ class _PostedScreenState extends ConsumerState<PostedScreen> {
         backgroundColor: FmwColors.paper,
         body: ScreenFrame(
           child: PostScroll(
-            padding: const EdgeInsets.fromLTRB(FmwSizes.screenMargin, FmwSpacing.s6, FmwSizes.screenMargin, FmwSpacing.s6),
+            padding: const EdgeInsets.fromLTRB(
+              FmwSizes.screenMargin,
+              FmwSpacing.s6,
+              FmwSizes.screenMargin,
+              FmwSpacing.s6,
+            ),
             children: [
               Semantics(
                 liveRegion: true,
@@ -145,7 +149,9 @@ class _StubDot extends StatelessWidget {
           child: const SizedBox(
             width: 14,
             height: 14,
-            child: DecoratedBox(decoration: BoxDecoration(color: FmwColors.blue, shape: BoxShape.circle)),
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: FmwColors.blue, shape: BoxShape.circle),
+            ),
           ),
         ),
       ),
@@ -173,15 +179,16 @@ class PostHeldScreen extends ConsumerWidget {
         backgroundColor: FmwColors.paper,
         body: ScreenFrame(
           child: PostScroll(
-            padding: const EdgeInsets.fromLTRB(FmwSizes.screenMargin, FmwSpacing.s10, FmwSizes.screenMargin, FmwSpacing.s6),
+            padding: const EdgeInsets.fromLTRB(
+              FmwSizes.screenMargin,
+              FmwSpacing.s10,
+              FmwSizes.screenMargin,
+              FmwSpacing.s6,
+            ),
             children: [
               const ExcludeSemantics(child: Icon(FmwIcons.clock, size: 48, color: FmwColors.ink)),
               const SizedBox(height: FmwSpacing.s4),
-              Semantics(
-                liveRegion: true,
-                header: true,
-                child: Text(l.heldTitle, style: FmwType.title1),
-              ),
+              Semantics(liveRegion: true, header: true, child: Text(l.heldTitle, style: FmwType.title1)),
               const SizedBox(height: FmwSpacing.s3),
               Text(l.heldBody, style: FmwType.body),
               const SizedBox(height: FmwSpacing.s2),
@@ -193,33 +200,6 @@ class PostHeldScreen extends ConsumerWidget {
               FmwButton(label: l.heldSeePosts, onPressed: () => context.go(Routes.posts)),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// E16 (minimal): posting is blocked because compensation is owed.
-class PostBlockedScreen extends StatelessWidget {
-  const PostBlockedScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return Scaffold(
-      backgroundColor: FmwColors.paper,
-      body: ScreenFrame(
-        child: PostScroll(
-          padding: const EdgeInsets.fromLTRB(FmwSizes.screenMargin, FmwSpacing.s10, FmwSizes.screenMargin, FmwSpacing.s6),
-          children: [
-            Semantics(header: true, liveRegion: true, child: Text(l.owedTitle, style: FmwType.title1)),
-            const SizedBox(height: FmwSpacing.s3),
-            Text(l.owedBody, style: FmwType.body),
-            const SizedBox(height: FmwSpacing.s6),
-            FmwButton(label: l.owedCta, serious: true, onPressed: () => showFmwSnack(context, l.snackLater)),
-            const SizedBox(height: FmwSpacing.s2),
-            FmwButton(label: l.postedSeePosts, kind: FmwButtonKind.secondary, onPressed: () => context.go(Routes.posts)),
-          ],
         ),
       ),
     );

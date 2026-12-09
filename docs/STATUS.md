@@ -2,7 +2,14 @@
 
 **Find My Work (FMW)**: free hyperlocal micro-job app, Kottayam pilot. Flutter (Android first) + Supabase (local Docker). Decisions: docs/DECISIONS.md (D1 to D22). Commands: docs/COMMANDS.md. Private repo: github.com/Se7en24/find-my-work.
 
-## SAVED TO GITHUB 2026-12-08 (read this first)
+## STATE 2026-12-09 (newest)
+- **Slice 5a round 1 built and verified locally, not pushed.** Backend e4f84c3 (20 pgTAP suites / 2387 tests, API 72+116+144+120+133+92, concurrency clean). App: flutter analyze clean, 750 Flutter tests, release manifest PASS, 33 screenshots in docs/screens/slice5a/, handoff docs/handoff/slice5a_mobile_builder.md.
+- Built: employer cancel with exact amounts, remove at all tiers, owed list "I paid", posting-blocked screen, attendance Came/No-show + complete, Done bucket; worker owed card "I received it", cancelled/removed views, "Cancels late" pill.
+- Gaps: my_applications cannot tell booked worker from backup on early cancel (needs a was_booked flag); E07 started line uses phone clock; no tier 0/1/3 screenshots; no push yet (slice 5b).
+- Not built: job editing (round 2, needs founder go-ahead), admin site screen for compensation issues, push, ratings, safety slice.
+- Website: public site built, temporary Vercel deploy (noindex); needs real-phone/Safari test, privacy and deletion pages.
+
+## SAVED TO GITHUB 2026-12-08
 - Branch docs/slice2-admin-site-plans pushed to GitHub (no PR, main untouched).
 - Complete and verified: slices 0 to 4, admin website v1 + admin backend 2, cancel reasons (backend, app, admin screen).
 - Safety follow-up phone reveal COMPLETE and verified (f2412bb backend: 19 pgTAP suites / 2178 tests, API 72+116+144+120+133; admin site: 52 unit, 38 Playwright). Admin-only, unsafe/emergency rows, fresh code, audited, 30 a day.

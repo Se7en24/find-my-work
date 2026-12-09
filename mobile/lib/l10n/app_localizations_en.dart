@@ -1718,11 +1718,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get owedTitle => 'You cannot post right now';
 
   @override
-  String get owedBody =>
-      'A worker is owed money for a job you cancelled late. You can post again when they say they got it.';
+  String owedBody(int count, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'You owe Rs $total in total to $count workers for jobs you cancelled late. You can post again when each one says they received it.',
+      one:
+          'You owe Rs $total to 1 worker for a job you cancelled late. You can post again when they say they received it.',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get owedCta => 'How this works';
+  String get owedCta => 'See who is owed';
 
   @override
   String get myPostsSegActive => 'Active';
@@ -1792,9 +1801,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get jobDetailNoEdit => 'Need to change something? Cancel this job and post it again.';
 
   @override
-  String get jobDetailCancelSupport => 'To cancel this job, contact support.';
-
-  @override
   String jobDetailPosted(String date) {
     return 'Posted $date';
   }
@@ -1821,9 +1827,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancelButton => 'Cancel job';
-
-  @override
-  String get cancelTitle => 'Cancel this job?';
 
   @override
   String get cancelBody => 'Workers will not see it any more. It costs you nothing because no one is confirmed.';
@@ -1853,7 +1856,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelNeedReason => 'Choose a reason to continue.';
 
   @override
-  String get cancelKeep => 'Keep job';
+  String get cancelKeep => 'Keep the job';
 
   @override
   String get cancelDone => 'Job cancelled.';
@@ -3125,4 +3128,542 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get applicantsChipBackupsPlain => 'Backups';
+
+  @override
+  String attnOwe(int total) {
+    return 'You owe Rs $total. Posting is paused.';
+  }
+
+  @override
+  String attnMark(String title) {
+    return '$title needs attendance.';
+  }
+
+  @override
+  String attnMore(int count) {
+    return '$count more';
+  }
+
+  @override
+  String get pillNeedsAttendance => 'Needs attendance';
+
+  @override
+  String get pillAutoClosed => 'Closed automatically.';
+
+  @override
+  String cardOwe(int amount) {
+    return 'You owe Rs $amount';
+  }
+
+  @override
+  String get cardCancelledReview => 'Cancelled, under review';
+
+  @override
+  String get e07SeeAttendance => 'See attendance';
+
+  @override
+  String get e07MarkAttendance => 'Mark who came';
+
+  @override
+  String get e07Started => 'This job has started.';
+
+  @override
+  String get e07NeedsAttendanceTitle => 'Needs attendance.';
+
+  @override
+  String e07NeedsAttendanceBody(String when) {
+    return 'The job has ended. Mark who came by $when. After that it closes by itself and nobody is marked.';
+  }
+
+  @override
+  String e07Completed(String when) {
+    return 'Job completed. You can change attendance until $when.';
+  }
+
+  @override
+  String get e07AutoClosed => 'Closed automatically. Attendance was not marked.';
+
+  @override
+  String e07CancelledOwe(int total) {
+    return 'You cancelled this job. You owe Rs $total in total.';
+  }
+
+  @override
+  String get e07CancelledFree => 'You cancelled this job.';
+
+  @override
+  String get e07CancelledReview => 'You cancelled this job. We are checking it.';
+
+  @override
+  String get e07SeeOwed => 'See who is owed';
+
+  @override
+  String get cancelJobSpoken => 'Cancel job, opens the cost';
+
+  @override
+  String cancelJobTitle(String title) {
+    return 'Cancel $title?';
+  }
+
+  @override
+  String cancelJobStarts(String when) {
+    return 'Starts $when';
+  }
+
+  @override
+  String cancelJobTold(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count confirmed workers will be told.',
+      one: '1 confirmed worker will be told.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cancelJobBackups(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count backups are told. It does not affect them.',
+      one: '1 backup is told. It does not affect them.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cancelTier0 => 'Free to cancel. Workers will be told. No cost to you.';
+
+  @override
+  String get cancelTier1 =>
+      'This is under 24 hours before the start. It is logged on your profile. You do not pay the workers.';
+
+  @override
+  String cancelTier2(int amount, int cap) {
+    return 'This is under 8 hours before the start. You will owe each confirmed worker Rs $amount, a quarter of the pay, up to Rs $cap. You pay them directly. You cannot post new jobs until each worker says they received it.';
+  }
+
+  @override
+  String cancelTier3(int amount, int cap) {
+    return 'This is under 2 hours before the start. You will owe each confirmed worker Rs $amount, half of the pay, up to Rs $cap. You pay them directly. You cannot post new jobs until each worker says they received it.';
+  }
+
+  @override
+  String get cancelRecord => 'Repeated late cancels show as \"Cancels late\" on your profile.';
+
+  @override
+  String get cancelBaseHourly => 'For hourly jobs the pay counts up to 8 hours.';
+
+  @override
+  String cancelPerWorker(String name, int amount) {
+    return '$name Rs $amount';
+  }
+
+  @override
+  String cancelShowAll(int count) {
+    return 'Show all $count workers';
+  }
+
+  @override
+  String cancelTotal(int count, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Total Rs $total for $count workers',
+      one: 'Total Rs $total for 1 worker',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cancelEmergencyNote =>
+      'We will review this. You may not have to pay. Until we decide, you can still post jobs.';
+
+  @override
+  String cancelEmergencyIf(int amount, int total) {
+    return 'If we decide you owe it: Rs $amount each, Rs $total in total.';
+  }
+
+  @override
+  String get cancelEmergencyUsed => 'Emergency reviews are used up for now. The normal amount applies.';
+
+  @override
+  String cancelConfirmOwe(int total) {
+    return 'Cancel job and owe Rs $total';
+  }
+
+  @override
+  String get cancelChanged => 'This changed because time passed.';
+
+  @override
+  String get cancelDoneLate => 'Job cancelled. It is logged on your profile.';
+
+  @override
+  String cancelDoneOwe(int total) {
+    return 'Job cancelled. You owe Rs $total.';
+  }
+
+  @override
+  String get cancelDoneReview => 'Job cancelled. We will review this.';
+
+  @override
+  String get cancelErrStarted => 'This job has started. You cannot cancel it now.';
+
+  @override
+  String get cancelErrOffline => 'No internet. Your job is not cancelled. Connect and try again.';
+
+  @override
+  String get cancelErrLoad => 'We could not load the cost of cancelling. Try again.';
+
+  @override
+  String removeDoneOwe(String name, int amount) {
+    return '$name removed. You owe Rs $amount.';
+  }
+
+  @override
+  String get removeSeeOwed => 'See who is owed';
+
+  @override
+  String removeDoneReview(String name) {
+    return '$name removed. We will review this.';
+  }
+
+  @override
+  String get compEmployerTitle => 'Pay your workers';
+
+  @override
+  String compEmployerTotal(int total) {
+    return 'You owe Rs $total in total.';
+  }
+
+  @override
+  String get compEmployerNote => 'You pay each worker directly. They tell us when they receive it.';
+
+  @override
+  String get compPostingPaused => 'Posting is paused until every worker shows Received.';
+
+  @override
+  String get compRecordLine => 'Workers see \"Cancels late\" on your jobs.';
+
+  @override
+  String get pillCancelsLate => 'Cancels late';
+
+  @override
+  String compRowJob(String title, String when) {
+    return '$title, $when';
+  }
+
+  @override
+  String get compIPaid => 'I paid';
+
+  @override
+  String compIPaidTitle(String name, int amount) {
+    return 'Did you pay $name Rs $amount?';
+  }
+
+  @override
+  String compIPaidBody(String first) {
+    return 'We will ask $first to confirm. We do not check payments.';
+  }
+
+  @override
+  String get compIPaidYes => 'Yes, I paid';
+
+  @override
+  String get compIPaidNo => 'Not yet';
+
+  @override
+  String compWaitingWorker(String first) {
+    return 'Waiting for $first to confirm.';
+  }
+
+  @override
+  String compAutoNote(String first, String when) {
+    return 'If $first does not answer by $when, this closes by itself.';
+  }
+
+  @override
+  String compAutoClosed(String when) {
+    return 'Closed automatically on $when.';
+  }
+
+  @override
+  String get compReview => 'We are checking this cancel. It does not stop you posting.';
+
+  @override
+  String get compStatusReview => 'Under review';
+
+  @override
+  String compNumberLocked(String first) {
+    return '$first has not shared their number. They can call you.';
+  }
+
+  @override
+  String get compContactClosed => 'Contact closed.';
+
+  @override
+  String get compEmptyTitle => 'You owe nothing right now.';
+
+  @override
+  String get compEmptyBody => 'Amounts you owe after a late cancel show here.';
+
+  @override
+  String get compLoadError => 'We could not load what you owe.';
+
+  @override
+  String get compOffline => 'No internet. Connect to see what you owe.';
+
+  @override
+  String get compErrState => 'This amount has already changed.';
+
+  @override
+  String get compErrOffline => 'No internet. Not sent. Connect and try again.';
+
+  @override
+  String get compMeTitle => 'Owed';
+
+  @override
+  String owedMore(int count) {
+    return '$count more';
+  }
+
+  @override
+  String get owedExisting => 'Your existing posts stay as they are. Your draft is saved.';
+
+  @override
+  String get compWorkerHeader => 'Owed to you';
+
+  @override
+  String compWorkerCancelled(String employer, String title, String when) {
+    return '$employer cancelled $title, $when.';
+  }
+
+  @override
+  String compWorkerRemoved(String employer, String title, String when) {
+    return '$employer removed you from $title, $when.';
+  }
+
+  @override
+  String get compOwedLine => 'Owed, to be paid directly by employer';
+
+  @override
+  String compEmployerSaysPaid(String employer) {
+    return '$employer says they paid you.';
+  }
+
+  @override
+  String get compReceivedButton => 'I received it';
+
+  @override
+  String compReceivedTitle(int amount) {
+    return 'Did you get Rs $amount?';
+  }
+
+  @override
+  String get compReceivedBody => 'Say yes only if you have the money. We do not check payments.';
+
+  @override
+  String get compReceivedYes => 'Yes, I received it';
+
+  @override
+  String get compReceivedNo => 'Not yet';
+
+  @override
+  String compReceivedDone(int amount) {
+    return 'Settled. You told us you received Rs $amount.';
+  }
+
+  @override
+  String compWorkerAuto(String when) {
+    return 'If you do not answer by $when, this closes by itself.';
+  }
+
+  @override
+  String compWorkerAutoClosed(String when) {
+    return 'This was closed automatically on $when.';
+  }
+
+  @override
+  String get compWorkerReview => 'We are checking this cancel. If something is owed to you, it shows here.';
+
+  @override
+  String get compWorkerOffline => 'Connect to see what is owed to you.';
+
+  @override
+  String get myJobsOwedSpoken => 'Money is owed to you';
+
+  @override
+  String get bookingCancelledTitle => 'Job cancelled';
+
+  @override
+  String get bookingRemovedTitle => 'Removed from this job';
+
+  @override
+  String get bookingDoneTitle => 'Job finished';
+
+  @override
+  String get stubCancelledBooked => 'The employer cancelled this job. This does not affect your reliability.';
+
+  @override
+  String get stubCancelledOwed => 'The employer cancelled this job. Owed, to be paid directly by employer.';
+
+  @override
+  String get stubRemovedOwed => 'The employer removed you from this job. Owed, to be paid directly by employer.';
+
+  @override
+  String get stubCancelledReview => 'The employer cancelled this job. We are checking it.';
+
+  @override
+  String rescueLine(String day) {
+    return 'If jobs are open $day, they show first in your Jobs tab.';
+  }
+
+  @override
+  String get rescueDayToday => 'today';
+
+  @override
+  String get rescueDayTomorrow => 'tomorrow';
+
+  @override
+  String myJobsChipDone(int count) {
+    return 'Done $count';
+  }
+
+  @override
+  String get stubDonePresent => 'The employer marked you as present.';
+
+  @override
+  String get stubDoneNoShow => 'The employer marked you as not there.';
+
+  @override
+  String get stubDoneAuto => 'This job was closed automatically.';
+
+  @override
+  String get stubBackupReleased => 'You were not needed for this job. This does not affect your reliability.';
+
+  @override
+  String get stubAwaitingMark => 'The job has ended. The employer has not marked attendance yet.';
+
+  @override
+  String get attTitle => 'Who came?';
+
+  @override
+  String attJob(String title, String when) {
+    return '$title, $when';
+  }
+
+  @override
+  String get attAllCame => 'All came';
+
+  @override
+  String get attCame => 'Came';
+
+  @override
+  String get attNoShow => 'No-show';
+
+  @override
+  String get attNote => 'A no-show is recorded for the worker. You can change your answer for 48 hours.';
+
+  @override
+  String attSummary(int came, int noshow) {
+    return '$came came, $noshow no-show.';
+  }
+
+  @override
+  String get attNeedAll => 'Choose for every worker to finish.';
+
+  @override
+  String get attComplete => 'Mark job completed';
+
+  @override
+  String attNoShowTitle(String name) {
+    return 'Mark $name as no-show?';
+  }
+
+  @override
+  String attNoShowTitleMany(int count) {
+    return 'Mark $count workers as no-show?';
+  }
+
+  @override
+  String attNoShowBody(String first, String when) {
+    return 'This is recorded for $first. You can change it until $when.';
+  }
+
+  @override
+  String attNoShowBodyMany(String when) {
+    return 'This is recorded for each of them. You can change it until $when.';
+  }
+
+  @override
+  String get attNoShowConfirm => 'Mark no-show';
+
+  @override
+  String get attNoShowKeep => 'Go back';
+
+  @override
+  String attDone(String when) {
+    return 'Job completed. You can change attendance until $when.';
+  }
+
+  @override
+  String attCorrectUntil(String when) {
+    return 'You can change this until $when.';
+  }
+
+  @override
+  String get attClosed => 'Attendance is closed.';
+
+  @override
+  String get attChange => 'Change';
+
+  @override
+  String attChangeTitle(String name, String mark) {
+    return 'Change $name to $mark?';
+  }
+
+  @override
+  String attChangeConfirm(String mark) {
+    return 'Change to $mark';
+  }
+
+  @override
+  String attErrNotEnded(String when) {
+    return 'This job has not ended yet. You can mark who came after $when.';
+  }
+
+  @override
+  String get attErrIncomplete => 'Choose for every confirmed worker.';
+
+  @override
+  String get attErrClosed => 'The time to change attendance has passed.';
+
+  @override
+  String get attErrDone => 'This job is already completed.';
+
+  @override
+  String get attErrOffline => 'No internet. Not saved. Connect and try again.';
+
+  @override
+  String get attOffline => 'No internet. Connect to mark who came.';
+
+  @override
+  String get attLoadError => 'We could not load the workers. Try again.';
+
+  @override
+  String get attNoWorkers => 'Nobody was confirmed for this job.';
+
+  @override
+  String get attNoShowWindow => '48 hours from now';
+
+  @override
+  String attChoiceSpoken(String name, String mark) {
+    return '$name, $mark';
+  }
+
+  @override
+  String attChoiceSelected(String name, String mark) {
+    return '$name, $mark, selected';
+  }
 }

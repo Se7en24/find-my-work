@@ -13,6 +13,7 @@ import '../../core/safe_report.dart';
 import '../../core/tokens.dart';
 import '../../core/typography.dart';
 import '../../data/identity/api_error.dart';
+import '../../data/work/work_models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/fmw_ink_well.dart';
 
@@ -49,6 +50,31 @@ class _SpaceBound extends ConsumerWidget {
 String whenShort(DateTime instant) {
   final w = FmwFormat.ist(instant);
   return '${DateFormat('EEE').format(w)} ${FmwFormat.time(w)}';
+}
+
+/// "today", "tomorrow" or "Sat 23 Nov" for the rescue day (`YYYY-MM-DD`, IST).
+String rescueDayWord(AppLocalizations l, DateTime now, String ymd) {
+  final d = DateTime.tryParse(ymd);
+  if (d == null) return ymd;
+  final today = FmwFormat.ist(now);
+  final diff = DateTime(d.year, d.month, d.day).difference(DateTime(today.year, today.month, today.day)).inDays;
+  if (diff == 0) return l.rescueDayToday;
+  if (diff == 1) return l.rescueDayTomorrow;
+  return FmwFormat.date(d);
+}
+
+/// The rescue line for a booked worker whose job was cancelled, or who was
+/// removed, less than 24 hours before the start (display only, S5a-Q30).
+String? rescueText(AppLocalizations l, MyApplication a, DateTime now) {
+  final day = a.rescueDay;
+  if (day == null || a.bucket != MyBucket.closed) return null;
+  return l.rescueLine(rescueDayWord(l, now, day));
+}
+
+/// "Wed 16 Dec 9 PM": a deadline a week away needs its date, a weekday alone would read as today.
+String whenDated(DateTime instant) {
+  final w = FmwFormat.ist(instant);
+  return '${DateFormat('EEE d MMM').format(w)} ${FmwFormat.time(w)}';
 }
 
 /// "just now", "10 minutes ago", "3 hours ago".
@@ -103,7 +129,9 @@ class ReasonList<T> extends StatelessWidget {
                     children: [
                       SizedBox(
                         width: FmwSizes.icon + FmwSpacing.s2,
-                        child: selected == o ? const Icon(FmwIcons.check, size: FmwSizes.icon, color: FmwColors.ink) : null,
+                        child: selected == o
+                            ? const Icon(FmwIcons.check, size: FmwSizes.icon, color: FmwColors.ink)
+                            : null,
                       ),
                       Expanded(
                         child: Padding(
@@ -148,7 +176,9 @@ class NoteRow extends StatelessWidget {
               child: Icon(icon, size: 16, color: color),
             ),
             const SizedBox(width: FmwSpacing.s2),
-            Expanded(child: Text(text, style: FmwType.secondary.copyWith(color: color))),
+            Expanded(
+              child: Text(text, style: FmwType.secondary.copyWith(color: color)),
+            ),
           ],
         ),
       ),

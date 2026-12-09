@@ -218,6 +218,9 @@ class _Body extends ConsumerWidget {
           RatingText(rating: job.rating!, count: job.ratingCount)
         else
           StatusPill(status: PillStatus.fresh, label: l.statusNew),
+        // The band word only, never a count, a date or a job (UX 2.20.10).
+        if (detail?.employerCancelsLate == true)
+          StatusPill(status: PillStatus.lowReliability, label: l.pillCancelsLate),
       ],
     );
 

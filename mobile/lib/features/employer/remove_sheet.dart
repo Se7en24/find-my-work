@@ -16,7 +16,14 @@ import '../../widgets/fmw_sheet.dart';
 import '../../widgets/status_banner.dart';
 import '../work/work_common.dart';
 
-/// E14 Remove a confirmed worker (UX 2.19.7). The tier, the amount and whether
+/// What a removal came to: the snackbar sentence, and whether it offers "See who is owed".
+class RemoveOutcome {
+  const RemoveOutcome(this.message, {this.seeOwed = false});
+  final String message;
+  final bool seeOwed;
+}
+
+/// E14 Remove a confirmed worker (UX 2.19.7 and 2.20.6). The tier, the amount and whether
 /// removal is open at all come from `get_remove_preview`; the app never works
 /// out a tier. Pops the snackbar sentence when the worker was removed.
 class RemoveSheet extends ConsumerStatefulWidget {
@@ -104,12 +111,19 @@ class _RemoveSheetState extends ConsumerState<RemoveSheet> {
     if (!mounted) return;
     final p = _preview;
     try {
-      await ref.read(workApiProvider).unaccept(widget.applicationId, reason);
+      final result = await ref.read(workApiProvider).unaccept(widget.applicationId, reason);
       if (!mounted) return;
+      unawaited(ref.read(compensationProvider.notifier).refresh(own: true));
       Navigator.of(context).pop(
-        p.backupMovesUp && p.backupName != null
-            ? l.removeDoneBackup(p.workerName, p.backupName!)
-            : l.removeDoneOpen(p.workerName),
+        result.underReview
+            ? RemoveOutcome(l.removeDoneReview(p.workerName))
+            : result.compensationInr > 0
+            ? RemoveOutcome(l.removeDoneOwe(p.workerName, result.compensationInr), seeOwed: true)
+            : RemoveOutcome(
+                p.backupMovesUp && p.backupName != null
+                    ? l.removeDoneBackup(p.workerName, p.backupName!)
+                    : l.removeDoneOpen(p.workerName),
+              ),
       );
     } on ApiError catch (e, s) {
       if (!mounted) return;
@@ -139,7 +153,8 @@ class _RemoveSheetState extends ConsumerState<RemoveSheet> {
     final l = AppLocalizations.of(context);
     final p = _preview;
     final first = p.workerName.split(' ').first;
-    final owes = p.available && p.tier >= 2;
+    // The emergency reason is reviewed first, so the button does not name an amount.
+    final owes = p.available && p.tier >= 2 && _reason != 'emergency';
     return PopScope(
       canPop: !_busy,
       child: FmwSheetBody(
@@ -171,8 +186,7 @@ class _RemoveSheetState extends ConsumerState<RemoveSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (_changed)
-              Semantics(liveRegion: true, child: Text(l.removeTierChanged, style: FmwType.bodyStrong)),
+            if (_changed) Semantics(liveRegion: true, child: Text(l.removeTierChanged, style: FmwType.bodyStrong)),
             NoteRow(text: _tierText(l), icon: p.tier == 0 ? FmwIcons.info : FmwIcons.warning, color: FmwColors.ink),
             if (p.available) ...[
               const SizedBox(height: FmwSpacing.s4),

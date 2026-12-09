@@ -89,6 +89,11 @@ enum ApiErrorCode {
   restrictedOneBooking,
   invalidDecision,
 
+  // Lifecycle, money and attendance (slice 5a)
+  notEnded,
+  attendanceIncomplete,
+  correctionWindowClosed,
+
   /// The call did not finish in time (set by the app, never by the server).
   timeout,
 
@@ -166,6 +171,9 @@ enum ApiErrorCode {
     'RESTRICTED_SHORT_NOTICE' => restrictedShortNotice,
     'RESTRICTED_ONE_BOOKING' => restrictedOneBooking,
     'INVALID_DECISION' => invalidDecision,
+    'NOT_ENDED' => notEnded,
+    'ATTENDANCE_INCOMPLETE' => attendanceIncomplete,
+    'CORRECTION_WINDOW_CLOSED' => correctionWindowClosed,
     _ => unknown,
   };
 }

@@ -174,6 +174,8 @@ class MyPost {
     required this.locationExposure,
     required this.createdAt,
     this.held = false,
+    this.completedAt,
+    this.autoClosed = false,
   });
 
   final String id;
@@ -197,6 +199,12 @@ class MyPost {
   /// The founder has not cleared this post (moderation held).
   final bool held;
 
+  /// When attendance was marked or the job closed by itself (status completed).
+  final DateTime? completedAt;
+
+  /// The job closed by itself 72 hours after its end: nobody was marked.
+  final bool autoClosed;
+
   /// A copy with another status (tests and optimistic updates).
   MyPost copyWithStatus(PostStatus s) => MyPost(
     id: id,
@@ -217,6 +225,8 @@ class MyPost {
     locationExposure: locationExposure,
     createdAt: createdAt,
     held: held,
+    completedAt: completedAt,
+    autoClosed: autoClosed,
   );
 
   bool get isPrivatePlace => siteKind == 'private_or_home';
@@ -224,19 +234,17 @@ class MyPost {
   /// Active tab: live and under review. Filled has its own tab. Everything else is Past.
   bool get isActive => status == PostStatus.live || status == PostStatus.underReview;
 
-  /// "Cancel job" is offered only with nobody confirmed and a start in the future.
+  /// "Cancel job" is offered before the start (the server states the cost and has the last word).
   bool canCancel(DateTime nowUtc) =>
-      (status == PostStatus.live || status == PostStatus.underReview) &&
-      confirmedCount == 0 &&
-      backupFilled == 0 &&
+      (status == PostStatus.live || status == PostStatus.underReview || status == PostStatus.filled) &&
       startAt.isAfter(nowUtc);
 
-  /// A confirmed worker exists, so only support can cancel before slice 5a.
   bool get hasConfirmed => confirmedCount > 0 || backupFilled > 0;
 
   static const String selectColumns =
       'id,category_slug,title,description,requirements,pay_type,pay_min_inr,start_at,end_at,needed_count,backup_count,'
-      'confirmed_count,backup_filled,status,moderation_status,cancel_reason_code,site_kind,location_exposure,created_at';
+      'confirmed_count,backup_filled,status,moderation_status,cancel_reason_code,site_kind,location_exposure,created_at,'
+      'completed_at,auto_closed';
 
   /// Returns null for a row the app cannot show (a draft, or malformed).
   static MyPost? fromRow(Map<String, dynamic> r) {
@@ -276,6 +284,8 @@ class MyPost {
         locationExposure: r['location_exposure'] as String? ?? 'approx',
         createdAt: DateTime.parse(r['created_at'] as String).toUtc(),
         held: moderation == 'held',
+        completedAt: r['completed_at'] is String ? DateTime.tryParse(r['completed_at'] as String)?.toUtc() : null,
+        autoClosed: r['auto_closed'] == true,
       );
     } catch (_) {
       return null;

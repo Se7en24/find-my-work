@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../app/session.dart';
+import '../../app/work_providers.dart';
 import '../../core/icons.dart';
 import '../../core/labels.dart';
 import '../../core/mode.dart';
@@ -37,6 +38,9 @@ class MeScreen extends ConsumerWidget {
     final seeker = mode == AppMode.seeker;
     final other = mode.other;
     final otherReady = me?.hasSpace(other) ?? false;
+    final money = ref.watch(compensationProvider).employer;
+    final owedTotal = money?.open.fold<int>(0, (a, i) => a + (i.amountInr ?? 0)) ?? 0;
+    final cancelsLate = money?.cancelsLate ?? false;
 
     void later() => showFmwSnack(context, l.snackLater);
 
@@ -146,6 +150,16 @@ class MeScreen extends ConsumerWidget {
             decoration: BoxDecoration(color: FmwColors.sage, borderRadius: BorderRadius.circular(FmwRadii.md)),
             child: Column(
               children: [
+                if (!seeker && me?.employer != null) ...[
+                  _Row(
+                    icon: FmwIcons.rupee,
+                    title: l.compMeTitle,
+                    subtitle: owedTotal > 0 ? l.cardOwe(owedTotal) : null,
+                    note: cancelsLate ? l.compRecordLine : null,
+                    onTap: () => context.push(Routes.owed),
+                  ),
+                  const _Rule(),
+                ],
                 _Row(icon: FmwIcons.me, title: l.meProfile, onTap: later),
                 const _Rule(),
                 _Row(icon: FmwIcons.safety, title: l.meSafety, onTap: later),
@@ -170,16 +184,18 @@ class MeScreen extends ConsumerWidget {
 
 /// Settings row (5.15): flat, 56 dp minimum, 24 dp leading icon in ink2.
 class _Row extends StatelessWidget {
-  const _Row({required this.icon, required this.title, required this.onTap});
+  const _Row({required this.icon, required this.title, required this.onTap, this.subtitle, this.note});
   final IconData icon;
   final String title;
+  final String? subtitle;
+  final String? note;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: title,
+      label: [title, ?subtitle, ?note].join(', '),
       excludeSemantics: true,
       onTap: onTap,
       child: FmwInkWell(
@@ -194,7 +210,16 @@ class _Row extends StatelessWidget {
               children: [
                 Icon(icon, size: FmwSizes.icon, color: FmwColors.ink2),
                 const SizedBox(width: FmwSpacing.s4),
-                Expanded(child: Text(title, style: FmwType.body)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: FmwType.body),
+                      if (subtitle != null) Text(subtitle!, style: FmwType.secondaryStrong),
+                      if (note != null) Text(note!, style: FmwType.secondary),
+                    ],
+                  ),
+                ),
                 const Icon(FmwIcons.chevronRight, size: FmwSizes.icon, color: FmwColors.ink2),
               ],
             ),

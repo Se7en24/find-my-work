@@ -72,7 +72,13 @@ enum AppStatus {
 /// The caller's own application, as `get_job` returns it (`my_application`).
 @immutable
 class OwnApplication {
-  const OwnApplication({required this.id, required this.status, this.appliedAt, this.confirmed = false, this.standbyPosition});
+  const OwnApplication({
+    required this.id,
+    required this.status,
+    this.appliedAt,
+    this.confirmed = false,
+    this.standbyPosition,
+  });
 
   final String id;
   final AppStatus status;
@@ -102,6 +108,7 @@ enum MyBucket {
   confirmed,
   pending,
   standby,
+  done,
   closed;
 
   static MyBucket parse(Object? s) => values.firstWhere((b) => b.name == s, orElse: () => closed);
@@ -124,8 +131,73 @@ enum CancelAction {
   }
 }
 
-/// One row of `my_applications` (18 keys plus 11 job keys). Safe to keep on
-/// the phone for 24 hours: no phone, no address, no real name.
+/// The attendance outcome the server states for a finished job (`outcome`).
+enum AttendanceOutcome {
+  attended,
+  noShow,
+  notMarked;
+
+  static AttendanceOutcome? parse(Object? s) => switch (s) {
+    'attended' => attended,
+    'no_show' => noShow,
+    'not_marked' => notMarked,
+    _ => null,
+  };
+
+  String get wire => switch (this) {
+    noShow => 'no_show',
+    notMarked => 'not_marked',
+    attended => 'attended',
+  };
+}
+
+/// Why an application sits in Closed (`closed_reason`).
+enum ClosedReason {
+  notSelected('not_selected'),
+  withdrew('withdrew'),
+  removed('removed'),
+  notNeeded('not_needed'),
+  jobCancelled('job_cancelled'),
+  jobEnded('job_ended'),
+  released('released');
+
+  const ClosedReason(this.wire);
+  final String wire;
+
+  static ClosedReason? parse(Object? s) {
+    for (final r in values) {
+      if (r.wire == s) return r;
+    }
+    return null;
+  }
+}
+
+/// The word of a compensation record, as the server states it (never computed
+/// on the phone).
+enum CompState {
+  owed('owed'),
+  employerSaysPaid('employer_says_paid'),
+  received('received'),
+  closedAutomatically('closed_automatically'),
+  underReview('under_review');
+
+  const CompState(this.wire);
+  final String wire;
+
+  static CompState? parse(Object? s) {
+    for (final c in values) {
+      if (c.wire == s) return c;
+    }
+    return null;
+  }
+
+  /// Money still to be settled: it blocks posting and keeps contact open.
+  bool get isOpen => this == owed || this == employerSaysPaid;
+}
+
+/// One row of `my_applications` (25 keys plus 11 job keys). Safe to keep on
+/// the phone for 24 hours: no phone, no address, no real name. The worker's own
+/// owed amount and its status word are kept (own money only).
 @immutable
 class MyApplication {
   const MyApplication({
@@ -154,6 +226,15 @@ class MyApplication {
     this.contactAllowed = false,
     this.contactExpiresAt,
     this.notes = const [],
+    this.awaitingCompletion = false,
+    this.outcome,
+    this.completedAt,
+    this.closedAutomatically = false,
+    this.compensationId,
+    this.compensationStatus,
+    this.compensationInr,
+    this.rescueDay,
+    this.closedReason,
   });
 
   final String id;
@@ -183,6 +264,32 @@ class MyApplication {
   final bool contactAllowed;
   final DateTime? contactExpiresAt;
   final List<ApplyNote> notes;
+
+  /// The job ended but the employer has not marked attendance yet.
+  final bool awaitingCompletion;
+  final AttendanceOutcome? outcome;
+  final DateTime? completedAt;
+  final bool closedAutomatically;
+
+  /// The record to settle. Never saved on the phone.
+  final String? compensationId;
+  final CompState? compensationStatus;
+
+  /// The worker's own amount; null while the cancel is under review.
+  final int? compensationInr;
+
+  /// `YYYY-MM-DD` (IST): the day whose jobs show first (display only).
+  final String? rescueDay;
+  final ClosedReason? closedReason;
+
+  /// Money is owed to this worker for this job and not yet settled.
+  bool get isOwed => compensationStatus?.isOpen ?? false;
+
+  /// The server only gives a booked worker a rescue day, an amount or a review,
+  /// or a confirmation tap: for a job cancelled well ahead nothing else tells a
+  /// booked worker from a backup.
+  bool get wasBooked =>
+      rescueDay != null || compensationStatus != null || confirmedAt != null || closedReason == ClosedReason.removed;
 
   bool get isAccepted => status == AppStatus.accepted || status == AppStatus.attended;
 
@@ -222,6 +329,15 @@ class MyApplication {
       contactAllowed: j['contact_allowed'] == true,
       contactExpiresAt: _time(j['contact_expires_at']),
       notes: ApplyNote.parse(_strings(j['notes'])),
+      awaitingCompletion: j['awaiting_completion'] == true,
+      outcome: AttendanceOutcome.parse(j['outcome']),
+      completedAt: _time(j['completed_at']),
+      closedAutomatically: j['closed_automatically'] == true,
+      compensationId: _text(j['compensation_id']),
+      compensationStatus: CompState.parse(j['compensation_status']),
+      compensationInr: _int(j['compensation_inr']),
+      rescueDay: _text(j['rescue_day']),
+      closedReason: ClosedReason.parse(j['closed_reason']),
     );
   }
 
@@ -254,6 +370,14 @@ class MyApplication {
     'contact_allowed': contactAllowed,
     'contact_expires_at': contactExpiresAt?.toIso8601String(),
     'notes': [for (final n in notes) n.wire],
+    'awaiting_completion': awaitingCompletion,
+    'outcome': outcome?.wire,
+    'completed_at': completedAt?.toIso8601String(),
+    'closed_automatically': closedAutomatically,
+    'compensation_status': compensationStatus?.wire,
+    'compensation_inr': compensationInr,
+    'rescue_day': rescueDay,
+    'closed_reason': closedReason?.wire,
   };
 }
 
@@ -332,6 +456,9 @@ class ApplicantRow {
     this.contactState = ContactState.none,
     this.canUnaccept = false,
     this.canSwap = false,
+    this.attendance,
+    this.attendanceMarkedAt,
+    this.canCorrectUntil,
   });
 
   final String applicationId;
@@ -348,6 +475,13 @@ class ApplicantRow {
   final ContactState contactState;
   final bool canUnaccept;
   final bool canSwap;
+
+  /// The employer's own mark: `attended` or `no_show`. Null until marked.
+  final AttendanceOutcome? attendance;
+  final DateTime? attendanceMarkedAt;
+
+  /// Until when the mark may be changed (the server states it; null when closed).
+  final DateTime? canCorrectUntil;
 
   /// The first word of [displayName] ("Arun" of "Arun K.").
   String get firstName => displayName.split(' ').first;
@@ -376,6 +510,13 @@ class ApplicantRow {
       contactState: ContactState.parse(j['contact_state']),
       canUnaccept: j['can_unaccept'] == true,
       canSwap: j['can_swap'] == true,
+      attendance: switch (j['attendance']) {
+        'attended' => AttendanceOutcome.attended,
+        'no_show' => AttendanceOutcome.noShow,
+        _ => null,
+      },
+      attendanceMarkedAt: _time(j['attendance_marked_at']),
+      canCorrectUntil: _time(j['can_correct_until']),
     );
   }
 }
@@ -394,11 +535,21 @@ class ApplicantJob {
     required this.backupFilled,
     this.status = 'open',
     this.underReview = false,
+    this.completedAt,
+    this.autoClosed = false,
+    this.canComplete = false,
+    this.autoCompleteAt,
   });
 
   final String jobId;
   final String title;
   final String status;
+
+  /// The server's moment of the job (slice 5a): marked, closed by itself, ready to mark.
+  final DateTime? completedAt;
+  final bool autoClosed;
+  final bool canComplete;
+  final DateTime? autoCompleteAt;
   final DateTime startAt;
   final DateTime endAt;
   final int neededCount;
@@ -424,6 +575,10 @@ class ApplicantJob {
       backupCount: _int(j['backup_count']) ?? 0,
       backupFilled: _int(j['backup_filled']) ?? 0,
       underReview: j['under_review'] == true,
+      completedAt: _time(j['completed_at']),
+      autoClosed: j['auto_closed'] == true,
+      canComplete: j['can_complete'] == true,
+      autoCompleteAt: _time(j['auto_complete_at']),
     );
   }
 }
@@ -593,4 +748,337 @@ class WithdrawResult {
   final String? cancelKind;
   final bool free;
   final bool excused;
+}
+
+// ---------------------------------------------------------------------------
+// Slice 5a: cancel with tiers, money and attendance
+// ---------------------------------------------------------------------------
+
+/// One confirmed worker's line on the cancel sheet (first name and initial, the amount).
+@immutable
+class OwedLine {
+  const OwedLine({required this.name, required this.amountInr});
+  final String name;
+  final int amountInr;
+}
+
+/// `get_job_cancel_preview`: what cancelling costs, read before the sheet
+/// shows. The tier is held only to tell a change from one read to the next; it
+/// is never written on a screen, in a log or a report.
+@immutable
+class JobCancelPreview {
+  const JobCancelPreview({
+    required this.tier,
+    this.confirmedCount = 0,
+    this.backupCount = 0,
+    this.pendingCount = 0,
+    this.percent = 0,
+    this.baseInr = 0,
+    this.isHourly = false,
+    this.perWorkerInr = 0,
+    this.totalInr = 0,
+    this.capInr = 0,
+    this.emergencyAvailable = true,
+    this.willBlockPosting = false,
+    this.loggedOnRecord = false,
+    this.workers = const [],
+  });
+
+  final int tier;
+  final int confirmedCount;
+  final int backupCount;
+  final int pendingCount;
+  final int percent;
+  final int baseInr;
+  final bool isHourly;
+  final int perWorkerInr;
+  final int totalInr;
+  final int capInr;
+
+  /// False when this employer has used up the emergency reviews.
+  final bool emergencyAvailable;
+  final bool willBlockPosting;
+  final bool loggedOnRecord;
+  final List<OwedLine> workers;
+
+  /// Money would be owed (tier 2 or 3 with someone confirmed).
+  bool get owes => tier >= 2 && confirmedCount > 0 && totalInr > 0;
+
+  static JobCancelPreview? fromJson(Object? raw) {
+    final j = _map(raw);
+    final tier = _int(j['tier']);
+    if (j['ok'] != true || tier == null) return null;
+    return JobCancelPreview(
+      tier: tier,
+      confirmedCount: _int(j['confirmed_count']) ?? 0,
+      backupCount: _int(j['backup_count']) ?? 0,
+      pendingCount: _int(j['pending_count']) ?? 0,
+      percent: _int(j['percent']) ?? 0,
+      baseInr: _int(j['base_inr']) ?? 0,
+      isHourly: j['is_hourly'] == true,
+      perWorkerInr: _int(j['per_worker_inr']) ?? 0,
+      totalInr: _int(j['total_inr']) ?? 0,
+      capInr: _int(j['cap_inr']) ?? 0,
+      emergencyAvailable: j['emergency_available'] != false,
+      willBlockPosting: j['will_block_posting'] == true,
+      loggedOnRecord: j['logged_on_record'] == true,
+      workers: [
+        if (j['workers'] is List)
+          for (final w in j['workers'] as List)
+            if (w is Map && w['display_name'] is String)
+              OwedLine(name: w['display_name'] as String, amountInr: _int(w['amount_inr']) ?? 0),
+      ],
+    );
+  }
+}
+
+/// `cancel_job` answer.
+@immutable
+class CancelJobResult {
+  const CancelJobResult({this.tier = 0, this.perWorkerInr = 0, this.underReview = false});
+  final int tier;
+  final int perWorkerInr;
+  final bool underReview;
+
+  static CancelJobResult fromJson(Object? raw) {
+    final j = _map(raw);
+    return CancelJobResult(
+      tier: _int(j['tier']) ?? 0,
+      perWorkerInr: _int(j['compensation_per_worker_inr']) ?? 0,
+      underReview: j['under_review'] == true,
+    );
+  }
+}
+
+/// `unaccept_worker` answer.
+@immutable
+class UnacceptResult {
+  const UnacceptResult({this.tier = 0, this.compensationInr = 0, this.underReview = false});
+  final int tier;
+  final int compensationInr;
+  final bool underReview;
+
+  static UnacceptResult fromJson(Object? raw) {
+    final j = _map(raw);
+    return UnacceptResult(
+      tier: _int(j['tier']) ?? 0,
+      compensationInr: _int(j['compensation_inr']) ?? 0,
+      underReview: j['under_review'] == true,
+    );
+  }
+}
+
+/// One record in the worker's "Owed to you" list. No phone: the buttons ask
+/// `get_contact` with [applicationId] only when tapped.
+@immutable
+class WorkerOwedItem {
+  const WorkerOwedItem({
+    required this.recordId,
+    required this.applicationId,
+    required this.jobTitle,
+    required this.employerName,
+    required this.state,
+    this.jobStartAt,
+    this.amountInr,
+    this.createdAt,
+    this.contactUntil,
+    this.autoSettlesAt,
+    this.contactAllowed = false,
+    this.canSettle = false,
+    this.settledAt,
+  });
+
+  final String recordId;
+  final String applicationId;
+  final String jobTitle;
+  final String employerName;
+  final CompState state;
+  final DateTime? jobStartAt;
+
+  /// Null while the cancel is under review.
+  final int? amountInr;
+  final DateTime? createdAt;
+  final DateTime? contactUntil;
+  final DateTime? autoSettlesAt;
+  final bool contactAllowed;
+  final bool canSettle;
+  final DateTime? settledAt;
+
+  static WorkerOwedItem? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final j = raw.cast<String, dynamic>();
+    final id = j['record_id'];
+    final app = j['application_id'];
+    final state = CompState.parse(j['state']);
+    if (id is! String || app is! String || state == null) return null;
+    return WorkerOwedItem(
+      recordId: id,
+      applicationId: app,
+      jobTitle: (j['job_title'] as String?) ?? '',
+      employerName: (j['employer_name'] as String?) ?? '',
+      state: state,
+      jobStartAt: _time(j['job_start_at']),
+      amountInr: _int(j['amount_inr']),
+      createdAt: _time(j['created_at']),
+      contactUntil: _time(j['contact_until']),
+      autoSettlesAt: _time(j['auto_settles_at']),
+      contactAllowed: j['contact_allowed'] == true,
+      canSettle: j['can_settle'] == true,
+      settledAt: _time(j['settled_at']),
+    );
+  }
+}
+
+@immutable
+class WorkerOwed {
+  const WorkerOwed({this.owedTotalInr = 0, this.owedCount = 0, this.items = const []});
+  final int owedTotalInr;
+  final int owedCount;
+  final List<WorkerOwedItem> items;
+
+  static WorkerOwed fromJson(Object? raw) {
+    final j = _map(raw);
+    return WorkerOwed(
+      owedTotalInr: _int(j['owed_total_inr']) ?? 0,
+      owedCount: _int(j['owed_count']) ?? 0,
+      items: [
+        if (j['items'] is List)
+          for (final r in j['items'] as List) ?WorkerOwedItem.fromJson(r),
+      ],
+    );
+  }
+}
+
+/// One record in the employer's "Pay your workers" list.
+@immutable
+class EmployerOwedItem {
+  const EmployerOwedItem({
+    required this.recordId,
+    required this.applicationId,
+    required this.jobId,
+    required this.jobTitle,
+    required this.workerName,
+    required this.state,
+    this.jobStartAt,
+    this.amountInr,
+    this.createdAt,
+    this.contactUntil,
+    this.autoSettlesAt,
+    this.contactState = ContactState.none,
+    this.canMarkPaid = false,
+    this.settledAt,
+  });
+
+  final String recordId;
+  final String applicationId;
+  final String jobId;
+  final String jobTitle;
+  final String workerName;
+  final CompState state;
+  final DateTime? jobStartAt;
+  final int? amountInr;
+  final DateTime? createdAt;
+  final DateTime? contactUntil;
+  final DateTime? autoSettlesAt;
+  final ContactState contactState;
+  final bool canMarkPaid;
+  final DateTime? settledAt;
+
+  String get firstName => workerName.split(' ').first;
+
+  static EmployerOwedItem? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final j = raw.cast<String, dynamic>();
+    final id = j['record_id'];
+    final app = j['application_id'];
+    final state = CompState.parse(j['state']);
+    if (id is! String || app is! String || state == null) return null;
+    return EmployerOwedItem(
+      recordId: id,
+      applicationId: app,
+      jobId: (j['job_id'] as String?) ?? '',
+      jobTitle: (j['job_title'] as String?) ?? '',
+      workerName: _text(j['worker_name']) ?? 'Worker',
+      state: state,
+      jobStartAt: _time(j['job_start_at']),
+      amountInr: _int(j['amount_inr']),
+      createdAt: _time(j['created_at']),
+      contactUntil: _time(j['contact_until']),
+      autoSettlesAt: _time(j['auto_settles_at']),
+      contactState: ContactState.parse(j['contact_state']),
+      canMarkPaid: j['can_mark_paid'] == true,
+      settledAt: _time(j['settled_at']),
+    );
+  }
+}
+
+@immutable
+class EmployerOwed {
+  const EmployerOwed({
+    this.owedTotalInr = 0,
+    this.owedCount = 0,
+    this.postingBlocked = false,
+    this.flaggedReviewCount = 0,
+    this.cancelsLate = false,
+    this.items = const [],
+  });
+
+  final int owedTotalInr;
+  final int owedCount;
+  final bool postingBlocked;
+  final int flaggedReviewCount;
+
+  /// The band word only ("Cancels late"); never a count.
+  final bool cancelsLate;
+  final List<EmployerOwedItem> items;
+
+  /// Records that still count in the total (owed, employer says paid).
+  List<EmployerOwedItem> get open => [
+    for (final i in items)
+      if (i.state.isOpen) i,
+  ];
+
+  static EmployerOwed fromJson(Object? raw) {
+    final j = _map(raw);
+    return EmployerOwed(
+      owedTotalInr: _int(j['owed_total_inr']) ?? 0,
+      owedCount: _int(j['owed_count']) ?? 0,
+      postingBlocked: j['posting_blocked'] == true,
+      flaggedReviewCount: _int(j['flagged_review_count']) ?? 0,
+      cancelsLate: j['cancels_late'] == true,
+      items: [
+        if (j['items'] is List)
+          for (final r in j['items'] as List) ?EmployerOwedItem.fromJson(r),
+      ],
+    );
+  }
+}
+
+/// `my_compensation`: the worker block always, the employer block when the
+/// caller has an employer space. Held in memory only, never on disk.
+@immutable
+class MyCompensation {
+  const MyCompensation({this.worker = const WorkerOwed(), this.employer, this.asOf});
+  final WorkerOwed worker;
+  final EmployerOwed? employer;
+  final DateTime? asOf;
+
+  static MyCompensation? fromJson(Object? raw) {
+    if (raw is! Map || raw['ok'] != true) return null;
+    return MyCompensation(
+      worker: WorkerOwed.fromJson(raw['worker']),
+      employer: raw['employer'] is Map ? EmployerOwed.fromJson(raw['employer']) : null,
+      asOf: _time(raw['as_of']),
+    );
+  }
+}
+
+/// One mark sent to `complete_job`.
+@immutable
+class AttendanceEntry {
+  const AttendanceEntry({required this.applicationId, required this.attended});
+  final String applicationId;
+  final bool attended;
+
+  Map<String, dynamic> toJson() => {'application_id': applicationId, 'attended': attended};
 }

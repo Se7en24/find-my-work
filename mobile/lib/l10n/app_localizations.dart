@@ -3082,13 +3082,13 @@ abstract class AppLocalizations {
   /// No description provided for @owedBody.
   ///
   /// In en, this message translates to:
-  /// **'A worker is owed money for a job you cancelled late. You can post again when they say they got it.'**
-  String get owedBody;
+  /// **'{count, plural, =1{You owe Rs {total} to 1 worker for a job you cancelled late. You can post again when they say they received it.} other{You owe Rs {total} in total to {count} workers for jobs you cancelled late. You can post again when each one says they received it.}}'**
+  String owedBody(int count, int total);
 
   /// No description provided for @owedCta.
   ///
   /// In en, this message translates to:
-  /// **'How this works'**
+  /// **'See who is owed'**
   String get owedCta;
 
   /// No description provided for @myPostsSegActive.
@@ -3217,12 +3217,6 @@ abstract class AppLocalizations {
   /// **'Need to change something? Cancel this job and post it again.'**
   String get jobDetailNoEdit;
 
-  /// No description provided for @jobDetailCancelSupport.
-  ///
-  /// In en, this message translates to:
-  /// **'To cancel this job, contact support.'**
-  String get jobDetailCancelSupport;
-
   /// No description provided for @jobDetailPosted.
   ///
   /// In en, this message translates to:
@@ -3270,12 +3264,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel job'**
   String get cancelButton;
-
-  /// No description provided for @cancelTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel this job?'**
-  String get cancelTitle;
 
   /// No description provided for @cancelBody.
   ///
@@ -3334,7 +3322,7 @@ abstract class AppLocalizations {
   /// No description provided for @cancelKeep.
   ///
   /// In en, this message translates to:
-  /// **'Keep job'**
+  /// **'Keep the job'**
   String get cancelKeep;
 
   /// No description provided for @cancelDone.
@@ -5430,6 +5418,834 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Backups'**
   String get applicantsChipBackupsPlain;
+
+  /// No description provided for @attnOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe Rs {total}. Posting is paused.'**
+  String attnOwe(int total);
+
+  /// No description provided for @attnMark.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} needs attendance.'**
+  String attnMark(String title);
+
+  /// No description provided for @attnMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more'**
+  String attnMore(int count);
+
+  /// No description provided for @pillNeedsAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attendance'**
+  String get pillNeedsAttendance;
+
+  /// No description provided for @pillAutoClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed automatically.'**
+  String get pillAutoClosed;
+
+  /// No description provided for @cardOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe Rs {amount}'**
+  String cardOwe(int amount);
+
+  /// No description provided for @cardCancelledReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled, under review'**
+  String get cardCancelledReview;
+
+  /// No description provided for @e07SeeAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'See attendance'**
+  String get e07SeeAttendance;
+
+  /// No description provided for @e07MarkAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark who came'**
+  String get e07MarkAttendance;
+
+  /// No description provided for @e07Started.
+  ///
+  /// In en, this message translates to:
+  /// **'This job has started.'**
+  String get e07Started;
+
+  /// No description provided for @e07NeedsAttendanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attendance.'**
+  String get e07NeedsAttendanceTitle;
+
+  /// No description provided for @e07NeedsAttendanceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The job has ended. Mark who came by {when}. After that it closes by itself and nobody is marked.'**
+  String e07NeedsAttendanceBody(String when);
+
+  /// No description provided for @e07Completed.
+  ///
+  /// In en, this message translates to:
+  /// **'Job completed. You can change attendance until {when}.'**
+  String e07Completed(String when);
+
+  /// No description provided for @e07AutoClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed automatically. Attendance was not marked.'**
+  String get e07AutoClosed;
+
+  /// No description provided for @e07CancelledOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'You cancelled this job. You owe Rs {total} in total.'**
+  String e07CancelledOwe(int total);
+
+  /// No description provided for @e07CancelledFree.
+  ///
+  /// In en, this message translates to:
+  /// **'You cancelled this job.'**
+  String get e07CancelledFree;
+
+  /// No description provided for @e07CancelledReview.
+  ///
+  /// In en, this message translates to:
+  /// **'You cancelled this job. We are checking it.'**
+  String get e07CancelledReview;
+
+  /// No description provided for @e07SeeOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'See who is owed'**
+  String get e07SeeOwed;
+
+  /// No description provided for @cancelJobSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel job, opens the cost'**
+  String get cancelJobSpoken;
+
+  /// No description provided for @cancelJobTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel {title}?'**
+  String cancelJobTitle(String title);
+
+  /// No description provided for @cancelJobStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts {when}'**
+  String cancelJobStarts(String when);
+
+  /// No description provided for @cancelJobTold.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 confirmed worker will be told.} other{{count} confirmed workers will be told.}}'**
+  String cancelJobTold(int count);
+
+  /// No description provided for @cancelJobBackups.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 backup is told. It does not affect them.} other{{count} backups are told. It does not affect them.}}'**
+  String cancelJobBackups(int count);
+
+  /// No description provided for @cancelTier0.
+  ///
+  /// In en, this message translates to:
+  /// **'Free to cancel. Workers will be told. No cost to you.'**
+  String get cancelTier0;
+
+  /// No description provided for @cancelTier1.
+  ///
+  /// In en, this message translates to:
+  /// **'This is under 24 hours before the start. It is logged on your profile. You do not pay the workers.'**
+  String get cancelTier1;
+
+  /// No description provided for @cancelTier2.
+  ///
+  /// In en, this message translates to:
+  /// **'This is under 8 hours before the start. You will owe each confirmed worker Rs {amount}, a quarter of the pay, up to Rs {cap}. You pay them directly. You cannot post new jobs until each worker says they received it.'**
+  String cancelTier2(int amount, int cap);
+
+  /// No description provided for @cancelTier3.
+  ///
+  /// In en, this message translates to:
+  /// **'This is under 2 hours before the start. You will owe each confirmed worker Rs {amount}, half of the pay, up to Rs {cap}. You pay them directly. You cannot post new jobs until each worker says they received it.'**
+  String cancelTier3(int amount, int cap);
+
+  /// No description provided for @cancelRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeated late cancels show as \"Cancels late\" on your profile.'**
+  String get cancelRecord;
+
+  /// No description provided for @cancelBaseHourly.
+  ///
+  /// In en, this message translates to:
+  /// **'For hourly jobs the pay counts up to 8 hours.'**
+  String get cancelBaseHourly;
+
+  /// No description provided for @cancelPerWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} Rs {amount}'**
+  String cancelPerWorker(String name, int amount);
+
+  /// No description provided for @cancelShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count} workers'**
+  String cancelShowAll(int count);
+
+  /// No description provided for @cancelTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Total Rs {total} for 1 worker} other{Total Rs {total} for {count} workers}}'**
+  String cancelTotal(int count, int total);
+
+  /// No description provided for @cancelEmergencyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We will review this. You may not have to pay. Until we decide, you can still post jobs.'**
+  String get cancelEmergencyNote;
+
+  /// No description provided for @cancelEmergencyIf.
+  ///
+  /// In en, this message translates to:
+  /// **'If we decide you owe it: Rs {amount} each, Rs {total} in total.'**
+  String cancelEmergencyIf(int amount, int total);
+
+  /// No description provided for @cancelEmergencyUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency reviews are used up for now. The normal amount applies.'**
+  String get cancelEmergencyUsed;
+
+  /// No description provided for @cancelConfirmOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel job and owe Rs {total}'**
+  String cancelConfirmOwe(int total);
+
+  /// No description provided for @cancelChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This changed because time passed.'**
+  String get cancelChanged;
+
+  /// No description provided for @cancelDoneLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Job cancelled. It is logged on your profile.'**
+  String get cancelDoneLate;
+
+  /// No description provided for @cancelDoneOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'Job cancelled. You owe Rs {total}.'**
+  String cancelDoneOwe(int total);
+
+  /// No description provided for @cancelDoneReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Job cancelled. We will review this.'**
+  String get cancelDoneReview;
+
+  /// No description provided for @cancelErrStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'This job has started. You cannot cancel it now.'**
+  String get cancelErrStarted;
+
+  /// No description provided for @cancelErrOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Your job is not cancelled. Connect and try again.'**
+  String get cancelErrOffline;
+
+  /// No description provided for @cancelErrLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load the cost of cancelling. Try again.'**
+  String get cancelErrLoad;
+
+  /// No description provided for @removeDoneOwe.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed. You owe Rs {amount}.'**
+  String removeDoneOwe(String name, int amount);
+
+  /// No description provided for @removeSeeOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'See who is owed'**
+  String get removeSeeOwed;
+
+  /// No description provided for @removeDoneReview.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed. We will review this.'**
+  String removeDoneReview(String name);
+
+  /// No description provided for @compEmployerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay your workers'**
+  String get compEmployerTitle;
+
+  /// No description provided for @compEmployerTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe Rs {total} in total.'**
+  String compEmployerTotal(int total);
+
+  /// No description provided for @compEmployerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You pay each worker directly. They tell us when they receive it.'**
+  String get compEmployerNote;
+
+  /// No description provided for @compPostingPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting is paused until every worker shows Received.'**
+  String get compPostingPaused;
+
+  /// No description provided for @compRecordLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Workers see \"Cancels late\" on your jobs.'**
+  String get compRecordLine;
+
+  /// No description provided for @pillCancelsLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancels late'**
+  String get pillCancelsLate;
+
+  /// No description provided for @compRowJob.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {when}'**
+  String compRowJob(String title, String when);
+
+  /// No description provided for @compIPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'I paid'**
+  String get compIPaid;
+
+  /// No description provided for @compIPaidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you pay {name} Rs {amount}?'**
+  String compIPaidTitle(String name, int amount);
+
+  /// No description provided for @compIPaidBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We will ask {first} to confirm. We do not check payments.'**
+  String compIPaidBody(String first);
+
+  /// No description provided for @compIPaidYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I paid'**
+  String get compIPaidYes;
+
+  /// No description provided for @compIPaidNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get compIPaidNo;
+
+  /// No description provided for @compWaitingWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {first} to confirm.'**
+  String compWaitingWorker(String first);
+
+  /// No description provided for @compAutoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'If {first} does not answer by {when}, this closes by itself.'**
+  String compAutoNote(String first, String when);
+
+  /// No description provided for @compAutoClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed automatically on {when}.'**
+  String compAutoClosed(String when);
+
+  /// No description provided for @compReview.
+  ///
+  /// In en, this message translates to:
+  /// **'We are checking this cancel. It does not stop you posting.'**
+  String get compReview;
+
+  /// No description provided for @compStatusReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Under review'**
+  String get compStatusReview;
+
+  /// No description provided for @compNumberLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} has not shared their number. They can call you.'**
+  String compNumberLocked(String first);
+
+  /// No description provided for @compContactClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact closed.'**
+  String get compContactClosed;
+
+  /// No description provided for @compEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe nothing right now.'**
+  String get compEmptyTitle;
+
+  /// No description provided for @compEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Amounts you owe after a late cancel show here.'**
+  String get compEmptyBody;
+
+  /// No description provided for @compLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load what you owe.'**
+  String get compLoadError;
+
+  /// No description provided for @compOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Connect to see what you owe.'**
+  String get compOffline;
+
+  /// No description provided for @compErrState.
+  ///
+  /// In en, this message translates to:
+  /// **'This amount has already changed.'**
+  String get compErrState;
+
+  /// No description provided for @compErrOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Not sent. Connect and try again.'**
+  String get compErrOffline;
+
+  /// No description provided for @compMeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed'**
+  String get compMeTitle;
+
+  /// No description provided for @owedMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more'**
+  String owedMore(int count);
+
+  /// No description provided for @owedExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'Your existing posts stay as they are. Your draft is saved.'**
+  String get owedExisting;
+
+  /// No description provided for @compWorkerHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed to you'**
+  String get compWorkerHeader;
+
+  /// No description provided for @compWorkerCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'{employer} cancelled {title}, {when}.'**
+  String compWorkerCancelled(String employer, String title, String when);
+
+  /// No description provided for @compWorkerRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{employer} removed you from {title}, {when}.'**
+  String compWorkerRemoved(String employer, String title, String when);
+
+  /// No description provided for @compOwedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed, to be paid directly by employer'**
+  String get compOwedLine;
+
+  /// No description provided for @compEmployerSaysPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'{employer} says they paid you.'**
+  String compEmployerSaysPaid(String employer);
+
+  /// No description provided for @compReceivedButton.
+  ///
+  /// In en, this message translates to:
+  /// **'I received it'**
+  String get compReceivedButton;
+
+  /// No description provided for @compReceivedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you get Rs {amount}?'**
+  String compReceivedTitle(int amount);
+
+  /// No description provided for @compReceivedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Say yes only if you have the money. We do not check payments.'**
+  String get compReceivedBody;
+
+  /// No description provided for @compReceivedYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I received it'**
+  String get compReceivedYes;
+
+  /// No description provided for @compReceivedNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get compReceivedNo;
+
+  /// No description provided for @compReceivedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled. You told us you received Rs {amount}.'**
+  String compReceivedDone(int amount);
+
+  /// No description provided for @compWorkerAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'If you do not answer by {when}, this closes by itself.'**
+  String compWorkerAuto(String when);
+
+  /// No description provided for @compWorkerAutoClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This was closed automatically on {when}.'**
+  String compWorkerAutoClosed(String when);
+
+  /// No description provided for @compWorkerReview.
+  ///
+  /// In en, this message translates to:
+  /// **'We are checking this cancel. If something is owed to you, it shows here.'**
+  String get compWorkerReview;
+
+  /// No description provided for @compWorkerOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to see what is owed to you.'**
+  String get compWorkerOffline;
+
+  /// No description provided for @myJobsOwedSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Money is owed to you'**
+  String get myJobsOwedSpoken;
+
+  /// No description provided for @bookingCancelledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Job cancelled'**
+  String get bookingCancelledTitle;
+
+  /// No description provided for @bookingRemovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from this job'**
+  String get bookingRemovedTitle;
+
+  /// No description provided for @bookingDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Job finished'**
+  String get bookingDoneTitle;
+
+  /// No description provided for @stubCancelledBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'The employer cancelled this job. This does not affect your reliability.'**
+  String get stubCancelledBooked;
+
+  /// No description provided for @stubCancelledOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'The employer cancelled this job. Owed, to be paid directly by employer.'**
+  String get stubCancelledOwed;
+
+  /// No description provided for @stubRemovedOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'The employer removed you from this job. Owed, to be paid directly by employer.'**
+  String get stubRemovedOwed;
+
+  /// No description provided for @stubCancelledReview.
+  ///
+  /// In en, this message translates to:
+  /// **'The employer cancelled this job. We are checking it.'**
+  String get stubCancelledReview;
+
+  /// No description provided for @rescueLine.
+  ///
+  /// In en, this message translates to:
+  /// **'If jobs are open {day}, they show first in your Jobs tab.'**
+  String rescueLine(String day);
+
+  /// No description provided for @rescueDayToday.
+  ///
+  /// In en, this message translates to:
+  /// **'today'**
+  String get rescueDayToday;
+
+  /// No description provided for @rescueDayTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'tomorrow'**
+  String get rescueDayTomorrow;
+
+  /// No description provided for @myJobsChipDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done {count}'**
+  String myJobsChipDone(int count);
+
+  /// No description provided for @stubDonePresent.
+  ///
+  /// In en, this message translates to:
+  /// **'The employer marked you as present.'**
+  String get stubDonePresent;
+
+  /// No description provided for @stubDoneNoShow.
+  ///
+  /// In en, this message translates to:
+  /// **'The employer marked you as not there.'**
+  String get stubDoneNoShow;
+
+  /// No description provided for @stubDoneAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'This job was closed automatically.'**
+  String get stubDoneAuto;
+
+  /// No description provided for @stubBackupReleased.
+  ///
+  /// In en, this message translates to:
+  /// **'You were not needed for this job. This does not affect your reliability.'**
+  String get stubBackupReleased;
+
+  /// No description provided for @stubAwaitingMark.
+  ///
+  /// In en, this message translates to:
+  /// **'The job has ended. The employer has not marked attendance yet.'**
+  String get stubAwaitingMark;
+
+  /// No description provided for @attTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who came?'**
+  String get attTitle;
+
+  /// No description provided for @attJob.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {when}'**
+  String attJob(String title, String when);
+
+  /// No description provided for @attAllCame.
+  ///
+  /// In en, this message translates to:
+  /// **'All came'**
+  String get attAllCame;
+
+  /// No description provided for @attCame.
+  ///
+  /// In en, this message translates to:
+  /// **'Came'**
+  String get attCame;
+
+  /// No description provided for @attNoShow.
+  ///
+  /// In en, this message translates to:
+  /// **'No-show'**
+  String get attNoShow;
+
+  /// No description provided for @attNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A no-show is recorded for the worker. You can change your answer for 48 hours.'**
+  String get attNote;
+
+  /// No description provided for @attSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{came} came, {noshow} no-show.'**
+  String attSummary(int came, int noshow);
+
+  /// No description provided for @attNeedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose for every worker to finish.'**
+  String get attNeedAll;
+
+  /// No description provided for @attComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark job completed'**
+  String get attComplete;
+
+  /// No description provided for @attNoShowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {name} as no-show?'**
+  String attNoShowTitle(String name);
+
+  /// No description provided for @attNoShowTitleMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {count} workers as no-show?'**
+  String attNoShowTitleMany(int count);
+
+  /// No description provided for @attNoShowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This is recorded for {first}. You can change it until {when}.'**
+  String attNoShowBody(String first, String when);
+
+  /// No description provided for @attNoShowBodyMany.
+  ///
+  /// In en, this message translates to:
+  /// **'This is recorded for each of them. You can change it until {when}.'**
+  String attNoShowBodyMany(String when);
+
+  /// No description provided for @attNoShowConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark no-show'**
+  String get attNoShowConfirm;
+
+  /// No description provided for @attNoShowKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get attNoShowKeep;
+
+  /// No description provided for @attDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Job completed. You can change attendance until {when}.'**
+  String attDone(String when);
+
+  /// No description provided for @attCorrectUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this until {when}.'**
+  String attCorrectUntil(String when);
+
+  /// No description provided for @attClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance is closed.'**
+  String get attClosed;
+
+  /// No description provided for @attChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get attChange;
+
+  /// No description provided for @attChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change {name} to {mark}?'**
+  String attChangeTitle(String name, String mark);
+
+  /// No description provided for @attChangeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Change to {mark}'**
+  String attChangeConfirm(String mark);
+
+  /// No description provided for @attErrNotEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'This job has not ended yet. You can mark who came after {when}.'**
+  String attErrNotEnded(String when);
+
+  /// No description provided for @attErrIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose for every confirmed worker.'**
+  String get attErrIncomplete;
+
+  /// No description provided for @attErrClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The time to change attendance has passed.'**
+  String get attErrClosed;
+
+  /// No description provided for @attErrDone.
+  ///
+  /// In en, this message translates to:
+  /// **'This job is already completed.'**
+  String get attErrDone;
+
+  /// No description provided for @attErrOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Not saved. Connect and try again.'**
+  String get attErrOffline;
+
+  /// No description provided for @attOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Connect to mark who came.'**
+  String get attOffline;
+
+  /// No description provided for @attLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load the workers. Try again.'**
+  String get attLoadError;
+
+  /// No description provided for @attNoWorkers.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody was confirmed for this job.'**
+  String get attNoWorkers;
+
+  /// No description provided for @attNoShowWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'48 hours from now'**
+  String get attNoShowWindow;
+
+  /// No description provided for @attChoiceSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {mark}'**
+  String attChoiceSpoken(String name, String mark);
+
+  /// No description provided for @attChoiceSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {mark}, selected'**
+  String attChoiceSelected(String name, String mark);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

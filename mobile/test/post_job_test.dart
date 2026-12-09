@@ -20,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
+import 'support/fake_work.dart';
 import 'support/fakes.dart';
 
 /// 10:00 India time on Tue 24 Nov 2026.
@@ -49,13 +50,14 @@ const household = EmployerSummary(
 Future<ProviderContainer> openApp(
   WidgetTester t, {
   FakeEmployerJobs? jobs,
+  FakeWorkApi? work,
   EmployerSummary? employer,
   double scale = 1.0,
   CrashReporter? reporter,
   bool settle = true,
 }) async {
   final backend = FakeBackend(me: testMe(mode: AppMode.employer, employer: employer));
-  return pumpApp(t, mode: AppMode.employer, backend: backend, jobs: jobs, clock: TestClock(nowUtc()), textScale: scale, reporter: reporter, settle: settle);
+  return pumpApp(t, mode: AppMode.employer, backend: backend, jobs: jobs, work: work, clock: TestClock(nowUtc()), textScale: scale, reporter: reporter, settle: settle);
 }
 
 Future<void> goToForm(WidgetTester t) async {
@@ -637,14 +639,15 @@ void main() {
     });
 
     testWidgets('S2-22 owed compensation opens the plain blocked screen and the draft stays', (t) async {
-      final jobs = FakeEmployerJobs()..postScript.add(const ApiError(ApiErrorCode.compensationOwed));
+      final jobs = FakeEmployerJobs()..postScript.add(const ApiError(ApiErrorCode.compensationOwed, hint: 'owed_inr:600'));
       final c = await openApp(t, jobs: jobs);
       await goToForm(t);
       await fillValid(t);
       await toPreview(t);
       await tapText(t, 'Post job');
       expect(find.text('You cannot post right now'), findsOneWidget);
-      expect(find.text('How this works'), findsOneWidget);
+      expect(find.textContaining('You owe Rs 600'), findsOneWidget);
+      expect(find.text('See who is owed'), findsOneWidget);
       expect(c.read(postDraftProvider).title, 'Wedding waiter');
     });
 
@@ -761,40 +764,43 @@ void main() {
       expect(c.read(myPostsProvider).posts, isNotEmpty);
     });
 
-    testWidgets('S2-76 cancel is not offered with a confirmed worker; the support line shows instead', (t) async {
+    testWidgets('S5a cancel is offered with a confirmed worker and the old support line is gone', (t) async {
       final jobs = FakeEmployerJobs(posts: [testPost(confirmed: 1)]);
       await openApp(t, jobs: jobs);
       await tapText(t, 'Waiter / server');
-      expect(find.text('Cancel job'), findsNothing);
-      expect(find.text('To cancel this job, contact support.'), findsOneWidget);
+      expect(find.text('Cancel job'), findsOneWidget);
+      expect(find.text('To cancel this job, contact support.'), findsNothing);
     });
 
     testWidgets('S2-76 cancel needs a reason, sends the code only, then moves the post to Past', (t) async {
       final jobs = FakeEmployerJobs(posts: [testPost()]);
-      await openApp(t, jobs: jobs);
+      final work = FakeWorkApi();
+      await openApp(t, jobs: jobs, work: work);
       await tapText(t, 'Waiter / server');
       await tapText(t, 'Cancel job');
-      expect(find.text('Cancel this job?'), findsOneWidget);
+      expect(find.text('Cancel Waiter / server?'), findsOneWidget);
       expect(find.text('Choose a reason to continue.'), findsWidgets);
       await tapText(t, 'Bad weather');
+      jobs.posts = [testPost().copyWithStatus(PostStatus.cancelled)];
       await t.tap(find.text('Cancel job').last);
       await t.pumpAndSettle();
-      expect(jobs.lastCancel, CancelReason.weather);
+      expect(work.lastJobCancelReason, 'weather');
       expect(find.text('Job cancelled.'), findsOneWidget);
       await tapText(t, 'Past');
       expect(find.text('Cancelled'), findsOneWidget);
     });
 
     testWidgets('cancel errors: INVALID_STATE and NOT_FOUND have their own sentences', (t) async {
-      final jobs = FakeEmployerJobs(posts: [testPost()])..cancelError = const ApiError(ApiErrorCode.invalidState);
-      await openApp(t, jobs: jobs);
+      final jobs = FakeEmployerJobs(posts: [testPost()]);
+      final work = FakeWorkApi()..cancelJobError = const ApiError(ApiErrorCode.invalidState);
+      await openApp(t, jobs: jobs, work: work);
       await tapText(t, 'Waiter / server');
       await tapText(t, 'Cancel job');
       await tapText(t, 'Another reason');
       await t.tap(find.text('Cancel job').last);
       await t.pumpAndSettle();
       expect(find.text('This job cannot be cancelled now.'), findsOneWidget);
-      jobs.cancelError = const ApiError(ApiErrorCode.notFound);
+      work.cancelJobError = const ApiError(ApiErrorCode.notFound);
       await t.tap(find.text('Cancel job').last);
       await t.pumpAndSettle();
       expect(find.text('We could not find this job.'), findsOneWidget);
@@ -830,7 +836,7 @@ void main() {
         expect(t.takeException(), isNull, reason: 'detail');
         await tapText(t, 'Cancel job');
         expect(t.takeException(), isNull, reason: 'cancel sheet');
-        await t.tap(find.text('Keep job'));
+        await t.tap(find.text('Keep the job'));
         await t.pumpAndSettle();
         await t.tap(find.bySemanticsLabel('Back'));
         await t.pumpAndSettle();

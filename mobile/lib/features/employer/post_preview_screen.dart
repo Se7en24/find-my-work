@@ -125,7 +125,10 @@ class _PostPreviewScreenState extends ConsumerState<PostPreviewScreen> {
     final rules = ref.read(postRulesProvider);
     final now = ref.read(clockProvider)().toUtc();
     final plan = planPostFailure(l, e, rules: rules, nowUtc: now, activeCount: ref.read(activePostCountProvider));
-    if (e.code == ApiErrorCode.invalidPayload || e.code == ApiErrorCode.unknownField || e.code == ApiErrorCode.server || e.code == ApiErrorCode.unknown) {
+    if (e.code == ApiErrorCode.invalidPayload ||
+        e.code == ApiErrorCode.unknownField ||
+        e.code == ApiErrorCode.server ||
+        e.code == ApiErrorCode.unknown) {
       reportCaught(ref.read(crashReporterProvider), e, s, source: 'post_job');
     }
     switch (plan.kind) {
@@ -142,13 +145,20 @@ class _PostPreviewScreenState extends ConsumerState<PostPreviewScreen> {
         });
         context.pop();
       case PostFailureKind.owed:
-        context.pushReplacement(Routes.postBlocked);
+        // The server names the amount (hint "owed_inr:600"); the screen asks for the list as well.
+        context.pushReplacement(Routes.postBlocked, extra: _owedHint(e));
       case PostFailureKind.profile:
         setState(() => _needsProfile = true);
       case PostFailureKind.session:
         unawaited(ref.read(sessionProvider.notifier).refresh().catchError((Object _) {}));
         setState(() => _banner = plan.message);
     }
+  }
+
+  int? _owedHint(ApiError e) {
+    final hint = e.hint;
+    if (hint == null || !hint.startsWith('owed_inr:')) return null;
+    return int.tryParse(hint.substring('owed_inr:'.length));
   }
 
   String _label(EmployerSummary? e) {
@@ -257,7 +267,10 @@ class _PostPreviewScreenState extends ConsumerState<PostPreviewScreen> {
             const SizedBox(height: FmwSpacing.s2),
           ],
           if (firstPost) ...[
-            if (employer?.nextPostReviewed ?? true) ...[PostNote(text: l.previewNoteFirst), const SizedBox(height: FmwSpacing.s2)],
+            if (employer?.nextPostReviewed ?? true) ...[
+              PostNote(text: l.previewNoteFirst),
+              const SizedBox(height: FmwSpacing.s2),
+            ],
             PostNote(text: l.previewNoteComp),
             const SizedBox(height: FmwSpacing.s2),
           ] else if (stillChecked) ...[
@@ -271,7 +284,12 @@ class _PostPreviewScreenState extends ConsumerState<PostPreviewScreen> {
             if (_bannerSeePosts)
               Align(
                 alignment: Alignment.centerLeft,
-                child: FmwButton(label: l.postErrSeeMyPosts, kind: FmwButtonKind.text, expand: false, onPressed: () => context.go(Routes.posts)),
+                child: FmwButton(
+                  label: l.postErrSeeMyPosts,
+                  kind: FmwButtonKind.text,
+                  expand: false,
+                  onPressed: () => context.go(Routes.posts),
+                ),
               ),
             const SizedBox(height: FmwSpacing.s3),
           ],
@@ -292,7 +310,11 @@ class _PostPreviewScreenState extends ConsumerState<PostPreviewScreen> {
               onPressed: _posting ? null : _post,
             ),
           const SizedBox(height: FmwSpacing.s2),
-          FmwButton(label: l.previewEdit, kind: FmwButtonKind.secondary, onPressed: _posting ? null : () => context.pop()),
+          FmwButton(
+            label: l.previewEdit,
+            kind: FmwButtonKind.secondary,
+            onPressed: _posting ? null : () => context.pop(),
+          ),
         ],
       );
     }

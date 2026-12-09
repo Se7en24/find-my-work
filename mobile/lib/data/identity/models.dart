@@ -79,6 +79,10 @@ class EmployerSummary {
     this.maxSlots = 5,
     this.maxHours = 24,
     this.nextPostReviewed = true,
+    this.owedTotalInr = 0,
+    this.owedCount = 0,
+    this.postingBlocked = false,
+    this.cancelsLate = false,
   });
 
   final String businessName;
@@ -108,6 +112,14 @@ class EmployerSummary {
 
   /// True while the next post will be held for review.
   final bool nextPostReviewed;
+
+  /// Money owed to workers for late cancels (get_me, slice 5a). Posting is paused while it is open.
+  final int owedTotalInr;
+  final int owedCount;
+  final bool postingBlocked;
+
+  /// The "Cancels late" band word. Never a count.
+  final bool cancelsLate;
 
   bool get isNewEmployer => tier == 'new';
   bool get isHousehold => type == EmployerType.household;
@@ -210,6 +222,10 @@ class Me {
               maxSlots: (e['max_slots'] as num?)?.toInt() ?? 5,
               maxHours: e.containsKey('max_hours') ? (e['max_hours'] as num?)?.toInt() : 24,
               nextPostReviewed: e['next_post_reviewed'] as bool? ?? true,
+              owedTotalInr: (e['owed_total_inr'] as num?)?.toInt() ?? 0,
+              owedCount: (e['owed_count'] as num?)?.toInt() ?? 0,
+              postingBlocked: e['posting_blocked'] == true,
+              cancelsLate: e['cancels_late'] == true,
             ),
       termsToAccept: t == null
           ? null

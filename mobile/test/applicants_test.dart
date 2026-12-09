@@ -123,7 +123,9 @@ void main() {
     });
 
     testWidgets('"Cancel job" with waiting applicants adds its line', (t) async {
-      final work = FakeWorkApi()..applicantRows = [testRow(), testRow(id: 'a2')];
+      final work = FakeWorkApi()
+        ..applicantRows = [testRow(), testRow(id: 'a2')]
+        ..jobCancelPreviewValue = const JobCancelPreview(tier: 0, pendingCount: 2);
       await posts(t, work, testPost(id: 'p1', start: feedAt(48)));
       await t.tap(find.text('Waiter / server'));
       await t.pumpAndSettle();

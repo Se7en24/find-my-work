@@ -16,6 +16,7 @@ import '../../core/typography.dart';
 import '../../core/format.dart';
 import '../../data/employer/job_models.dart';
 import '../../data/identity/api_error.dart';
+import '../../data/work/work_models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/fmw_button.dart';
@@ -30,6 +31,8 @@ import '../../widgets/when_text.dart';
 import '../auth/error_text.dart';
 import 'post/post_logic.dart';
 import 'post/post_widgets.dart';
+import 'post_moment.dart';
+import 'post_moment_widgets.dart';
 
 enum PostsSegment { active, filled, past }
 
@@ -50,18 +53,24 @@ class _MyPostsScreenState extends ConsumerState<MyPostsScreen> {
     await ref.read(myPostsProvider.notifier).refresh();
     if (!mounted) return;
     await ref.read(waitingCountsProvider.notifier).refresh(ref.read(myPostsProvider).posts ?? const []);
+    if (mounted) await ref.read(compensationProvider.notifier).refresh();
   }
 
-  List<MyPost> _inSegment(List<MyPost> all) {
+  List<MyPost> _inSegment(List<MyPost> all, Map<String, ApplicantJob> headers) {
+    // An ended job that waits for attendance sits in Past, on top (UX 2.20.2).
+    bool needs(MyPost p) => headers[p.id]?.canComplete ?? false;
     final list = all.where((p) {
       return switch (_segment) {
-        PostsSegment.active => p.isActive,
-        PostsSegment.filled => p.status == PostStatus.filled,
-        PostsSegment.past => !p.isActive && p.status != PostStatus.filled,
+        PostsSegment.active => p.isActive && !needs(p),
+        PostsSegment.filled => p.status == PostStatus.filled && !needs(p),
+        PostsSegment.past => (!p.isActive && p.status != PostStatus.filled) || needs(p),
       };
     }).toList();
     if (_segment == PostsSegment.past) {
-      list.sort((a, b) => b.startAt.compareTo(a.startAt));
+      list.sort((a, b) {
+        final n = (needs(b) ? 1 : 0) - (needs(a) ? 1 : 0);
+        return n != 0 ? n : b.startAt.compareTo(a.startAt);
+      });
     } else {
       list.sort((a, b) => a.startAt.compareTo(b.startAt));
     }
@@ -94,19 +103,34 @@ class _MyPostsScreenState extends ConsumerState<MyPostsScreen> {
         onAction: () => context.go(Routes.post),
       );
     } else {
-      final shown = _inSegment(posts);
+      final headers = ref.watch(postHeadersProvider);
+      final shown = _inSegment(posts, headers);
       body = RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(FmwSizes.screenMargin, FmwSpacing.s2, FmwSizes.screenMargin, FmwSpacing.s6),
+          padding: const EdgeInsets.fromLTRB(
+            FmwSizes.screenMargin,
+            FmwSpacing.s2,
+            FmwSizes.screenMargin,
+            FmwSpacing.s6,
+          ),
           children: [
+            AttentionStrip(posts: posts, headers: headers),
             if (s.error != null) ...[
-              StatusBanner(message: s.error!.code == ApiErrorCode.network ? l.commonNoInternetKept : l.myPostsLoadError),
+              StatusBanner(
+                message: s.error!.code == ApiErrorCode.network ? l.commonNoInternetKept : l.myPostsLoadError,
+              ),
               Row(
                 children: [
-                  if (s.updatedAt != null) Expanded(child: Text(l.myPostsUpdated(_ago(l, now, s.updatedAt!)), style: FmwType.secondary)),
-                  FmwButton(label: l.commonRetry, kind: FmwButtonKind.text, expand: false, onPressed: () => ref.read(myPostsProvider.notifier).refresh()),
+                  if (s.updatedAt != null)
+                    Expanded(child: Text(l.myPostsUpdated(_ago(l, now, s.updatedAt!)), style: FmwType.secondary)),
+                  FmwButton(
+                    label: l.commonRetry,
+                    kind: FmwButtonKind.text,
+                    expand: false,
+                    onPressed: () => ref.read(myPostsProvider.notifier).refresh(),
+                  ),
                 ],
               ),
               const SizedBox(height: FmwSpacing.s2),
@@ -114,12 +138,11 @@ class _MyPostsScreenState extends ConsumerState<MyPostsScreen> {
             if (shown.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: FmwSpacing.s8),
-                child: Center(child: Text(l.myPostsEmptySeg, style: FmwType.body.copyWith(color: FmwColors.ink2))),
+                child: Center(
+                  child: Text(l.myPostsEmptySeg, style: FmwType.body.copyWith(color: FmwColors.ink2)),
+                ),
               ),
-            for (final p in shown) ...[
-              _PostCard(post: p, now: now),
-              const SizedBox(height: FmwSpacing.s3),
-            ],
+            for (final p in shown) ...[_PostCard(post: p, now: now), const SizedBox(height: FmwSpacing.s3)],
           ],
         ),
       );
@@ -131,7 +154,11 @@ class _MyPostsScreenState extends ConsumerState<MyPostsScreen> {
     });
 
     return ScreenFrame(
-      topBar: FmwTopBar.home(mode: AppMode.employer, area: AppConfig.area, onBellTap: () => context.go(Routes.employerAlerts)),
+      topBar: FmwTopBar.home(
+        mode: AppMode.employer,
+        area: AppConfig.area,
+        onBellTap: () => context.go(Routes.employerAlerts),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -240,7 +267,12 @@ class _SlowRetryState extends ConsumerState<_SlowRetry> {
       child: Column(
         children: [
           Semantics(liveRegion: true, child: Text(l.commonSlow, style: FmwType.secondary)),
-          FmwButton(label: l.commonRetry, kind: FmwButtonKind.text, expand: false, onPressed: () => ref.read(myPostsProvider.notifier).refresh()),
+          FmwButton(
+            label: l.commonRetry,
+            kind: FmwButtonKind.text,
+            expand: false,
+            onPressed: () => ref.read(myPostsProvider.notifier).refresh(),
+          ),
         ],
       ),
     );
@@ -257,13 +289,31 @@ class _PostCard extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final wallNow = Ist.wall(now);
     final waiting = ref.watch(waitingCountsProvider.select((m) => m[post.id] ?? 0));
+    final header = ref.watch(postHeadersProvider.select((m) => m[post.id]));
+    final comp = ref.watch(compensationProvider);
+    final moment = postMoment(post, header, now);
+    final owedHere = [
+      for (final i in comp.employer?.items ?? const <EmployerOwedItem>[])
+        if (i.jobId == post.id) i,
+    ];
+    final owedTotal = owedHere.where((i) => i.state.isOpen).fold(0, (a, i) => a + (i.amountInr ?? 0));
+    final review = owedHere.any((i) => i.state == CompState.underReview);
+    final extra = switch (moment) {
+      PostMoment.autoClosed => l.pillAutoClosed,
+      PostMoment.cancelled when owedTotal > 0 => l.cardOwe(owedTotal),
+      PostMoment.cancelled when review => l.cardCancelledReview,
+      _ => null,
+    };
     final counts = [
       l.postsConfirmedOf(post.confirmedCount, post.neededCount),
       if (waiting > 0) l.postsWaiting(waiting),
     ].join('  ');
     return Semantics(
       button: true,
-      label: l.postCardSemantics(post.title, statusLabel(l, post.status), _spoken(l, wallNow), counts),
+      label: [
+        l.postCardSemantics(post.title, momentLabel(l, post, moment), _spoken(l, wallNow), counts),
+        ?extra,
+      ].join(', '),
       excludeSemantics: true,
       onTap: () => context.push(Routes.postDetailPath(post.id)),
       child: FmwInkWell(
@@ -288,11 +338,13 @@ class _PostCard extends ConsumerWidget {
                     children: [
                       Icon(FmwIcons.forCategory(jobCategoryForSlug(post.categorySlug)), size: FmwSizes.iconCard),
                       const SizedBox(width: FmwSpacing.s3),
-                      Expanded(child: Text(post.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: FmwType.title3)),
+                      Expanded(
+                        child: Text(post.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: FmwType.title3),
+                      ),
                     ],
                   ),
                   const SizedBox(height: FmwSpacing.s2),
-                  PostStatusChip(status: post.status),
+                  PostMomentChip(post: post, moment: moment),
                   const SizedBox(height: FmwSpacing.s2),
                   WhenText(start: Ist.wall(post.startAt), end: Ist.wall(post.endAt), now: wallNow),
                   const SizedBox(height: FmwSpacing.s2),
@@ -303,6 +355,7 @@ class _PostCard extends ConsumerWidget {
                       Expanded(child: Text(counts, style: FmwType.secondaryStrong)),
                     ],
                   ),
+                  if (extra != null) ...[const SizedBox(height: FmwSpacing.s2), Text(extra, style: FmwType.bodyStrong)],
                 ],
               ),
             ),

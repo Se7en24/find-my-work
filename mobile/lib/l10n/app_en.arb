@@ -1090,8 +1090,8 @@
   "postErrField": "Check this and try again.",
   "postErrSeeMyPosts": "See my posts",
   "owedTitle": "You cannot post right now",
-  "owedBody": "A worker is owed money for a job you cancelled late. You can post again when they say they got it.",
-  "owedCta": "How this works",
+  "owedBody": "{count, plural, =1{You owe Rs {total} to 1 worker for a job you cancelled late. You can post again when they say they received it.} other{You owe Rs {total} in total to {count} workers for jobs you cancelled late. You can post again when each one says they received it.}}",
+  "owedCta": "See who is owed",
   "myPostsSegActive": "Active",
   "myPostsSegFilled": "Filled",
   "myPostsSegPast": "Past",
@@ -1136,7 +1136,6 @@
   },
   "jobDetailTitle": "Your post",
   "jobDetailNoEdit": "Need to change something? Cancel this job and post it again.",
-  "jobDetailCancelSupport": "To cancel this job, contact support.",
   "jobDetailPosted": "Posted {date}",
   "@jobDetailPosted": {
     "placeholders": {
@@ -1162,7 +1161,6 @@
   "jobDetailExpiredReview": "Expired before review. Post again.",
   "jobDetailNotFound": "We could not find this job.",
   "cancelButton": "Cancel job",
-  "cancelTitle": "Cancel this job?",
   "cancelBody": "Workers will not see it any more. It costs you nothing because no one is confirmed.",
   "cancelReasonLabel": "Why are you cancelling?",
   "cancelReasonNone": "I do not need workers now",
@@ -1172,7 +1170,7 @@
   "cancelReasonEmergency": "Medical or family emergency",
   "cancelReasonOther": "Another reason",
   "cancelNeedReason": "Choose a reason to continue.",
-  "cancelKeep": "Keep job",
+  "cancelKeep": "Keep the job",
   "cancelDone": "Job cancelled.",
   "cancelErrState": "This job cannot be cancelled now.",
   "cancelErrNotFound": "We could not find this job.",
@@ -2211,5 +2209,574 @@
   "alertsEmptyTitle": "No alerts yet",
   "commonClose": "Close",
   "myJobsChipStandbyPlain": "Standby",
-  "applicantsChipBackupsPlain": "Backups"
+  "applicantsChipBackupsPlain": "Backups",
+  "attnOwe": "You owe Rs {total}. Posting is paused.",
+  "@attnOwe": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "attnMark": "{title} needs attendance.",
+  "@attnMark": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "attnMore": "{count} more",
+  "@attnMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pillNeedsAttendance": "Needs attendance",
+  "pillAutoClosed": "Closed automatically.",
+  "cardOwe": "You owe Rs {amount}",
+  "@cardOwe": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "cardCancelledReview": "Cancelled, under review",
+  "e07SeeAttendance": "See attendance",
+  "e07MarkAttendance": "Mark who came",
+  "e07Started": "This job has started.",
+  "e07NeedsAttendanceTitle": "Needs attendance.",
+  "e07NeedsAttendanceBody": "The job has ended. Mark who came by {when}. After that it closes by itself and nobody is marked.",
+  "@e07NeedsAttendanceBody": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "e07Completed": "Job completed. You can change attendance until {when}.",
+  "@e07Completed": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "e07AutoClosed": "Closed automatically. Attendance was not marked.",
+  "e07CancelledOwe": "You cancelled this job. You owe Rs {total} in total.",
+  "@e07CancelledOwe": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "e07CancelledFree": "You cancelled this job.",
+  "e07CancelledReview": "You cancelled this job. We are checking it.",
+  "e07SeeOwed": "See who is owed",
+  "cancelJobSpoken": "Cancel job, opens the cost",
+  "cancelJobTitle": "Cancel {title}?",
+  "@cancelJobTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelJobStarts": "Starts {when}",
+  "@cancelJobStarts": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelJobTold": "{count, plural, =1{1 confirmed worker will be told.} other{{count} confirmed workers will be told.}}",
+  "@cancelJobTold": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelJobBackups": "{count, plural, =1{1 backup is told. It does not affect them.} other{{count} backups are told. It does not affect them.}}",
+  "@cancelJobBackups": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelTier0": "Free to cancel. Workers will be told. No cost to you.",
+  "cancelTier1": "This is under 24 hours before the start. It is logged on your profile. You do not pay the workers.",
+  "cancelTier2": "This is under 8 hours before the start. You will owe each confirmed worker Rs {amount}, a quarter of the pay, up to Rs {cap}. You pay them directly. You cannot post new jobs until each worker says they received it.",
+  "@cancelTier2": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelTier3": "This is under 2 hours before the start. You will owe each confirmed worker Rs {amount}, half of the pay, up to Rs {cap}. You pay them directly. You cannot post new jobs until each worker says they received it.",
+  "@cancelTier3": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelRecord": "Repeated late cancels show as \"Cancels late\" on your profile.",
+  "cancelBaseHourly": "For hourly jobs the pay counts up to 8 hours.",
+  "cancelPerWorker": "{name} Rs {amount}",
+  "@cancelPerWorker": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelShowAll": "Show all {count} workers",
+  "@cancelShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelTotal": "{count, plural, =1{Total Rs {total} for 1 worker} other{Total Rs {total} for {count} workers}}",
+  "@cancelTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelEmergencyNote": "We will review this. You may not have to pay. Until we decide, you can still post jobs.",
+  "cancelEmergencyIf": "If we decide you owe it: Rs {amount} each, Rs {total} in total.",
+  "@cancelEmergencyIf": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelEmergencyUsed": "Emergency reviews are used up for now. The normal amount applies.",
+  "cancelConfirmOwe": "Cancel job and owe Rs {total}",
+  "@cancelConfirmOwe": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelChanged": "This changed because time passed.",
+  "cancelDoneLate": "Job cancelled. It is logged on your profile.",
+  "cancelDoneOwe": "Job cancelled. You owe Rs {total}.",
+  "@cancelDoneOwe": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelDoneReview": "Job cancelled. We will review this.",
+  "cancelErrStarted": "This job has started. You cannot cancel it now.",
+  "cancelErrOffline": "No internet. Your job is not cancelled. Connect and try again.",
+  "cancelErrLoad": "We could not load the cost of cancelling. Try again.",
+  "removeDoneOwe": "{name} removed. You owe Rs {amount}.",
+  "@removeDoneOwe": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "removeSeeOwed": "See who is owed",
+  "removeDoneReview": "{name} removed. We will review this.",
+  "@removeDoneReview": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compEmployerTitle": "Pay your workers",
+  "compEmployerTotal": "You owe Rs {total} in total.",
+  "@compEmployerTotal": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "compEmployerNote": "You pay each worker directly. They tell us when they receive it.",
+  "compPostingPaused": "Posting is paused until every worker shows Received.",
+  "compRecordLine": "Workers see \"Cancels late\" on your jobs.",
+  "pillCancelsLate": "Cancels late",
+  "compRowJob": "{title}, {when}",
+  "@compRowJob": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "compIPaid": "I paid",
+  "compIPaidTitle": "Did you pay {name} Rs {amount}?",
+  "@compIPaidTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "compIPaidBody": "We will ask {first} to confirm. We do not check payments.",
+  "@compIPaidBody": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      }
+    }
+  },
+  "compIPaidYes": "Yes, I paid",
+  "compIPaidNo": "Not yet",
+  "compWaitingWorker": "Waiting for {first} to confirm.",
+  "@compWaitingWorker": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      }
+    }
+  },
+  "compAutoNote": "If {first} does not answer by {when}, this closes by itself.",
+  "@compAutoNote": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "compAutoClosed": "Closed automatically on {when}.",
+  "@compAutoClosed": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "compReview": "We are checking this cancel. It does not stop you posting.",
+  "compStatusReview": "Under review",
+  "compNumberLocked": "{first} has not shared their number. They can call you.",
+  "@compNumberLocked": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      }
+    }
+  },
+  "compContactClosed": "Contact closed.",
+  "compEmptyTitle": "You owe nothing right now.",
+  "compEmptyBody": "Amounts you owe after a late cancel show here.",
+  "compLoadError": "We could not load what you owe.",
+  "compOffline": "No internet. Connect to see what you owe.",
+  "compErrState": "This amount has already changed.",
+  "compErrOffline": "No internet. Not sent. Connect and try again.",
+  "compMeTitle": "Owed",
+  "@owedBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "owedMore": "{count} more",
+  "@owedMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "owedExisting": "Your existing posts stay as they are. Your draft is saved.",
+  "compWorkerHeader": "Owed to you",
+  "compWorkerCancelled": "{employer} cancelled {title}, {when}.",
+  "@compWorkerCancelled": {
+    "placeholders": {
+      "employer": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "compWorkerRemoved": "{employer} removed you from {title}, {when}.",
+  "@compWorkerRemoved": {
+    "placeholders": {
+      "employer": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "compOwedLine": "Owed, to be paid directly by employer",
+  "compEmployerSaysPaid": "{employer} says they paid you.",
+  "@compEmployerSaysPaid": {
+    "placeholders": {
+      "employer": {
+        "type": "String"
+      }
+    }
+  },
+  "compReceivedButton": "I received it",
+  "compReceivedTitle": "Did you get Rs {amount}?",
+  "@compReceivedTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "compReceivedBody": "Say yes only if you have the money. We do not check payments.",
+  "compReceivedYes": "Yes, I received it",
+  "compReceivedNo": "Not yet",
+  "compReceivedDone": "Settled. You told us you received Rs {amount}.",
+  "@compReceivedDone": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "compWorkerAuto": "If you do not answer by {when}, this closes by itself.",
+  "@compWorkerAuto": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "compWorkerAutoClosed": "This was closed automatically on {when}.",
+  "@compWorkerAutoClosed": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "compWorkerReview": "We are checking this cancel. If something is owed to you, it shows here.",
+  "compWorkerOffline": "Connect to see what is owed to you.",
+  "myJobsOwedSpoken": "Money is owed to you",
+  "bookingCancelledTitle": "Job cancelled",
+  "bookingRemovedTitle": "Removed from this job",
+  "bookingDoneTitle": "Job finished",
+  "stubCancelledBooked": "The employer cancelled this job. This does not affect your reliability.",
+  "stubCancelledOwed": "The employer cancelled this job. Owed, to be paid directly by employer.",
+  "stubRemovedOwed": "The employer removed you from this job. Owed, to be paid directly by employer.",
+  "stubCancelledReview": "The employer cancelled this job. We are checking it.",
+  "rescueLine": "If jobs are open {day}, they show first in your Jobs tab.",
+  "@rescueLine": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "rescueDayToday": "today",
+  "rescueDayTomorrow": "tomorrow",
+  "myJobsChipDone": "Done {count}",
+  "@myJobsChipDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stubDonePresent": "The employer marked you as present.",
+  "stubDoneNoShow": "The employer marked you as not there.",
+  "stubDoneAuto": "This job was closed automatically.",
+  "stubBackupReleased": "You were not needed for this job. This does not affect your reliability.",
+  "stubAwaitingMark": "The job has ended. The employer has not marked attendance yet.",
+  "attTitle": "Who came?",
+  "attJob": "{title}, {when}",
+  "@attJob": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "attAllCame": "All came",
+  "attCame": "Came",
+  "attNoShow": "No-show",
+  "attNote": "A no-show is recorded for the worker. You can change your answer for 48 hours.",
+  "attSummary": "{came} came, {noshow} no-show.",
+  "@attSummary": {
+    "placeholders": {
+      "came": {
+        "type": "int"
+      },
+      "noshow": {
+        "type": "int"
+      }
+    }
+  },
+  "attNeedAll": "Choose for every worker to finish.",
+  "attComplete": "Mark job completed",
+  "attNoShowTitle": "Mark {name} as no-show?",
+  "@attNoShowTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "attNoShowTitleMany": "Mark {count} workers as no-show?",
+  "@attNoShowTitleMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "attNoShowBody": "This is recorded for {first}. You can change it until {when}.",
+  "@attNoShowBody": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "attNoShowBodyMany": "This is recorded for each of them. You can change it until {when}.",
+  "@attNoShowBodyMany": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "attNoShowConfirm": "Mark no-show",
+  "attNoShowKeep": "Go back",
+  "attDone": "Job completed. You can change attendance until {when}.",
+  "@attDone": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "attCorrectUntil": "You can change this until {when}.",
+  "@attCorrectUntil": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "attClosed": "Attendance is closed.",
+  "attChange": "Change",
+  "attChangeTitle": "Change {name} to {mark}?",
+  "@attChangeTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "mark": {
+        "type": "String"
+      }
+    }
+  },
+  "attChangeConfirm": "Change to {mark}",
+  "@attChangeConfirm": {
+    "placeholders": {
+      "mark": {
+        "type": "String"
+      }
+    }
+  },
+  "attErrNotEnded": "This job has not ended yet. You can mark who came after {when}.",
+  "@attErrNotEnded": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "attErrIncomplete": "Choose for every confirmed worker.",
+  "attErrClosed": "The time to change attendance has passed.",
+  "attErrDone": "This job is already completed.",
+  "attErrOffline": "No internet. Not saved. Connect and try again.",
+  "attOffline": "No internet. Connect to mark who came.",
+  "attLoadError": "We could not load the workers. Try again.",
+  "attNoWorkers": "Nobody was confirmed for this job.",
+  "attNoShowWindow": "48 hours from now",
+  "attChoiceSpoken": "{name}, {mark}",
+  "@attChoiceSpoken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "mark": {
+        "type": "String"
+      }
+    }
+  },
+  "attChoiceSelected": "{name}, {mark}, selected",
+  "@attChoiceSelected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "mark": {
+        "type": "String"
+      }
+    }
+  }
 }

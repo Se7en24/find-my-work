@@ -220,11 +220,9 @@ class FakeEmployerJobs implements EmployerJobsApi {
     locationExposure: 'approx',
   );
   ApiError? myPostsError;
-  ApiError? cancelError;
   ApiError? categoriesError;
   Completer<void>? holdPost;
   Completer<void>? holdList;
-  CancelReason? lastCancel;
 
   @override
   Future<PostResult> postJob(PostRequest request, {required String clientRequestId}) async {
@@ -239,17 +237,6 @@ class FakeEmployerJobs implements EmployerJobsApi {
       return next as PostResult;
     }
     return defaultResult;
-  }
-
-  @override
-  Future<void> cancelJob(String jobId, CancelReason reason) async {
-    calls.add('cancelJob');
-    lastCancel = reason;
-    if (cancelError != null) throw cancelError!;
-    posts = [
-      for (final p in posts)
-        if (p.id == jobId) p.copyWithStatus(PostStatus.cancelled) else p,
-    ];
   }
 
   @override
@@ -294,6 +281,10 @@ MyPost testPost({
   int confirmed = 0,
   bool held = false,
   String siteKind = 'business_premises',
+  int backupFilled = 0,
+  DateTime? completedAt,
+  bool autoClosed = false,
+  double lengthHours = 6,
 }) {
   final s = start ?? DateTime.utc(2026, 11, 25, 10, 30);
   return MyPost(
@@ -305,16 +296,18 @@ MyPost testPost({
     payType: PayType.perDay,
     amountInr: 800,
     startAt: s,
-    endAt: s.add(const Duration(hours: 6)),
+    endAt: s.add(Duration(minutes: (lengthHours * 60).round())),
     neededCount: needed,
     backupCount: backups,
     confirmedCount: confirmed,
-    backupFilled: 0,
+    backupFilled: backupFilled,
     status: status,
     siteKind: siteKind,
     locationExposure: 'approx',
     createdAt: DateTime.utc(2026, 11, 22, 5),
     held: held,
+    completedAt: completedAt,
+    autoClosed: autoClosed,
   );
 }
 

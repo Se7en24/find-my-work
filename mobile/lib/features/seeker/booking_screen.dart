@@ -29,6 +29,7 @@ import '../work/work_common.dart';
 import 'apply_sheet.dart';
 import 'booking_card.dart';
 import 'cancel_booking_sheet.dart';
+import 'owed_card.dart';
 import 'feed/feed_parts.dart' show StatusBlock;
 
 /// K09 Booking (UX 2.19.5): the full page of one application, and the only
@@ -93,11 +94,29 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   Future<void> _withdraw(MyApplication app, {required bool standby}) async {
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final done = await showWorkSheet<bool>(context, builder: (_) => WithdrawSheet(applicationId: app.id, leaveStandby: standby));
+    final done = await showWorkSheet<bool>(
+      context,
+      builder: (_) => WithdrawSheet(applicationId: app.id, leaveStandby: standby),
+    );
     if (done == true) showFmwSnackOn(messenger, standby ? l.stubLeftStandby : l.withdrawDone);
   }
 
   void _back() => context.canPop() ? context.pop() : context.go(Routes.myJobs);
+
+  /// The page title: the plain "My booking", or what happened to the job.
+  String _title(AppLocalizations l, MyApplication app) {
+    if (app.bucket == MyBucket.done) return l.bookingDoneTitle;
+    if (app.bucket == MyBucket.closed) {
+      if (app.status == AppStatus.jobCancelled || app.closedReason == ClosedReason.jobCancelled) {
+        return app.wasBooked ? l.bookingCancelledTitle : l.bookingTitle;
+      }
+      if (app.closedReason == ClosedReason.removed ||
+          (app.status == AppStatus.released && app.closedReason != ClosedReason.notNeeded)) {
+        return l.bookingRemovedTitle;
+      }
+    }
+    return l.bookingTitle;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -129,8 +148,9 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
       );
     }
 
+    // The window is secure while the address or a contact button is on screen (a booked job, or an owed pair).
     return SecureScreen(
-      active: app?.isAccepted ?? false,
+      active: (app?.isAccepted ?? false) || (app?.isOwed ?? false),
       child: Scaffold(
         backgroundColor: FmwColors.paper,
         body: SafeArea(
@@ -141,7 +161,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FmwTopBar.title(title: l.bookingTitle, onBack: _back),
+                  FmwTopBar.title(title: app == null ? l.bookingTitle : _title(l, app), onBack: _back),
                   Expanded(
                     child: VisibleRefresh(
                       onRefresh: _refresh,
@@ -177,10 +197,17 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     final pill = statusOf(l, app);
     final accepted = app.isAccepted;
     final confirmed = app.bucket == MyBucket.confirmed;
+    final waitingMark = confirmed && app.awaitingCompletion;
     final offline = s.offline;
+    final comp = ref.watch(compensationProvider);
+    WorkerOwedItem? owed;
+    for (final i in comp.worker.items) {
+      if (i.applicationId == app.id && i.state != CompState.underReview) owed = i;
+    }
     // The exact place is asked for only on this screen, only when accepted.
     final place = accepted && !offline && !app.underReview ? ref.watch(jobPlaceProvider(app.id)) : null;
-    final employer = place?.value?.employerName ?? (app.employerName.isEmpty ? l.feedEmployerFallback : app.employerName);
+    final employer =
+        place?.value?.employerName ?? (app.employerName.isEmpty ? l.feedEmployerFallback : app.employerName);
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -188,7 +215,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(FmwSizes.screenMargin, FmwSpacing.s2, FmwSizes.screenMargin, FmwSpacing.s8),
         children: [
-          if (confirmed) ...[
+          if (confirmed && !waitingMark) ...[
             const SizedBox(height: 8, child: ColoredBox(color: FmwColors.lime)),
             const SizedBox(height: FmwSpacing.s3),
             Semantics(header: true, child: Text(l.bookingConfirmedTitle, style: FmwType.title1)),
@@ -229,6 +256,27 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           ] else if (app.bucket == MyBucket.closed) ...[
             const SizedBox(height: FmwSpacing.s3),
             Text(closedLine(l, app, s.ownClose[app.id]), style: FmwType.body),
+            if (app.compensationStatus == CompState.underReview) ...[
+              const SizedBox(height: FmwSpacing.s2),
+              NoteRow(text: l.compWorkerReview, icon: FmwIcons.info, color: FmwColors.ink),
+            ],
+            if (rescueText(l, app, now) case final rescue?) ...[
+              const SizedBox(height: FmwSpacing.s2),
+              NoteRow(text: rescue, icon: FmwIcons.info, color: FmwColors.ink),
+              const SizedBox(height: FmwSpacing.s3),
+              FmwButton(
+                label: l.myJobsEmptyCta,
+                kind: FmwButtonKind.secondary,
+                expand: false,
+                onPressed: () => context.go(Routes.jobs),
+              ),
+            ],
+          ] else if (app.bucket == MyBucket.done) ...[
+            const SizedBox(height: FmwSpacing.s3),
+            Text(doneLine(l, app), style: FmwType.body),
+          ] else if (waitingMark) ...[
+            const SizedBox(height: FmwSpacing.s3),
+            Text(l.stubAwaitingMark, style: FmwType.body),
           ] else if (app.movedUp && app.confirmedAt == null) ...[
             const SizedBox(height: FmwSpacing.s3),
             Text(l.stubPromoted, style: FmwType.body),
@@ -238,6 +286,15 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
             NoteRow(text: l.workerJobLockExact, icon: FmwIcons.lock, spoken: l.bookingAddressLocked),
           ],
 
+          if (owed != null) ...[
+            const SizedBox(height: FmwSpacing.s6),
+            OwedCard(
+              item: owed,
+              settledAmount: comp.settledNow[owed.recordId],
+              removed: app.closedReason == ClosedReason.removed,
+            ),
+          ],
+
           _section(l.bookingEmployer, [Text(employer, style: FmwType.bodyStrong)]),
 
           if (accepted && !app.underReview) _section(l.bookingAddress, _address(l, app, offline, place)),
@@ -245,27 +302,47 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           if (app.canConfirm) ...[
             const SizedBox(height: FmwSpacing.s6),
             if (_comingError != null) ...[
-              Semantics(liveRegion: true, child: Text(_comingError!, style: FmwType.body.copyWith(color: FmwColors.danger))),
+              Semantics(
+                liveRegion: true,
+                child: Text(_comingError!, style: FmwType.body.copyWith(color: FmwColors.danger)),
+              ),
               const SizedBox(height: FmwSpacing.s2),
             ],
-            FmwButton(label: l.bookingComingButton, hint: l.bookingComingHint, loading: _confirming, onPressed: _confirm),
+            FmwButton(
+              label: l.bookingComingButton,
+              hint: l.bookingComingHint,
+              loading: _confirming,
+              onPressed: _confirm,
+            ),
             const SizedBox(height: FmwSpacing.s2),
             Text(l.bookingComingHelp, style: FmwType.secondary),
           ] else if (confirmed && app.confirmedAt != null) ...[
             const SizedBox(height: FmwSpacing.s4),
             // W05: the line replaces the button once.
-            NoteRow(text: l.bookingComingDoneAt(whenShort(app.confirmedAt!)), icon: FmwIcons.check, color: FmwColors.success),
+            NoteRow(
+              text: l.bookingComingDoneAt(whenShort(app.confirmedAt!)),
+              icon: FmwIcons.check,
+              color: FmwColors.success,
+            ),
           ],
 
           if (accepted) _section(l.bookingContact, _contact(l, app, offline, employer, now)),
 
           if (app.cancelAction == CancelAction.withdraw) ...[
             const SizedBox(height: FmwSpacing.s6),
-            FmwButton(label: l.workerJobWithdraw, kind: FmwButtonKind.secondary, onPressed: () => _withdraw(app, standby: false)),
+            FmwButton(
+              label: l.workerJobWithdraw,
+              kind: FmwButtonKind.secondary,
+              onPressed: () => _withdraw(app, standby: false),
+            ),
           ],
           if (app.cancelAction == CancelAction.leaveStandby) ...[
             const SizedBox(height: FmwSpacing.s6),
-            FmwButton(label: l.leaveStandby, kind: FmwButtonKind.secondary, onPressed: () => _withdraw(app, standby: true)),
+            FmwButton(
+              label: l.leaveStandby,
+              kind: FmwButtonKind.secondary,
+              onPressed: () => _withdraw(app, standby: true),
+            ),
           ],
           if (app.cancelAction == CancelAction.cancelBooking) ...[
             const SizedBox(height: FmwSpacing.s6),

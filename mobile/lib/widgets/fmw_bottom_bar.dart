@@ -7,10 +7,19 @@ import '../core/typography.dart';
 import 'fmw_ink_well.dart';
 
 class FmwNavItem {
-  const FmwNavItem({required this.icon, required this.label, this.badgeCount = 0, this.badgeSemantics});
+  const FmwNavItem({
+    required this.icon,
+    required this.label,
+    this.badgeCount = 0,
+    this.badgeSemantics,
+    this.dot = false,
+  });
   final IconData icon;
   final String label;
   final int badgeCount;
+
+  /// A small dot with no number (something needs the person's attention).
+  final bool dot;
 
   /// Spoken form of the badge, e.g. "3 new alerts".
   final String? badgeSemantics;
@@ -143,6 +152,22 @@ class _Item extends StatelessWidget {
             alignment: Alignment.center,
             child: Icon(item.icon, size: FmwSizes.icon, color: active ? mode.navActiveIcon : FmwColors.ink2),
           ),
+          if (item.dot && item.badgeCount == 0)
+            const Positioned(
+              right: 6,
+              top: -2,
+              child: SizedBox(
+                width: 12,
+                height: 12,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: FmwColors.warning,
+                    shape: BoxShape.circle,
+                    border: Border.fromBorderSide(BorderSide(color: FmwColors.paper, width: 2)),
+                  ),
+                ),
+              ),
+            ),
           if (item.badgeCount > 0)
             Positioned(
               right: 0,
@@ -165,7 +190,9 @@ class _Item extends StatelessWidget {
     return Semantics(
       button: true,
       selected: active,
-      label: item.badgeCount > 0 && item.badgeSemantics != null ? '${item.label}, ${item.badgeSemantics}' : item.label,
+      label: (item.badgeCount > 0 || item.dot) && item.badgeSemantics != null
+          ? '${item.label}, ${item.badgeSemantics}'
+          : item.label,
       excludeSemantics: true,
       onTap: onTap,
       child: FmwInkWell(

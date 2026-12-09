@@ -78,29 +78,31 @@ class SupabaseWork implements WorkApi {
       _need(JobPlace.fromJson(await _rpc('get_job_location', {'p_application_id': applicationId})));
 
   @override
-  Future<ApplicantsPage> applicants(String jobId, ApplicantBucket bucket, {int limit = 30, ListCursor? after}) async => _need(
-    ApplicantsPage.fromJson(
-      await _rpc('list_applicants', {
-        'p_job_id': jobId,
-        'p_status': bucket.name,
-        'p_limit': limit,
-        if (after != null) ...{'p_after_at': after.at, 'p_after_id': after.id},
-      }),
-    ),
-  );
+  Future<ApplicantsPage> applicants(String jobId, ApplicantBucket bucket, {int limit = 30, ListCursor? after}) async =>
+      _need(
+        ApplicantsPage.fromJson(
+          await _rpc('list_applicants', {
+            'p_job_id': jobId,
+            'p_status': bucket.name,
+            'p_limit': limit,
+            if (after != null) ...{'p_after_at': after.at, 'p_after_id': after.id},
+          }),
+        ),
+      );
 
   @override
   Future<DecideOutcome> decide(String applicationId, {required bool accept}) async {
-    final raw = await _rpc('decide_application', {'p_application_id': applicationId, 'p_decision': accept ? 'accept' : 'reject'});
+    final raw = await _rpc('decide_application', {
+      'p_application_id': applicationId,
+      'p_decision': accept ? 'accept' : 'reject',
+    });
     final outcome = raw is Map ? raw['outcome'] : null;
-    return _need(
-      switch (outcome) {
-        'confirmed' => DecideOutcome.confirmed,
-        'backup' => DecideOutcome.backup,
-        'rejected' => DecideOutcome.rejected,
-        _ => null,
-      },
-    );
+    return _need(switch (outcome) {
+      'confirmed' => DecideOutcome.confirmed,
+      'backup' => DecideOutcome.backup,
+      'rejected' => DecideOutcome.rejected,
+      _ => null,
+    });
   }
 
   @override
@@ -108,11 +110,51 @@ class SupabaseWork implements WorkApi {
       _need(RemovePreview.fromJson(await _rpc('get_remove_preview', {'p_application_id': applicationId})));
 
   @override
-  Future<void> unaccept(String applicationId, String reason, {String? preferredBackup}) async {
-    await _rpc('unaccept_worker', {
-      'p_application_id': applicationId,
-      'p_reason': reason,
-      'p_preferred_backup': ?preferredBackup,
+  Future<UnacceptResult> unaccept(String applicationId, String reason, {String? preferredBackup}) async =>
+      UnacceptResult.fromJson(
+        await _rpc('unaccept_worker', {
+          'p_application_id': applicationId,
+          'p_reason': reason,
+          'p_preferred_backup': ?preferredBackup,
+        }),
+      );
+
+  @override
+  Future<JobCancelPreview> jobCancelPreview(String jobId) async =>
+      _need(JobCancelPreview.fromJson(await _rpc('get_job_cancel_preview', {'p_job_id': jobId})));
+
+  @override
+  Future<CancelJobResult> cancelJob(String jobId, String reason) async {
+    final raw = await _rpc('cancel_job', {'p_job_id': jobId, 'p_reason_code': reason});
+    if (raw is Map && raw['ok'] == false) {
+      throw ApiError(raw['code'] == 'TEXT_REJECTED' ? ApiErrorCode.invalidText : ApiErrorCode.unknown);
+    }
+    return CancelJobResult.fromJson(raw);
+  }
+
+  @override
+  Future<MyCompensation> myCompensation() async => _need(MyCompensation.fromJson(await _rpc('my_compensation', {})));
+
+  @override
+  Future<void> markCompensationPaid(String recordId) async {
+    await _rpc('employer_mark_compensation_paid', {'p_record_id': recordId});
+  }
+
+  @override
+  Future<void> confirmCompensationReceived(String recordId) async {
+    await _rpc('confirm_compensation_received', {'p_record_id': recordId});
+  }
+
+  @override
+  Future<void> completeJob(String jobId, List<AttendanceEntry> marks) async {
+    await _rpc('complete_job', {
+      'p_job_id': jobId,
+      'p_attendance': [for (final m in marks) m.toJson()],
     });
+  }
+
+  @override
+  Future<void> markAttendance(String applicationId, {required bool attended}) async {
+    await _rpc('mark_attendance', {'p_application_id': applicationId, 'p_attended': attended});
   }
 }

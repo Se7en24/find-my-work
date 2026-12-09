@@ -31,5 +31,27 @@ abstract interface class WorkApi {
   Future<RemovePreview> removePreview(String applicationId);
 
   /// `unaccept_worker`. [reason] is a code; `unconfirmed` is the swap.
-  Future<void> unaccept(String applicationId, String reason, {String? preferredBackup});
+  Future<UnacceptResult> unaccept(String applicationId, String reason, {String? preferredBackup});
+
+  /// `get_job_cancel_preview`: the tier, the exact amounts and the counts. The
+  /// cancel button stays off until this has loaded.
+  Future<JobCancelPreview> jobCancelPreview(String jobId);
+
+  /// `cancel_job` with a reason code only.
+  Future<CancelJobResult> cancelJob(String jobId, String reason);
+
+  /// `my_compensation`: the lists behind E15, E16 and K15. Never cached.
+  Future<MyCompensation> myCompensation();
+
+  /// `employer_mark_compensation_paid` ("I paid").
+  Future<void> markCompensationPaid(String recordId);
+
+  /// `confirm_compensation_received` ("I received it").
+  Future<void> confirmCompensationReceived(String recordId);
+
+  /// `complete_job`: every confirmed worker's mark in one call.
+  Future<void> completeJob(String jobId, List<AttendanceEntry> marks);
+
+  /// `mark_attendance`: one correction inside the 48 hour window.
+  Future<void> markAttendance(String applicationId, {required bool attended});
 }

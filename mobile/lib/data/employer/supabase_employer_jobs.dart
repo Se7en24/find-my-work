@@ -5,8 +5,8 @@ import '../identity/supabase_backend.dart' show mapSupabaseError;
 import 'employer_jobs_api.dart';
 import 'job_models.dart';
 
-/// Real [EmployerJobsApi] on top of supabase_flutter. Writes go through the
-/// two RPCs only; the two reads are plain selects of granted columns.
+/// Real [EmployerJobsApi] on top of supabase_flutter. Posting goes through its
+/// RPC; the two reads are plain selects of granted columns.
 class SupabaseEmployerJobs implements EmployerJobsApi {
   SupabaseEmployerJobs(this._client);
 
@@ -16,27 +16,11 @@ class SupabaseEmployerJobs implements EmployerJobsApi {
   Future<PostResult> postJob(PostRequest request, {required String clientRequestId}) async {
     final Object? raw;
     try {
-      raw = await _client.rpc(
-        'post_job',
-        params: {'p_job': request.toJson(), 'p_client_request_id': clientRequestId},
-      );
+      raw = await _client.rpc('post_job', params: {'p_job': request.toJson(), 'p_client_request_id': clientRequestId});
     } catch (e) {
       throw mapSupabaseError(e);
     }
     return parsePostJobResponse(raw);
-  }
-
-  @override
-  Future<void> cancelJob(String jobId, CancelReason reason) async {
-    final Object? raw;
-    try {
-      raw = await _client.rpc('cancel_job', params: {'p_job_id': jobId, 'p_reason_code': reason.wire});
-    } catch (e) {
-      throw mapSupabaseError(e);
-    }
-    if (raw is Map && raw['ok'] == false) {
-      throw ApiError(raw['code'] == 'TEXT_REJECTED' ? ApiErrorCode.invalidText : ApiErrorCode.unknown);
-    }
   }
 
   @override
@@ -51,9 +35,7 @@ class SupabaseEmployerJobs implements EmployerJobsApi {
           .eq('employer_id', uid)
           .order('created_at', ascending: false)
           .limit(100);
-      return [
-        for (final r in rows) ?MyPost.fromRow((r as Map).cast<String, dynamic>()),
-      ];
+      return [for (final r in rows) ?MyPost.fromRow((r as Map).cast<String, dynamic>())];
     } catch (e) {
       throw mapSupabaseError(e);
     }
@@ -62,7 +44,10 @@ class SupabaseEmployerJobs implements EmployerJobsApi {
   @override
   Future<List<PostCategory>> categories() async {
     try {
-      final rows = await _client.from('categories').select('slug,label_en,sort_order').order('sort_order', ascending: true);
+      final rows = await _client
+          .from('categories')
+          .select('slug,label_en,sort_order')
+          .order('sort_order', ascending: true);
       return [
         for (final r in rows)
           PostCategory(

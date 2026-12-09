@@ -25,6 +25,7 @@ import '../../widgets/visible_refresh.dart';
 import '../work/work_common.dart';
 import 'apply_sheet.dart';
 import 'booking_card.dart';
+import 'owed_card.dart';
 import 'feed/feed_parts.dart' show FeedBanner, FeedBannerKind, StatusBlock;
 
 /// K08 My Jobs (UX 2.19.4): Confirmed, Pending, Standby and Closed, each in the
@@ -47,6 +48,7 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen> {
     MyBucket.confirmed => l.statusConfirmed,
     MyBucket.pending => l.statusPending,
     MyBucket.standby => l.myJobsChipStandbyPlain,
+    MyBucket.done => l.statusDone,
     MyBucket.closed => l.myJobsChipClosed,
   };
 
@@ -56,6 +58,7 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen> {
       MyBucket.confirmed => l.myJobsChipConfirmed(n),
       MyBucket.pending => l.myJobsChipPending(n),
       MyBucket.standby => l.myJobsChipStandby(n),
+      MyBucket.done => l.myJobsChipDone(n),
       MyBucket.closed => l.myJobsChipClosed,
     };
   }
@@ -92,13 +95,14 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen> {
     final now = ref.watch(nowProvider);
     final clock = ref.watch(clockProvider);
 
-    final chosen =
-        _chosen ?? MyBucket.values.firstWhere((b) => s.count(b) > 0, orElse: () => MyBucket.confirmed);
+    final chosen = _chosen ?? MyBucket.values.firstWhere((b) => s.count(b) > 0, orElse: () => MyBucket.confirmed);
 
     return ScreenFrame(
       topBar: FmwTopBar.title(title: l.navMyJobs),
       child: VisibleRefresh(
-        onRefresh: () => _controller.refresh(),
+        onRefresh: () async {
+          await Future.wait([_controller.refresh(), ref.read(compensationProvider.notifier).refresh()]);
+        },
         isOffline: () => ref.read(myJobsProvider).offline,
         child: _body(l, s, chosen, now, clock),
       ),
@@ -127,7 +131,12 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen> {
               if (s.slow) ...[
                 const SizedBox(height: FmwSpacing.s3),
                 Semantics(liveRegion: true, child: Text(l.commonSlow, style: FmwType.secondary)),
-                FmwButton(label: l.commonRetry, kind: FmwButtonKind.secondary, expand: false, onPressed: () => _controller.refresh(own: true)),
+                FmwButton(
+                  label: l.commonRetry,
+                  kind: FmwButtonKind.secondary,
+                  expand: false,
+                  onPressed: () => _controller.refresh(own: true),
+                ),
               ],
             ],
           ),
@@ -140,7 +149,12 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen> {
               title: s.offline ? l.myJobsOfflineTitle : l.myJobsLoadError,
               body: s.offline ? l.myJobsOfflineBody : l.myJobsLoadErrorBody,
               actions: [
-                FmwButton(label: l.commonRetry, kind: FmwButtonKind.secondary, expand: false, onPressed: () => _controller.refresh()),
+                FmwButton(
+                  label: l.commonRetry,
+                  kind: FmwButtonKind.secondary,
+                  expand: false,
+                  onPressed: () => _controller.refresh(),
+                ),
               ],
             ),
           ),
@@ -188,6 +202,12 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: FmwSpacing.s6),
         children: [
+          OwedStrip(
+            saved: [
+              for (final a in s.items)
+                if (a.bucket == MyBucket.closed && a.isOwed) a,
+            ],
+          ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: FmwSizes.screenMargin),
@@ -208,7 +228,10 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen> {
           if (s.changeSerial > 0)
             Semantics(
               liveRegion: true,
-              label: [l.myJobsUpdatedSpoken, if (s.nowConfirmed != null) l.myJobsNowConfirmed(s.nowConfirmed!)].join(' '),
+              label: [
+                l.myJobsUpdatedSpoken,
+                if (s.nowConfirmed != null) l.myJobsNowConfirmed(s.nowConfirmed!),
+              ].join(' '),
               child: const SizedBox(width: double.infinity, height: 1),
             ),
           ?banner,
@@ -242,7 +265,7 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen> {
                 onLeaveStandby: a.cancelAction == CancelAction.leaveStandby ? () => _withdraw(a, standby: true) : null,
               ),
             ),
-          if (chosen == MyBucket.closed && s.closedNext != null)
+          if ((chosen == MyBucket.closed || chosen == MyBucket.done) && s.next[chosen] != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: FmwSizes.screenMargin),
               child: Column(
@@ -253,7 +276,7 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen> {
                     kind: FmwButtonKind.secondary,
                     expand: false,
                     loading: s.loadingMore,
-                    onPressed: _controller.loadMoreClosed,
+                    onPressed: () => _controller.loadMore(chosen),
                   ),
                 ],
               ),
