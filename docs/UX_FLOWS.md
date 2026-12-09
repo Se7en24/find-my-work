@@ -1,10 +1,15 @@
 # UX Flows: Find My Work (FMW), Stage 1, Kottayam
 
-Version 0.6 | Source: docs/PRODUCT_SPEC.md, docs/DECISIONS.md (D1-D22, authoritative; D19 drives slice 1, D17, D21 and D22 drive slice 2; D12, D22, D23 and D25 drive slice 3), docs/SLICE0_LOG.md (API and PII changes), docs/REALITY_CHECK_v0.2.md, docs/DESIGN_SYSTEM.md, docs/WHIMSY.md, docs/BRAND.md | Status: for review
+Version 0.7 | Source: docs/PRODUCT_SPEC.md, docs/DECISIONS.md (D1-D22, authoritative; D19 drives slice 1, D17, D21 and D22 drive slice 2; D12, D22, D23 and D25 drive slice 3), docs/SLICE0_LOG.md (API and PII changes), docs/REALITY_CHECK_v0.2.md, docs/DESIGN_SYSTEM.md, docs/WHIMSY.md, docs/BRAND.md | Status: for review
 
 Conventions: "F##" refers to spec requirement IDs. "Seeker" = worker mode, "Employer" = hiring mode. English only (D5). All user-facing strings live in ARB files (no hard-coded text). ASCII sketches show a 360 dp wide portrait phone. The app name comes from one config token (D10); "Find My Work" below is the current value. Anything tagged **[Deferred]** is out of the pilot per PRODUCT_SPEC section 12 and must not be built; it is kept only as a note for later. The last section maps every screen to the slice that builds it.
 
 ## Changelog
+
+**v0.7 (2026-12-09), slice 5a employer lifecycle (aligned to BACKLOG Slice 5a and D28)**
+- New section 2.20 (E07, E10, E11, E12, E14, E15, E16, K08 Done, K09, K15, K18): edit a posted job with the 12 hour re-confirm and its limits, the full cancel sheet with tiers and the exact amount per worker, removal at tiers 2 and 3 switched on, compensation (owed, "I paid", "I received it", contact exception B, the posting block with the amount named), attendance, completion and auto-complete, the worker's cancelled, removed, released and Done views, the same-day rescue line (display only) and the "Cancels late" band. Every screen has its loading, empty, error, offline and 200 percent states for both sides.
+- Section 19 holds the slice 5a copy. Questions S5a-Q1 to S5a-Q37 have recommended defaults (2.20.15); 19 contradictions between the BACKLOG, the spec and earlier decisions are listed in 2.20.16.
+- Replaces the first drafts of 2.14 (E11) and 2.16 (E15, K15) and the S2 and S4 "contact support" and "no edit" lines where they differ.
 
 **v0.6 (2026-11-25), slice 3 the worker's real job feed, filters and job detail (aligned to BACKLOG v0.7 and D26)**
 - New section 2.18 (K02, K04, K05, S08 change mode) replaces the first drafts of 2.3, 2.5 and 2.6, which now point to it. Rules come from the BACKLOG slice 3 (acceptance S3-01 to S3-96); where they differ, the BACKLOG wins. Slice 3 is for founder test devices only: Apply is S4 and report and block are S7.
@@ -2302,6 +2307,623 @@ E. Updates and surfaces
 - **S4-Q35** The safety tips link and Report do not exist in S4. Default: omit both and keep slice 4 to founder test devices (D26).
 - **S4-Q36** Own job opened by link: the S3 unavailable screen, no "this is your job" message. Default: yes (D19, no leak).
 
+### 2.20 Slice 5a: employer lifecycle, edit, cancel with tiers, compensation, attendance and completion (E07, E10, E11, E12, E14, E15, E16, K08 Done, K09, K15, K18)
+
+Built in slice S5a (section 14). It finishes what slice 4 left switched off: edit, full cancel, removal at tiers 2 and 3, the "Done" chip, the "Owed" screens and the re-confirm screen. Rules and proof come from BACKLOG Slice 5a (the acceptance list there wins), PRODUCT_SPEC 5.3, 5.8, 5.9, 6 and 10, ARCHITECTURE 4.4 to 4.8, and DECISIONS D6, D8, D9, D11, D13, D15, D17, D19, D26, D27 and D28. Strings are in section 19. Questions with defaults are in 2.20.15 and the contradictions found are in 2.20.16.
+
+**In plain words (for the founder).**
+- **Edit.** An employer can change a posted job until it starts. If workers are already confirmed, changing the date, time, pay or place asks each of them to say yes again within 12 hours (or before the start, if that comes first). A worker who says no, or does not answer, is released with no penalty and the next backup moves up. The employer cannot lower the pay or move the place more than 2 km once someone is confirmed.
+- **Cancel.** The cancel sheet shows the cost before the button. 24 hours or more before the start: free. 8 to 24 hours: logged on the employer's profile, no money. Under 8 hours: the employer owes each confirmed worker a quarter of the day's pay, up to Rs 300. Under 2 hours: half, same cap. Removing one confirmed worker uses the same tiers (slice 4 switched this off, slice 5a switches it on).
+- **Paying.** No money moves in the app. The employer pays the worker directly. The worker taps "I received it". The employer cannot post new jobs while any amount is unsettled, and the screen names the amount. The two can call each other until it is settled or 7 days pass. A genuine emergency goes to the founder for review and does not block posting meanwhile.
+- **After the job.** From the end time the employer marks each confirmed worker "Came" or "No-show" and marks the job completed. Mistakes can be changed for 48 hours. If the employer does nothing, the job closes by itself 72 hours after the end, with nobody marked and no effect on anyone.
+- **Worker side.** A worker sees a changed job and answers it, sees "Released, no penalty", sees "Owed, to be paid directly by employer" with "I received it", sees cancelled and removed jobs in plain words, and sees finished jobs under a "Done" chip.
+- **Not in this slice.** Push messages and the Alerts list (slice 5b), the "Still coming?" prompt (5b), ratings, "I was paid" and the reliability effects (slice 6), report and block (slice 7). The same-day rescue appears only as one line on the worker's cancelled job; sending it is slice 5b.
+- Slice 5a is still for founder test devices only (D26). A worker who is asked to re-confirm learns of it only by opening the app until push exists, so the 12 hour limit is harsh in real life (question S5a-Q32).
+
+#### 2.20.0 Flow map and shared rules
+
+```
+EMPLOYER (Hiring space)
+My Posts (E02) [attention strip: "You owe Rs 600" | "Wedding waiter needs attendance"]
+  card -> E07 detail (actions depend on the job's moment, table 2.20.2)
+    before start:  [See applicants] [Edit job -> E10 -> review sheet -> saved]
+                   [Cancel job -> E11 tier sheet -> E15 if money is owed]
+    E08 Confirmed card: [Remove from job -> E14, tiers 0 to 3 now live]
+    after end:     [Mark who came -> E12 -> Mark job completed] ; 48 h to change
+    72 h after end, nothing marked: closed by itself
+  Post tab -> (money owed?) -> E16 "You cannot post right now" -> E15 | else E03
+
+WORKER (Finding work space)
+My Jobs (K08) [strip "Owed to you" (K15)] chips: Confirmed | Pending | Standby | Done | Closed
+  Confirmed card "The employer changed this job" -> K18 -> Accept the changes | I cannot come
+  Closed card: cancelled | removed | released after a change  -> K09 (closed view)
+  Done card: present | not there | closed automatically       -> K09 (done view)
+```
+
+- **Same rules as 2.19.** The server decides every rule shown here (tier, amount, deadline, material edit, who is owed, auto-close). The app shows what comes back. The two client-side things are the Edit form floors that come from counts already on screen (workers confirmed, backups waiting), labelled as hints with the server as judge, and the "changed" tags in the Edit form, which only compare what the user typed with what was loaded.
+- **Writes need a connection (3.5).** Edit, cancel, remove, re-confirm, "I paid", "I received it", mark attendance and complete are never queued. Offline, the control keeps its place and shows its inline reason. Errors needing action are inline banners (DS 5.12).
+- **Never send a cost the user has not seen.** The cancel and remove buttons stay off until the server's cost read has loaded (2.20.5). If it fails the sheet shows "We could not load the cost of cancelling. Try again." with Retry and the button off.
+- **No push in S5a.** Every event is written by the server, but nothing is delivered and the Alerts tabs stay "No alerts yet". Screens refresh on open, pull down, return to the app and every 60 seconds while in view (as 2.19.0). A changed card gets the neutral "Updated" dot and word. Because workers learn of a re-confirm only by opening the app, My Jobs shows a small dot on its tab and a line on the card while an answer is due (2.20.4).
+- **Plain zone (WHIMSY 11).** Edit, cancel, removal, compensation, attendance and completion are no-delight zones. No illustration, no animation beyond the platform default and a 120 ms fade, no haptic, no sound, no stamp, no exclamation mark. The only motion is W12 pull to refresh and W13 skeletons already built. Buttons say exactly what happens; serious ones use the serious style (DS 5.1); numbers (hours, rupees, who, when) come before any explanation and are visible without scrolling at 130 percent text.
+- **Tone.** What happened, what it means in hours or rupees, what you can do (WHIMSY 11.3). No blame for either side. Money language is concrete ("You owe Rs 200"), never legal.
+- **Space rules (D19).** E07, E10 to E16 belong to the Hiring space and K08, K09, K15, K18 to the Finding work space. Switching space closes any open sheet and drops unsent input. A tree search never finds the other space's data. The two spaces never show contact details to each other.
+- **Amounts.** Always "Rs 200" through MoneyText (DS 5.19), whole rupees. Owed amounts use the warning colour with the rupee icon and the word "Owed", never colour alone.
+- **Times.** IST, 12-hour, "Sat 9 PM" for deadlines. A deadline is a sentence, never a ticking clock (DS 5.20). Every deadline date comes from the server.
+
+#### 2.20.1 What each side may see, and what must never reach them
+
+| Datum | Worker | Employer | Rule |
+|---|---|---|---|
+| Cancel tier, hours to start | Never. The worker reads "The employer cancelled this job." | Sees the tier text on their own cancel and remove sheets | The words "late", "tier" and hours are never shown to the worker about the employer |
+| Reason the employer gave (cancel or removal) | Never | Own choice only | Stored as a code, founder only (as 2.19.1) |
+| Emergency flag | One neutral line "We are checking this cancel." and no amount until upheld | "We will review this." | The worker never learns the reason, only that a check exists |
+| Compensation amount | Own amount only, on K15 and K09 | Per worker and total, own jobs only | Never another worker's amount to a worker |
+| Compensation status | Owed, employer says paid, received, closed automatically, under review | Owed, waiting for worker, received, closed automatically, under review | Status words only; no payment is verified (SPEC D3) |
+| Employer cancel record | Only the pill "Cancels late" on the employer card of K05 when the band applies | Own band line on E15 and Me | Never a count, a date, a job name or a tier to workers |
+| Attendance mark | Own mark only ("present", "not there") | Marks of own job's confirmed workers | Never a no-show count; never another worker's mark to a worker |
+| What changed in an edit | Fields changed on a job they are booked on, old and new values for pay, day and time; the new address only, never the old address text | Own edit; the state of each worker's answer ("Waiting", "Accepted", "Released") | A released worker's reason (declined or no answer) is not shown to the employer |
+| Worker phone / employer phone | Only behind the Call and WhatsApp buttons, only while the server says contact is open (window, or exception B for an owed pair) | Same, with the new-employer gate (a worker who never tapped "Yes, I'm coming" stays locked, also for an owed pair) | No number in any list, cache, label, log or `my_compensation` row; one audit row per tap |
+| Rescue flag | A line saying jobs for that day show first (display only) | Never | Backups get none; a swap creates none |
+| Who else was owed, who applied | Never | Own jobs only | As 2.19.1 |
+
+Never in the screen, accessibility tree, cache, log, crash report or error text: any phone number outside the one-time fallback sheet, an id, a coordinate, the old address of a changed job, another worker's amount or mark, a cancel tier number, an employer incident count, a reliability number, or the words "new employer", "trusted" and "Verified". The compensation list is not kept on the phone's disk (names and amounts of other people); only My Jobs keeps its 24 hour saved list, with status words and no amounts of other people.
+
+#### 2.20.2 E02 and E07: what the employer sees at each moment of a job
+
+**E02 My Posts.** Chips stay Active, Filled, Past. New: an **attention strip** above the chips, shown only when needed, one row per item, at most two rows then "{count} more" (a tap opens the first of them): "You owe Rs 600. Posting is paused." (to E15) and "{title} needs attendance." (to E12). Cards gain pills: "Needs attendance" on an ended, uncompleted job (in Past), "Done" on a completed job, "Closed" with the line "Closed automatically." on an auto-closed job, "Cancelled" as before, and a line "You owe Rs {amount}" on a cancelled job that left money owed. Order in Past: most recent first, with "Needs attendance" jobs on top.
+
+**E07 buttons by the job's moment** (the server states the moment; the app never compares clocks):
+
+| Moment | Banner or line | Buttons |
+|---|---|---|
+| Under review (held) | "Under review. Workers cannot see this job yet." | Cancel post (no workers). No Edit (SPEC F30; question S5a-Q7) |
+| Open or filled, before start, nobody confirmed | Counts line | See applicants; **Edit job**; Cancel job (light sheet, 2.20.5) |
+| Open or filled, before start, someone confirmed | Counts line; the re-confirm banner while answers are due (2.20.4) | See applicants; **Edit job**; **Cancel job** (tier sheet). The S4 line "To cancel this job, contact support." is gone |
+| Started, not ended | "This job has started." | See applicants only (Confirmed list with contact). No Edit, no Cancel |
+| Ended, not completed | "Needs attendance. The job has ended. Mark who came by {when}. After that it closes by itself and nobody is marked." | **Mark who came** (E12) |
+| Completed (marked) | "Done" pill; "You can change attendance until {when}." while the window is open; "Attendance is closed." after | See attendance (E12, with Change while open) |
+| Closed automatically | "Closed automatically. Attendance was not marked." | See applicants (read only). No marking |
+| Cancelled by the employer | "Cancelled" pill; "You owe Rs {total}. See who is owed." when money is owed | See who is owed (E15) |
+| Ended with nobody confirmed | The existing "This job has ended" line | none |
+
+Edit and Cancel are two buttons of equal weight under the counts line, Edit first; Cancel uses the serious style. At 200 percent they stack full width.
+
+#### 2.20.3 E10 Edit job
+
+E10 is the E03 form in edit mode (same fields, steppers, time sheet, E19 pin picker). There is no preview screen and no draft saved on the phone. Leaving with unsaved changes asks "Discard your changes?".
+
+```
+E10 (loaded, one change made)
++--------------------------------+
+| <  Edit job                    |
+| Wedding waiter                 |
+| Pay                  [Changed] |
+| [ Rs 700 ] per day             |
+| You can raise the pay. You     |
+| cannot lower it because workers|
+| are confirmed.                 |
+| Day and time                   |
+| [ Sat 23 Nov ] [4 PM] to [10 PM]|
+| Place   [lock]                 |
+| ...                            |
+| Workers needed  [-] 3 [+]      |
+| You cannot go below 2. That    |
+| many workers are confirmed.    |
+|--------------------------------|
+| [   Review changes   ] (pinned)|
++--------------------------------+
+```
+
+- **What can change.** Title, description, requirements, pay amount, day and times, place (pin and landmark), Workers needed, Backups. **Locked:** category and pay type once anyone has applied, shown with a lock and "Locked because workers have applied. To change it, cancel the job and post again." (question S5a-Q6). A job under review cannot be edited at all (S5a-Q7).
+- **Floors, from counts on screen.** Workers needed cannot go below the confirmed count; Backups cannot go below the backups waiting. The stepper shows why a button is off, as 2.9.8. The server has the last word (`INVALID_COUNTS`).
+- **Pay.** With a confirmed or backup worker the amount field cannot go below its loaded value; the hint reads "You can raise the pay." A lower value is refused by the server with `PAY_REDUCTION_BLOCKED` (proposed). The soft pay-floor and high-pay prompts of 2.9.1 still apply to the new amount.
+- **Place.** With a confirmed worker, the pin picker shows the old pin and the line "You can move the place up to {km} km." The server refuses a longer move with `LOCATION_MOVE_BLOCKED` (proposed). The pilot-area rule still applies.
+- **Time.** The lead time and 60 day horizon of posting apply to the new start (`START_OUT_OF_RANGE`). With someone confirmed and under 24 hours to the start, day and time fields are locked: "Date and time cannot change within 24 hours of the start." (question S5a-Q2). Other fields stay open.
+- **Text.** Title, description, requirements and the landmark are screened again exactly as in posting. A blocked text returns the `POLICY` style result: "This text cannot be published. Change it and try again." without naming the rule.
+- **"Changed" tag.** A field whose value differs from the loaded one shows the dot and the word "Changed". Review changes is off until something changed ("Nothing changed yet.").
+- **Review sheet** (opens on Review changes; one server read, `get_edit_preview`, proposed; if it does not exist the app marks day, time, pay and place as material from the BACKLOG list and the server result wins):
+
+```
++--------------------------------+
+| Save these changes?           X|
+| Pay        Rs 600 -> Rs 700    |
+| Time       4 PM -> 5 PM        |
+|            (Workers answer again)|
+| 2 confirmed workers must say   |
+| yes again within 12 hours, or  |
+| before the job starts if that  |
+| is sooner. Answers are due     |
+| Sat 9 PM.                      |
+| Anyone who says no, or does not|
+| answer, is released. This does |
+| not affect their reliability.  |
+| The next backup takes the place.|
+| Backups are told. They do not  |
+| need to answer.                |
+| [  Keep editing  ] [ Save changes ]|
++--------------------------------+
+```
+
+| Case in the sheet | Consequence text |
+|---|---|
+| Only text, headcount up, or no confirmed or backup worker yet | "Workers will see the new details. Nobody is asked to answer again." (with no one accepted: "Nobody has been accepted yet, so nobody needs to answer.") |
+| A material field changed (day, time, pay or place) and {n} confirmed | The re-confirm text above with the count (one name when one worker), the deadline from the server and the release line |
+| Backups exist | "Backups are told about the change. They do not need to answer." |
+| Waiting applicants exist | "People who applied will see the new details and can withdraw." (S5a-Q5) |
+
+- **After Save.** The sheet closes, E07 shows the new values and, when answers are due, the banner (2.20.4). Snackbar: "Job updated." or "Job updated. Confirmed workers were asked to answer by {when}."
+- **Version check.** The form carries the job's version. A stale save returns `VERSION_CONFLICT`: banner "This job was changed somewhere else. We loaded the latest. Your changes are kept. Check them and save again." The form reloads the latest values, keeps what the user typed in the fields they touched, and the review sheet is not sent.
+- **Errors, one place.** The error table is 2.20.11. Field errors put the focus on the field and mark it; sheet errors stay in the sheet with the input kept.
+
+| State | What the employer sees |
+|---|---|
+| Opening | The form fills at once from the loaded job (no network call to open) |
+| Loading the review read | Ring in place on "Review changes"; after 8 seconds "Taking longer than usual." |
+| Saving | Ring in place on "Save changes"; the sheet cannot be dismissed while sending |
+| Offline | Opening works; the Save and Review controls say "No internet. Your changes are not saved. Connect and try again." and keep the input |
+| Error | The code lines of 2.20.11; unknown code: "Something went wrong on our side. Your changes are not saved. Try again." |
+| 200 percent | The form scrolls with the Review button pinned; the sheet scrolls with its two buttons pinned and stacked; the diff rows wrap |
+
+#### 2.20.4 K18 Re-confirm a changed job (worker) and the employer's view of it
+
+**How the worker finds it (no push in S5a).** A Confirmed card whose job changed moves to the top of the Confirmed chip and its stub reads "The employer changed this job. Choose by {when}." (or "Choose before it starts." when the start is the earlier limit), with the button **"Review changes"**. The My Jobs tab shows a small dot and its spoken label says "My Jobs, {count} needs your answer". The chip reads "Confirmed 2" with no change. A Standby or Pending card for a changed job gets only the "Updated" dot and the line "The employer changed this job." (no answer needed).
+
+```
+K18 (full page from the card or from K09)
++--------------------------------+
+| <  Job changed                 |
+| Tea stall helper               |
+| The employer changed this job. |
+| Choose by Sat 9 PM.            |
+|--------------------------------|
+| What changed                   |
+| Pay    was Rs 600 per day      |
+|        now Rs 700 per day      |
+| Time   was 9 AM to 3 PM        |
+|        now 10 AM to 4 PM       |
+| Place  The place changed. The  |
+|        new address is below.   |
+| Address                        |
+| Main Road, Thirunakkara        |
+| [Directions]                   |
+|--------------------------------|
+| [   Accept the changes   ]     |
+| You stay on this job with the  |
+| new details.                   |
+| [   I cannot come   ] (serious)|
+| You leave this job. This does  |
+| not affect your reliability.   |
++--------------------------------+
+```
+
+- **Only what changed** is listed: pay, day, time, place, in that order. A text-only edit does not create K18 (nobody is asked). The place row shows no old address and no distance. The new address block follows the K09 rules (exact text and landmark for a Confirmed worker).
+- **Accept the changes** is one tap, no sheet. The card then says "You accepted the changes." and K18's buttons go. It also counts as "Yes, I'm coming": one answer, so the new-employer number lock cannot come back after an edit (S5a-Q37). While an answer is due, the card shows "Review changes" and no separate "Yes, I'm coming" button.
+- **I cannot come** opens a small sheet: "Leave this job?" "The employer is told that you cannot come. This does not affect your reliability." buttons "Leave this job" (serious) and "Go back". No reason is asked. After it the card moves to Closed with "You left this job after it changed. This does not affect your reliability." and the contact and address close at once.
+- **No answer.** At the deadline the server releases the worker with no penalty. The card shows "You were released because you did not answer in time. This does not affect your reliability." If the app cannot tell the two apart it shows "You were released from this job after it changed. This does not affect your reliability." (backend gap, 2.20.11).
+- **Time clash.** If the worker now has another Confirmed job at the new time, Accept is off with "You have another job at the new time. You can only choose I cannot come." The employer is never told why (S5a-Q8).
+- **A promoted backup** sees the current details on its own K09 and, if the job is under a re-confirm already, no extra step: the promotion screen is the answer point (slice 5b adds K17 as a sheet).
+- **States.** Loading: job fields at once, skeleton for the diff. Offline: "Connect to see what changed." with Retry, answer buttons off with "No internet." Error: "We could not load the changes. Try again." Answered elsewhere: "This change was already answered." and the screen refreshes into the new state. Deadline passed while open: the screen refreshes into the released state with "The time to answer has passed. You were released from this job. This does not affect your reliability."
+- **Employer's view.** On E07 the banner "{count} workers still need to accept your change. Answers are due {when}." (counts drop as workers answer, on refresh). On E08 the Confirmed card of that worker gains the line "Asked to accept the change. Answer due {when}." with the hourglass icon, then "Accepted the change." with a check once answered. A worker who said no or did not answer moves to Closed as "{name}, released after the change" (no reason, no difference between the two). If a backup took the place, "{backup} moved up." as in 2.19.7. Contact for the others is unchanged.
+
+#### 2.20.5 E11 Cancel job (full, with tiers)
+
+The S2 light sheet becomes the full sheet. With nobody confirmed it is unchanged ("It costs you nothing because no one is confirmed."): the BACKLOG tiers apply to Confirmed workers only (S5a-Q10). The cost comes from one read before the sheet shows (`get_job_cancel_preview`, proposed): tier, hours to start, the confirmed workers with their amounts, the total, the cap, the base, the backup count, the waiting count, and whether emergency review is still available.
+
+```
+E11 tier 2 (3 confirmed, Rs 800 day)
++--------------------------------+
+| Cancel Wedding waiter?        X|
+| Starts today 4 PM              |
+| 3 confirmed workers will be    |
+| told. 1 backup is told. It does|
+| not affect the backup.         |
+| [!] This is under 8 hours      |
+| before the start. You will owe |
+| each confirmed worker Rs 200, a|
+| quarter of the pay, up to Rs   |
+| 300. You pay them directly.    |
+| You cannot post new jobs until |
+| each worker says they received |
+| it. Repeated late cancels show |
+| as "Cancels late" on your      |
+| profile.                       |
+| Arun K.    Rs 200              |
+| Anu M.     Rs 200              |
+| Ravi S.    Rs 200              |
+| Total Rs 600 for 3 workers     |
+| Why are you cancelling?        |
+| ( ) I do not need workers now  |
+| ( ) Bad weather                |
+| ( ) The place is not available |
+| ( ) I found someone else       |
+| ( ) Medical or family emergency|
+| ( ) Another reason             |
+| [   Keep the job   ]           |
+| [ Cancel job and owe Rs 600 ]  |
++--------------------------------+
+```
+
+| Tier | Time to start (server) | Text above the reasons | Button | Effect |
+|---|---|---|---|---|
+| 0 | 24 hours or more | "Free to cancel. Workers will be told. No cost to you." | "Cancel job" | None |
+| 1 | 8 to under 24 hours | "This is under 24 hours before the start. It is logged on your profile. You do not pay the workers." and the record line | "Cancel job" | A late cancel is logged; each confirmed worker is flagged for the same-day rescue line |
+| 2 | 2 to under 8 hours | The tier 2 text with the exact amount, the list and the total | "Cancel job and owe Rs {total}" | Compensation owed (25% of the base, capped); posting paused until settled; contact exception B; rescue flag |
+| 3 | under 2 hours | The same with "half of the pay" | same | Same with 50%, same cap |
+
+- **Boundaries.** Exactly 24 hours is tier 0, exactly 8 hours is tier 1, exactly 2 hours is tier 2 (BACKLOG, ARCHITECTURE 4.4). Examples the tests use: pay Rs 600 gives Rs 150 under 8 hours and Rs 300 under 2 hours; pay Rs 2000 gives Rs 300 (the cap); an hourly Rs 100 job of 10 hours has base Rs 800 and gives Rs 200 and Rs 300.
+- **Base.** The amount is the job's minimum pay; for an hourly job, the hourly rate times the job hours up to 8. An hourly job adds the line "For hourly jobs the pay counts up to 8 hours."
+- **Per worker.** One row per confirmed worker with first name and initial and the amount. Up to 3 rows show; more collapse behind "Show all {count} workers". The total is always visible. Backups, waiting applicants and workers on standby are never in the list and never owed.
+- **Emergency.** Choosing "Medical or family emergency" in tier 2 or 3 replaces the money lines with "We will review this. You may not have to pay. Until we decide, you can still post jobs." and the button reads "Cancel job". The amount that may be owed stays visible in one line ("If we decide you owe it: Rs 200 each, Rs 600 in total."). In tiers 0 and 1 the reason is stored and nothing else changes. If the server says the emergency reviews for this employer are used up (`emergency_available: false`), the choice shows "Emergency reviews are used up for now. The normal amount applies." and the sheet behaves as without the emergency (S5a-Q12).
+- **Live tier.** The tier is read when the sheet opens and again when it stays open past a line; the text updates with "This changed because time passed." and the button is not sent. A server refusal with a different tier reloads the sheet.
+- **Pending applicants and backups.** The S4 line stays for waiting applicants ("{count} people have applied. They will see that the job was cancelled."). Backups: "{count} backups are told. It does not affect them."
+- **After confirm.** Tier 0 and 1: snackbar "Job cancelled." (tier 1 adds "It is logged on your profile."), the card moves to Past. Tier 2 and 3, not under review: the app opens E15 with the top line "Job cancelled. You owe Rs 600." Under review: snackbar "Job cancelled. We will review this." and the card shows "Cancelled, under review".
+- **Errors.** Job started: "This job has started. You cannot cancel it now." (also hides the button on the next refresh). Already cancelled or wrong state: "This job cannot be cancelled now." and refresh. Tier changed: reload as above. Offline: "No internet. Your job is not cancelled. Connect and try again." Anything else: the shared server line. The reason and the tier are never put in a log or a report; only the code.
+- The sheet is not dismissable by scrim tap once a reason is chosen; Close, back and "Keep the job" work; a write in flight blocks dismissal.
+
+#### 2.20.6 E14 tiers 2 and 3 go live, and what the worker then sees
+
+**E14.** The S4 sheet (2.19.7) is unchanged except that tiers 2 and 3 are no longer switched off: `get_remove_preview.available` becomes true and the "Contact support" state is removed (copy `removeTierOff` is deleted). The sheet shows the exact amount returned by the server and the button "Remove and owe Rs {amount}". Reason "Emergency" now works as in E11: "We will review this. You may not have to pay." and the button "Remove {name}". After confirm: tier 2 and 3: snackbar "{name} removed. You owe Rs {amount}." with the action "See who is owed" (E15); emergency: "{name} removed. We will review this." Tier 1 and 0 are as in S4. Removing one worker changes only that worker's tier line; the others are untouched. "Swap in backup" is unchanged (no cost, no incident text, no rescue flag).
+
+**What the worker reads on K08 and K09 after an employer action.** The server flags the worker; the screen only picks the line:
+
+| What happened | Pill | K08 stub line | K09 closed view adds |
+|---|---|---|---|
+| Job cancelled, 24 hours or more (or a Backup or Pending worker at any time) | Closed | "This job was cancelled." (S4) for backups and pending; for a booked worker "The employer cancelled this job. This does not affect your reliability." | Nothing else |
+| Job cancelled, 8 to under 24 hours, booked worker | Closed | "The employer cancelled this job. This does not affect your reliability." | The rescue line (2.20.9) |
+| Job cancelled, under 8 hours, booked worker, not under review | Owed Rs {amount} | "The employer cancelled this job. Owed, to be paid directly by employer." | The Owed card (K15, 2.20.7) and the rescue line |
+| Job cancelled, emergency under review | Closed | "The employer cancelled this job. We are checking it." | The line "We are checking this cancel. If something is owed to you, it shows here." and the rescue line |
+| Removed, 24 hours or more | Closed | "The employer removed you from this job. This does not affect your reliability." (S4) | Nothing else |
+| Removed, 8 to under 24 hours | Closed | same | The rescue line |
+| Removed, under 8 hours | Owed Rs {amount} | "The employer removed you from this job. Owed, to be paid directly by employer." | The Owed card and the rescue line |
+| Released after a changed job (said no or no answer) | Closed | The three lines of 2.20.4 | Nothing else |
+| Swapped to Standby (S5b flag) | Standby | unchanged | unchanged |
+
+K09 closed view: the title "Job cancelled" or "Removed from this job" or "Released from this job", the job fields, the lines above, the Owed card when owed, no address and no contact section except the Owed card's own Call and WhatsApp (exception B). The worker's reliability is never mentioned as lowered. The reason the employer chose is never shown.
+
+#### 2.20.7 Compensation: E15, E16, K15, contact exception B
+
+**The record's life (one table, all words from the server).** `owed` then, optionally, `employer says paid`, then `received` (worker taps) or `closed automatically` (server, 2.20.15 question S5a-Q14); `under review` for an emergency until the founder decides (then owed or not owed). While `owed` or `employer says paid`, posting is blocked and the pair keeps contact. A not-owed record (waived, voided after review) disappears from both screens.
+
+**E15 Pay your workers (employer).**
+
+```
+E15 (loaded)
++--------------------------------+
+| <  Pay your workers            |
+| You owe Rs 600 in total.       |
+| You pay each worker directly.  |
+| They tell us when they receive |
+| it.                            |
+| Posting is paused until every  |
+| worker shows Received.         |
+|--------------------------------|
+| Wedding waiter, Sat 4 PM       |
+| +----------------------------+ |
+| | Arun K.    [Owed Rs 200]   | |
+| | [Call Arun K.][WhatsApp]   | |
+| | You can call until Mon 9 PM.| |
+| | If Arun does not answer by | |
+| | Fri 4 PM, this closes by   | |
+| | itself.                    | |
+| | [   I paid   ]             | |
+| +----------------------------+ |
+| | Anu M.   [clock Pending]   | |
+| | Waiting for Anu to confirm.| |
+| +----------------------------+ |
+| | Ravi S.  [Received]        | |
+| +----------------------------+ |
++--------------------------------+
+```
+
+- **Rows** are grouped by job (title and date). Each row: first name and initial, the status pill, then by state:
+  - Owed: Call and WhatsApp when contact is open (the shared contact buttons, `get_contact` with `via: compensation`), "You can call until {when}.", the auto-close line, **"I paid"**.
+  - Employer says paid: "Waiting for {first} to confirm." and the auto-close line. "I paid" is gone.
+  - Received: pill "Received" with a check. Closed automatically: pill "Received" and the line "Closed automatically on {when}."
+  - Under review: "We are checking this cancel. It does not stop you posting." No amount is added to the total.
+- **Contact locked case.** If the worker never tapped "Yes, I'm coming" and the employer is new, the server keeps the number locked: the row shows "{first} has not shared their number. They can call you." and no buttons (the gate holds, S5a-Q17).
+- **I paid** opens a small sheet: "Did you pay {name} Rs {amount}?" "We will ask {first} to confirm." Buttons "Yes, I paid" and "Not yet". We do not check payments. The tap changes the row to "Waiting for {first} to confirm." and asks the worker to confirm.
+- **Header** shows the total of Owed and Employer-says-paid rows, in rupees. Under it the employer's record line when the band applies: "Workers see "Cancels late" on your jobs." (2.20.10).
+- **States.** Loading: three skeleton rows. Empty (nothing owed, reached from Me): "You owe nothing right now." "Amounts you owe after a late cancel show here." Error: "We could not load what you owe." with Retry. Offline: "No internet. Connect to see what you owe." with Retry; no list is kept on the phone. A row for a worker blocked or removed meanwhile loses its buttons and keeps its amount. At 200 percent rows stack, the contact buttons go full width, nothing clips.
+- **Entry points.** The attention strip on E02, the E07 banner, the post-cancel result, the snackbar action after a removal, E16 and the Me tab row "Owed" (the S1 Me row now opens E15; with nothing owed it shows the empty state).
+
+**E16 Posting blocked (full).** The Post tab and the Post button check first (`my_compensation`, or the last known state if the network fails; if it fails the form opens and the server's `COMPENSATION_OWED` brings E16 with the draft kept, as in S2).
+
+```
+E16
++--------------------------------+
+| You cannot post right now      |
+| You owe Rs 600 in total to 3   |
+| workers for jobs you cancelled |
+| late. You can post again when  |
+| each one says they received it.|
+| Arun K.   Rs 200               |
+| Anu M.    Rs 200               |
+| Ravi S.   Rs 200               |
+| Your existing posts stay as    |
+| they are. Your draft is saved. |
+| [   See who is owed   ]        |
++--------------------------------+
+```
+
+The amount is named (BACKLOG). The list shows up to three rows, then "{count} more". No threat words, no deadline. An emergency cancel under review never blocks, so a user in that state sees the form. A block lifts on the next load after the last row is received, closed automatically or cleared by review.
+
+**K15 Owed to you (worker).** A card group titled "Owed to you" is pinned above the chip row of My Jobs while any record is owed, and the same card sits on the K09 of the cancelled or removed job. One card per record:
+
+```
+K15
++--------------------------------+
+| Owed to you                    |
+| Hotel Anand cancelled Wedding  |
+| waiter, Sat 4 PM.              |
+| [Owed Rs 200]                  |
+| Owed, to be paid directly by   |
+| employer                       |
+| (Hotel Anand says they paid you.)|
+| [Call Hotel Anand][WhatsApp]   |
+| You can call until Fri 4 PM.   |
+| If you do not answer by Fri    |
+| 4 PM, this closes by itself.   |
+| [   I received it   ]          |
++--------------------------------+
+```
+
+- **I received it** opens a small sheet: "Did you get Rs 200?" "Say yes only if you have the money. We do not check payments." buttons "Yes, I received it" and "Not yet". After yes the card shows "Settled. You told us you received Rs 200." with a check and moves into the job's K09 history after the next refresh. There is no "Not received yet" button (S5a-Q34): the card stays as it is until the worker taps yes, so the line "Owed, to be paid directly by employer" and the contact buttons are the help.
+- **Employer says paid.** The extra line "{employer} says they paid you." shows above the button. The worker may tap "I received it" at any time, with or without that line.
+- **Closed automatically.** "This was closed automatically on {when}." with a check. Nothing else is offered in S5a (Report is slice 7).
+- **Under review.** No card; the K09 line "We are checking this cancel. If something is owed to you, it shows here."
+- **Contact buttons** are the shared contact buttons: shown only when the server says contact is open for this record, a tap fetches the number once, opens the phone or WhatsApp and forgets it; the fallback sheet and every row of the 2.19.5 table apply. After settlement or 7 days: "Contact closed." The pair is the only pair: Backups and workers who are not owed never see this card.
+- **States.** The owed strip loads with My Jobs: skeleton, error and offline as K08. Offline with a saved list, the strip shows the worker's own amount and status word from the saved list (no phone, own money only, kept 24 hours, cleared at log out); offline with nothing saved it reads "Connect to see what is owed to you." The Call, WhatsApp and I received it buttons need a connection and say "No internet" when tapped.
+
+**Exception B in the UI (SPEC 6.3).** Contact for an owed pair is offered only on E15 and K15, never on E08 or K09's normal contact card (the booking is closed). It ends when the record is settled, closed automatically, or 7 days after it was created, whichever is first (day 6 allowed, day 7 closed). A worker not owed and a Backup never see it. A job cancelled with no money owed revokes contact at once, as in S4.
+
+#### 2.20.8 Attendance, completion and auto-complete (E12, E07, K08 Done, K09)
+
+**E12 Who came? (employer).** Reached from E07 "Mark who came" or the attention strip. Available from the job's end time (the server decides; before it the screen says "This job has not ended yet. You can mark who came after {when}.").
+
+```
+E12 (before completing)
++--------------------------------+
+| <  Who came?                   |
+| Wedding waiter, Sat 4 PM       |
+| [   All came   ]               |
+| Arun K.   (Came) (No-show)     |
+| Anu M.    (Came) (No-show)     |
+| Ravi S.   (Came) (No-show)     |
+| A no-show is recorded for the  |
+| worker. You can change your    |
+| answer for 48 hours.           |
+|--------------------------------|
+| 2 came, 1 no-show.             |
+| [  Mark job completed  ] (pinned)|
++--------------------------------+
+```
+
+- **Who is listed.** Confirmed workers only, in the order of acceptance. Backups are never listed and never marked. Both choices start unselected (never defaulted); "All came" sets every row to Came. Each row is a two-choice radio group with equal-weight choices (word and check or minus icon; never colour alone).
+- **Complete.** "Mark job completed" is off until every worker has a choice ("Choose for every worker to finish."). One submit sends all marks and completes the job in one call (`complete_job`); there is no partial save (S5a-Q27). With at least one no-show a small sheet asks "Mark {name} as no-show?" "This is recorded for {first}. You can change it until {when}." buttons "Mark no-show" and "Go back"; with several no-shows the sheet lists their names. With everyone "Came" there is no sheet. A completion with one no-show succeeds (E-02).
+- **Result.** E07 turns to Completed: "Done" pill and "Job completed. You can change attendance until {when}." Unused Backups are released with no penalty (the credit is slice 6). No rating, "I was paid" or reliability text appears in this slice (slice 6).
+- **Correction for 48 hours.** After completion E12 opens in "completed" mode: each row shows its mark and a **Change** button while the window is open, with "You can change this until {when}." A change opens a small sheet "Change {name} to {mark}?" with "Change to {mark}" and "Go back" and uses the single-worker call (`mark_attendance`). After the window the rows are read only and the line reads "Attendance is closed." (the window is 48 hours after completion, S5a-Q22).
+- **Marking before the end** is refused: the control is not shown, and a deep link shows the not-ended line.
+- **States.** Loading: skeleton rows. Error: "We could not load the workers. Try again." with Retry. Offline: "No internet. Connect to mark who came." with the choices still usable on screen and Complete off with "No internet." (marks already chosen stay while the screen is open). 200 percent: the two choices stack under the name, full width, 48 dp each; the pinned button never covers a row.
+
+**If the employer does nothing (D11).** From the end time the card and E07 show "Needs attendance" and the banner with the auto-close date. The server writes reminder events at end + 24 hours and + 48 hours; in S5a they show only as this banner (delivery is slice 5b). At end + 72 hours the job closes by itself: no worker is marked, no reliability effect, no ratings later, excluded from the no-show rate and counted as auto-completed. A job completed one second before the 72 hour mark is a normal completion. E07 then reads "Closed automatically. Attendance was not marked." and there is no way to mark afterwards (S5a-Q23). A job that ended with nobody confirmed is closed by the server with no attendance step.
+
+**Worker side.**
+- **Done chip (K08).** The chip row becomes Confirmed, Pending, Standby, Done, Closed. "Done" holds every job that finished while the worker was Confirmed: marked present, marked no-show, or closed automatically. Order: most recent end first, 20 per page. The screen still opens on the first chip with cards in the order Confirmed, Pending, Standby, Done, Closed. Empty chip: "Nothing in Done right now." Counts in words ("Done 2").
+
+| State | Pill | Stub line | Button |
+|---|---|---|---|
+| Marked present | Done | "The employer marked you as present." | none |
+| Marked no-show | Done | "The employer marked you as not there." | none (the dispute button is slice 6) |
+| Closed automatically | Done | "This job was closed automatically." | none |
+| Backup, job started or finished without a place for them | Closed | "You were not needed for this job. This does not affect your reliability." | none |
+| Confirmed, job ended, not yet marked | Confirmed | "The job has ended. The employer has not marked attendance yet." | none |
+
+- **K09 Done view.** Title "Job finished", the pill, the line, the job fields and the employer name. Contact and address follow the S4 windows (open until end + 48 hours and end + 6 hours; for a no-show none). The pay note stays: "Pay is settled directly with the employer, outside the app." No rating or "Were you paid" controls yet. A mark changed during the 48 hour window shows on the next refresh with the "Updated" dot; no announcement beyond the live region.
+- The worker's own no-show shows no count and no reliability wording in this slice.
+
+#### 2.20.9 Same-day rescue flag (display only) and employer-cancel effects on the feed
+
+When a job is cancelled, or a worker is removed, under 24 hours before the start, the server flags each affected Confirmed worker for the rescue day. In S5a the app shows one line on that worker's K09 closed view and, shortened, on the K08 Closed card: "If jobs are open {day}, they show first in your Jobs tab." with a button "Find jobs" (goes to the Jobs tab). `{day}` is "today", "tomorrow" or "Sat 23 Nov". No push is sent, nothing promises a message ("We will tell you" is slice 5b wording and is not used). Backups, pending applicants, a worker who was swapped to standby and a worker who left a changed job get no line. The feed already ranks the rescue jobs first (slice 3 built the "Same-day work for you" group), so on a test device the group may appear in S5a; the dismiss control, the end rule and the push are slice 5b (BACKLOG 5b). The employer never sees any rescue text.
+
+#### 2.20.10 The employer record band ("Cancels late")
+
+Late cancels (tier 1 or above, including removals under 24 hours; emergency cancels under review do not count until upheld) change a band on the employer profile. BACKLOG rule: 2 late cancels in 30 days shows "Cancels late" (config). It is shown in two places only: a pill "Cancels late" in the employer block of the worker's job detail K05 (word only, no count, no date, no job), and a line on the employer's own E15 and Me row "Your record" ("Workers see "Cancels late" on your jobs."). The band clears when the rule no longer holds. There is no employer public profile in the pilot (D22 C11). Where UX 7.4 and K07 say "Late cancels (90 days): N", the BACKLOG wording replaces it (2.20.16, item 7).
+
+#### 2.20.11 Errors, codes, offline and what the app needs from the server
+
+The app branches on codes, never on text. Names marked "proposed" are for the Backend Architect to confirm. An unknown code shows "Something went wrong on our side."
+
+| Where | Code or case | What the user sees |
+|---|---|---|
+| Edit | `VERSION_CONFLICT` | Banner "This job was changed somewhere else. We loaded the latest. Your changes are kept. Check them and save again." |
+| Edit | `PAY_REDUCTION_BLOCKED` (proposed) | "You cannot lower the pay because workers are confirmed." on the pay field |
+| Edit | `LOCATION_MOVE_BLOCKED` (proposed) | "You cannot move the place more than {km} km because workers are confirmed." on the place |
+| Edit | `INVALID_COUNTS` or `NEEDED_BELOW_CONFIRMED` (proposed) | "Workers needed cannot be lower than the {count} confirmed." on the stepper |
+| Edit | `TIME_LOCKED` (proposed) | "Date and time cannot change within 24 hours of the start." |
+| Edit | `JOB_STARTED`, `INVALID_STATE` | "This job has started. You cannot edit it now." and the screen refreshes into the new moment |
+| Edit | `START_OUT_OF_RANGE` | The posting message of 2.9.2 on the time field |
+| Edit | `POLICY` style result | "This text cannot be published. Change it and try again." on the text field |
+| Edit | `JOB_UNDER_REVIEW` | "You cannot edit a job while it is under review." |
+| Edit | No internet / server error | Inline "No internet. Your changes are not saved. Connect and try again." / "Something went wrong on our side. Your changes are not saved. Try again." |
+| Re-confirm | `EDIT_NOT_PENDING` (proposed) | "This change was already answered." and refresh |
+| Re-confirm | Deadline passed | "The time to answer has passed. You were released from this job. This does not affect your reliability." |
+| Re-confirm | `SEEKER_UNAVAILABLE` on Accept (clash) | "You have another job at the new time. You can only choose I cannot come." |
+| Re-confirm | No internet | "No internet. Your answer was not sent. Connect and try again." |
+| Cancel job | `INVALID_STATE`, `JOB_STARTED` | "This job cannot be cancelled now." / "This job has started. You cannot cancel it now." and refresh |
+| Cancel job | Preview fails | "We could not load the cost of cancelling. Try again." Retry; button off |
+| Cancel job | Tier changed since the read | Sheet reloads with the new text and "This changed because time passed."; nothing is sent |
+| Cancel job, Remove | No internet | "No internet. Your job is not cancelled. Connect and try again." (cancel) or the 2.19.6 line (remove) |
+| Remove | `REMOVAL_UNAVAILABLE` | Not shown in S5a (the flag is on). A server that still answers it shows "It is too close to the start to remove {name} here. Contact support." |
+| Compensation | `INVALID_STATE` on I paid or I received it | "This amount has already changed." and refresh |
+| Compensation | Contact fetch denied or expired | The 2.19.5 contact rows |
+| Posting | `COMPENSATION_OWED` | E16 with the draft kept |
+| Attendance | `NOT_ENDED` | "This job has not ended yet. You can mark who came after {when}." |
+| Attendance | `ATTENDANCE_INCOMPLETE` | "Choose for every confirmed worker." |
+| Attendance | Window closed (`CORRECTION_WINDOW_CLOSED`, proposed) | "The time to change attendance has passed." and the rows go read only |
+| Attendance | Already completed | "This job is already completed." and refresh |
+| Any | Raw server text, ids, tables, tier numbers | Never on screen. Reports carry the code only |
+
+**Offline summary.** Reads work only from the saved My Jobs list (24 hours; job fields, status words and the worker's own owed amount, no phone, no address). Everything on E07, E08, E12, E15 and K18 needs a connection to load. Every write refuses inline and keeps the screen and the input.
+
+**What the app needs from the server (proposed names, for the Backend Architect).** The rules exist in the baseline or in ARCHITECTURE; these are the reads and fields the screens need.
+1. `edit_job(id, patch, version)` and `respond_job_edit(application, accept)`: bodies are written in S5a. `get_edit_preview(id, patch)` (or a dry-run flag on `edit_job`): material or not, confirmed count to re-confirm, the answer deadline, and a blocked code, so the app never decides what is material.
+2. `get_job_cancel_preview(job_id)`: tier, hours to start, confirmed workers with first name and initial and amount, total, cap, base, backups and waiting counts, `emergency_available`. (`get_remove_preview` exists for one worker.)
+3. `my_compensation()` (ARCHITECTURE 4.4 lists it): for the employer and for the worker: record id, application id (for the contact call), job title and start, other party's display name, amount, status, created time, `auto_settle_at` and `contact_expires_at`, `contact_allowed`. No phone.
+4. `my_applications`: add the pending edit (changed fields with old and new values for pay, day and time; the deadline), the release cause (`declined`, `no_answer`, `job_edited`), the rescue day and a flag, the attendance mark and whether the job was closed automatically, and the Done bucket. The existing `compensation_status` and `compensation_inr` stay.
+5. `list_applicants`: keep marked workers (came or no-show) in the Confirmed chip of a completed job, not in Closed; add the attendance mark, the re-confirm state (`waiting`, `accepted`) and the answer deadline, and a flag for "released after change" on Closed rows.
+6. `get_job`: add `employer_cancels_late` (a yes or no).
+7. `jobs` (owner read): the moment (`phase`: before start, in progress, needs attendance, completed, closed automatically), the re-confirm count and deadline, `version`, and `auto_complete_at`.
+
+#### 2.20.12 Hooks for later slices
+
+- **Slice 5b.** Push and the Alerts rows for every event written here (job edited, job cancelled, removed, compensation owed and received, attendance reminders), "Still coming?", K17, the "Swap in backup" flag, same-day rescue delivery and its dismiss rule. S5a builds the screens those events open (K18, K09, E15, E12) and the "Updated" dot polling uses.
+- **Slice 6.** Rating and "I was paid" on Done jobs, the reliability effect and words of a no-show, the dispute button on a no-show, "{n} jobs done" on applicant cards, and the unused-backup credit.
+- **Slice 7.** Report on K09, K15 and E15 (the only route for a worker who is never paid and for a no-show disagreement), block, safety tips.
+- **Slice 8 and the founder view.** Emergency-cancel review, the list of auto-settled records and the unsettled-compensation view (SQL views until the admin site grows them).
+
+#### 2.20.13 Accessibility (slice 5a)
+
+- **E07.** The banner and the buttons read as one group: "Needs attendance. The job has ended. Mark who came by Sat 9 PM. Mark who came, button." Edit and Cancel are separate stops; Cancel reads "Cancel job, opens the cost".
+- **E10.** Changed fields announce "Changed" after their value. Locked fields read why they are locked. The review sheet announces its title, then the consequence text, then the buttons; the diff reads "Pay, was Rs 600, now Rs 700, workers answer again".
+- **K18.** Focus order: back, the deadline sentence, each changed field read as "Pay, was Rs 600 per day, now Rs 700 per day", the address block, Accept, I cannot come. The deadline sentence is read in full. The decline sheet is a normal sheet with the serious button last.
+- **E11.** The sheet announces its title, the tier text with the exact amount, the list of workers, the total, then the reasons as one radio group named "Why are you cancelling", then the buttons. The button's spoken label includes the total ("Cancel job and owe 600 rupees"). Amounts are read as rupees (MoneyText semantics).
+- **E12.** Each worker is a radio group named by the worker ("Arun K., came, selected"). The summary line is a live region. The pinned button states why it is off.
+- **E15 and K15.** Each record is one group: name, status word, amount in rupees, the deadline sentences, then its own actions. The number is never read out; the fallback sheet writes it out visually only, as in S4.
+- **Status is never colour alone.** Owed (rupee icon, warning shape), Received (check), Done (flag, square corners), Waiting (clock), under review (info icon) all carry icon, word and shape.
+- **Live regions.** After a refresh that changes cards: one polite "My jobs updated." or "Applicants updated." plus, for a re-confirm due, "{title}: your answer is needed."
+- **200 percent.** Every sheet scrolls with its buttons pinned and stacked; two-choice rows stack; the worker rows of E11, E15 and E12 wrap; nothing clips; nothing scrolls sideways except chip rows; touch targets are 48 dp or more; the cost, the tier text and the button label are visible without scrolling at 130 percent on a 360 dp phone.
+- **Motion.** Nothing in this slice animates beyond W12 and W13 (off under reduce-motion). No haptic, no sound.
+- **Tree search.** A search of E07, E10, E11, E12, E15, E16, K08, K09, K15 and K18 finds no phone number, id, coordinate, tier number, old address, other worker's amount, and the words "new employer", "trusted" and "Verified".
+
+#### 2.20.14 State list for widget tests (slice 5a)
+
+E07 and E02
+1. E07 for every row of the 2.20.2 table (held, open with nobody, open with confirmed, started, needs attendance, completed in window, completed after window, closed automatically, cancelled free, cancelled owing, ended with nobody confirmed): the right banner and buttons, and no other.
+2. Edit and Cancel are both present before the start with a confirmed worker; neither after the start; no Edit when held; the S4 "contact support" line no longer exists.
+3. E02 attention strip: owe row, attendance row, two-row limit with "{count} more", absent when nothing applies; pills "Needs attendance", "Done", "Closed" (automatic), cancelled with "You owe Rs {amount}"; order of Past.
+
+E10
+4. Form prefilled with no network call; "Changed" tag appears only on edited fields; Review is off until a change; leaving with changes asks to discard.
+5. Locks: category and pay type locked once anyone applied; day and time locked under 24 hours with a confirmed worker; each lock reads its reason.
+6. Floors: Needed cannot go below confirmed, Backups not below waiting; the reason shows; pay field cannot go below the loaded amount with a confirmed worker.
+7. Review sheet text for: text-only edit, nobody accepted, material edit with one and with several confirmed workers, backups present, waiting applicants present; deadline text from the server value; the sheet cannot be dismissed while sending.
+8. Save result snackbars; E07 shows new values; the re-confirm banner and its count; counts drop on refresh.
+9. Each error row of 2.20.11 for Edit lands in the right place and keeps the input, including `VERSION_CONFLICT` (latest loaded, typed values kept) and offline.
+
+K18 and the employer's view
+10. K08 card for a changed job: top of Confirmed, stub line with deadline or "before it starts", "Review changes" button, tab dot and spoken label; Standby and Pending cards get only the "Updated" dot and line.
+11. K18 shows only the changed fields in order; a text-only edit creates no K18; no old address text; the new address block follows K09 rules.
+12. Accept: one tap, no sheet, card line "You accepted the changes."; it counts as "Yes, I'm coming" (no second button, the employer's contact state does not re-lock); a clash disables Accept with its reason.
+13. I cannot come: sheet, result line in Closed, contact and address close; second device and expired deadline refresh into the right released line (declined, no answer, fallback).
+14. K18 states: loading, offline, error, answered elsewhere, deadline passes while open.
+15. E08 Confirmed card lines: waiting with deadline, accepted; Closed row "released after the change" with no reason; backup moved up.
+
+E11
+16. Tier 0, 1, 2, 3 text and button on a fake clock at 24h00m00s, 8h00m00s, 2h00m00s and one second either side; the tier updates while the sheet is open and the button is not sent.
+17. Amounts: pay Rs 600 gives 150 and 300, Rs 2000 gives 300, hourly Rs 100 over 10 hours gives 200 and 300; per-worker rows, the collapse at more than 3 workers, the total; backups and waiting lines.
+18. Emergency: in tier 2 and 3 the money lines are replaced and the button reads "Cancel job"; the "used up" variant; in tiers 0 and 1 nothing changes.
+19. No confirmed worker: the light sheet text and no tier text. Preview failure: button off, Retry.
+20. After confirm for each tier and for emergency: snackbar or E15 opens; the card moves to Past with its line. Each error row.
+
+E14
+21. Tier 2 and 3 now show the amount and "Remove and owe Rs {amount}" (no "Contact support"); emergency variant; success snackbars with "See who is owed"; a worker's tier line is independent of the others.
+
+Compensation
+22. E15 rows for owed, employer says paid, received, closed automatically, under review; header total counts only owed and employer-says-paid; the auto-close sentence uses the server date.
+23. I paid sheet: Yes sends and moves the row; Not yet changes nothing; offline refuses inline.
+24. Contact buttons on E15 and K15 only when the server says open; day 6 shows them, day 7 and after settlement do not; a new-employer worker who never tapped Yes shows the locked line; the number is never in the tree.
+25. E16: opens from the Post tab before the form when money is owed, names the total and lists rows; draft kept; a server `COMPENSATION_OWED` on submit opens it; an emergency under review does not block; the block lifts after the last row settles.
+26. K15 card and K09: owed line, employer-says-paid line, I received it sheet (Yes and Not yet), settled state, closed automatically; no "Not received yet" button; under review shows only the neutral line; Backups and workers not owed see nothing.
+27. States for E15, E16 and the owed strip: loading, empty, error, offline, 200 percent.
+
+Attendance
+28. E12 before the end: not reachable; the deep link shows the not-ended line.
+29. E12 after the end: unselected choices, "All came", Complete off until all chosen, summary line, no-show sheet (one and several names), success; Backups are absent; `ATTENDANCE_INCOMPLETE` fallback.
+30. Correction: Change sheet and result in the window; read only after it; "Attendance is closed."
+31. Auto-close: E07 "Closed automatically" at end + 72 hours; no marking offered afterwards; one second before 72 hours still allows a normal completion (clock mocked at +24 hours, +48 hours, +72 hours); banner with the auto-close date at +24 and +48.
+
+Worker side
+32. K08 chips Confirmed, Pending, Standby, Done, Closed with counts and the opening rule; Done order and paging; empty Done.
+33. Every stub in the 2.20.6 and 2.20.8 tables renders its pill, line and button; the Owed strip at the top; the rescue line only for booked workers cancelled or removed under 24 hours, and never for Backups, pending, swapped or released-after-change workers.
+34. K09 closed views (cancelled, removed, released) and Done views (present, not there, automatic); the reason and the tier are never shown; no "late" or hours about the employer.
+35. K05 employer block shows the "Cancels late" pill only when the flag is set, with no count; nothing in the tree.
+
+Cross-cutting
+36. Polling as 2.19.11 for E07, E12, E15, K08, K09, K15 and K18; a change announces once.
+37. Space switch closes sheets and drops input; Hiring screens never appear in the worker space and the reverse; the saved My Jobs list is cleared at log out and changes of user.
+38. A tree search of the screens in 2.20.13 finds no phone number, id, coordinate, tier number, old address, other worker's amount, mark or count; a fixture that adds such a key is ignored.
+39. Text scale 2.0 and 360 dp for every screen and sheet above: no clipping, no sideways scroll except chip rows, pinned buttons never cover content, the cost and button label visible at 1.3.
+40. No hard-coded strings; none of the section 19 strings contains "please", "sorry" or an exclamation mark; no delight widget is built on any 5a screen.
+
+#### 2.20.15 Gaps and questions, each with a recommended default (the founder can approve them in one go, like D27 and D28)
+
+A. Edit
+- **S5a-Q1** What counts as a material edit. BACKLOG and ARCHITECTURE 4.8: any change to date, time, pay or place, so even a pay rise asks workers again. Default: follow the BACKLOG. Alternative worth considering: a pay rise only tells workers and does not ask (a worker could lose a raise by not answering in 12 hours); it needs one backend rule change.
+- **S5a-Q2** Edits close to the start. The BACKLOG is silent and ARCHITECTURE N-13 leaves "treat as a cancel" or "lock edits under 24 hours" open. Default: with someone confirmed, date and time cannot change in the last 24 hours before the start (other fields still can). No hidden tier maths.
+- **S5a-Q3** "12 hours, or before start if sooner": before which start. Default: the earlier of 12 hours after the edit and the earlier of the old and new start. The server gives the exact time.
+- **S5a-Q4** Backups when a job is edited. Default: they are told, may leave standby, and are not asked to re-confirm; a promoted backup sees the current details.
+- **S5a-Q5** People who applied but are not accepted. UX 3.7 says Keep or Withdraw; the BACKLOG covers accepted workers only. Default: no forced answer; the card shows "Updated" and the line "The employer changed this job." and they can withdraw as usual.
+- **S5a-Q6** Locked fields. Default: category and pay type locked once anyone has applied (cancel and repost to change); Needed floor is the confirmed count; Backups floor is the backups waiting.
+- **S5a-Q7** Edit while under review. SPEC F30 says no edit. Default: no edit; the owner can cancel the post and post again.
+- **S5a-Q8** A confirmed worker who clashes with the new time. Default: the edit is not blocked and the employer is not told why; the worker's Accept is off and "I cannot come" releases them.
+- **S5a-Q9** A limit on edits per job. Default: none in S5a; add a cap (for example 2 material edits once someone is confirmed) if the pilot shows abuse.
+
+B. Cancel, removal and money
+- **S5a-Q10** A late cancel with no confirmed worker. The BACKLOG tiers do not say. The code only counts a tier when someone is confirmed. Default: same; nobody confirmed means free and nothing logged.
+- **S5a-Q11** Where the per-worker amount shows. Default: on the cancel and remove sheets (a row per worker and a total) and on E15 and E16.
+- **S5a-Q12** Emergency reviews. D17 says flagged for review and posting is not blocked; ARCHITECTURE adds that after 2 emergency claims in 90 days further claims are ordinary. Default: keep both; the sheet tells the employer when reviews are used up.
+- **S5a-Q13** What a worker sees for a cancel under review. Default: the neutral line plus "We are checking this cancel. If something is owed to you, it shows here." No amount, no reason.
+- **S5a-Q14** When "I received it" auto-settles. BACKLOG: 7 days after the record is created. ARCHITECTURE, the baseline code and UX 2.16: 7 days after the employer taps "I paid". Default: the BACKLOG rule (7 days from creation, the same day the pair contact ends); the baseline needs a one-line change. The app shows the server's date either way.
+- **S5a-Q15** The employer's "I paid" step. Not in the BACKLOG; the function exists. Default: keep it; the worker can tap "I received it" with or without it.
+- **S5a-Q16** "Dispute" for the employer (UX 2.16) and "Forgive this amount" for the worker (the baseline has a waive call). Default: neither is shown in S5a; the founder handles both by hand.
+- **S5a-Q17** Compensation contact for a new employer whose worker never tapped "Yes, I'm coming". The code keeps the number locked for the employer; the worker can still call. Default: keep the lock and show "{first} has not shared their number. They can call you."
+- **S5a-Q18** The "Cancels late" band. BACKLOG: 2 late cancels in 30 days. UX 7.4: "Late cancels (90 days): N". Default: the BACKLOG rule, word only, shown on the worker's job detail employer block and the employer's own screens, never a count.
+- **S5a-Q19** The posting block check. Default: the Post tab checks before the form opens and falls back on the server's error when the network fails; the draft is kept either way.
+- **S5a-Q20** Cap and base wording. Default: the cap (Rs 300) and the base come from config and the server; the text says "a quarter" and "half of the pay, up to Rs {cap}" as in 2.19.7.
+
+C. Attendance and completion
+- **S5a-Q21** Completing needs every confirmed worker marked; no default answer. Default: yes, with an "All came" shortcut.
+- **S5a-Q22** The 48 hour correction window starts at completion (ARCHITECTURE and UX 7.1); the BACKLOG does not say from when. Default: from completion.
+- **S5a-Q23** Marking after the 72 hour auto-close. Default: not possible, to keep "no effect for anyone" simple.
+- **S5a-Q24** Where a no-show shows to the worker. Default: the Done chip with the plain line "The employer marked you as not there." The dispute button comes in slice 6.
+- **S5a-Q25** The no-show confirm sheet. Default: shown when at least one no-show is chosen; not for all-came.
+- **S5a-Q26** A job that ends with nobody confirmed. Default: closed by the server, no attendance step, shown as ended in Past.
+- **S5a-Q27** Partial marking. Default: none; one submit marks everyone and completes (matches `complete_job`).
+
+D. Worker surfaces and the no-push gap
+- **S5a-Q28** My Jobs chips: Confirmed, Pending, Standby, Done, Closed. Default: yes; Done holds present, no-show and closed-automatically jobs, Closed holds the rest.
+- **S5a-Q29** Two release lines (declined and no answer) with one fallback. Default: yes.
+- **S5a-Q30** Rescue wording in S5a. Default: "If jobs are open {day}, they show first in your Jobs tab." No promise of a message.
+- **S5a-Q31** A dot on the My Jobs tab and the owed strip above the chips. Default: yes, because there is no push yet.
+- **S5a-Q32** No push in S5a: the 12 hour re-confirm and the 7 day settle depend on workers opening the app. Default: accept for founder test devices only; slice 5b must ship before any real worker (as D26).
+- **S5a-Q33** Alerts tabs stay "No alerts yet" in S5a. Default: yes.
+- **S5a-Q34** K15 has no "Not received yet" button. Default: none; the card stays until the worker taps "I received it".
+- **S5a-Q35** Backups who were never promoted. One line, whenever the server releases them: "You were not needed for this job. This does not affect your reliability." Default: yes; the small credit is slice 6.
+- **S5a-Q36** The employer's removal reasons. UX lists six chips; the backend preview lists `not_responding`, `found_other_worker`, `worker_asked`, `schedule_change`, `emergency`, `other` while ARCHITECTURE names `unconfirmed`, `found_other_worker`, `schedule_change`, `worker_concern`, `other`. Default: the app shows the six chips of 2.19.7 and the Backend Architect maps them to codes.
+- **S5a-Q37** "Accept the changes" also counts as "Yes, I'm coming". Default: yes. One question, one answer; it also stops a new employer's number lock coming back after an edit (the baseline resets the tap when reminders are rescheduled, backend gap note). While an answer is due, the card shows "Review changes" and no second button.
+
+#### 2.20.16 Contradictions found between the BACKLOG, the spec and earlier decisions
+
+1. **Auto-settle clock.** BACKLOG (and its day 6 and day 7 test): 7 days after the record is created. ARCHITECTURE 4.4, the baseline function and UX 2.16: 7 days after the employer's "I paid". SPEC F42 and D17: "does not answer within 7 days" (unclear start). See S5a-Q14.
+2. **Un-accept at tiers 2 and 3.** BACKLOG Slice 4 says S4 only records the tier and S5a builds the money. The baseline already writes the compensation rows (config `cancel_tiers.unaccept_compensation`); slice 4 only switched the removal off (`remove_tiers_2_3_enabled`) and showed "Contact support". S5a flips that flag and adds the rest. (Backend gap doc, item E2.)
+3. **Swap of an unconfirmed worker.** BACKLOG: no employer-record count. The baseline logs an incident for a swap under 2 hours (N-14). Default for the screens: the swap sheet says "No cost to you"; the Backend Architect and founder decide whether the incident stays.
+4. **Re-confirm deadline and late edits.** BACKLOG: "12 hours or before start if sooner" without saying which start, and no rule for edits near the start. ARCHITECTURE N-13 leaves a choice open. See S5a-Q2 and S5a-Q3.
+5. **Pay rise needs re-confirmation.** BACKLOG and ARCHITECTURE 4.8 list pay as material without saying that a rise counts. See S5a-Q1.
+6. **Applicants on edit.** UX 3.7 gives pending applicants "Keep or Withdraw"; the BACKLOG covers only accepted workers. See S5a-Q5.
+7. **Late-cancel band.** BACKLOG: "2 late cancels in 30 days shows Cancels late". UX 7.4 and K07: "Late cancels (90 days): N". ARCHITECTURE refresh window 180 days (UX open question 9). Default: the BACKLOG rule.
+8. **Emergency abuse limit.** BACKLOG and D17 say an emergency cancel is flagged and not counted until reviewed; ARCHITECTURE 4.4 adds that after 2 emergency claims in 90 days further claims are treated as ordinary. Not in the BACKLOG tests.
+9. **Late cancel with nobody confirmed.** BACKLOG tiers are silent; the code and UX 2.9.7 charge nothing and log nothing. See S5a-Q10.
+10. **Compensation contact and the new-employer gate.** SPEC 6.3 B says the pair "keeps" contact; the baseline also applies the new-employer gate inside exception B, so a new employer cannot reach a worker who never tapped "Yes, I'm coming". See S5a-Q17.
+11. **Correction window start.** BACKLOG: "corrected for 48 hours" without a start; ARCHITECTURE and UX 7.1: 48 hours after completion. See S5a-Q22.
+12. **Rescue "display only" versus the feed.** BACKLOG 5a flags the worker and leaves delivery to 5b, but slice 3 already ranks rescue jobs first and `cancel_job` already writes the rescue window, so the ordering may appear on a test device in S5a. The BACKLOG 5b line "until the end of that day those jobs rank first" is therefore partly built already.
+13. **Screens with no backend support.** UX 2.16 has a "Not received yet" button and an employer "Dispute"; neither has a BACKLOG criterion or a function. The baseline has a worker "waive" that no UX screen mentions. See S5a-Q16 and S5a-Q34.
+14. **Old text now wrong.** UX 2.9.7 and the S2 copy (`jobDetailNoEdit`, `jobDetailCancelSupport`) say edit does not exist and cancelling with a confirmed worker needs support; 2.19.7 says the same for removal at tiers 2 and 3. Section 19 removes those lines. UX 2.14 (the first E11 draft) and 2.16 are superseded by this section where they differ.
+15. **My Jobs chips.** SPEC F13 lists Pending, Accepted, Completed, Rejected or Withdrawn; ARCHITECTURE 2.3 and UX use other sets. Already settled for slice 4 by S4-Q28; this section only adds Done.
+16. **"Late" for an employer un-accept in the old UX 2.13.** It says "Under 8 h: you may owe Arun Rs 200 (see E11)". It matches the tiers now; the amount comes from the server, never a fixed example.
+17. **Unused backups.** BACKLOG: released at completion (credit in slice 6). The baseline `release_unused_backups` runs at the start of the job. The backup's card line is written to fit both: "You were not needed for this job."
+18. **Attendance wording.** BACKLOG: mark each worker, then mark the job Completed. The baseline and UX E12 do it in one `complete_job` call with the whole list; `mark_attendance` is only for the 48 hour correction. See S5a-Q27.
+19. **Compensation base for part hours.** BACKLOG: hourly rate times job hours up to 8. The baseline rounds partial hours up first. The sheets show the server's amount, so the screens do not depend on it.
+
 ---
 
 ## 3. Core user flows
@@ -2725,17 +3347,17 @@ Slice names follow BACKLOG v0.2 as read in REALITY_CHECK_v0.2 (S0 bootstrap and 
 | K05 | Job detail | S3 | Before-applying view on `get_job`: pay, time, place (map circle or exact point, with a text fallback), places, requirements, employer label, rating or New and business type, lock rows. No Verified tag. For founder test devices only. Apply button present and disabled with "Applying opens soon" until S4, which turns it on and adds the other CTA states. Report and block menu arrives with S7. Spec 2.18.7 |
 | K06 | Apply sheet | S4 | |
 | K07 | Employer public profile | S6 | Rating and fill stats; late-cancel count from S5a |
-| K08 | My Jobs | S4 | Done segment actions in S6; compensation card in S5a |
+| K08 | My Jobs | S4 | Done chip and the owed strip (K15) in S5a, spec 2.20.7 and 2.20.8; rating and "I was paid" on Done jobs in S6 |
 | K09 | Application detail | S4 | Contains the K19 card and cancel entry |
 | K10 | Rate employer | S6 | |
 | K11 | Saved searches | none | [Deferred] |
 | K12 | Save search sheet | none | [Deferred] |
 | K13 | Cancel my attendance | S4 | |
 | K14 | "I was paid" prompt | S6 | |
-| K15 | Compensation owed to me | S5a | Contact exception built here |
+| K15 | Compensation owed to me | S5a | Contact exception built here. Spec 2.20.7 |
 | K16 | Still coming? | S5b | |
 | K17 | Promoted from Standby | S4 | Push delivery in S5b |
-| K18 | Re-confirm changed job | S5a | |
+| K18 | Re-confirm changed job | S5a | 12 hour answer, accept or leave with no penalty. Spec 2.20.4 |
 | K19 | Yes, I'm coming | S4 | Needed for S4 contact acceptance criteria with new employers |
 | E01 | Employer profile setup | S1 | Uses E19; approximate-location rule; setup variant for S21. Spec 2.1.10 |
 | E02 | My Posts | S2 | Real data: loading, cache, empty, error, segments Active, Filled, Past. Applicant counts stay 0 until S4. Spec 2.9.7. (The app file comment calls this screen E07; E07 is the job detail) |
@@ -2743,16 +3365,16 @@ Slice names follow BACKLOG v0.2 as read in REALITY_CHECK_v0.2 (S0 bootstrap and 
 | E04 | Repost picker | none | [Deferred] |
 | E05 | Post preview and publish | S2 | Includes the success state with W08 (clear result only). Spec 2.9.3 and 2.9.4 |
 | E06 | Post held for review | S2 | No delight. Approval via admin SQL until S8. Spec 2.9.5 |
-| E07 | Employer job detail | S2 | Read only in S2, plus Cancel for a job with nobody confirmed (light E11). Edit (E10) and full cancel (E11) in S5a. Spec 2.9.7 |
+| E07 | Employer job detail | S2 | Read only in S2, plus Cancel for a job with nobody confirmed (light E11). Edit (E10) and full cancel (E11) in S5a. Spec 2.9.7 and 2.20.2 |
 | E08 | Applicant list | S4 | |
 | E09 | Applicant profile | S4 | |
-| E10 | Edit job | S5a | |
-| E11 | Cancel job sheet | S2 light, S5a full | S2: reason only, for a job with nobody confirmed. S5a: tiers and owed amounts |
-| E12 | Mark attendance | S5a | |
+| E10 | Edit job | S5a | Spec 2.20.3 |
+| E11 | Cancel job sheet | S2 light, S5a full | S2: reason only, for a job with nobody confirmed. S5a: tiers and owed amounts. Spec 2.20.5 |
+| E12 | Mark attendance | S5a | Complete, 48 hour correction, auto-close. Spec 2.20.8 |
 | E13 | Rate workers | S6 | |
-| E14 | Un-accept worker | S4 | Tiers and compensation (S5a) apply when under 24 h |
-| E15 | Compensation owed | S5a | Contact exception, auto-settle after 7 days |
-| E16 | Posting blocked | S2 minimal, S5a full | S2: static screen reached only by the `COMPENSATION_OWED` error. S5a: full screen with owed amounts, checked before the form opens. Spec 2.9.6 |
+| E14 | Un-accept worker | S4 | Tiers 2 and 3 and compensation go live in S5a. Spec 2.20.6 |
+| E15 | Compensation owed | S5a | Contact exception, auto-settle. Spec 2.20.7 |
+| E16 | Posting blocked | S2 minimal, S5a full | S2: static screen reached only by the `COMPENSATION_OWED` error. S5a: full screen with owed amounts, checked before the form opens. Spec 2.9.6 and 2.20.7 |
 | E17 | Confirmation status | S5b | Remind, swap to Standby |
 | E18 | Waiting for worker confirmation | S4 | Part of E08 (new-employer state) |
 | E19 | Location pin picker | S1 | Reused unchanged in S2 for "Another place" (E03). Nudge buttons and area fallback. Spec 2.1.10 |
@@ -3699,3 +4321,296 @@ Rules as in sections 15 to 17: grade 5 to 6, sentences of 16 words or fewer, act
 7. At 200 percent text run K05 bar, K06, K08, K09, K13, E07, E08 and E14: nothing clips and nothing scrolls sideways except chip rows.
 8. With animations off, none of W03, W04, W05, W07 or the undo line moves.
 9. Search the accessibility tree of K08, K09, E07 and E08 for a phone number, an applicant area, an id, a coordinate and the words "new employer", "trusted" and "Verified": none may be present.
+
+
+---
+
+## 19. Slice 5a copy table (English, D5)
+
+Rules as in sections 15 to 18: grade 5 to 6, sentences of 16 words or fewer, active voice, no "please", no exclamation marks, no emoji, no "Oops" or "Sorry", every string a whole sentence with placeholders. These are no-delight screens (WHIMSY 11): errors say what happened, what is safe and what to do. Placeholders: `{name}` first name and initial ("Arun K."), `{first}` first name only, `{title}` job title, `{when}` such as "Sat 9 PM", `{day}` "today", "tomorrow" or "Sat 23 Nov", `{count}`, `{amount}`, `{total}`, `{cap}`, `{base}` and `{old}`, `{new}` rupees or formatted values, `{hours}` and `{km}` config values, `{employer}` the employer label, `{backup}` a backup's name, `{mark}` "Came" or "No-show". **existing** means the key is already in `mobile/lib/l10n/app_en.arb`. **removed** means the key is deleted. Error codes named here are proposals until the Backend Architect confirms them (2.20.11).
+
+### 19.1 E02 attention strip and E07 (own post)
+
+| Key | English | Notes |
+|---|---|---|
+| attnOwe | You owe Rs {total}. Posting is paused. | E02 strip, opens E15 |
+| attnMark | {title} needs attendance. | E02 strip, opens E12 |
+| attnMore | {count} more | After two rows |
+| pillNeedsAttendance | Needs attendance | Pill on ended, uncompleted job |
+| pillDone | Done | Pill, completed job |
+| pillAutoClosed | Closed automatically. | Card line on an auto-closed job |
+| cardOwe | You owe Rs {amount} | Card line on a cancelled job with money owed |
+| editButton | Edit job | E07 |
+| cancelJobButton | Cancel job | existing |
+| e07SeeAttendance | See attendance | |
+| e07MarkAttendance | Mark who came | |
+| e07Started | This job has started. | |
+| e07NeedsAttendanceBody | The job has ended. Mark who came by {when}. After that it closes by itself and nobody is marked. | |
+| e07Completed | Job completed. You can change attendance until {when}. | |
+| e07AttendanceClosed | Attendance is closed. | |
+| e07AutoClosed | Closed automatically. Attendance was not marked. | |
+| e07ChangePending | {count, plural, =1{1 worker still needs to accept your change. Answer due {when}.} other{{count} workers still need to accept your change. Answer due {when}.}} | Banner |
+| e07CancelledOwe | You cancelled this job. You owe Rs {total} in total. | |
+| e07CancelledFree | You cancelled this job. | |
+| e07CancelledReview | You cancelled this job. We are checking it. | |
+| e07SeeOwed | See who is owed | Button |
+| e07HeldNoEdit | You cannot edit a job while it is under review. | |
+| jobDetailNoEdit | (removed) | S2 line |
+| jobDetailCancelSupport | (removed) | S2 line |
+
+### 19.2 E10 Edit job
+
+| Key | English | Notes |
+|---|---|---|
+| editTitle | Edit job | |
+| editChanged | Changed | The tag and its spoken word |
+| editNothingChanged | Nothing changed yet. | Shown by the off Review button |
+| editReview | Review changes | |
+| editLockedApplied | Locked because workers have applied. To change it, cancel the job and post again. | Category, pay type |
+| editLockedTime | Date and time cannot change within 24 hours of the start. | |
+| editNeededFloor | You cannot go below {count}. That many workers are confirmed. | |
+| editBackupFloor | You cannot go below {count}. That many backups are waiting. | |
+| editPayRaiseOnly | You can raise the pay. You cannot lower it because workers are confirmed. | |
+| editPlaceLimit | You can move the place up to {km} km. Workers are confirmed. | |
+| editDiscardTitle | Discard your changes? | |
+| editDiscardBody | Your changes are not saved. | |
+| editDiscard | Discard | |
+| editKeep | Keep editing | |
+| editFieldTitle | Title | Diff labels |
+| editFieldDescription | Description | |
+| editFieldRequirements | Requirements | |
+| editFieldPay | Pay | |
+| editFieldDay | Day | |
+| editFieldTime | Time | |
+| editFieldPlace | Place | Shows "Changed", never the old address |
+| editFieldNeeded | Workers needed | |
+| editFieldBackups | Backups | |
+| editDiffRow | {field}, was {old}, now {new} | Spoken form |
+| editMaterialTag | Workers answer again | Beside a material field |
+| editSheetTitle | Save these changes? | |
+| editSheetPlain | Workers will see the new details. Nobody is asked to answer again. | |
+| editSheetNobody | Nobody has been accepted yet, so nobody needs to answer. | |
+| editSheetReconfirm | {count, plural, =1{{name} must say yes again within {hours} hours, or before the job starts if that is sooner.} other{{count} confirmed workers must say yes again within {hours} hours, or before the job starts if that is sooner.}} | |
+| editSheetDue | Answers are due {when}. | |
+| editSheetReleased | Anyone who says no, or does not answer, is released. This does not affect their reliability. The next backup takes the place. | |
+| editSheetBackups | Backups are told about the change. They do not need to answer. | |
+| editSheetApplied | People who applied will see the new details and can withdraw. | |
+| editSave | Save changes | |
+| editSaved | Job updated. | Snackbar |
+| editSavedAsk | Job updated. Confirmed workers were asked to answer by {when}. | Snackbar |
+| editErrConflict | This job was changed somewhere else. We loaded the latest. Your changes are kept. Check them and save again. | `VERSION_CONFLICT` |
+| editErrPayLower | You cannot lower the pay because workers are confirmed. | `PAY_REDUCTION_BLOCKED` |
+| editErrPlace | You cannot move the place more than {km} km because workers are confirmed. | `LOCATION_MOVE_BLOCKED` |
+| editErrNeeded | Workers needed cannot be lower than the {count} confirmed. | |
+| editErrTimeLocked | Date and time cannot change within 24 hours of the start. | `TIME_LOCKED` |
+| editErrStarted | This job has started. You cannot edit it now. | |
+| editErrText | This text cannot be published. Change it and try again. | POLICY style result |
+| editErrOffline | No internet. Your changes are not saved. Connect and try again. | |
+| editErrServer | Something went wrong on our side. Your changes are not saved. Try again. | |
+
+### 19.3 K18 Re-confirm, K08 stubs, E08 lines
+
+| Key | English | Notes |
+|---|---|---|
+| reconfirmTitle | Job changed | |
+| reconfirmLine | The employer changed this job. Choose by {when}. | |
+| reconfirmLineStart | The employer changed this job. Choose before it starts. | When the start is the earlier limit |
+| reconfirmWhat | What changed | |
+| reconfirmPay | Pay was {old}. Now {new}. | Formatted pay with type |
+| reconfirmDay | Day was {old}. Now {new}. | |
+| reconfirmTime | Time was {old}. Now {new}. | |
+| reconfirmPlace | The place changed. The new address is below. | No old address |
+| reconfirmAccept | Accept the changes | Primary |
+| reconfirmAcceptHelp | You stay on this job with the new details. This also tells the employer you are coming. | |
+| reconfirmDecline | I cannot come | Serious |
+| reconfirmDeclineHelp | You leave this job. This does not affect your reliability. | |
+| reconfirmClash | You have another job at the new time. You can only choose I cannot come. | Accept off |
+| reconfirmDeclineTitle | Leave this job? | Sheet |
+| reconfirmDeclineBody | The employer is told that you cannot come. This does not affect your reliability. | |
+| reconfirmDeclineConfirm | Leave this job | Serious |
+| reconfirmDeclineKeep | Go back | |
+| reconfirmDoneAccept | You accepted the changes. | Snackbar and card line |
+| reconfirmDoneDecline | You left the job. This did not affect your reliability. | Snackbar |
+| reconfirmErrOffline | No internet. Your answer was not sent. Connect and try again. | |
+| reconfirmErrGone | This change was already answered. | |
+| reconfirmErrExpired | The time to answer has passed. You were released from this job. This does not affect your reliability. | |
+| reconfirmLoadError | We could not load the changes. Try again. | |
+| reconfirmOffline | Connect to see what changed. | |
+| reconfirmButton | Review changes | Card button |
+| myJobsNeedsAnswer | {count, plural, =1{My Jobs, 1 needs your answer} other{My Jobs, {count} need your answer}} | Spoken tab label |
+| myJobsAnswerNeeded | {title}: your answer is needed. | Live announcement |
+| stubChanged | The employer changed this job. Choose by {when}. | Confirmed card, button above |
+| stubChangedStart | The employer changed this job. Choose before it starts. | |
+| stubChangedAccepted | You accepted the changes. | |
+| stubChangedInfo | The employer changed this job. | Standby and Pending cards |
+| stubReleasedDeclined | You left this job after it changed. This does not affect your reliability. | Closed |
+| stubReleasedNoAnswer | You were released because you did not answer in time. This does not affect your reliability. | Closed |
+| stubReleasedChanged | You were released from this job after it changed. This does not affect your reliability. | Fallback |
+| applicantWaitingChange | Asked to accept the change. Answer due {when}. | E08 Confirmed card |
+| applicantAcceptedChange | Accepted the change. | |
+| closedReleasedChange | {name}, released after the change | E08 Closed, no reason |
+
+### 19.4 E11 Cancel job (full) and E14 additions
+
+| Key | English | Notes |
+|---|---|---|
+| cancelJobTitle | Cancel {title}? | |
+| cancelJobStarts | Starts {when} | |
+| cancelJobTold | {count, plural, =1{1 confirmed worker will be told.} other{{count} confirmed workers will be told.}} | |
+| cancelJobBackups | {count, plural, =1{1 backup is told. It does not affect them.} other{{count} backups are told. It does not affect them.}} | |
+| cancelTier0 | Free to cancel. Workers will be told. No cost to you. | |
+| cancelTier1 | This is under 24 hours before the start. It is logged on your profile. You do not pay the workers. | |
+| cancelTier2 | This is under 8 hours before the start. You will owe each confirmed worker Rs {amount}, a quarter of the pay, up to Rs {cap}. You pay them directly. You cannot post new jobs until each worker says they received it. | |
+| cancelTier3 | This is under 2 hours before the start. You will owe each confirmed worker Rs {amount}, half of the pay, up to Rs {cap}. You pay them directly. You cannot post new jobs until each worker says they received it. | |
+| cancelRecord | Repeated late cancels show as "Cancels late" on your profile. | Tiers 1 to 3 |
+| cancelBaseHourly | For hourly jobs the pay counts up to 8 hours. | Hourly jobs only |
+| cancelPerWorker | {name} Rs {amount} | Row |
+| cancelShowAll | Show all {count} workers | |
+| cancelTotal | {count, plural, =1{Total Rs {total} for 1 worker} other{Total Rs {total} for {count} workers}} | |
+| cancelWhy | Why are you cancelling? | |
+| cancelReasonNotNeeded | I do not need workers now | existing |
+| cancelReasonWeather | Bad weather | existing |
+| cancelReasonVenue | The place is not available | existing |
+| cancelReasonElsewhere | I found someone else | existing |
+| cancelReasonEmergency | Medical or family emergency | existing; flagged |
+| cancelReasonOther | Another reason | existing |
+| cancelEmergencyNote | We will review this. You may not have to pay. Until we decide, you can still post jobs. | Tiers 2 and 3 |
+| cancelEmergencyIf | If we decide you owe it: Rs {amount} each, Rs {total} in total. | |
+| cancelEmergencyUsed | Emergency reviews are used up for now. The normal amount applies. | `emergency_available` false |
+| cancelNeedReason | Choose a reason to continue. | |
+| cancelKeep | Keep the job | |
+| cancelConfirmFree | Cancel job | Tiers 0 and 1, emergency |
+| cancelConfirmOwe | Cancel job and owe Rs {total} | Tiers 2 and 3 |
+| cancelChanged | This changed because time passed. | |
+| cancelDoneFree | Job cancelled. | Snackbar, tier 0 |
+| cancelDoneLate | Job cancelled. It is logged on your profile. | Tier 1 |
+| cancelDoneOwe | Job cancelled. You owe Rs {total}. | E15 top line |
+| cancelDoneReview | Job cancelled. We will review this. | |
+| cancelErrStarted | This job has started. You cannot cancel it now. | |
+| cancelErrState | This job cannot be cancelled now. | existing |
+| cancelErrOffline | No internet. Your job is not cancelled. Connect and try again. | |
+| cancelErrLoad | We could not load the cost of cancelling. Try again. | Preview failed |
+| removeTierOff | (removed) | S4 key, tiers 2 and 3 are live |
+| removeDoneOwe | {name} removed. You owe Rs {amount}. | Snackbar |
+| removeSeeOwed | See who is owed | Snackbar action |
+| removeDoneReview | {name} removed. We will review this. | Emergency |
+
+### 19.5 E15, E16 and K15 (compensation)
+
+| Key | English | Notes |
+|---|---|---|
+| compEmployerTitle | Pay your workers | E15 |
+| compEmployerTotal | You owe Rs {total} in total. | |
+| compEmployerNote | You pay each worker directly. They tell us when they receive it. | |
+| compPostingPaused | Posting is paused until every worker shows Received. | |
+| compRecordLine | Workers see "Cancels late" on your jobs. | Only when the band applies |
+| pillCancelsLate | Cancels late | Pill, K05 employer block and Me row |
+| statusOwed | Owed Rs {amount} | existing |
+| compRowJob | {title}, {when} | Group heading |
+| compIPaid | I paid | |
+| compIPaidTitle | Did you pay {name} Rs {amount}? | Sheet |
+| compIPaidBody | We will ask {first} to confirm. We do not check payments. | |
+| compIPaidYes | Yes, I paid | |
+| compIPaidNo | Not yet | |
+| compWaitingWorker | Waiting for {first} to confirm. | |
+| compAutoNote | If {first} does not answer by {when}, this closes by itself. | |
+| compReceived | Received | Pill |
+| compAutoClosed | Closed automatically on {when}. | |
+| compReview | We are checking this cancel. It does not stop you posting. | |
+| compNumberLocked | {first} has not shared their number. They can call you. | |
+| compContactClosed | Contact closed. | |
+| compEmptyTitle | You owe nothing right now. | |
+| compEmptyBody | Amounts you owe after a late cancel show here. | |
+| compLoadError | We could not load what you owe. | |
+| compOffline | No internet. Connect to see what you owe. | |
+| compErrState | This amount has already changed. | |
+| compErrOffline | No internet. Not sent. Connect and try again. | |
+| owedTitle | You cannot post right now | existing (E16) |
+| owedBody | {count, plural, =1{You owe Rs {total} to 1 worker for a job you cancelled late. You can post again when they say they received it.} other{You owe Rs {total} in total to {count} workers for jobs you cancelled late. You can post again when each one says they received it.}} | Replaces the S2 text |
+| owedMore | {count} more | After three rows |
+| owedExisting | Your existing posts stay as they are. Your draft is saved. | |
+| owedCta | See who is owed | existing key, new text |
+| compWorkerHeader | Owed to you | K15 |
+| compWorkerCancelled | {employer} cancelled {title}, {when}. | |
+| compWorkerRemoved | {employer} removed you from {title}, {when}. | |
+| compOwedLine | Owed, to be paid directly by employer | The BACKLOG wording |
+| compEmployerSaysPaid | {employer} says they paid you. | |
+| compReceivedButton | I received it | |
+| compReceivedTitle | Did you get Rs {amount}? | Sheet |
+| compReceivedBody | Say yes only if you have the money. We do not check payments. | |
+| compReceivedYes | Yes, I received it | |
+| compReceivedNo | Not yet | |
+| compReceivedDone | Settled. You told us you received Rs {amount}. | |
+| compWorkerAuto | If you do not answer by {when}, this closes by itself. | |
+| compWorkerAutoClosed | This was closed automatically on {when}. | |
+| compWorkerReview | We are checking this cancel. If something is owed to you, it shows here. | |
+| compWorkerOffline | Connect to see what is owed to you. | Strip, offline, nothing saved |
+
+### 19.6 Worker closed and Done views (K08, K09)
+
+| Key | English | Notes |
+|---|---|---|
+| bookingCancelledTitle | Job cancelled | K09 |
+| bookingRemovedTitle | Removed from this job | |
+| bookingReleasedTitle | Released from this job | |
+| bookingDoneTitle | Job finished | |
+| stubCancelledBooked | The employer cancelled this job. This does not affect your reliability. | Booked worker |
+| stubCancelledOwed | The employer cancelled this job. Owed, to be paid directly by employer. | |
+| stubRemovedOwed | The employer removed you from this job. Owed, to be paid directly by employer. | |
+| stubCancelledReview | The employer cancelled this job. We are checking it. | |
+| rescueLine | If jobs are open {day}, they show first in your Jobs tab. | Display only |
+| rescueButton | Find jobs | Same text as myJobsEmptyCta |
+| myJobsChipDone | Done {count} | Count omitted at 0 |
+| myJobsEmptyDone | Nothing in Done right now. | |
+| statusDone | Done | Pill |
+| stubDonePresent | The employer marked you as present. | |
+| stubDoneNoShow | The employer marked you as not there. | |
+| stubDoneAuto | This job was closed automatically. | |
+| stubBackupReleased | You were not needed for this job. This does not affect your reliability. | Backup, one line whenever the release happens |
+| stubAwaitingMark | The job has ended. The employer has not marked attendance yet. | Confirmed card, no button |
+| stubJobCancelled | This job was cancelled. | existing, Backup and Pending |
+
+### 19.7 E12 Attendance
+
+| Key | English | Notes |
+|---|---|---|
+| attTitle | Who came? | |
+| attJob | {title}, {when} | |
+| attAllCame | All came | |
+| attCame | Came | Choice and word |
+| attNoShow | No-show | |
+| attNote | A no-show is recorded for the worker. You can change your answer for 48 hours. | |
+| attSummary | {came} came, {noshow} no-show. | Live region |
+| attNeedAll | Choose for every worker to finish. | Reason the button is off |
+| attComplete | Mark job completed | |
+| attNoShowTitle | Mark {name} as no-show? | Sheet, one worker |
+| attNoShowTitleMany | Mark {count} workers as no-show? | |
+| attNoShowBody | This is recorded for {first}. You can change it until {when}. | |
+| attNoShowBodyMany | This is recorded for each of them. You can change it until {when}. | |
+| attNoShowConfirm | Mark no-show | |
+| attNoShowKeep | Go back | |
+| attDone | Job completed. You can change attendance until {when}. | |
+| attCorrectUntil | You can change this until {when}. | |
+| attClosed | Attendance is closed. | |
+| attChange | Change | |
+| attChangeTitle | Change {name} to {mark}? | |
+| attChangeConfirm | Change to {mark} | |
+| attErrNotEnded | This job has not ended yet. You can mark who came after {when}. | |
+| attErrIncomplete | Choose for every confirmed worker. | |
+| attErrClosed | The time to change attendance has passed. | |
+| attErrDone | This job is already completed. | |
+| attErrOffline | No internet. Not saved. Connect and try again. | |
+| attOffline | No internet. Connect to mark who came. | |
+| attLoadError | We could not load the workers. Try again. | |
+
+### 19.8 Slice 5a accessibility checks (in addition to 2.20.13)
+
+1. TalkBack walk of E07 in four moments (open with a confirmed worker, needs attendance, completed, cancelled owing): the banner and the button read as one group, Edit and Cancel are separate stops.
+2. Walk E10 with one change and the review sheet: "Changed" is spoken, the locks say why, the consequence text is read before the buttons.
+3. Walk K08 with a changed Confirmed card, then K18: the tab label says an answer is needed, the diff reads old and new, the deadline sentence is read in full, the decline sheet's serious button is last.
+4. Walk E11 at tier 2 with three workers: the amount, the list and the total are read before the reasons; the button label includes the total; at 200 percent the list and buttons stay on screen.
+5. Walk E15 and K15 with an owed, an employer-says-paid and a received record: each record is one group; no number is read; the fallback sheet is never opened by a screen reader without a visible number.
+6. Walk E12 with three workers: each row is a radio group, the summary is announced, the pinned button says why it is off.
+7. At 200 percent text run E07, E10, E11, E12, E15, E16, K08, K09, K15 and K18: nothing clips, nothing scrolls sideways except chip rows, the cost and the button label are visible at 1.3.
+8. With animations off, nothing moves on any 5a screen (W12 pull to refresh and W13 skeletons are off too).
+9. Search the accessibility tree of the screens above for a phone number, an id, a coordinate, a tier number, an old address, another worker's amount, and the words "new employer", "trusted" and "Verified": none may be present.
