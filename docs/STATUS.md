@@ -2,7 +2,15 @@
 
 **Find My Work (FMW)**: free hyperlocal micro-job app, Kottayam pilot. Flutter (Android first) + Supabase (local Docker). Decisions: docs/DECISIONS.md (D1 to D22). Commands: docs/COMMANDS.md. Private repo: github.com/Se7en24/find-my-work.
 
-## STATE 2026-12-09 (newest)
+## PAUSED 2026-12-10: pick up here
+Done, verified and committed: slice 5a (admin compensation screen f805c7c), D30 plans, approval gate backend + was_booked + review-scope fix (eee4932: pgTAP 22 suites / 2488, API 714, concurrency quick, gates).
+Saved as WIP commits, NOT verified by the main session:
+1. App approval screens: builder finished and reports analyze clean, 820 tests. TODO: re-run analyze/test and release manifest check; emulator walk and screenshots docs/screens/approval/ (builder needs gate on and a way to approve/reject/pause/set team number); handoff note check.
+2. Admin approval screens: builder STOPPED mid-run. Typecheck clean, 62 unit tests pass, screenshots in docs/screens/admin-approval/. TODO: full Playwright suite (was still running when stopped), README/HANDOFF finish, review.
+Order on resume: dev_up.ps1, db_reset_local.ps1, verify admin (full Playwright), then app walk (shared database, so one at a time), commit, ask before pushing.
+Founder still owes: team phone number for "Call us". Not approved: job editing (round 2), slice 5b notifications.
+
+## STATE 2026-12-09
 - **Slice 5a round 1 built and verified locally, not pushed.** Backend e4f84c3 (20 pgTAP suites / 2387 tests, API 72+116+144+120+133+92, concurrency clean). App: flutter analyze clean, 750 Flutter tests, release manifest PASS, 33 screenshots in docs/screens/slice5a/, handoff docs/handoff/slice5a_mobile_builder.md.
 - Built: employer cancel with exact amounts, remove at all tiers, owed list "I paid", posting-blocked screen, attendance Came/No-show + complete, Done bucket; worker owed card "I received it", cancelled/removed views, "Cancels late" pill.
 - Gaps: my_applications cannot tell booked worker from backup on early cancel (needs a was_booked flag); E07 started line uses phone clock; no tier 0/1/3 screenshots; no push yet (slice 5b).
