@@ -90,6 +90,17 @@ Founder approved all 37 defaults in UX_FLOWS section 2.19.12 (S4-Q1 to S4-Q37). 
 ## D29: Slice 5a plan approved at the defaults; built in two rounds (2026-12-09)
 Founder approved all 37 defaults in UX_FLOWS section 2.20.15 (S5a-Q1 to S5a-Q37). ROUND 1 (now): employer job cancel with tiers and exact per-worker amounts, remove-worker tiers 2 and 3 going live (config flag cancel_tiers.remove_tiers_2_3_enabled flips only after the screens exist), compensation records with owed lists, "I paid" and "I received it", posting block naming the amount, attendance (Came / No-show per worker with an All came shortcut, one complete_job call, 48 h correction from completion, 72 h auto-complete), Done chip in My Jobs, employer "Cancels late" word, emergency reviews. ROUND 2 (later, separate approval to start): edit_job, respond_job_edit, 12 h re-confirm expiry, edit previews, version conflict; date/time locked in the last 24 h before start once anyone is confirmed (stops dodging the cancel tiers). Rules settled: unpaid compensation auto-settles 7 days after the record is CREATED (BACKLOG wins; the earlier code anchored on "I paid" and must change); backlog text that contradicts tested code is corrected to the code (docs/UX_FLOWS.md 2.20.16 lists 19 items). Privacy fix in round 1: employers must not read worker ids from compensation_records directly. No delight animations on money screens. No push exists until slice 5b: the 12 h and 7 day deadlines depend on the app being opened, acceptable for founder test devices only; slice 5b must ship before real workers. Migration numbering: 20261201 and pgTAP suite 210 (round 1). Gap analysis: docs/handoff/slice5a_backend_gap.md.
 
+## D30: Pilot employer approval gate (approved 2026-12-10)
+Employers cannot post until the team approves them (sign up, fill details, waiting screen, team calls and checks). Changing name, employer type or address, or moving the pin more than 100 m, needs a re-check before posting again. Defaults approved:
+1. Phone approval replaces the first-job hold; the text check still holds risky jobs.
+2. Phone approval is NOT "met in person" (`verification_level` unchanged): new-employer limits, the "Yes, I'm coming" number rule and the approximate pin stay until the first completed job or a visit.
+3. Households allowed, same call. 4. During a re-check, live jobs stay up under the old approved name and applicants can be accepted; only new posting stops. 5. A refused change can be undone to the old approved details. 6. A different place for one job needs no approval.
+7. Promise: a call within one working day, Monday to Saturday, 9 AM to 6 PM. If nobody answers: three tries over two working days, then a manual WhatsApp or SMS. Never auto-reject.
+8. The team may see address and exact pin on the approval page, and reveal an approved employer's number with a reason; both audited. No ID documents or Aadhaar.
+9. Suspend pauses new hiring only; confirmed workers keep contact, attendance and payment.
+10. "Call us" needs a team number from the founder; hidden until one is set.
+Plans: docs/handoff/employer_approval_ux.md and employer_approval_backend_gap.md. Where they differ, this entry wins (pin 100 m; suspend = hiring pause; the post draft is saved on the phone, which the code does not do today).
+
 ## D11: Attendance never marked (decided 2026-11-21)
 Remind the employer at job end + 24h and again at +48h. If still unmarked at +72h, the job auto-completes with no reliability effect and no ratings.
 
