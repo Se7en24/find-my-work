@@ -1,6 +1,6 @@
 // Audit log viewer (SA-90, SA-91): read only, newest first, cursor paging, codes only. Only allow-listed detail keys are rendered.
 import { listAudit, type AuditItem } from '../api';
-import { T, AUDIT_ACTIONS, reasonLabel } from '../lib/copy';
+import { T, AUDIT_ACTIONS, auditTargetLabel, reasonLabel } from '../lib/copy';
 import { clear, el, chip } from '../lib/dom';
 import { actionMessage } from '../lib/errors';
 import { formatIst, istDayKey, shortId } from '../lib/format';
@@ -21,7 +21,14 @@ export function detailPhrases(d: Record<string, unknown> | null): string[] {
   if (typeof d.created === 'boolean') out.push(T.auditDetailCreated(d.created));
   if (typeof d.active === 'boolean') out.push(T.auditDetailActive(d.active));
   if (d.note_present === true) out.push(T.auditDetailNote);
+  if (d.outcome === 'upheld' || d.outcome === 'waived') out.push(T.auditDetailOutcome(d.outcome === 'upheld'));
+  if (d.emergency_claimed === true) out.push(T.auditDetailEmergency);
   return out;
+}
+
+/** "job ...3f9a". A category target is its slug, which is shown whole. */
+export function targetText(type: string | null, id: string | null): string {
+  return `${auditTargetLabel(type ?? '')} ${id ? (type === 'category' ? id : shortId(id)) : ''}`.trim();
 }
 
 export function filterRows(rows: AuditItem[], action: string, from: string, to: string): AuditItem[] {
@@ -99,7 +106,7 @@ export function mountAudit(ctx: Ctx, meId: string): () => void {
           el('th', { attrs: { scope: 'row' } }, el('time', { text: formatIst(r.created_at, true), attrs: { datetime: r.created_at, title: r.created_at } })),
           el('td', { text: r.actor_id === meId ? T.auditYou : r.actor_id ? r.actor_id.slice(0, 6) : r.actor_kind }),
           el('td', {}, AUDIT_ACTIONS[r.action] ?? r.action, sensitive ? el('span', { class: 'sub' }, chip('warning', T.auditSensitive)) : null),
-          el('td', { text: `${r.target_type ?? ''} ${r.target_id ? shortId(r.target_id) : ''}`.trim() }),
+          el('td', { text: targetText(r.target_type, r.target_id) }),
           el('td', { text: detailPhrases(r.details).join('. ') }));
         tr.addEventListener('focus', () => { selected = i; }, true);
         tb.append(tr);

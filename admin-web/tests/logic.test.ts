@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { CodeLock, SessionRules, IDLE_MS, TOTAL_MS } from '../src/lib/session.ts';
 import { ApiError, actionMessage, authMessage, mapAuthError, mapError } from '../src/lib/errors.ts';
 import { checkLabel, checkNote, checkSlug, hasPhoneLikeRun, maskPhone, slugFromName } from '../src/lib/mask.ts';
@@ -11,7 +13,8 @@ import { safetyRevealMessage } from '../src/lib/errors.ts';
 import { redactPhoneRuns } from '../src/lib/mask.ts';
 import { hoursBefore } from '../src/lib/format.ts';
 import { startChipInfo, matchCodes } from '../src/screens/held.ts';
-import { detailPhrases, filterRows } from '../src/screens/audit.ts';
+import { detailPhrases, filterRows, targetText } from '../src/screens/audit.ts';
+import { amountText } from '../src/screens/compensation.ts';
 import { T } from '../src/lib/copy.ts';
 
 describe('session timers (SA-07)', () => {
@@ -287,5 +290,38 @@ describe('safety follow-up reveal', () => {
   it('has a readable audit label and purpose', () => {
     expect(AUDIT_ACTIONS.reveal_safety_phone).toBe('Revealed worker number (safety)');
     expect(detailPhrases({ purpose: 'safety_follow_up' })).toEqual(['Purpose: safety follow-up']);
+  });
+});
+
+describe('compensation screen logic (slice 5a)', () => {
+  const money = (workers: number, per: number, total: number): string => amountText({ workers, per_worker_inr: per, total_inr: total });
+  it('words the amount for none, one, several equal and several different records', () => {
+    expect(money(0, 0, 0)).toBe('No money in this case');
+    expect(money(1, 200, 200)).toBe('Rs 200');
+    expect(money(2, 200, 400)).toBe('Rs 200 each, Rs 400 in total');
+    expect(money(2, 300, 500)).toBe('Up to Rs 300 each, Rs 500 in total');
+  });
+  it('routes to the compensation screen', () => {
+    expect(parseHash('#/compensation').page).toBe('compensation');
+    expect(hashFor('compensation')).toBe('#/compensation');
+  });
+  it('has a readable label for every action written to the audit log up to slice 5a', () => {
+    const dir = join(process.cwd(), '..', 'supabase', 'migrations');
+    const sql = readdirSync(dir).filter((f) => f < '20261202').map((f) => readFileSync(join(dir, f), 'utf8')).join('\n');
+    // every insert statement names the action just before the target type
+    const inserts = [...sql.matchAll(/insert into app_private\.audit_log\([^;]*;/g)].map((m) => m[0]).join('\n');
+    const written = new Set([...inserts.matchAll(/'([a-z_]+)',\s*'(?:job|user|category|cancel_reason|incident|application)'/g)].map((m) => m[1]!));
+    for (const a of ['resolve_cancel_review', 'create_category', 'cancel_job', 'counter_mismatch', 'approve_job', 'verify_employer', 'dispute_attendance']) expect([...written]).toContain(a);
+    for (const a of written) expect(AUDIT_ACTIONS[a], a).toBeTruthy();
+  });
+  it('words the new audit details and targets', () => {
+    expect(detailPhrases({ outcome: 'upheld' })).toEqual(['Decision: money is owed']);
+    expect(detailPhrases({ outcome: 'waived' })).toEqual(['Decision: nothing is owed']);
+    expect(detailPhrases({ outcome: 'something 9876543210' })).toEqual([]);
+    expect(detailPhrases({ tier: 2, reason: 'found_worker_elsewhere', emergency_claimed: true })).toEqual(['Reason: Found a worker elsewhere', 'Emergency claimed']);
+    expect(targetText('incident', '0b6f2a10-1111-4222-8333-444455556666')).toBe('review ...6666');
+    expect(targetText('cancel_reason', '12')).toBe('cancel reason 12');
+    expect(targetText('category', 'catering_waiter')).toBe('category catering_waiter');
+    expect(targetText('category', null)).toBe('category');
   });
 });

@@ -144,6 +144,13 @@ export async function bookAndCancel(employer: Employer, worker: { token: string 
   return a.body.application_id as string;
 }
 
+/** Any app function with one user's own token: the same call the app makes. */
+export async function callAs(token: string, name: string, args: object): Promise<any> {
+  const r = await rpc(name, token, args);
+  if (r.status !== 200 || r.body?.ok === false) throw new Error(name + ' failed: ' + r.status + ' ' + JSON.stringify(r.body));
+  return r.body;
+}
+
 const H = 3_600_000;
 export async function postHeldJob(e: Employer, o: { title: string; description?: string; startInMs: number; category?: string }): Promise<string> {
   const start = new Date(Date.now() + o.startInMs);

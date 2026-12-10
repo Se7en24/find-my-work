@@ -8,6 +8,7 @@ export const T = {
   navEmployers: 'Employers to verify',
   navHeld: 'Held jobs',
   navCancels: 'Cancel reasons',
+  navCompensation: 'Compensation',
   navCategories: 'Categories',
   navAudit: 'Audit log',
   navMetrics: 'Metrics',
@@ -248,7 +249,7 @@ export const T = {
   catShow: 'Show',
   catShowFor: (n: string) => `Show ${n}`,
   catShowDone: (n: string) => `Shown: ${n}.`,
-  catReorderNA: 'Changing the order is not available yet. It needs a server function that does not exist.',
+  catReorderNA: 'Changing the order is not available yet on this site.',
   catNameBad: 'Use 2 to 40 characters, no control characters.',
   catSlugBad: 'Use 2 to 40 lowercase letters, numbers and underscores.',
   catSlugTaken: 'That slug is already used.',
@@ -282,11 +283,13 @@ export const T = {
   auditDetailCreated: (y: boolean) => (y ? 'Created' : 'Changed'),
   auditDetailActive: (y: boolean) => (y ? 'Active' : 'Hidden'),
   auditDetailNote: 'Note present',
+  auditDetailOutcome: (upheld: boolean) => `Decision: ${upheld ? 'money is owed' : 'nothing is owed'}`,
+  auditDetailEmergency: 'Emergency claimed',
   auditRoleOnly: 'The audit log is for the admin role only.',
 
   metricsTitle: 'Metrics',
   metricsIntro: 'A rate needs enough cases before it means anything. Tiles with too few cases show no figure.',
-  metricsNA: 'Metrics are not available yet. They need a server function that does not exist.',
+  metricsNA: 'Metrics are not available yet on this site.',
   metricsNotAvailable: 'Not available yet',
   metricsNotEnough: 'Not enough data yet',
 
@@ -327,6 +330,54 @@ export const T = {
   cancelMore: 'Load more',
   cancelNoMore: 'No more rows.',
   cancelRoleOnly: 'Cancel reasons are for the admin role only.',
+
+  compTitle: 'Compensation',
+  compIntro: 'An employer cancelled late and said it was a medical or family emergency. Nothing is owed and posting is not blocked until you decide. No phone numbers are shown here.',
+  compRoleOnly: 'Compensation is for the admin role only.',
+  compWaiting: (n: number) => (n === 0 ? 'No reviews are waiting.' : n === 1 ? '1 review is waiting for your decision.' : `${n} reviews are waiting for your decision.`),
+  compReviewsTitle: 'Waiting for your decision',
+  compAutoTitle: 'Closed automatically',
+  compAutoNote: 'Money records the server closed by itself after 7 days, from the last 60 days. Nothing to decide here.',
+  compColWhen: 'When (IST)',
+  compColClosed: 'Closed (IST)',
+  compColWhat: 'What happened',
+  compColHours: 'Before start',
+  compColJob: 'Job',
+  compColEmployer: 'Employer',
+  compColWorker: 'Worker',
+  compColAmount: 'Amount',
+  compColDecide: 'Decision',
+  compWholeJob: 'Cancelled the whole job',
+  compRemoved: 'Removed a confirmed worker',
+  compReason: 'Reason given: medical or family emergency',
+  compWorkers: (n: number) => (n === 0 ? 'No money record' : n === 1 ? '1 worker' : `${n} workers`),
+  compNoMoney: 'No money in this case',
+  compEach: (each: string, total: string) => `${each} each, ${total} in total`,
+  compUpTo: (max: string, total: string) => `Up to ${max} each, ${total} in total`,
+  compNeedsDecision: 'Needs a decision',
+  compOwed: 'Money is owed',
+  compNotOwed: 'Nothing is owed',
+  compDecideFor: (choice: string, employer: string, job: string) => `${choice}: ${employer}, ${job}`,
+  compOwedTitle: 'Decide: money is owed',
+  compOwedBody: (total: string, n: number) => `The employer owes ${total} to ${n === 1 ? '1 worker' : `${n} workers`}. Each worker is told, the 7 days start now, and the employer cannot post new jobs until it is settled. This late cancel counts toward "Cancels late".`,
+  compOwedNoMoney: 'There is no money record for this case, so nothing becomes owed. This late cancel counts toward "Cancels late" on the employer.',
+  compNotOwedTitle: 'Decide: nothing is owed',
+  compNotOwedBody: 'The money records are cancelled. The workers get no message about this. This late cancel does not count toward "Cancels late".',
+  compNotOwedNoMoney: 'There is no money record for this case. This late cancel does not count toward "Cancels late".',
+  compNoUndo: 'This is recorded in the audit log and cannot be changed afterwards.',
+  compOwedConfirm: 'Yes, money is owed',
+  compNotOwedConfirm: 'Yes, nothing is owed',
+  compOwedDone: 'Decided: money is owed.',
+  compNotOwedDone: 'Decided: nothing is owed.',
+  compAlready: 'Already decided this way. Nothing changed.',
+  compOtherWay: 'This review was already decided the other way. Nothing changed.',
+  compEmptyReviews: 'No reviews are waiting.',
+  compEmptyReviewsHint: 'They show here when an employer cancels late and says it was an emergency.',
+  compEmptyAuto: 'No records were closed automatically in the last 60 days.',
+  compMore: 'Load more',
+  compNoMore: 'No more rows.',
+  dashReviews: 'Compensation reviews to decide',
+  dashReviewsWhat: 'Late cancels with an emergency claim.',
 
   stateLoading: 'Loading',
   stateSlow: 'Still loading. This is taking longer than usual.',
@@ -376,6 +427,28 @@ export const AUDIT_ACTIONS: Readonly<Record<string, string>> = {
   reveal_safety_phone: 'Revealed worker number (safety)',
   upsert_category: 'Changed category',
   review_cancel_reason: 'Reviewed cancel reason',
+  create_category: 'Added category',
+  rename_category: 'Renamed category',
+  set_category_active: 'Showed or hid category',
+  reorder_categories: 'Changed category order',
+  resolve_cancel_review: 'Decided emergency review',
+  cancel_job: 'Employer cancelled a job',
+  dispute_attendance: 'Worker disputed attendance',
+  counter_mismatch: 'Job counts did not match',
+};
+
+const AUDIT_TARGETS: Readonly<Record<string, string>> = { cancel_reason: 'cancel reason', incident: 'review' };
+export function auditTargetLabel(type: string): string {
+  return Object.prototype.hasOwnProperty.call(AUDIT_TARGETS, type) ? (AUDIT_TARGETS[type] as string) : type;
+}
+
+/** Reason codes of cancel_job (employer), which appear only in the audit log. */
+const JOB_CANCEL_REASONS: Readonly<Record<string, string>> = {
+  no_longer_needed: 'No longer needed',
+  weather: 'Weather',
+  venue_unavailable: 'Venue not available',
+  found_worker_elsewhere: 'Found a worker elsewhere',
+  emergency: 'Medical or family emergency',
 };
 
 const CANCEL_REASONS: Readonly<Record<string, string>> = {
@@ -391,5 +464,7 @@ export function cancelReasonLabel(code: string): string {
 }
 
 export function reasonLabel(code: string): string {
-  return [...REMOVE_REASONS, ...REJECT_REASONS].find((r) => r.code === code)?.label ?? code;
+  const known = [...REMOVE_REASONS, ...REJECT_REASONS].find((r) => r.code === code)?.label;
+  if (known) return known;
+  return Object.prototype.hasOwnProperty.call(JOB_CANCEL_REASONS, code) ? (JOB_CANCEL_REASONS[code] as string) : code;
 }

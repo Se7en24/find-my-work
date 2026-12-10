@@ -1,5 +1,6 @@
 // Dashboard (SA-50, SA-51): the two queue tiles come from the list functions (counted up to 100). The "today" figures, the 24 hour and
-// pay-flag lines and the cancel reasons tile (admin role only) come from admin_dashboard_counts. A failed count is never shown as 0.
+// pay-flag lines, the cancel reasons tile and the compensation reviews tile (both admin role only) come from
+// admin_dashboard_counts. A failed count is never shown as 0.
 import { getDashboardCounts, listEmployers, listHeldJobs, type DashboardCounts } from '../api';
 import { T } from '../lib/copy';
 import { clear, el, chip, icon } from '../lib/dom';
@@ -39,10 +40,12 @@ export function mountDashboard(ctx: Ctx): () => void {
     // null from the server (moderator) hides the tile; a failed call keeps it, so a safety queue never silently disappears
     const showCancels = ctx.role === 'admin' && (counts === null || typeof counts.cancel_reasons_to_review === 'number');
     const cancels = counts?.cancel_reasons_to_review ?? null;
+    const showReviews = ctx.role === 'admin' && (counts === null || typeof counts.compensation_reviews_to_decide === 'number');
+    const reviews = counts?.compensation_reviews_to_decide ?? null;
     if (manual && !d.ok) ctx.announce(actionMessage(d.error.apiCode, d.error.detail), 'alert');
     ctx.setCounts({ employers: emps.length, held: held.length, soonestHeldMs: held[0] ? new Date(held[0].start_at).getTime() - Date.now() : null });
     clear(body);
-    const nothing = emps.length === 0 && held.length === 0 && (!showCancels || cancels === 0);
+    const nothing = emps.length === 0 && held.length === 0 && (!showCancels || cancels === 0) && (!showReviews || reviews === 0);
     head.summary.textContent = nothing ? T.dashNothing : '';
     const oldestEmp = emps[0] ? Date.now() - new Date(emps[0].signed_up_at).getTime() : 0;
     const soonest = held[0] ? new Date(held[0].start_at).getTime() - Date.now() : null;
@@ -57,7 +60,8 @@ export function mountDashboard(ctx: Ctx): () => void {
         tile(T.navHeld, held.length, [soonest !== null ? (soonest <= 0 ? chip('danger', T.heldStarted) : T.dashSoonest(relative(soonest))) : '', soonest !== null && soonest > 0 && soonest < 3 * 3_600_000 ? chip('warning', T.navStartsSoon) : '',
           ...(counts && counts.held_starting_24h > 0 ? [T.dashStarting24h(counts.held_starting_24h)] : []),
           ...(counts && counts.pay_flagged > 0 ? [T.dashPayFlagged(counts.pay_flagged)] : [])], 'held'),
-        showCancels ? cancelTile(cancels) : null)));
+        showCancels ? cancelTile(cancels) : null,
+        showReviews ? reviewTile(reviews) : null)));
     const first = held[0];
     if (first && soonest !== null && soonest > 0 && soonest < 3 * 3_600_000) {
       body.append(el('section', { class: 'panel panel-warning', attrs: { 'aria-label': T.dashNeedsLook } }, el('h2', { text: T.dashNeedsLook }),
@@ -72,6 +76,14 @@ export function mountDashboard(ctx: Ctx): () => void {
       n === 0 ? el('p', { class: 'sub', text: T.dashNothing }) : el('p', { class: 'sub', text: T.dashCancelsWhat }),
       n !== null && n > 0 ? el('p', { class: 'sub' }, chip('danger', T.cancelFollowUp)) : null,
       button(T.dashOpenQueue, () => ctx.navigate('cancels'), { kind: 'secondary', label: `${T.dashOpenQueue}: ${T.dashCancels}` }));
+  }
+
+  function reviewTile(n: number | null): HTMLElement {
+    return el('section', { class: 'tile', attrs: { 'aria-label': T.dashReviews } }, el('h3', { text: T.dashReviews }),
+      n === null ? el('p', { class: 'sub' }, icon('alert'), ' ', T.dashCancelsError) : el('p', { class: 'big', text: String(n) }),
+      n === 0 ? el('p', { class: 'sub', text: T.dashNothing }) : el('p', { class: 'sub', text: T.dashReviewsWhat }),
+      n !== null && n > 0 ? el('p', { class: 'sub' }, chip('warning', T.compNeedsDecision)) : null,
+      button(T.dashOpenQueue, () => ctx.navigate('compensation'), { kind: 'secondary', label: `${T.dashOpenQueue}: ${T.dashReviews}` }));
   }
 
   function todayPanel(counts: DashboardCounts | null): HTMLElement {

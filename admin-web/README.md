@@ -1,7 +1,7 @@
 # Find My Work admin website
 
 A small static site (plain TypeScript in strict mode, Vite, hand-written HTML and CSS using the design tokens) for the founder to
-verify employers, clear held first jobs, follow up on cancel reasons (admin role only), manage categories and read the audit log. It adds no powers: every action is an audited
+verify employers, clear held first jobs, follow up on cancel reasons and decide emergency cancellation reviews (both admin role only), manage categories and read the audit log. It adds no powers: every action is an audited
 admin RPC that the database enforces (`is_admin()` at `aal2`). Plan: `docs/ADMIN_SITE_PLAN.md`. UX: `docs/ADMIN_SITE_UX.md`.
 
 Packages (exact pins, `package-lock.json` committed, `.npmrc` has `ignore-scripts=true` and `save-exact=true`):
@@ -68,12 +68,14 @@ Screenshots: `$env:SHOTS_DIR='<folder>'; npx playwright test screens.spec.ts`.
   `credentials: 'omit'`. A test checks this.
 - Session: supabase-js with `sessionStorage` (dies with the tab), no cookies, no IndexedDB; `localStorage` holds only the "letter shortcuts off"
   preference. 15 minutes idle and 8 hours total sign-out (timers in `src/lib/session.ts`), countdown in the last minute. Consequential actions
-  (both reveals, verify, reject, approve, remove, every category change, mark a cancel reason reviewed) ask for a fresh code when the last TOTP step
+  (both reveals, verify, reject, approve, remove, every category change, mark a cancel reason reviewed, decide an emergency review) ask for a fresh code when the last TOTP step
   is older than 5 minutes, read from the token's `amr` entry. The server enforces the same rule (`REAUTH_REQUIRED`); if it answers that,
   the site asks for a code and runs the call once more.
 - Cancel reasons can reveal a medical or safety matter: the screen is for the admin role only and hides phone-like digit runs in typed job
   titles and names. The list carries no phone number. On "felt unsafe" and emergency rows only, `admin_reveal_safety_phone` shows the
   worker's number (fresh code, audited, 30 a day) through the same component as the employer reveal (`src/ui/phoneReveal.ts`).
+- Compensation (`#/compensation`, admin role only): `admin_list_compensation_issues` and `admin_resolve_cancel_review` (ADMIN_RUNBOOK section 9). No phone
+  number is returned or revealed. A decision cannot be changed, so it is confirmed in a dialog and needs a fresh code.
 - Phones are masked by the server; a full number comes only from the two audited reveal functions, is shown for 30 seconds and cleared on hide,
   on opening any dialog, on tab hide and on sign out.
 - Errors are shown by code (`src/lib/errors.ts`); raw server messages, hints and details are never rendered or logged.
@@ -83,4 +85,4 @@ Screenshots: `$env:SHOTS_DIR='<folder>'; npx playwright test screens.spec.ts`.
 
 The server has them, the site does not use them yet: `admin_metrics`, `admin_reorder_categories` and the other category functions
 (`admin_create_category`, `admin_rename_category`, `admin_set_category_active`), audit filters, the area name in the employer list and paging
-for the two older queues. The Metrics screen and the category order note still say "does not exist", which is out of date.
+for the two older queues. The Metrics screen and the category order note say "not available yet on this site".

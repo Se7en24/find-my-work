@@ -58,6 +58,8 @@ export interface DashboardCounts {
   as_of: string; employers_waiting: number; held_jobs: number; held_starting_24h: number; pay_flagged: number;
   /** Unreviewed unsafe and emergency cancel reasons. null for a moderator, who may not read that queue. */
   cancel_reasons_to_review: number | null;
+  /** Emergency cancellation reviews waiting for a decision. null for a moderator. */
+  compensation_reviews_to_decide: number | null;
   today: {
     new_employers: number; jobs_posted: number; jobs_approved: number; jobs_removed: number;
     new_seekers: number; applications: number; verified: number; admin_actions: number;
@@ -68,6 +70,15 @@ export interface CancelReasonItem {
   job_title: string | null; employer_name: string | null; worker_name: string | null; reviewed_at: string | null;
 }
 export interface CancelReasonPage { items: CancelReasonItem[]; nextCursor: string | null; unreviewedFlagged: number }
+export interface CompensationIssueItem {
+  /** For a review: the incident id (what admin_resolve_cancel_review takes). For an automatically closed row: the record id. */
+  id: string; kind: 'review' | 'auto_settled'; created_at: string; source: 'job_cancel' | 'unaccept' | 'auto_settled';
+  job_title: string | null; employer_name: string | null; worker_name: string | null; tier: number; hours_before: number | null;
+  workers: number; per_worker_inr: number; total_inr: number; reason_code: string | null;
+}
+export interface CompensationIssuePage { items: CompensationIssueItem[]; nextCursor: string | null; reviewsWaiting: number }
+export type ReviewOutcome = 'upheld' | 'waived';
+export interface ResolveReviewResult { ok: boolean; changed?: boolean; records?: number }
 export interface MetricRow { id: string; value: number | null; numerator: number | null; denominator: number | null; sampleSize: number }
 
 // ---------- generic RPC ----------
@@ -217,6 +228,17 @@ export async function revealSafetyPhone(cancelReasonId: number): Promise<string>
   const r = await call<{ ok: boolean; phone?: string }>('admin_reveal_safety_phone', { p_cancel_reason_id: cancelReasonId });
   if (!r.ok || !r.phone) throw new ApiError('UNKNOWN', 'REVEAL');
   return r.phone;
+}
+
+/** Admin role only. Reviews waiting come first, then records the server closed by itself. No phone numbers. The cursor is opaque. */
+export async function listCompensationIssues(limit: number, cursor: string | null): Promise<CompensationIssuePage> {
+  const r = await call<{ items: CompensationIssueItem[]; next_cursor: string | null; reviews_waiting: number }>(
+    'admin_list_compensation_issues', { p_limit: limit, p_cursor: cursor });
+  return { items: r.items ?? [], nextCursor: r.next_cursor ?? null, reviewsWaiting: r.reviews_waiting ?? 0 };
+}
+/** 'upheld': the money is owed. 'waived': nothing is owed. Admin role, fresh code, audited. */
+export async function resolveCancelReview(incidentId: string, outcome: ReviewOutcome): Promise<ResolveReviewResult> {
+  return call<ResolveReviewResult>('admin_resolve_cancel_review', { p_incident_id: incidentId, p_outcome: outcome });
 }
 
 // ---------- not wired on this site yet (HANDOFF.md); never invented ----------

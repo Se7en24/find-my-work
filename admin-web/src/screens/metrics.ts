@@ -1,4 +1,4 @@
-// Metrics (SA-95): needs admin_metrics, which does not exist yet. Honest "not available yet" state, never zeros.
+// Metrics (SA-95): admin_metrics is on the server but this site does not call it yet. Honest "not available yet" state, never zeros.
 import { getMetrics } from '../api';
 import { T } from '../lib/copy';
 import { el, chip } from '../lib/dom';

@@ -13,13 +13,14 @@ import { showCode, showConfigProblem, showEnrol, showNoAccess, showSignIn, codeF
 import { mountAudit } from './screens/audit';
 import { mountCancels } from './screens/cancels';
 import { mountCategories } from './screens/categories';
+import { mountCompensation } from './screens/compensation';
 import { mountDashboard } from './screens/dashboard';
 import { mountEmployers } from './screens/employers';
 import { mountHeld } from './screens/held';
 import { mountMetrics } from './screens/metrics';
 import { announce, button, closeAllDialogs, closeTopDialog, dialogOpen, mountLive, openDialog, setDialogOpenHook, type Counts, type Ctx, type GuardResult } from './ui/common';
 
-const TITLES: Record<Page, string> = { dashboard: T.navDashboard, employers: T.navEmployers, held: T.navHeld, categories: T.navCategories, audit: T.navAudit, metrics: T.navMetrics, cancels: T.navCancels, other: T.appName };
+const TITLES: Record<Page, string> = { dashboard: T.navDashboard, employers: T.navEmployers, held: T.navHeld, categories: T.navCategories, audit: T.navAudit, metrics: T.navMetrics, cancels: T.navCancels, compensation: T.navCompensation, other: T.appName };
 
 export function start(root: HTMLElement): void {
   const problem = configProblem();
@@ -230,7 +231,7 @@ export function start(root: HTMLElement): void {
     const chipH = el('span', { class: 'count', attrs: { hidden: true } });
     railChips = { employers: chipE, held: chipH };
     const list = el('ul', { class: 'nav-list' }, item('dashboard', T.navDashboard), item('employers', T.navEmployers, chipE), item('held', T.navHeld, chipH));
-    if (role === 'admin') { list.append(item('cancels', T.navCancels), item('categories', T.navCategories), item('audit', T.navAudit)); }
+    if (role === 'admin') { list.append(item('cancels', T.navCancels), item('compensation', T.navCompensation), item('categories', T.navCategories), item('audit', T.navAudit)); }
     list.append(item('metrics', T.navMetrics));
     const later = el('ul', { class: 'nav-list nav-later' },
       el('li', {}, el('span', { class: 'nav-disabled', attrs: { 'aria-disabled': 'true' } }, T.navReports, el('span', { class: 'later', text: T.navLater }))),
@@ -295,6 +296,7 @@ export function start(root: HTMLElement): void {
       case 'audit': unmount = mountAudit(ctx, meId); break;
       case 'metrics': unmount = mountMetrics(ctx); break;
       case 'cancels': unmount = mountCancels(ctx); break;
+      case 'compensation': unmount = mountCompensation(ctx); break;
       default: unmount = mountDashboard(ctx);
     }
     // focus moves to the heading on a route change; on the first page after sign-in focus stays at the start so the skip link is the first stop
