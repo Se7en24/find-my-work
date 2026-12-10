@@ -1,0 +1,55 @@
+-- Slice 5a fix (2026-12-10): an emergency REMOVAL review and a later emergency WHOLE-JOB review on the same job keep their own money.
+select plan(12);
+select pg_temp.as_su();
+update app_private.app_config set value = value || '{"remove_tiers_2_3_enabled": true, "unaccept_compensation": true}' where key = 'cancel_tiers';
+
+create function pg_temp.q(p_sql text) returns text language plpgsql security definer as $$ declare r text; begin execute p_sql into r; return r; end $$;
+create function pg_temp.cj(p_who text, p_expr text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.as_user(pg_temp.g(p_who)); execute 'select ' || p_expr into r; perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.adm(p_expr text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.as_user(pg_temp.g('adm'), 'aal2', 0); execute 'select ' || p_expr into r; perform pg_temp.as_su(); return r; end $$;
+-- the review row of this test's job, by source (job_cancel or unaccept)
+create function pg_temp.review(p_source text, p_col text) returns text language sql as $$
+  select i ->> p_col from jsonb_array_elements(pg_temp.adm('public.admin_list_compensation_issues(100, null, ''review'')') -> 'items') i
+   where i ->> 'job_title' = 'T230 job' and i ->> 'source' = p_source $$;
+create function pg_temp.status(p_w text) returns text language sql security definer as $$
+  select status::text from public.compensation_records where application_id = pg_temp.app(pg_temp.g('J'), pg_temp.g(p_w)) $$;
+grant execute on all functions in schema pg_temp to public;
+
+select pg_temp.put('e', pg_temp.mk_employer(12001)::text);
+select pg_temp.put('adm', pg_temp.mk_seeker(12002)::text);
+select pg_temp.x(format($q$insert into app_private.admin_roles(user_id, role) values (%L, 'admin')$q$, pg_temp.g('adm')));
+do $$ begin for i in 1..3 loop perform pg_temp.put('w' || i, pg_temp.mk_seeker(12010 + i)::text); end loop; end $$;
+
+select pg_temp.post('e', 'J', pg_temp.job_json(now() + interval '5 hours', 4, 3, 0, 800, 'business_premises', 9.5950, 76.5300, 'T230 job')); select pg_temp.as_su();
+do $$
+declare w text;
+begin
+  foreach w in array array['w1', 'w2', 'w3'] loop
+    perform pg_temp.apply(w, 'J'); perform pg_temp.as_su();
+    perform pg_temp.decide('e', 'J', w, 'accept'); perform pg_temp.as_su();
+  end loop;
+end $$;
+
+-- w1 is removed for an emergency (review 1), then the whole job is cancelled for an emergency (review 2)
+select pg_temp.cj('e', format('public.unaccept_worker(%L::uuid, ''emergency'')', pg_temp.app(pg_temp.g('J'), pg_temp.g('w1'))));
+select pg_temp.cj('e', format('public.cancel_job(%L::uuid, ''emergency'')', pg_temp.g('J')));
+select is(pg_temp.status('w1') || ',' || pg_temp.status('w2') || ',' || pg_temp.status('w3'), 'flagged_review,flagged_review,flagged_review', 'fixture: three records are under review');
+select is(pg_temp.review('unaccept', 'workers') || '|' || pg_temp.review('unaccept', 'total_inr'), '1|200', 'the removal review covers the removed worker only');
+select is(pg_temp.review('job_cancel', 'workers'), '2', 'the whole-job review counts the two workers still booked at the cancel');
+select is(pg_temp.review('job_cancel', 'total_inr'), '400', 'and their money only');
+select pg_temp.put('rJ', pg_temp.review('job_cancel', 'id'));
+select pg_temp.put('rU', pg_temp.review('unaccept', 'id'));
+select is(pg_temp.adm(format('public.admin_resolve_cancel_review(%L::uuid, ''waived'')', pg_temp.gt('rJ'))) ->> 'records', '2', 'deciding the whole-job review decides two records');
+select is(pg_temp.status('w1'), 'flagged_review', 'the removed worker''s money is still waiting for its own review');
+select is(pg_temp.status('w2') || ',' || pg_temp.status('w3'), 'void,void', 'the other two are void');
+select is(pg_temp.review('unaccept', 'workers') || '|' || pg_temp.review('unaccept', 'total_inr'), '1|200', 'the removal review still shows its record');
+select is(pg_temp.adm(format('public.admin_resolve_cancel_review(%L::uuid, ''upheld'')', pg_temp.gt('rU'))) ->> 'records', '1', 'deciding the removal decides its one record');
+select is(pg_temp.status('w1'), 'owed', 'upheld: owed');
+select is(pg_temp.status('w2') || ',' || pg_temp.status('w3'), 'void,void', 'and the whole-job decision is untouched');
+select is((select count(*)::int from app_private.ci_gate_violations()), 0, 'CI gates pass');
+
+select finish();
+rollback;

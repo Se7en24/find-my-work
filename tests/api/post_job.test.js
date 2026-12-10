@@ -104,6 +104,7 @@ function job(over) {
 const post = (u, over, id) => rpc('post_job', u.token, { p_job: job(over), p_client_request_id: id || crypto.randomUUID() });
 const MASK = /^\+91 [0-9]{2}xxx xx[0-9]{3}$/;
 
+require('./lib/gate.js').setGate(psql, false);      // D30: this file describes the rules without the approval gate
 (async () => {
   console.log('API contract test (slice 2 backend) against ' + K.url);
   const orphans = psql("select id from public.profiles p where display_name like 'Api %' and not exists (select 1 from auth.users u where u.id = p.id)").trim();

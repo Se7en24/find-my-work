@@ -4,6 +4,9 @@
 begin;
 set local client_min_messages = error;
 create extension if not exists pgtap with schema extensions;
+-- D30: the suites up to 210 describe the rules WITHOUT the approval gate (the supported rollback position); suite 220 switches it on. Rolled back with everything else.
+update app_private.app_config set value = value || '{"required": false}' where key = 'approval';
+update app_private.app_config set value = value || '{"first_job_review": true}' where key = 'jobs';
 
 create temp table ctx(k text primary key, v text);
 grant all on ctx to public;
@@ -215,7 +218,7 @@ select throws_ok($$select public.get_public_config()$$, '42501', null, 'anon can
 select throws_ok($$select * from public.nearby_jobs(9.59, 76.52)$$, '42501', null, 'anon cannot call nearby_jobs');
 select pg_temp.as_user(pg_temp.g('s12'));
 select is(jsonb_typeof(public.get_public_config()), 'object', 'authenticated can call get_public_config');
-select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config()) k), 'features,languages,limits,location,versions', 'get_public_config exposes only the documented groups (versions, features, limits, location, languages)');
+select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config()) k), 'approval,features,languages,limits,location,versions', 'get_public_config exposes only the documented groups (approval, versions, features, limits, location, languages)');
 select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config() -> 'limits') k), 'apply,cancel_tiers,compensation,employer_band,feed,jobs,lifecycle,pay,reminders', 'get_public_config limits exclude reliability thresholds and rate limits');
 select ok(public.get_public_config()::text !~* 'pepper|secret|reliability', 'get_public_config leaks no pepper, secret or reliability threshold');
 

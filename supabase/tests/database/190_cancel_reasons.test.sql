@@ -4,6 +4,9 @@
 begin;
 set local client_min_messages = error;
 create extension if not exists pgtap with schema extensions;
+-- D30: the suites up to 210 describe the rules WITHOUT the approval gate (the supported rollback position); suite 220 switches it on. Rolled back with everything else.
+update app_private.app_config set value = value || '{"required": false}' where key = 'approval';
+update app_private.app_config set value = value || '{"first_job_review": true}' where key = 'jobs';
 
 create temp table ctx(k text primary key, v text);
 grant all on ctx to public;
@@ -265,7 +268,7 @@ select pg_temp.as_su();
 select is(pg_temp.ce('w1', format('public.get_cancel_preview(%L::uuid)', pg_temp.gt('A1'))), 'PT409|INVALID_STATE|', 'a cancelled booking has no preview');
 select pg_temp.as_su();
 select cmp_ok((select count(*)::int from corpus), '>=', 15, 'scan: employer and worker bodies collected');
-select is((select count(*)::int from corpus where t ~* '(unsafe|other_job|"transport"|reason_code|cancel_reason|hours_before_start)'), 0, 'scan: no reason code or reason field in any employer or worker body');
+select is((select count(*)::int from corpus where regexp_replace(t, '"approval": [{][^}]*[}]', '', 'g') ~* '(unsafe|other_job|"transport"|reason_code|cancel_reason|hours_before_start)'), 0, 'scan: no reason code or reason field in any employer or worker body');
 select ok('x "unsafe" y' ~* '(unsafe|other_job|"transport"|reason_code|cancel_reason|hours_before_start)' and '{"reason_code":1}' ~* '(unsafe|other_job|"transport"|reason_code|cancel_reason|hours_before_start)', 'scan self-test: the pattern does find a planted code and field');
 
 -- ================= who may read and review =================

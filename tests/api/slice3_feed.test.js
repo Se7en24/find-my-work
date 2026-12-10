@@ -116,6 +116,7 @@ const mine = (r) => (r.body || []).filter((x) => MINE.includes(x.job_id));
 const feed = async (label, tok, args) => { const r = await rpc('nearby_jobs', tok, args || {}); scan.scan('feed ' + label, r.text); return r; };
 const detail = async (label, tok, id, area) => { const r = await rpc('get_job', tok, area ? { p_job_id: id, p_area_id: area } : { p_job_id: id }); scan.scan('detail ' + label, r.text); return r; };
 
+require('./lib/gate.js').setGate(psql, false);      // D30: this file describes the rules without the approval gate
 (async () => {
   console.log('API contract test (slice 3: worker feed and job detail) against ' + K.url);
   const orphans = psql("select id from public.profiles p where display_name like 'Api %' and not exists (select 1 from auth.users u where u.id = p.id)").trim();

@@ -4,6 +4,9 @@
 begin;
 set local client_min_messages = error;
 create extension if not exists pgtap with schema extensions;
+-- D30: the suites up to 210 describe the rules WITHOUT the approval gate (the supported rollback position); suite 220 switches it on. Rolled back with everything else.
+update app_private.app_config set value = value || '{"required": false}' where key = 'approval';
+update app_private.app_config set value = value || '{"first_job_review": true}' where key = 'jobs';
 
 create temp table ctx(k text primary key, v text);
 grant all on ctx to public;
@@ -167,8 +170,11 @@ select pg_temp.put('eB', pg_temp.mk_employer(6002, 'shop', 9.5960, 76.5310, fals
 select pg_temp.put('eC', pg_temp.mk_employer(6003, 'workshop', 9.5970, 76.5320, false)::text);
 select pg_temp.put('eV', pg_temp.mk_employer(6004, 'restaurant', 9.5980, 76.5330, true)::text);
 select pg_temp.x(format($q$update public.profiles set created_at = now() - interval '30 seconds' where id = %L$q$, pg_temp.g('eA')));
+select pg_temp.x(format($q$update app_private.employer_approval set submitted_at = (select created_at from public.profiles where id = %L) where user_id = %L$q$, pg_temp.g('eA'), pg_temp.g('eA')));   -- D30: the queue is ordered by submission
 select pg_temp.x(format($q$update public.profiles set created_at = now() - interval '20 seconds' where id = %L$q$, pg_temp.g('eB')));
+select pg_temp.x(format($q$update app_private.employer_approval set submitted_at = (select created_at from public.profiles where id = %L) where user_id = %L$q$, pg_temp.g('eB'), pg_temp.g('eB')));   -- D30: the queue is ordered by submission
 select pg_temp.x(format($q$update public.profiles set created_at = now() - interval '10 seconds' where id = %L$q$, pg_temp.g('eC')));
+select pg_temp.x(format($q$update app_private.employer_approval set submitted_at = (select created_at from public.profiles where id = %L) where user_id = %L$q$, pg_temp.g('eC'), pg_temp.g('eC')));   -- D30: the queue is ordered by submission
 -- three new employers each post once: all three are held (first post review); the first is flagged low pay
 select is((pg_temp.post('eA', 'jA', pg_temp.job_json(now() + interval '5 hours', 8, 2, 0, 399)) ->> 'moderation'), 'held', 'fixture: the first post of a new employer is held (low pay)');
 select is((pg_temp.post('eB', 'jB', pg_temp.job_json(now() + interval '6 hours', 8, 2, 0, 800, 'business_premises', 9.5960, 76.5310)) ->> 'moderation'), 'held', 'fixture: second held job');
@@ -188,7 +194,7 @@ select is(pg_temp.dd('dash0', 'dash1', array['today', 'new_seekers']), 4, 'dashb
 select ok((pg_temp.gt('dash1')::jsonb ->> 'oldest_employer_wait_at')::timestamptz <= now() - interval '25 seconds', 'dashboard: oldest_employer_wait_at is the oldest waiting employer');
 select ok((pg_temp.gt('dash1')::jsonb ->> 'soonest_held_start')::timestamptz <= now() + interval '5 hours 1 minute', 'dashboard: soonest_held_start is at most the earliest fixture start');
 select is((select array_agg(k order by k collate "C") from jsonb_object_keys(pg_temp.gt('dash1')::jsonb) k),
-          array['as_of','cancel_reasons_to_review','compensation_reviews_to_decide','employers_waiting','held_jobs','held_starting_24h','ok','oldest_employer_wait_at','pay_flagged','soonest_held_start','today'], 'SA-50: exactly the documented keys (aggregates, no ids, no phones)');
+          array['as_of','cancel_reasons_to_review','compensation_reviews_to_decide','employers_late','employers_waiting','held_jobs','held_starting_24h','ok','oldest_employer_wait_at','pay_flagged','soonest_held_start','today'], 'SA-50: exactly the documented keys (aggregates, no ids, no phones)');
 select is((select array_agg(k order by k collate "C") from jsonb_object_keys((pg_temp.gt('dash1')::jsonb) -> 'today') k),
           array['admin_actions','applications','jobs_approved','jobs_posted','jobs_removed','new_employers','new_seekers','verified'], 'SA-50: the today block has exactly the eight documented counts');
 select is(pg_temp.ae2('mod', 'aal2', 0, 'public.admin_dashboard_counts()'), 'ok', 'SA-50: a moderator may read the dashboard counts');
@@ -338,7 +344,9 @@ select is(pg_temp.dd('dash1', 'dash2', array['today', 'admin_actions']), (pg_tem
 select pg_temp.put('eD', pg_temp.mk_employer(6011, 'shop', 9.5961, 76.5311, false)::text);
 select pg_temp.put('eE', pg_temp.mk_employer(6012, 'shop', 9.5962, 76.5312, false)::text);
 select pg_temp.x(format($q$update public.profiles set created_at = now() - interval '5 seconds' where id = %L$q$, pg_temp.g('eD')));
+select pg_temp.x(format($q$update app_private.employer_approval set submitted_at = (select created_at from public.profiles where id = %L) where user_id = %L$q$, pg_temp.g('eD'), pg_temp.g('eD')));   -- D30: the queue is ordered by submission
 select pg_temp.x(format($q$update public.profiles set created_at = now() - interval '4 seconds' where id = %L$q$, pg_temp.g('eE')));
+select pg_temp.x(format($q$update app_private.employer_approval set submitted_at = (select created_at from public.profiles where id = %L) where user_id = %L$q$, pg_temp.g('eE'), pg_temp.g('eE')));   -- D30: the queue is ordered by submission
 select is((pg_temp.post('eD', 'jD', pg_temp.job_json(now() + interval '7 hours', 8, 2, 0, 800, 'business_premises', 9.5961, 76.5311)) ->> 'moderation'), 'held', 'fixture: held job D');
 select is((pg_temp.post('eE', 'jE', pg_temp.job_json(now() + interval '8 hours', 8, 2, 0, 800, 'business_premises', 9.5962, 76.5312)) ->> 'moderation'), 'held', 'fixture: held job E');
 select pg_temp.as_su();

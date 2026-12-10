@@ -15,18 +15,16 @@ Two kinds of things only: **saved read-only queries** (Q1 to Q3) and **one audit
 
 Run these as they are (Studio runs them as the database owner). Phones are masked; no address or exact point is ever selected.
 
-**Q1 Employers waiting for verification** (oldest first)
+**Q1 Employers waiting for our call** (new ones and changed details, longest waiting first; D30, section 10)
 ```sql
 -- @snippet Q1
-select e.user_id as employer_id, e.display_label, e.business_name, e.business_type,
-       app_private.mask_phone(u.phone) as phone_masked, p.created_at as signed_up,
+select e.user_id as employer_id, e.display_label, e.business_name, e.business_type, app_private.employer_state(e.user_id) as state,
+       app_private.mask_phone(u.phone) as phone_masked, w.signed_up_at as submitted, app_private.approval_due_at(w.signed_up_at) as call_by,
        (select count(*) from public.jobs j where j.employer_id = e.user_id and j.moderation_status = 'held' and j.status = 'open') as held_jobs
-  from public.employer_profiles e
-  join public.profiles p on p.id = e.user_id
+  from app_private.waiting_employers() w
+  join public.employer_profiles e on e.user_id = w.employer_id
   left join auth.users u on u.id = e.user_id
- where e.verification_level <> 'verified'
-   and coalesce((select r.decision from app_private.employer_verification_records r where r.employer_id = e.user_id order by r.id desc limit 1), '') <> 'rejected'
- order by p.created_at;
+ order by w.signed_up_at;
 ```
 
 **Q2 Held jobs, soonest start first** (what to approve or remove)
@@ -79,17 +77,17 @@ commit;
 ```
 Effects: their next post skips review and may start 60 minutes ahead; the business pin is published exact; a worker's number is shown on acceptance (slice 4). Already-held posts **stay held** until you approve them (A). The note (64 characters, no phone numbers) is stored in a private record; the audit row only says a note exists. Repeating the call changes nothing (`"changed": false`). To take verification back: `select public.admin_verify_employer('<EMPLOYER_ID>', false);`.
 
-**X Reject an employer** (declines to verify; no ban; they can still post, their posts stay held). Reason: `not_met`, `cannot_confirm_business`, `duplicate_account`, `unsuitable_business`, `other`.
+**X Do not approve an employer, or refuse their changed details** (no ban; they cannot post until approved). The employer sees one fixed sentence per reason, never your note: `wrong_details`, `wrong_place`, `cannot_confirm_business`, `unsuitable_business` (final), `duplicate_account` (final), `other`. `not_met` is old and still accepted.
 ```sql
 -- @snippet X
 begin;
 select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 set local role authenticated;
-select public.admin_reject_employer('<EMPLOYER_ID>', 'not_met', 'could not reach them');
+select public.admin_reject_employer('<EMPLOYER_ID>', 'wrong_details', 'details did not match');
 commit;
 ```
 
-**P Show one employer's phone number** (only for verifying; 30 per hour; recorded; refused for an already verified employer)
+**P Show one employer's phone number** to approve them (30 per hour; recorded). Purpose `verify` is refused for an approved or verified employer: use `recheck` or `follow_up` (section 10).
 ```sql
 -- @snippet P
 begin;
@@ -137,7 +135,7 @@ commit;
 2. Q2: every held job, soonest start first. A for fine ones, R with a reason for the rest. A held job whose start passes first expires by itself ("Expired before review").
 3. Q3: confirm the rows are there.
 
-Not possible yet, on purpose: ban and restore, reading a sealed address, reports and disputes (slices 7 and 8).
+Not possible yet, on purpose: ban and restore (a hiring pause exists, section 10), reading a job address, reports and disputes (slices 7 and 8).
 
 ## 5. Create a local admin test user (tested)
 
@@ -256,3 +254,76 @@ commit;
 
 **The switch.** Removing a confirmed worker under 8 hours was switched off ("Contact support") in slice 4 and is switched on by migration `20261201000900_s5a_remove_tiers_on`. To switch it off again run `update app_private.app_config set value = value || '{"remove_tiers_2_3_enabled": false}' where key = 'cancel_tiers';` (existing records keep blocking until settled).
 
+## 10. Employer approval (D30)
+
+Nobody can post until approved. Approval is not "met in person": V (verify) is still only for a real visit, and it also approves.
+
+**The promise:** call within one working day, Monday to Saturday, 9 AM to 6 PM. If nobody answers: record each try (CA), three tries over two working days, then one WhatsApp or SMS by hand. Never reject because someone did not answer. No ID documents and no Aadhaar.
+
+**The call:** (1) the owner answers the registered number; (2) the place is at the pin (ask what is next door; for a home, a landmark); (3) the work they hire for is allowed.
+
+**RV Open one request** (shows the address and the exact pin; recorded every time). Note the `details_version`.
+```sql
+-- @snippet RV
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+set local role authenticated;
+select public.admin_get_employer_review('<EMPLOYER_ID>');
+commit;
+```
+
+**AP Approve** (a new employer, or their changed details). `<VERSION>` is the number from RV; `STALE_DETAILS` means they edited meanwhile: run RV again.
+```sql
+-- @snippet AP
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+set local role authenticated;
+select public.admin_approve_employer('<EMPLOYER_ID>', <VERSION>, 'checked on the phone');
+commit;
+```
+
+Tell them to open the app and pull down.
+
+**CA Nobody answered**
+```sql
+-- @snippet CA
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+set local role authenticated;
+select public.admin_log_call_attempt('<EMPLOYER_ID>');
+commit;
+```
+
+**FU Call an approved employer** about a complaint, a payment or safety (reason: `complaint`, `payment`, `safety`, `other`)
+```sql
+-- @snippet FU
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+set local role authenticated;
+select public.admin_reveal_phone('<EMPLOYER_ID>', 'follow_up', 'complaint');
+commit;
+```
+
+**HP Pause hiring** (suspend). Stops new posts, new applications and new accepts, and hides their jobs. Confirmed workers keep contact, attendance and payment. Reason: `complaint`, `safety`, `non_payment`, `suspected_fraud`, `other`. The answer says how many workers are confirmed.
+```sql
+-- @snippet HP
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+set local role authenticated;
+select public.admin_set_hiring_pause('<EMPLOYER_ID>', true, 'complaint');
+commit;
+```
+
+**HU Lift the pause**
+```sql
+-- @snippet HU
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+set local role authenticated;
+select public.admin_set_hiring_pause('<EMPLOYER_ID>', false);
+commit;
+```
+
+A job that is itself unsafe is removed with R. Removing releases every worker with no compensation and closes their contact, so phone confirmed workers first.
+
+**Team number ("Call us"):** hidden in the app until `app_config` key `approval`, field `team_phone`, is set. Setting it is a one-line config migration once the founder has the number.

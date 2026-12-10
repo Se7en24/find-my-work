@@ -28,6 +28,7 @@ const sqlAdmin = (s) => psql('set session_replication_role = replica; ' + s, 'su
   await onboard(U.worker, 'Worker', { areaId: 1, radiusKm: 10 });
   await onboard(U.worker2, 'Worker 2', { areaId: 1, radiusKm: 10 });
   psql(`select app_private.set_employer_verified('${U.shop.id}'), app_private.set_employer_verified('${U.pala.id}')`);
+  psql(`update app_private.employer_approval set state = 'approved', decided_at = now() where user_id in ('${U.home.id}', '${U.cafe.id}', '${U.corner.id}')`, 'supabase_admin');    // D30: approved by phone, not met in person
 
   const ids = {};
   async function make(n, title, u, over, after) {
@@ -50,7 +51,7 @@ const sqlAdmin = (s) => psql('set session_replication_role = replica; ' + s, 'su
   await make(8, 'About 21 km away in Pala (absent at 10 km, present at 25 km)', U.pala, { start_at: iso(30 * H), end_at: iso(36 * H), category_slug: 'workshop_assistant' });
   await make(9, 'Same-day work (rescue window for the demo worker)', U.shop, { start_at: iso(5 * H), end_at: iso(11 * H), category_slug: 'loading_unloading' },
     `insert into app_private.rescue_windows(user_id, ist_day, expires_at) select '${U.worker.id}', (start_at at time zone 'Asia/Kolkata')::date, now() + interval '1 day' from public.jobs where id = '$J'`);
-  await make(10, 'Held for review (absent)', U.cafe, { start_at: iso(12 * H), end_at: iso(18 * H) });
+  await make(10, 'Held for review (absent)', U.cafe, { start_at: iso(12 * H), end_at: iso(18 * H) }, `update public.jobs set moderation_status = 'held' where id = '$J'`);
   await make(11, 'Removed by the founder (absent)', U.shop, { start_at: iso(9 * H), end_at: iso(15 * H) }, `update public.jobs set moderation_status = 'removed' where id = '$J'`);
   await make(12, 'Cancelled by the employer (absent)', U.shop, { start_at: iso(9 * H), end_at: iso(15 * H) }, `update public.jobs set status = 'cancelled', cancelled_at = now() where id = '$J'`);
   await make(13, 'Started 10 minutes ago (absent)', U.shop, { start_at: iso(9 * H), end_at: iso(15 * H) }, `update public.jobs set start_at = now() - interval '10 minutes', end_at = now() + interval '4 hours' where id = '$J'`);

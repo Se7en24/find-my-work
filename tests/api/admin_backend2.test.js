@@ -116,6 +116,7 @@ function remint(token, secret, mutate) {            // same session claims, our 
 }
 const totpAge = (t) => { const a = (payloadOf(t).amr || []).find((x) => x.method === 'totp'); return a ? Math.floor(Date.now() / 1000) - a.timestamp : null; };
 
+require('./lib/gate.js').setGate(psql, false);      // D30: this file describes the rules without the approval gate
 (async () => {
   console.log('API contract test (admin backend 2) against ' + K.url);
   const orphans = psql("select id from public.profiles p where display_name like 'Api %' and not exists (select 1 from auth.users u where u.id = p.id)").trim();

@@ -367,3 +367,45 @@ V1 (feed and detail): open, or filled with a free standby place; clear moderatio
 **Results (run on the local stack, 2026-12-09):** pgTAP 20 suites, **2387 tests, all green** (210 = 207). `npm run test:api`: identity 72, post_job 116, admin_backend2 144, slice3_feed 120, slice4_apply 133, slice5a_lifecycle 92 = 677, all green. `test:concurrency:quick` PASS (0 deadlocks). `ci_gate_violations()` zero rows, `gate8.py` OK, `forbid_hosted_commands.py` clean. **Perf (1,000 PERF jobs in the database, 100 sequential HTTP calls):** list_applicants (300 applicants) p50 17.1 / p95 20.6 ms; my_applications (300) p50 13.7 / p95 17.1 ms; my_compensation employer (150 records) p50 22.2 / p95 32.0 ms, 43 KB; worker (120 records) p50 18.1 / p95 23.9 ms, 49 KB; get_job_cancel_preview p50 7.3 / p95 10.0 ms (`node scripts/local/perf_money.js`; PERF rows removed afterwards).
 
 **Not done / honest limits:** edit_job, respond_job_edit, the 12 hour expiry, edit previews and the version conflict (round 2); the app screens (E11 full, E15, E16, K15, E12, Done chip) come next and must exist before real employers meet tier 2 and 3; `my_compensation` is capped at the newest 100 rows per block (no cursor); `my_applications.closed_reason` cannot tell "you cancelled" from "you left standby" (both `withdrew`); the employer "Dispute" and worker "Forgive" buttons stay out (S5a-Q16); the 5a no-push gap (the 7 day and 12 hour deadlines depend on the app being opened) stays until slice 5b; the concurrency harness was run in its quick form only (no full 40-worker run this round) and has no scenario for the new functions; the swap incident for tier 3 still counts in `reputation` (not in the "Cancels late" word); `emergency_claims` counting uses the wall clock (`now()`) while records use the mocked clock, harmless in production.
+
+
+## Employer approval backend 2026-12-10 (D30) and my_applications.was_booked
+
+**Run on the local stack 2026-12-10** (`db reset`, all migrations, local seed): pgTAP 22 suites, **2488 tests, all green** (220 = 89, 230 = 12); `npm run test:api` identity 72, post_job 116, admin_backend2 144, slice3_feed 120, slice4_apply 133, slice5a_lifecycle 92, employer_approval 37 (714), all green; concurrency quick PASS, 0 deadlocks; `ci_gate_violations()` empty, gate 8, hosted-command check and release manifest check pass. Not run: the admin browser tests, the app tests, the perf scripts, the full concurrency run.
+
+**Existing tests changed:** the header runs suites up to 210 with the gate OFF (suite 220 turns it on), as do the five older API tests (`tests/api/lib/gate.js`); 060 (`approval` in the public config), 140 (two more readers of sealed addresses: the approval page and the owner's own details), 150 (25 `admin_` functions), 160 (dashboard key, queue ordered by submission), 180 and slice 4 API (`was_booked`), 190 (its scan skips the employer's own approval block).
+
+**Also fixed, slice 5a** (`20261202000500_s5a_review_scope`, test 230 written first and failing 7 of 12): an emergency whole-job review matched every flagged record of the job, including one belonging to an earlier emergency removal still under review. It now excludes those.
+
+Migrations: `20261202000100_s30_approval_core`, `..200_s30_employer`, `..300_s30_admin`, `..400_s30_hiring_pause`, `..500_s5a_review_scope`, `..900_s30_require_approval_on` (switches `approval.required` on and `jobs.first_job_review` off; hold it back until the screens exist, or set both back to roll back).
+
+States: `waiting`, `approved`, `rejected`, `recheck`, `recheck_rejected`. A hiring pause is a separate yes or no. Approval is separate from `verification_level`.
+
+| Employer call | Request | Response | Errors |
+|---|---|---|---|
+| `get_me` | | `employer.approval: {required, state, reason_code, can_resubmit, can_post, hiring_paused, submitted_at, due_at, call_attempts, last_call_attempt_at}`; `submitted_at, due_at` only in waiting and recheck; `can_post` ignores money owed (`posting_blocked` still says that) | |
+| `get_public_config` | | adds `approval: {required, team_phone, open, close, days}` (days are ISO, 1 = Monday) | |
+| `post_job` | | order: replay, pause, approval, money owed | 403 `HIRING_PAUSED`; 403 `EMPLOYER_NOT_APPROVED`, hint = state |
+| `upsert_employer_profile` (same 6 args) | replaces all fields; null area keeps the current one when approved | `{ok, approval_state, staged, changed_fields}`; `changed_fields` from `name, business_type, address, place` (area counts as address) | 429 `RATE_LIMITED` (10 a day); `{ok:false, code:'TEXT_REJECTED'}` |
+| `get_my_hiring_details()` | owner only | `{ok, approval_state, current:{business_name, business_type, area_id, lat, lng, address_text}, pending: same or null, changed_fields}` | 412 `NEEDS_SETUP` |
+| `request_employer_review()` | "Send again" | `{ok, approval_state, changed}` | 409 `INVALID_STATE` (approved); 403 `REVIEW_NOT_ALLOWED` (final reason or 3 refusals); 429 (3 a day) |
+| `withdraw_employer_change()` | "Use my old details" | `{ok, approval_state, changed}` | 412 `NEEDS_SETUP` |
+| `decide_application` accept | | | 403 `HIRING_PAUSED` (reject still works) |
+| `my_applications` | | item adds `was_booked` (26 keys): Confirmed when it ended; false for pending and standby | |
+
+| Admin call (aal2) | Request | Response | Errors |
+|---|---|---|---|
+| `admin_list_employers_to_verify(p_limit, p_cursor, p_filter)` | filter null (waiting + recheck), `new`, `changed`, `no_answer`, `rejected`; longest waiting first | item: previous keys plus `new_business_name, contact_name, kind (new or change), approval_state, reason_code, submitted_at, due_at, late, details_version, call_attempts, last_call_attempt_at, hiring_paused` | 422 `INVALID_FILTER`, `INVALID_LIMIT`, `INVALID_CURSOR` |
+| `admin_get_employer_review(p_employer_id)` | fresh code, audited `view_employer_review`, 120 an hour | `{ok, employer_id, approval_state, details_version, reason_code, submitted_at, due_at, verification_level, hiring_paused, pause_reason, contact_name, signed_up_at, phone_masked, current:{business_name, business_type, area_id, area_name, lat, lng, address_text}, pending: same or null, changed_fields, pin_moved_m, live_jobs, confirmed_workers, call_attempts, last_call_attempt_at, history:[{decision, reason_code, at}]}` | 404 `NOT_FOUND` |
+| `admin_approve_employer(p_employer_id, p_details_version, p_note)` | fresh code, audited `approve_employer` | `{ok, employer_id, approval_state, changed}` | 409 `STALE_DETAILS`; 422 `INVALID_NOTE` |
+| `admin_reject_employer(p_employer_id, p_reason_code, p_note, p_details_version default null)` | codes `wrong_details, wrong_place, cannot_confirm_business, unsuitable_business, duplicate_account, other` (`not_met` kept) | `{ok, employer_id, rejected, approval_state}` | 409 `INVALID_STATE` (approved with no change), `STALE_DETAILS` |
+| `admin_log_call_attempt(p_employer_id)` | audited `call_attempt`, no fresh code | `{ok, employer_id, call_attempts}` | 409 `INVALID_STATE` (not waiting or recheck) |
+| `admin_set_hiring_pause(p_employer_id, p_paused, p_reason_code, p_note)` | fresh code, audited `pause_hiring` / `unpause_hiring`; reason `complaint, safety, non_payment, suspected_fraud, other` when pausing | `{ok, employer_id, hiring_paused, changed, live_jobs, confirmed_workers}` | 422 `INVALID_REASON` |
+| `admin_reveal_phone(p_employer_id, p_purpose, p_reason_code default null)` | `verify` (waiting or rejected, not verified), `recheck` (open change), `follow_up` (anyone, reason `complaint, payment, safety, other`) | `{ok, employer_id, phone}` | 409 `INVALID_STATE`; 422 `INVALID_PURPOSE`, `INVALID_REASON` |
+| `admin_dashboard_counts` | | adds `employers_late`; `employers_waiting` counts new and changed; `oldest_employer_wait_at` is the oldest submission | |
+| `admin_list_held_jobs` | | item adds `employer_approval_state` | |
+| `admin_approve_job` | | | 409 `INVALID_STATE` hint `employer_not_approved` (waiting or rejected employer) |
+
+**Rules in code:** pin move counts above 100 m from the approved pin; name ignores case and extra spaces; address ignores case and spaces. A staged change leaves the live profile untouched, so no reader changed. With the gate on, releasing a text-screen hold no longer publishes an exact pin; the first completed job with an attending worker ends the new-employer rules (tier `established`, exact pin for a business).
+
+**Known limits:** a paused employer's open jobs are hidden from the feed, detail and apply, but a direct table read of `jobs` by a signed-in client still returns them. No push or SMS: the app learns the result from `get_me`. Public holidays are not in the one-day promise. An approved or withdrawn change keeps no copy of the proposed values. Moving a job's place during a re-check is blocked only once `edit_job` exists (slice 5a round 2 must check `employer_state`).

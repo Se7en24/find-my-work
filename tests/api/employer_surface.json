@@ -16,6 +16,13 @@
     "any cancel tier number of another party, the emergency flag of a worker"
   ],
   "rpcs": {
+    "admin_approve_employer": { "employer": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 220)" },
+    "admin_get_employer_review": { "employer": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 220)" },
+    "admin_log_call_attempt": { "employer": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 220)" },
+    "admin_set_hiring_pause": { "employer": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 220)" },
+    "get_my_hiring_details": { "employer": "exempt", "why": "own employer details only (the caller reads their own address and pin); no other user data" },
+    "request_employer_review": { "employer": "exempt", "why": "own approval write; the answer is a state code" },
+    "withdraw_employer_change": { "employer": "exempt", "why": "own approval write; the answer is a state code" },
     "accept_terms": {
       "employer": "exempt",
       "why": "no list or other user data in the answer: own consent write; no job or employer data in the answer"

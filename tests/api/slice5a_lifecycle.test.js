@@ -107,6 +107,7 @@ const Wk = async (label, tok, fn, args) => { const r = await rpc(fn, tok, args |
 const shift = (jobId, startSql, endSql) => psql(`set session_replication_role = replica; update public.jobs set start_at = ${startSql}, end_at = ${endSql} where id = '${jobId}'`, 'supabase_admin');
 const sqlq = (q) => psql(q).trim();
 
+require('./lib/gate.js').setGate(psql, false);      // D30: this file describes the rules without the approval gate
 (async () => {
   console.log('API contract test (slice 5a round 1: money, cancel preview, completion, founder review) against ' + K.url);
   const orphans = psql("select id from public.profiles p where display_name like 'Api %' and not exists (select 1 from auth.users u where u.id = p.id)").trim();
