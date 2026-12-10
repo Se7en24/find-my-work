@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/hiring.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../app/session.dart';
@@ -22,6 +23,7 @@ import '../../widgets/fmw_snackbar.dart';
 import '../../widgets/fmw_top_bar.dart';
 import '../../widgets/leave_dialog.dart';
 import '../../widgets/screen_frame.dart';
+import '../employer/approval/approval_text.dart';
 
 /// Me tab, shared by both spaces, on real data (get_me). It holds the one
 /// switch control of the app (D19), the profile summary and Log out. In debug
@@ -151,6 +153,13 @@ class MeScreen extends ConsumerWidget {
             child: Column(
               children: [
                 if (!seeker && me?.employer != null) ...[
+                  _Row(
+                    icon: FmwIcons.me,
+                    title: l.hiringDetailsTitle,
+                    subtitle: hiringStatusWord(l, ref.watch(hiringGateProvider)),
+                    onTap: () => context.push(Routes.hiringDetails),
+                  ),
+                  const _Rule(),
                   _Row(
                     icon: FmwIcons.rupee,
                     title: l.compMeTitle,

@@ -235,6 +235,7 @@ class MyApplication {
     this.compensationInr,
     this.rescueDay,
     this.closedReason,
+    this.wasBooked = false,
   });
 
   final String id;
@@ -285,11 +286,9 @@ class MyApplication {
   /// Money is owed to this worker for this job and not yet settled.
   bool get isOwed => compensationStatus?.isOpen ?? false;
 
-  /// The server only gives a booked worker a rescue day, an amount or a review,
-  /// or a confirmation tap: for a job cancelled well ahead nothing else tells a
-  /// booked worker from a backup.
-  bool get wasBooked =>
-      rescueDay != null || compensationStatus != null || confirmedAt != null || closedReason == ClosedReason.removed;
+  /// The server's flag: this worker was Confirmed when the booking ended (false
+  /// for a pending or standby application).
+  final bool wasBooked;
 
   bool get isAccepted => status == AppStatus.accepted || status == AppStatus.attended;
 
@@ -338,6 +337,7 @@ class MyApplication {
       compensationInr: _int(j['compensation_inr']),
       rescueDay: _text(j['rescue_day']),
       closedReason: ClosedReason.parse(j['closed_reason']),
+      wasBooked: j['was_booked'] == true,
     );
   }
 
@@ -378,6 +378,7 @@ class MyApplication {
     'compensation_inr': compensationInr,
     'rescue_day': rescueDay,
     'closed_reason': closedReason?.wire,
+    'was_booked': wasBooked,
   };
 }
 

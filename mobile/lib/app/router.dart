@@ -14,6 +14,8 @@ import '../features/auth/splash_screen.dart';
 import '../features/auth/under18_screen.dart';
 import '../features/auth/welcome_screen.dart';
 import '../features/employer/applicants_screen.dart';
+import '../features/employer/approval/approval_sent_screen.dart';
+import '../features/employer/approval/hiring_details_screen.dart';
 import '../features/employer/attendance_screen.dart';
 import '../features/employer/owed_blocked.dart';
 import '../features/employer/owed_screen.dart';
@@ -63,6 +65,8 @@ abstract final class Routes {
   static const employerAlerts = '/employer/alerts';
   static const employerMe = '/employer/me';
   static const owed = '/employer/owed';
+  static const approvalSent = '/employer/approval';
+  static const hiringDetails = '/employer/details';
   // Sign in and sign up
   static const splash = '/splash';
   static const welcome = '/welcome';
@@ -97,6 +101,8 @@ abstract final class Routes {
     postHeld,
     postBlocked,
     owed,
+    approvalSent,
+    hiringDetails,
   };
 
   /// One of my applications (K09).
@@ -266,6 +272,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.postBlocked,
         builder: (_, state) => PostBlockedScreen(hintTotal: state.extra is int ? state.extra! as int : null),
+      ),
+      GoRoute(
+        path: Routes.approvalSent,
+        builder: (_, _) => const SecureScreen(child: ApprovalSentScreen()),
+      ),
+      GoRoute(
+        path: Routes.hiringDetails,
+        builder: (_, _) => const SecureScreen(child: HiringDetailsScreen()),
       ),
       GoRoute(
         path: Routes.owed,

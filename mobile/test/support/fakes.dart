@@ -103,6 +103,53 @@ class FakeBackend implements AuthRepository, IdentityApi {
   bool get hasSession => _signedIn;
 
   @override
+  String? ownPhone = '+919876543210';
+
+  // The approval gate (D30)
+  HiringDetails hiringDetails = const HiringDetails(
+    current: HiringValues(
+      businessName: 'Hotel Anand',
+      type: EmployerType.restaurant,
+      addressText: 'Main Road, near the bus stand',
+      point: GeoPoint(9.5916, 76.5222),
+      areaId: 1,
+    ),
+  );
+  ApiError? detailsError;
+  ApiError? updateError;
+  ApiError? reviewError;
+  ApiError? withdrawChangeError;
+  HiringSaveResult saveResult = const HiringSaveResult(state: ApprovalState.approved);
+  HiringUpdate? lastUpdate;
+
+  @override
+  Future<HiringDetails> getMyHiringDetails() async {
+    calls.add('getMyHiringDetails');
+    if (detailsError != null) throw detailsError!;
+    return hiringDetails;
+  }
+
+  @override
+  Future<HiringSaveResult> updateHiringDetails(HiringUpdate update) async {
+    calls.add('updateHiringDetails');
+    lastUpdate = update;
+    if (updateError != null) throw updateError!;
+    return saveResult;
+  }
+
+  @override
+  Future<void> requestEmployerReview() async {
+    calls.add('requestEmployerReview');
+    if (reviewError != null) throw reviewError!;
+  }
+
+  @override
+  Future<void> withdrawEmployerChange() async {
+    calls.add('withdrawEmployerChange');
+    if (withdrawChangeError != null) throw withdrawChangeError!;
+  }
+
+  @override
   Stream<void> get sessionEnded => _ended.stream;
 
   @override
@@ -139,8 +186,14 @@ class FakeBackend implements AuthRepository, IdentityApi {
   }
 
   @override
-  Future<PublicConfig> getPublicConfig() async =>
-      const PublicConfig(termsVersion: '0.1', privacyVersion: '0.1', bounds: PilotBounds.fallback);
+  Future<PublicConfig> getPublicConfig() async => PublicConfig(
+    termsVersion: '0.1',
+    privacyVersion: '0.1',
+    bounds: PilotBounds.fallback,
+    approval: approvalConfig,
+  );
+
+  ApprovalConfig approvalConfig = const ApprovalConfig();
 
   @override
   Future<void> acceptTerms({required String termsVersion, required String privacyVersion}) async {

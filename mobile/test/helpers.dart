@@ -9,6 +9,8 @@ import 'package:find_my_work/app/work_providers.dart';
 import 'package:find_my_work/core/crash_reporter.dart';
 import 'package:find_my_work/core/mode.dart';
 import 'package:find_my_work/core/theme.dart';
+import 'package:find_my_work/data/employer/draft_store.dart';
+import 'package:find_my_work/data/work/local_stores.dart';
 import 'package:find_my_work/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -56,6 +58,8 @@ Future<ProviderContainer> pumpApp(
   TestClock? clock,
   CrashReporter? reporter,
   bool settle = true,
+  PostDraftStore? drafts,
+  SeenFlags? seen,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -75,6 +79,8 @@ Future<ProviderContainer> pumpApp(
       contactLauncherProvider.overrideWithValue(launcher ?? FakeLauncher()),
       myJobsCacheProvider.overrideWithValue(myJobsCache ?? MemoryMyJobsCache()),
       authRepositoryProvider.overrideWithValue(fake),
+      if (drafts != null) postDraftStoreProvider.overrideWithValue(drafts),
+      if (seen != null) seenFlagsProvider.overrideWithValue(seen),
       identityApiProvider.overrideWithValue(fake),
       employerJobsApiProvider.overrideWithValue(jobs ?? FakeEmployerJobs()),
       if (clock != null) clockProvider.overrideWithValue(clock.call),

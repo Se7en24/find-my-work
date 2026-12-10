@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/crash_reporter.dart';
 import '../core/mode.dart';
 import '../core/safe_report.dart';
+import '../data/employer/draft_store.dart';
 import '../data/feed/feed_cache.dart';
 import '../data/identity/api_error.dart';
 import '../data/identity/models.dart';
@@ -40,6 +41,9 @@ final myJobsCacheProvider = Provider<MyJobsCache>((ref) => const NoMyJobsCache()
 
 /// "Already seen" marks per user (first-time lines).
 final seenFlagsProvider = Provider<SeenFlags>((ref) => MemorySeenFlags());
+
+/// The one post draft kept between app starts. main() gives it a file.
+final postDraftStoreProvider = Provider<PostDraftStore>((ref) => const NoPostDraftStore());
 
 final publicConfigProvider = FutureProvider<PublicConfig>((ref) => ref.watch(identityApiProvider).getPublicConfig());
 final areasProvider = FutureProvider<List<Area>>((ref) => ref.watch(identityApiProvider).getAreas());
@@ -138,6 +142,7 @@ class SessionController extends Notifier<SessionState> {
     ref.invalidate(loginFlowProvider);
     unawaited(ref.read(feedCacheProvider).clear());
     unawaited(ref.read(myJobsCacheProvider).clear());
+    unawaited(ref.read(postDraftStoreProvider).clear());
   }
 
   /// Instant switch to a space that already exists (S1-31). The UI changes at

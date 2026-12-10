@@ -73,6 +73,13 @@ class SupabaseBackend implements AuthRepository, IdentityApi {
       .map((_) {});
 
   @override
+  String? get ownPhone {
+    final phone = _client.auth.currentUser?.phone;
+    if (phone == null || phone.isEmpty) return null;
+    return phone.startsWith('+') ? phone : '+$phone';
+  }
+
+  @override
   Future<void> requestCode(String phoneE164) async {
     try {
       await _auth.signInWithOtp(phone: phoneE164);
@@ -179,6 +186,37 @@ class SupabaseBackend implements AuthRepository, IdentityApi {
       },
     };
     return _result(await _rpc('setup_space', {'p_mode': i.mode.wire, 'p_details': details}));
+  }
+
+  @override
+  Future<HiringDetails> getMyHiringDetails() async =>
+      HiringDetails.fromJson(await _rpc('get_my_hiring_details')) ?? (throw const ApiError(ApiErrorCode.unknown));
+
+  @override
+  Future<HiringSaveResult> updateHiringDetails(HiringUpdate u) async {
+    final r = await _rpc('upsert_employer_profile', {
+      'p_business_name': u.businessName,
+      'p_business_type': u.type.wire,
+      'p_address_text': u.addressText,
+      'p_lat': u.point.lat,
+      'p_lng': u.point.lng,
+      'p_area_id': u.areaId,
+    });
+    if (r['ok'] != true) {
+      if (r['code'] == 'TEXT_REJECTED') return const HiringSaveResult(textRejected: true);
+      throw const ApiError(ApiErrorCode.unknown);
+    }
+    return HiringSaveResult(state: ApprovalState.parse(r['approval_state']), staged: r['staged'] == true);
+  }
+
+  @override
+  Future<void> requestEmployerReview() async {
+    await _rpc('request_employer_review');
+  }
+
+  @override
+  Future<void> withdrawEmployerChange() async {
+    await _rpc('withdraw_employer_change');
   }
 
   @override

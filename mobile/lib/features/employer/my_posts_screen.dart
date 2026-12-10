@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/employer_providers.dart';
+import '../../app/hiring.dart';
 import '../../app/session.dart';
 import '../../app/work_providers.dart';
 import '../../app/router.dart';
@@ -29,6 +30,7 @@ import '../../widgets/status_banner.dart';
 import '../../widgets/visible_refresh.dart';
 import '../../widgets/when_text.dart';
 import '../auth/error_text.dart';
+import 'approval/hiring_status_card.dart';
 import 'post/post_logic.dart';
 import 'post/post_widgets.dart';
 import 'post_moment.dart';
@@ -54,6 +56,10 @@ class _MyPostsScreenState extends ConsumerState<MyPostsScreen> {
     if (!mounted) return;
     await ref.read(waitingCountsProvider.notifier).refresh(ref.read(myPostsProvider).posts ?? const []);
     if (mounted) await ref.read(compensationProvider.notifier).refresh();
+    // The call is the notice: read the approval status again (on open, return, pull down, every minute).
+    if (mounted && ref.read(hiringApprovalProvider) != null) {
+      await ref.read(sessionProvider.notifier).refresh().catchError((Object _) {});
+    }
   }
 
   List<MyPost> _inSegment(List<MyPost> all, Map<String, ApplicantJob> headers) {
@@ -96,11 +102,26 @@ class _MyPostsScreenState extends ConsumerState<MyPostsScreen> {
     } else if (posts == null) {
       body = const _LoadingList();
     } else if (posts.isEmpty && s.error == null) {
-      body = EmptyState(
+      final closed = ref.watch(hiringGateProvider) != HiringGate.open;
+      final empty = EmptyState(
         title: l.myPostsEmptyTitle,
         body: l.myPostsEmptyBody,
-        actionLabel: l.myPostsEmptyCta,
+        actionLabel: closed ? l.approvalWriteJob : l.myPostsEmptyCta,
         onAction: () => context.go(Routes.post),
+      );
+      // The status card sits above the empty state and scrolls with it.
+      body = RefreshIndicator(
+        onRefresh: _refresh,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            const SliverPadding(
+              padding: EdgeInsets.fromLTRB(FmwSizes.screenMargin, FmwSpacing.s2, FmwSizes.screenMargin, 0),
+              sliver: SliverToBoxAdapter(child: HiringStatusCard()),
+            ),
+            SliverFillRemaining(hasScrollBody: false, child: empty),
+          ],
+        ),
       );
     } else {
       final headers = ref.watch(postHeadersProvider);
@@ -116,6 +137,7 @@ class _MyPostsScreenState extends ConsumerState<MyPostsScreen> {
             FmwSpacing.s6,
           ),
           children: [
+            const HiringStatusCard(),
             AttentionStrip(posts: posts, headers: headers),
             if (s.error != null) ...[
               StatusBanner(

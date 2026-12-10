@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/hiring.dart';
+import '../../app/router.dart';
 import '../../app/session.dart';
 import '../../core/mode.dart';
 import '../../data/identity/api_error.dart';
@@ -79,14 +81,17 @@ class OnboardingProfileScreen extends ConsumerWidget {
         ),
       );
     }
+    final gated = ref.watch(publicConfigProvider).value?.approval.required ?? false;
     return EmployerProfileForm(
       title: l.employerProfileTitle,
-      submitLabel: l.commonContinue,
+      submitLabel: gated ? l.approvalSend : l.commonContinue,
       onBack: () => context.pop(),
       onSystemBack: leave,
       onSubmit: (v) async {
         final areas = ref.read(areasProvider).value ?? const <Area>[];
-        return _finish(
+        final router = GoRouter.of(context);
+        final container = ProviderScope.containerOf(context, listen: false);
+        final result = await _finish(
           ref,
           OnboardingInput(
             mode: AppMode.employer,
@@ -99,6 +104,11 @@ class OnboardingProfileScreen extends ConsumerWidget {
             addressText: v.address,
           ),
         );
+        // E20 once: the details are with the team.
+        if (result == WriteResult.ok && hiringGateOf(container.read(hiringApprovalProvider)) == HiringGate.waiting) {
+          router.go(Routes.approvalSent);
+        }
+        return result;
       },
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/hiring.dart';
 import '../../app/router.dart';
 import '../../app/session.dart';
 import '../../core/mode.dart';
@@ -26,6 +27,7 @@ class SetupScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final session = ref.read(sessionProvider.notifier);
+    final container = ProviderScope.containerOf(context, listen: false);
     WriteResult r;
     try {
       r = await ref.read(identityApiProvider).setupSpace(input);
@@ -38,7 +40,8 @@ class SetupScreen extends ConsumerWidget {
     }
     if (r != WriteResult.ok) return r;
     await session.spaceSetUp(mode);
-    if (context.mounted) context.go(Routes.homeFor(mode));
+    final waiting = mode == AppMode.employer && hiringGateOf(container.read(hiringApprovalProvider)) == HiringGate.waiting;
+    if (context.mounted) context.go(waiting ? Routes.approvalSent : Routes.homeFor(mode));
     showFmwSnackOn(messenger, mode == AppMode.employer ? l.setupSavedHiring : l.setupSavedFinding);
     return r;
   }
@@ -73,10 +76,11 @@ class SetupScreen extends ConsumerWidget {
         ),
       );
     }
+    final gated = ref.watch(publicConfigProvider).value?.approval.required ?? false;
     return EmployerProfileForm(
       title: l.setupTitleHiring,
       intro: l.setupSavedLine,
-      submitLabel: l.setupSave,
+      submitLabel: gated ? l.approvalSend : l.setupSave,
       onBack: leave,
       onSystemBack: leave,
       onSubmit: (v) {

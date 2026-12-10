@@ -2956,7 +2956,7 @@ abstract class AppLocalizations {
   /// No description provided for @heldBody.
   ///
   /// In en, this message translates to:
-  /// **'We check the first job of every new employer before workers see it. Your job is saved.'**
+  /// **'We are checking this job before workers see it. Your job is saved.'**
   String get heldBody;
 
   /// No description provided for @heldUsually.
@@ -6246,6 +6246,450 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}, {mark}, selected'**
   String attChoiceSelected(String name, String mark);
+
+  /// No description provided for @approvalSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send for checking'**
+  String get approvalSend;
+
+  /// No description provided for @approvalSendAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again'**
+  String get approvalSendAgain;
+
+  /// No description provided for @approvalStatusWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get approvalStatusWaiting;
+
+  /// No description provided for @approvalStatusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not approved'**
+  String get approvalStatusRejected;
+
+  /// No description provided for @approvalStatusRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking'**
+  String get approvalStatusRecheck;
+
+  /// No description provided for @approvalStatusRecheckRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Change not approved'**
+  String get approvalStatusRecheckRejected;
+
+  /// No description provided for @approvalStatusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get approvalStatusPaused;
+
+  /// No description provided for @approvalWaitingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for verification by our team'**
+  String get approvalWaitingTitle;
+
+  /// No description provided for @approvalWaitingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We will call {phone} within one working day.'**
+  String approvalWaitingBody(String phone);
+
+  /// No description provided for @approvalWaitingBodyNoPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'We will call you within one working day.'**
+  String get approvalWaitingBodyNoPhone;
+
+  /// No description provided for @approvalHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Our hours: {hours}.'**
+  String approvalHours(String hours);
+
+  /// No description provided for @approvalHoursValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}, {open} to {close}'**
+  String approvalHoursValue(String days, String open, String close);
+
+  /// No description provided for @approvalDaysRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} to {last}'**
+  String approvalDaysRange(String first, String last);
+
+  /// No description provided for @approvalListJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, {next}'**
+  String approvalListJoin(String first, String next);
+
+  /// No description provided for @approvalAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'On the call we ask what work you hire for and where your place is.'**
+  String get approvalAsk;
+
+  /// No description provided for @approvalAskHome.
+  ///
+  /// In en, this message translates to:
+  /// **'On the call we ask what help you need and where your home is.'**
+  String get approvalAskHome;
+
+  /// No description provided for @approvalNoId.
+  ///
+  /// In en, this message translates to:
+  /// **'We never ask for ID or Aadhaar.'**
+  String get approvalNoId;
+
+  /// No description provided for @approvalWriteNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a job now'**
+  String get approvalWriteNow;
+
+  /// No description provided for @approvalGoPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to my posts'**
+  String get approvalGoPosts;
+
+  /// No description provided for @approvalWriteJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a job'**
+  String get approvalWriteJob;
+
+  /// No description provided for @approvalCardWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'You can post after our team approves you.'**
+  String get approvalCardWaiting;
+
+  /// No description provided for @approvalMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'We called but could not reach you. We will try again.'**
+  String get approvalMissed;
+
+  /// No description provided for @approvalMissedCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Or call us.'**
+  String get approvalMissedCall;
+
+  /// No description provided for @approvalLate.
+  ///
+  /// In en, this message translates to:
+  /// **'This is taking longer than we said.'**
+  String get approvalLate;
+
+  /// No description provided for @approvalCallUs.
+  ///
+  /// In en, this message translates to:
+  /// **'Call us'**
+  String get approvalCallUs;
+
+  /// No description provided for @approvalCallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone could not open the dialler.'**
+  String get approvalCallFailed;
+
+  /// No description provided for @approvalApprovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You are approved'**
+  String get approvalApprovedTitle;
+
+  /// No description provided for @approvalApprovedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can post jobs now.'**
+  String get approvalApprovedBody;
+
+  /// No description provided for @approvalOpenDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Open my draft'**
+  String get approvalOpenDraft;
+
+  /// No description provided for @approvalDraftBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'You can write your job now. You can post it after approval.'**
+  String get approvalDraftBanner;
+
+  /// No description provided for @approvalPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get approvalPreview;
+
+  /// No description provided for @approvalPostReason.
+  ///
+  /// In en, this message translates to:
+  /// **'You can post after our team approves you.'**
+  String get approvalPostReason;
+
+  /// No description provided for @approvalDraftDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get approvalDraftDone;
+
+  /// No description provided for @approvalDraftSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft saved on this phone.'**
+  String get approvalDraftSaved;
+
+  /// No description provided for @approvalRejectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not approve you yet'**
+  String get approvalRejectedTitle;
+
+  /// No description provided for @approvalRejectedFinalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not approve this account'**
+  String get approvalRejectedFinalTitle;
+
+  /// No description provided for @approvalReasonDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Some of your details did not match what we heard.'**
+  String get approvalReasonDetails;
+
+  /// No description provided for @approvalReasonPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not find your place at the pin. Check the pin and address.'**
+  String get approvalReasonPlace;
+
+  /// No description provided for @approvalReasonConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not confirm your business. Check your details.'**
+  String get approvalReasonConfirm;
+
+  /// No description provided for @approvalReasonConfirmHome.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not confirm your home. Check your details.'**
+  String get approvalReasonConfirmHome;
+
+  /// No description provided for @approvalReasonWork.
+  ///
+  /// In en, this message translates to:
+  /// **'We cannot list this kind of work.'**
+  String get approvalReasonWork;
+
+  /// No description provided for @approvalReasonDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have another account.'**
+  String get approvalReasonDuplicate;
+
+  /// No description provided for @approvalReasonOtherCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call us to find out what to fix.'**
+  String get approvalReasonOtherCall;
+
+  /// No description provided for @approvalReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your details and send them again.'**
+  String get approvalReasonOther;
+
+  /// No description provided for @approvalFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix details'**
+  String get approvalFix;
+
+  /// No description provided for @approvalEditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing your name, kind or place pauses posting until we check it.'**
+  String get approvalEditNote;
+
+  /// No description provided for @approvalNoteReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Our team calls you before you can post.'**
+  String get approvalNoteReview;
+
+  /// No description provided for @approvalWarnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting will pause'**
+  String get approvalWarnTitle;
+
+  /// No description provided for @approvalWarnChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'You changed: {fields}.'**
+  String approvalWarnChanged(String fields);
+
+  /// No description provided for @approvalFieldName.
+  ///
+  /// In en, this message translates to:
+  /// **'name'**
+  String get approvalFieldName;
+
+  /// No description provided for @approvalFieldKind.
+  ///
+  /// In en, this message translates to:
+  /// **'kind'**
+  String get approvalFieldKind;
+
+  /// No description provided for @approvalFieldPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'place'**
+  String get approvalFieldPlace;
+
+  /// No description provided for @approvalWarnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We will call you to check. Until then you cannot post new jobs.'**
+  String get approvalWarnBody;
+
+  /// No description provided for @approvalWarnJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'Your jobs and booked workers stay as they are.'**
+  String get approvalWarnJobs;
+
+  /// No description provided for @approvalWarnKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get approvalWarnKeep;
+
+  /// No description provided for @approvalWarnSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and pause posting'**
+  String get approvalWarnSave;
+
+  /// No description provided for @approvalRecheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your new details'**
+  String get approvalRecheckTitle;
+
+  /// No description provided for @approvalRecheckBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We will call {phone} within one working day. Your jobs stay as they are.'**
+  String approvalRecheckBody(String phone);
+
+  /// No description provided for @approvalRecheckBodyNoPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'We will call you within one working day. Your jobs stay as they are.'**
+  String get approvalRecheckBodyNoPhone;
+
+  /// No description provided for @approvalOldShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Workers still see your old details.'**
+  String get approvalOldShown;
+
+  /// No description provided for @approvalRecheckRejectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not approve your change'**
+  String get approvalRecheckRejectedTitle;
+
+  /// No description provided for @approvalUseOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Use my old details'**
+  String get approvalUseOld;
+
+  /// No description provided for @approvalUsedOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Your old details are back. You can post now.'**
+  String get approvalUsedOld;
+
+  /// No description provided for @approvalUsedOldPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Your old details are back.'**
+  String get approvalUsedOldPlain;
+
+  /// No description provided for @hiringPausedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hiring is paused'**
+  String get hiringPausedTitle;
+
+  /// No description provided for @hiringPausedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot post jobs or accept workers right now.'**
+  String get hiringPausedBody;
+
+  /// No description provided for @hiringPausedKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Your booked workers, attendance and payments work as before.'**
+  String get hiringPausedKept;
+
+  /// No description provided for @hiringPostReasonPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Hiring is paused. You cannot post right now.'**
+  String get hiringPostReasonPaused;
+
+  /// No description provided for @hiringAcceptPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Hiring is paused. You cannot accept workers right now.'**
+  String get hiringAcceptPaused;
+
+  /// No description provided for @hiringDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hiring details'**
+  String get hiringDetailsTitle;
+
+  /// No description provided for @hiringDetailsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get hiringDetailsSave;
+
+  /// No description provided for @hiringDetailsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Details saved.'**
+  String get hiringDetailsSaved;
+
+  /// No description provided for @hiringDetailsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load your details.'**
+  String get hiringDetailsLoadError;
+
+  /// No description provided for @approvalExpoFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Workers see an area until your first job is done.'**
+  String get approvalExpoFirst;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

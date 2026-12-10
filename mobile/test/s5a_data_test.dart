@@ -76,6 +76,7 @@ Map<String, dynamic> wireApp(Map<String, dynamic> extra) => {
   'closed_automatically': false,
   'rescue_day': '2026-11-23',
   'closed_reason': 'job_cancelled',
+  'was_booked': true,
   ...extra,
 };
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/employer_providers.dart';
+import '../../app/hiring.dart';
 import '../../app/router.dart';
 import '../../app/session.dart';
 import '../../core/app_config.dart';
@@ -232,13 +233,15 @@ class _PostScreenState extends ConsumerState<PostScreen> {
     final areas = ref.watch(areasProvider).value ?? const <Area>[];
     final now = ref.watch(clockProvider)().toUtc();
     final household = employer?.isHousehold ?? false;
+    final gate = ref.watch(hiringGateProvider);
 
     ref.listen<int>(postDraftProvider.select((s) => s.epoch), (prev, next) {
       _loadControllers(ref.read(postDraftProvider));
       if (_scroll.hasClients) _scroll.jumpTo(0);
+      final draft = ref.read(postDraftProvider);
       setState(() {
-        _detailsOpen = false;
-        _draftBack = false;
+        _detailsOpen = draft.restored && (draft.openDetails || draft.descriptionTouched || draft.reqs.isNotEmpty);
+        _draftBack = draft.restored;
       });
     });
     // A server answer that marks fields: bring the first one into view.
@@ -289,6 +292,13 @@ class _PostScreenState extends ConsumerState<PostScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (gate != HiringGate.open) ...[
+              StatusBanner(
+                message: gate == HiringGate.paused ? l.hiringPostReasonPaused : l.approvalDraftBanner,
+                kind: StatusBannerKind.info,
+              ),
+              const SizedBox(height: FmwSpacing.s3),
+            ],
             if (d.banner != null) ...[StatusBanner(message: d.banner!), const SizedBox(height: FmwSpacing.s3)],
             if (fixCount > 0) ...[StatusBanner(message: l.postFixCount(fixCount)), const SizedBox(height: FmwSpacing.s3)],
             if (_draftBack) ...[
@@ -669,7 +679,12 @@ class _PostScreenState extends ConsumerState<PostScreen> {
                     Text(
                       privatePlace
                           ? l.postExpoApprox
-                          : (d.publishesExact(employer) ? l.postExpoExact : l.postExpoFirst),
+                          : (d.publishesExact(employer)
+                                ? l.postExpoExact
+                                // With the approval gate the exact place comes after a first finished job (D30).
+                                : (employer.approval?.required ?? false)
+                                ? l.approvalExpoFirst
+                                : l.postExpoFirst),
                       style: FmwType.secondary,
                     ),
                   if (d.place == PlaceChoice.saved) ...[
@@ -743,7 +758,7 @@ class _PostScreenState extends ConsumerState<PostScreen> {
               ),
             ),
             const SizedBox(height: FmwSpacing.s6),
-            FmwButton(label: l.postPreview, onPressed: () => _preview(l)),
+            FmwButton(label: gate == HiringGate.open ? l.postPreview : l.approvalPreview, onPressed: () => _preview(l)),
           ],
         ),
       ),

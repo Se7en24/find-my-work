@@ -37,6 +37,7 @@ MyApplication testApp({
   int? compAmount,
   String? rescueDay,
   String? compensationId,
+  bool? wasBooked,
 }) {
   final start = feedAt(startHours);
   final end = start.add(Duration(minutes: (lengthHours * 60).round()));
@@ -91,6 +92,8 @@ MyApplication testApp({
     compensationInr: compAmount,
     rescueDay: rescueDay,
     compensationId: compensationId,
+    wasBooked:
+        wasBooked ?? (rescueDay != null || compState != null || confirmedAt != null || closedReason == ClosedReason.removed),
   );
 }
 

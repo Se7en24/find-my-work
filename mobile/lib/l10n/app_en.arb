@@ -1038,7 +1038,7 @@
   "postedAnother": "Post another job",
   "postedSpoken": "Job posted.",
   "heldTitle": "We are checking your job",
-  "heldBody": "We check the first job of every new employer before workers see it. Your job is saved.",
+  "heldBody": "We are checking this job before workers see it. Your job is saved.",
   "heldUsually": "This usually takes less than a day. We will tell you when it is done.",
   "heldNoRepost": "You do not need to post it again.",
   "heldStartPasses": "If your start time passes first, you will need to post again.",
@@ -2778,5 +2778,140 @@
         "type": "String"
       }
     }
-  }
+  },
+  "approvalSend": "Send for checking",
+  "approvalSendAgain": "Send again",
+  "approvalStatusWaiting": "Waiting",
+  "approvalStatusRejected": "Not approved",
+  "approvalStatusRecheck": "Checking",
+  "approvalStatusRecheckRejected": "Change not approved",
+  "approvalStatusPaused": "Paused",
+  "approvalWaitingTitle": "Waiting for verification by our team",
+  "approvalWaitingBody": "We will call {phone} within one working day.",
+  "@approvalWaitingBody": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalWaitingBodyNoPhone": "We will call you within one working day.",
+  "approvalHours": "Our hours: {hours}.",
+  "@approvalHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalHoursValue": "{days}, {open} to {close}",
+  "@approvalHoursValue": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "open": {
+        "type": "String"
+      },
+      "close": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalDaysRange": "{first} to {last}",
+  "@approvalDaysRange": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalListJoin": "{first}, {next}",
+  "@approvalListJoin": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalAsk": "On the call we ask what work you hire for and where your place is.",
+  "approvalAskHome": "On the call we ask what help you need and where your home is.",
+  "approvalNoId": "We never ask for ID or Aadhaar.",
+  "approvalWriteNow": "Write a job now",
+  "approvalGoPosts": "Go to my posts",
+  "approvalWriteJob": "Write a job",
+  "approvalCardWaiting": "You can post after our team approves you.",
+  "approvalMissed": "We called but could not reach you. We will try again.",
+  "approvalMissedCall": "Or call us.",
+  "approvalLate": "This is taking longer than we said.",
+  "approvalCallUs": "Call us",
+  "approvalCallFailed": "This phone could not open the dialler.",
+  "approvalApprovedTitle": "You are approved",
+  "approvalApprovedBody": "You can post jobs now.",
+  "approvalOpenDraft": "Open my draft",
+  "approvalDraftBanner": "You can write your job now. You can post it after approval.",
+  "approvalPreview": "Preview",
+  "approvalPostReason": "You can post after our team approves you.",
+  "approvalDraftDone": "Done",
+  "approvalDraftSaved": "Draft saved on this phone.",
+  "approvalRejectedTitle": "We could not approve you yet",
+  "approvalRejectedFinalTitle": "We could not approve this account",
+  "approvalReasonDetails": "Some of your details did not match what we heard.",
+  "approvalReasonPlace": "We could not find your place at the pin. Check the pin and address.",
+  "approvalReasonConfirm": "We could not confirm your business. Check your details.",
+  "approvalReasonConfirmHome": "We could not confirm your home. Check your details.",
+  "approvalReasonWork": "We cannot list this kind of work.",
+  "approvalReasonDuplicate": "You already have another account.",
+  "approvalReasonOtherCall": "Call us to find out what to fix.",
+  "approvalReasonOther": "Check your details and send them again.",
+  "approvalFix": "Fix details",
+  "approvalEditNote": "Changing your name, kind or place pauses posting until we check it.",
+  "approvalNoteReview": "Our team calls you before you can post.",
+  "approvalWarnTitle": "Posting will pause",
+  "approvalWarnChanged": "You changed: {fields}.",
+  "@approvalWarnChanged": {
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalFieldName": "name",
+  "approvalFieldKind": "kind",
+  "approvalFieldPlace": "place",
+  "approvalWarnBody": "We will call you to check. Until then you cannot post new jobs.",
+  "approvalWarnJobs": "Your jobs and booked workers stay as they are.",
+  "approvalWarnKeep": "Keep editing",
+  "approvalWarnSave": "Save and pause posting",
+  "approvalRecheckTitle": "Checking your new details",
+  "approvalRecheckBody": "We will call {phone} within one working day. Your jobs stay as they are.",
+  "@approvalRecheckBody": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalRecheckBodyNoPhone": "We will call you within one working day. Your jobs stay as they are.",
+  "approvalOldShown": "Workers still see your old details.",
+  "approvalRecheckRejectedTitle": "We could not approve your change",
+  "approvalUseOld": "Use my old details",
+  "approvalUsedOld": "Your old details are back. You can post now.",
+  "approvalUsedOldPlain": "Your old details are back.",
+  "hiringPausedTitle": "Hiring is paused",
+  "hiringPausedBody": "You cannot post jobs or accept workers right now.",
+  "hiringPausedKept": "Your booked workers, attendance and payments work as before.",
+  "hiringPostReasonPaused": "Hiring is paused. You cannot post right now.",
+  "hiringAcceptPaused": "Hiring is paused. You cannot accept workers right now.",
+  "hiringDetailsTitle": "Hiring details",
+  "hiringDetailsSave": "Save",
+  "hiringDetailsSaved": "Details saved.",
+  "hiringDetailsLoadError": "We could not load your details.",
+  "approvalExpoFirst": "Workers see an area until your first job is done."
 }

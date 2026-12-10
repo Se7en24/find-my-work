@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/hiring.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../app/session.dart';
@@ -86,8 +87,13 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
     final name = r.decision.name;
     final error = r.error;
     if (error != null) {
+      // The pause is news: read the status again.
+      if (error.code == ApiErrorCode.hiringPaused) {
+        unawaited(ref.read(sessionProvider.notifier).refresh().catchError((Object _) {}));
+      }
       setState(() {
         _banner = switch (error.code) {
+          ApiErrorCode.hiringPaused => l.hiringAcceptPaused,
           ApiErrorCode.jobFull => l.applicantErrFull,
           ApiErrorCode.seekerUnavailable => l.applicantErrUnavailable(name),
           ApiErrorCode.jobUnderReview ||
@@ -452,14 +458,16 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
     }
     final asBackup = confirmedLeft == 0 && backupLeft > 0;
     final full = confirmedLeft == 0 && backupLeft == 0;
+    // A hiring pause stops accepting (Reject still works).
+    final paused = ref.watch(hiringGateProvider) == HiringGate.paused;
     return ApplicantCard(
       row: r,
       details: details,
       actions: [
         FmwButton(
           label: asBackup ? l.applicantAcceptBackup : l.applicantAccept,
-          disabledReason: full ? l.applicantFull : null,
-          onPressed: full ? null : () => _decide(r, accept: true),
+          disabledReason: paused ? l.hiringAcceptPaused : (full ? l.applicantFull : null),
+          onPressed: full || paused ? null : () => _decide(r, accept: true),
         ),
         if (asBackup)
           Padding(
@@ -468,6 +476,11 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
           ),
         const SizedBox(height: FmwSpacing.s2),
         FmwButton(label: l.applicantReject, kind: FmwButtonKind.secondary, onPressed: () => _decide(r, accept: false)),
+        if (paused)
+          Padding(
+            padding: const EdgeInsets.only(top: FmwSpacing.s1),
+            child: Text(l.hiringAcceptPaused, style: FmwType.secondary),
+          ),
         if (full)
           Padding(
             padding: const EdgeInsets.only(top: FmwSpacing.s1),

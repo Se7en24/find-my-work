@@ -12,6 +12,7 @@ import 'app/session.dart';
 import 'app/work_providers.dart';
 import 'core/crash_reporter.dart';
 import 'core/env.dart';
+import 'data/employer/draft_store.dart';
 import 'data/employer/supabase_employer_jobs.dart';
 import 'data/feed/feed_cache.dart';
 import 'data/feed/supabase_feed.dart';
@@ -51,6 +52,8 @@ Future<void> main() async {
         workApiProvider.overrideWithValue(SupabaseWork(Supabase.instance.client)),
         // Job fields and status words only, 24 hours at most, cleared at log out.
         myJobsCacheProvider.overrideWithValue(FileMyJobsCache(File('${Directory.systemTemp.path}/fmw_my_jobs.json'))),
+        // The one post draft (7 days, cleared at log out; phone numbers are never written).
+        postDraftStoreProvider.overrideWithValue(FilePostDraftStore(File('${Directory.systemTemp.path}/fmw_post_draft.json'))),
         seenFlagsProvider.overrideWithValue(FileSeenFlags(File('${Directory.systemTemp.path}/fmw_seen.txt'))),
         crashReporterProvider.overrideWithValue(reporter),
       ],

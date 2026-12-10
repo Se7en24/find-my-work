@@ -1646,7 +1646,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get heldTitle => 'We are checking your job';
 
   @override
-  String get heldBody => 'We check the first job of every new employer before workers see it. Your job is saved.';
+  String get heldBody => 'We are checking this job before workers see it. Your job is saved.';
 
   @override
   String get heldUsually => 'This usually takes less than a day. We will tell you when it is done.';
@@ -3666,4 +3666,240 @@ class AppLocalizationsEn extends AppLocalizations {
   String attChoiceSelected(String name, String mark) {
     return '$name, $mark, selected';
   }
+
+  @override
+  String get approvalSend => 'Send for checking';
+
+  @override
+  String get approvalSendAgain => 'Send again';
+
+  @override
+  String get approvalStatusWaiting => 'Waiting';
+
+  @override
+  String get approvalStatusRejected => 'Not approved';
+
+  @override
+  String get approvalStatusRecheck => 'Checking';
+
+  @override
+  String get approvalStatusRecheckRejected => 'Change not approved';
+
+  @override
+  String get approvalStatusPaused => 'Paused';
+
+  @override
+  String get approvalWaitingTitle => 'Waiting for verification by our team';
+
+  @override
+  String approvalWaitingBody(String phone) {
+    return 'We will call $phone within one working day.';
+  }
+
+  @override
+  String get approvalWaitingBodyNoPhone => 'We will call you within one working day.';
+
+  @override
+  String approvalHours(String hours) {
+    return 'Our hours: $hours.';
+  }
+
+  @override
+  String approvalHoursValue(String days, String open, String close) {
+    return '$days, $open to $close';
+  }
+
+  @override
+  String approvalDaysRange(String first, String last) {
+    return '$first to $last';
+  }
+
+  @override
+  String approvalListJoin(String first, String next) {
+    return '$first, $next';
+  }
+
+  @override
+  String get approvalAsk => 'On the call we ask what work you hire for and where your place is.';
+
+  @override
+  String get approvalAskHome => 'On the call we ask what help you need and where your home is.';
+
+  @override
+  String get approvalNoId => 'We never ask for ID or Aadhaar.';
+
+  @override
+  String get approvalWriteNow => 'Write a job now';
+
+  @override
+  String get approvalGoPosts => 'Go to my posts';
+
+  @override
+  String get approvalWriteJob => 'Write a job';
+
+  @override
+  String get approvalCardWaiting => 'You can post after our team approves you.';
+
+  @override
+  String get approvalMissed => 'We called but could not reach you. We will try again.';
+
+  @override
+  String get approvalMissedCall => 'Or call us.';
+
+  @override
+  String get approvalLate => 'This is taking longer than we said.';
+
+  @override
+  String get approvalCallUs => 'Call us';
+
+  @override
+  String get approvalCallFailed => 'This phone could not open the dialler.';
+
+  @override
+  String get approvalApprovedTitle => 'You are approved';
+
+  @override
+  String get approvalApprovedBody => 'You can post jobs now.';
+
+  @override
+  String get approvalOpenDraft => 'Open my draft';
+
+  @override
+  String get approvalDraftBanner => 'You can write your job now. You can post it after approval.';
+
+  @override
+  String get approvalPreview => 'Preview';
+
+  @override
+  String get approvalPostReason => 'You can post after our team approves you.';
+
+  @override
+  String get approvalDraftDone => 'Done';
+
+  @override
+  String get approvalDraftSaved => 'Draft saved on this phone.';
+
+  @override
+  String get approvalRejectedTitle => 'We could not approve you yet';
+
+  @override
+  String get approvalRejectedFinalTitle => 'We could not approve this account';
+
+  @override
+  String get approvalReasonDetails => 'Some of your details did not match what we heard.';
+
+  @override
+  String get approvalReasonPlace => 'We could not find your place at the pin. Check the pin and address.';
+
+  @override
+  String get approvalReasonConfirm => 'We could not confirm your business. Check your details.';
+
+  @override
+  String get approvalReasonConfirmHome => 'We could not confirm your home. Check your details.';
+
+  @override
+  String get approvalReasonWork => 'We cannot list this kind of work.';
+
+  @override
+  String get approvalReasonDuplicate => 'You already have another account.';
+
+  @override
+  String get approvalReasonOtherCall => 'Call us to find out what to fix.';
+
+  @override
+  String get approvalReasonOther => 'Check your details and send them again.';
+
+  @override
+  String get approvalFix => 'Fix details';
+
+  @override
+  String get approvalEditNote => 'Changing your name, kind or place pauses posting until we check it.';
+
+  @override
+  String get approvalNoteReview => 'Our team calls you before you can post.';
+
+  @override
+  String get approvalWarnTitle => 'Posting will pause';
+
+  @override
+  String approvalWarnChanged(String fields) {
+    return 'You changed: $fields.';
+  }
+
+  @override
+  String get approvalFieldName => 'name';
+
+  @override
+  String get approvalFieldKind => 'kind';
+
+  @override
+  String get approvalFieldPlace => 'place';
+
+  @override
+  String get approvalWarnBody => 'We will call you to check. Until then you cannot post new jobs.';
+
+  @override
+  String get approvalWarnJobs => 'Your jobs and booked workers stay as they are.';
+
+  @override
+  String get approvalWarnKeep => 'Keep editing';
+
+  @override
+  String get approvalWarnSave => 'Save and pause posting';
+
+  @override
+  String get approvalRecheckTitle => 'Checking your new details';
+
+  @override
+  String approvalRecheckBody(String phone) {
+    return 'We will call $phone within one working day. Your jobs stay as they are.';
+  }
+
+  @override
+  String get approvalRecheckBodyNoPhone => 'We will call you within one working day. Your jobs stay as they are.';
+
+  @override
+  String get approvalOldShown => 'Workers still see your old details.';
+
+  @override
+  String get approvalRecheckRejectedTitle => 'We could not approve your change';
+
+  @override
+  String get approvalUseOld => 'Use my old details';
+
+  @override
+  String get approvalUsedOld => 'Your old details are back. You can post now.';
+
+  @override
+  String get approvalUsedOldPlain => 'Your old details are back.';
+
+  @override
+  String get hiringPausedTitle => 'Hiring is paused';
+
+  @override
+  String get hiringPausedBody => 'You cannot post jobs or accept workers right now.';
+
+  @override
+  String get hiringPausedKept => 'Your booked workers, attendance and payments work as before.';
+
+  @override
+  String get hiringPostReasonPaused => 'Hiring is paused. You cannot post right now.';
+
+  @override
+  String get hiringAcceptPaused => 'Hiring is paused. You cannot accept workers right now.';
+
+  @override
+  String get hiringDetailsTitle => 'Hiring details';
+
+  @override
+  String get hiringDetailsSave => 'Save';
+
+  @override
+  String get hiringDetailsSaved => 'Details saved.';
+
+  @override
+  String get hiringDetailsLoadError => 'We could not load your details.';
+
+  @override
+  String get approvalExpoFirst => 'Workers see an area until your first job is done.';
 }

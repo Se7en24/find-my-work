@@ -178,15 +178,18 @@ String newRequestId([Random? random]) {
 }
 
 /// Everything typed on the post form. One mutable object, copied on each
-/// change by the notifier. Kept in memory for the session (not on the phone's
-/// storage: no storage package is installed), cleared on log out.
+/// change by the notifier, which also keeps it on the phone for 7 days (see
+/// `draft_codec.dart`); cleared on log out.
 class PostDraft {
   PostDraft({String? requestId}) : requestId = requestId ?? newRequestId();
 
   String requestId;
 
-  /// Bumped when the draft is reset so the form rebuilds its text controllers.
+  /// Bumped when the draft is reset or restored so the form rebuilds its text controllers.
   int epoch = 0;
+
+  /// Came back from the phone ("Your draft is back.").
+  bool restored = false;
 
   String? categorySlug;
   bool filledNoteShown = false;
@@ -231,6 +234,7 @@ class PostDraft {
   PostDraft clone() {
     final c = PostDraft(requestId: requestId)
       ..epoch = epoch
+      ..restored = restored
       ..categorySlug = categorySlug
       ..filledNoteShown = filledNoteShown
       ..title = title

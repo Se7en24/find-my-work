@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/hiring.dart';
 import '../../app/router.dart';
 import '../../app/session.dart';
 import '../../app/work_providers.dart';
@@ -92,9 +93,17 @@ class PostGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final blocked = ref.watch(compensationProvider.select((s) => s.postingBlocked));
+    // Approval comes before money owed: while it is off the form opens for a draft.
+    final gate = ref.watch(hiringGateProvider);
+    final blocked = gate == HiringGate.open && ref.watch(compensationProvider.select((s) => s.postingBlocked));
     return VisibleRefresh(
-      onRefresh: () => ref.read(compensationProvider.notifier).refresh(own: true),
+      onRefresh: () async {
+        await ref.read(compensationProvider.notifier).refresh(own: true);
+        // The approval status can change while this tab is open.
+        if (ref.read(hiringApprovalProvider) != null) {
+          await ref.read(sessionProvider.notifier).refresh().catchError((Object _) {});
+        }
+      },
       child: blocked
           ? ScreenFrame(
               topBar: FmwTopBar.title(title: l.navPost),

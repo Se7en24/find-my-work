@@ -65,6 +65,9 @@ enum PostFailureKind {
   /// Posting is blocked (owed compensation): full screen.
   owed,
 
+  /// Approval or a hiring pause changed: keep the draft and show the status card.
+  gate,
+
   /// No hiring profile.
   profile,
 
@@ -147,6 +150,9 @@ PostFailure planPostFailure(
       return PostFailure(PostFailureKind.field, l.postEndErr, field: PostField.end);
     case ApiErrorCode.invalidSiteKind:
       return PostFailure(PostFailureKind.field, l.postKindErr, field: PostField.kind);
+    case ApiErrorCode.hiringPaused:
+    case ApiErrorCode.employerNotApproved:
+      return PostFailure(PostFailureKind.gate, l.approvalPostReason);
     case ApiErrorCode.compensationOwed:
       return PostFailure(PostFailureKind.owed, l.owedTitle);
     case ApiErrorCode.employerProfileRequired:

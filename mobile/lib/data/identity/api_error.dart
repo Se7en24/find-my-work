@@ -94,6 +94,11 @@ enum ApiErrorCode {
   attendanceIncomplete,
   correctionWindowClosed,
 
+  // The employer approval gate (D30)
+  hiringPaused,
+  employerNotApproved,
+  reviewNotAllowed,
+
   /// The call did not finish in time (set by the app, never by the server).
   timeout,
 
@@ -174,6 +179,9 @@ enum ApiErrorCode {
     'NOT_ENDED' => notEnded,
     'ATTENDANCE_INCOMPLETE' => attendanceIncomplete,
     'CORRECTION_WINDOW_CLOSED' => correctionWindowClosed,
+    'HIRING_PAUSED' => hiringPaused,
+    'EMPLOYER_NOT_APPROVED' => employerNotApproved,
+    'REVIEW_NOT_ALLOWED' => reviewNotAllowed,
     _ => unknown,
   };
 }

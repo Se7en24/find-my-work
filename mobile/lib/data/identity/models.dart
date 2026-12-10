@@ -83,6 +83,7 @@ class EmployerSummary {
     this.owedCount = 0,
     this.postingBlocked = false,
     this.cancelsLate = false,
+    this.approval,
   });
 
   final String businessName;
@@ -120,6 +121,9 @@ class EmployerSummary {
 
   /// The "Cancels late" band word. Never a count.
   final bool cancelsLate;
+
+  /// The approval gate (D30). Null when the server sent no block.
+  final EmployerApproval? approval;
 
   bool get isNewEmployer => tier == 'new';
   bool get isHousehold => type == EmployerType.household;
@@ -226,6 +230,7 @@ class Me {
               owedCount: (e['owed_count'] as num?)?.toInt() ?? 0,
               postingBlocked: e['posting_blocked'] == true,
               cancelsLate: e['cancels_late'] == true,
+              approval: EmployerApproval.fromJson(e['approval']),
             ),
       termsToAccept: t == null
           ? null
@@ -319,6 +324,7 @@ class PublicConfig {
     this.pay = const PayRules(),
     this.feed = const FeedConfig(),
     this.pollSeconds = 60,
+    this.approval = const ApprovalConfig(),
   });
   final String termsVersion;
   final String privacyVersion;
@@ -331,6 +337,9 @@ class PublicConfig {
   /// How often the S4 screens refresh while visible (`limits.apply.poll_seconds`).
   final int pollSeconds;
 
+  /// The employer approval gate and the team's number (D30).
+  final ApprovalConfig approval;
+
   factory PublicConfig.fromJson(Map<String, dynamic> j) {
     final v = (j['versions'] as Map?)?.cast<String, dynamic>() ?? const {};
     final loc = (j['location'] as Map?)?.cast<String, dynamic>() ?? const {};
@@ -342,6 +351,7 @@ class PublicConfig {
       termsVersion: v['terms_version'] as String? ?? '',
       privacyVersion: v['privacy_version'] as String? ?? '',
       bounds: PilotBounds.fromJson(loc['pilot_bbox'] as List?),
+      approval: ApprovalConfig.fromJson(j['approval']),
     );
   }
 }
@@ -417,3 +427,175 @@ class SpaceSetupInput {
 
 /// Result of a write that can come back as HTTP 200 `{ok:false, code}`.
 enum WriteResult { ok, textRejected, ageNotEligible }
+
+// ---------------------------------------------------------------------------
+// Employer approval before posting (D30)
+// ---------------------------------------------------------------------------
+
+/// The server's approval states. Approval is permission to post, not a badge:
+/// nothing a worker sees changes with it.
+enum ApprovalState {
+  waiting('waiting'),
+  approved('approved'),
+  rejected('rejected'),
+  recheck('recheck'),
+  recheckRejected('recheck_rejected');
+
+  const ApprovalState(this.wire);
+  final String wire;
+
+  static ApprovalState? parse(Object? s) {
+    for (final v in values) {
+      if (v.wire == s) return v;
+    }
+    return null;
+  }
+}
+
+/// `get_me.employer.approval`. The app never works any of this out.
+@immutable
+class EmployerApproval {
+  const EmployerApproval({
+    required this.state,
+    this.required = true,
+    this.reasonCode,
+    this.canResubmit = false,
+    this.canPost = false,
+    this.hiringPaused = false,
+    this.submittedAt,
+    this.dueAt,
+    this.callAttempts = 0,
+    this.lastCallAttemptAt,
+  });
+
+  /// The gate is switched on.
+  final bool required;
+  final ApprovalState state;
+  final String? reasonCode;
+  final bool canResubmit;
+
+  /// Ignores money owed (that is `posting_blocked`).
+  final bool canPost;
+  final bool hiringPaused;
+  final DateTime? submittedAt;
+  final DateTime? dueAt;
+  final int callAttempts;
+  final DateTime? lastCallAttemptAt;
+
+  static EmployerApproval? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final state = ApprovalState.parse(raw['state']);
+    if (state == null) return null;
+    DateTime? time(Object? v) => v is String ? DateTime.tryParse(v)?.toUtc() : null;
+    return EmployerApproval(
+      required: raw['required'] == true,
+      state: state,
+      reasonCode: raw['reason_code'] as String?,
+      canResubmit: raw['can_resubmit'] == true,
+      canPost: raw['can_post'] == true,
+      hiringPaused: raw['hiring_paused'] == true,
+      submittedAt: time(raw['submitted_at']),
+      dueAt: time(raw['due_at']),
+      callAttempts: (raw['call_attempts'] as num?)?.toInt() ?? 0,
+      lastCallAttemptAt: time(raw['last_call_attempt_at']),
+    );
+  }
+}
+
+/// `get_public_config.approval`: the team's hours and number. Without a number
+/// every "Call us" stays hidden.
+@immutable
+class ApprovalConfig {
+  const ApprovalConfig({this.required = false, this.teamPhone, this.open = '09:00', this.close = '18:00', this.days = const [1, 2, 3, 4, 5, 6]});
+
+  final bool required;
+  final String? teamPhone;
+  final String open;
+  final String close;
+
+  /// ISO weekdays, 1 = Monday.
+  final List<int> days;
+
+  static ApprovalConfig fromJson(Object? raw) {
+    if (raw is! Map) return const ApprovalConfig();
+    final phone = raw['team_phone'];
+    final days = [if (raw['days'] is List) for (final d in raw['days'] as List) if (d is num && d >= 1 && d <= 7) d.toInt()];
+    return ApprovalConfig(
+      required: raw['required'] == true,
+      teamPhone: phone is String && phone.trim().isNotEmpty ? phone.trim() : null,
+      open: (raw['open'] as String?) ?? '09:00',
+      close: (raw['close'] as String?) ?? '18:00',
+      days: days.isEmpty ? const [1, 2, 3, 4, 5, 6] : days,
+    );
+  }
+}
+
+/// One set of hiring details. Holds the exact pin and address of the owner's
+/// own place: kept in memory only, never cached or reported.
+class HiringValues {
+  const HiringValues({required this.businessName, required this.type, required this.addressText, this.point, this.areaId});
+  final String businessName;
+  final EmployerType? type;
+  final String addressText;
+  final GeoPoint? point;
+  final int? areaId;
+
+  static HiringValues? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final lat = raw['lat'];
+    final lng = raw['lng'];
+    return HiringValues(
+      businessName: (raw['business_name'] as String?) ?? '',
+      type: EmployerType.parse(raw['business_type'] as String?),
+      addressText: (raw['address_text'] as String?) ?? '',
+      point: lat is num && lng is num ? GeoPoint(lat.toDouble(), lng.toDouble()) : null,
+      areaId: (raw['area_id'] as num?)?.toInt(),
+    );
+  }
+
+  @override
+  String toString() => 'HiringValues(hidden)';
+}
+
+/// `get_my_hiring_details`: the approved details and a waiting change, if any.
+class HiringDetails {
+  const HiringDetails({required this.current, this.pending, this.state, this.changedFields = const []});
+  final HiringValues current;
+  final HiringValues? pending;
+  final ApprovalState? state;
+  final List<String> changedFields;
+
+  static HiringDetails? fromJson(Object? raw) {
+    if (raw is! Map || raw['ok'] != true) return null;
+    final current = HiringValues.fromJson(raw['current']);
+    if (current == null) return null;
+    return HiringDetails(
+      current: current,
+      pending: HiringValues.fromJson(raw['pending']),
+      state: ApprovalState.parse(raw['approval_state']),
+      changedFields: [if (raw['changed_fields'] is List) for (final f in raw['changed_fields'] as List) if (f is String) f],
+    );
+  }
+}
+
+/// What the app sends to `upsert_employer_profile`.
+class HiringUpdate {
+  const HiringUpdate({required this.businessName, required this.type, required this.addressText, required this.point, this.areaId});
+  final String businessName;
+  final EmployerType type;
+  final String addressText;
+  final GeoPoint point;
+
+  /// Null keeps the current area (the pin did not really move).
+  final int? areaId;
+}
+
+/// What a details write answered.
+class HiringSaveResult {
+  const HiringSaveResult({this.textRejected = false, this.state, this.staged = false});
+  final bool textRejected;
+  final ApprovalState? state;
+
+  /// Posting pauses until the team checks the change.
+  final bool staged;
+}

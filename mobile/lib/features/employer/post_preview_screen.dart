@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/employer_providers.dart';
+import '../../app/hiring.dart';
+import '../../widgets/fmw_snackbar.dart';
 import '../../app/router.dart';
 import '../../app/session.dart';
 import '../../core/app_config.dart';
@@ -20,6 +22,7 @@ import '../../widgets/fmw_top_bar.dart';
 import '../../widgets/screen_frame.dart';
 import '../../widgets/status_banner.dart';
 import '../profile/profile_rules.dart';
+import 'approval/approval_text.dart';
 import 'post/post_errors.dart';
 import 'post/post_logic.dart';
 import 'post/post_result_screens.dart';
@@ -144,6 +147,10 @@ class _PostPreviewScreenState extends ConsumerState<PostPreviewScreen> {
           d.submitted = true;
         });
         context.pop();
+      case PostFailureKind.gate:
+        final router = GoRouter.of(context);
+        await ref.read(sessionProvider.notifier).refresh().catchError((Object _) {});
+        router.go(Routes.posts);
       case PostFailureKind.owed:
         // The server names the amount (hint "owed_inr:600"); the screen asks for the list as well.
         context.pushReplacement(Routes.postBlocked, extra: _owedHint(e));
@@ -192,6 +199,7 @@ class _PostPreviewScreenState extends ConsumerState<PostPreviewScreen> {
     final posts = ref.watch(myPostsProvider).posts;
     final now = ref.watch(clockProvider)().toUtc();
     final household = employer?.isHousehold ?? false;
+    final gate = ref.watch(hiringGateProvider);
 
     final ready = d.validate(rules, now, household: household).isEmpty;
     final stale = d.validate(rules, now, household: household).containsKey(PostField.start);
@@ -301,6 +309,20 @@ class _PostPreviewScreenState extends ConsumerState<PostPreviewScreen> {
               onPressed: () {
                 ref.read(postDraftProvider.notifier).edit((d) => d.submitted = true);
                 context.pop();
+              },
+            ),
+          ] else if (gate != HiringGate.open) ...[
+            // Posting is off: say why, keep the draft.
+            Text(postOffReason(l, gate), style: FmwType.bodyStrong),
+            const SizedBox(height: FmwSpacing.s2),
+            FmwButton(label: l.previewPost, disabledReason: postOffReason(l, gate), onPressed: null),
+            const SizedBox(height: FmwSpacing.s2),
+            FmwButton(
+              label: l.approvalDraftDone,
+              kind: FmwButtonKind.secondary,
+              onPressed: () {
+                showFmwSnack(context, l.approvalDraftSaved);
+                context.go(Routes.posts);
               },
             ),
           ] else
