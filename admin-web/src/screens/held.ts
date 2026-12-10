@@ -1,9 +1,10 @@
-// Held first-job queue (SA-70 to SA-75): two panes, soonest start first, warning chips at 3 h and 1 h,
+// Held job queue (SA-70 to SA-75). With the D30 gate only the text check holds a job, and the job of an unapproved employer cannot be
+// approved. Two panes, soonest start first, warning chips at 3 h and 1 h,
 // approve in one press, remove with six reason codes (keys 1 to 6), JOB_STARTED conflict handling, double-click safety.
 import { listHeldJobs, approveJob, removeJob, type HeldJobItem } from '../api';
-import { T, REMOVE_REASONS, reasonLabel } from '../lib/copy';
+import { T, REMOVE_REASONS, reasonLabel, stateLabel } from '../lib/copy';
 import { clear, el, chip, icon } from '../lib/dom';
-import { actionMessage } from '../lib/errors';
+import { actionMessage, EMPLOYER_NOT_APPROVED } from '../lib/errors';
 import { formatIstTime12, formatRupees, relative, relativeShort } from '../lib/format';
 import type { KeyAction } from '../lib/keys';
 import { maskPhone } from '../lib/mask';
@@ -61,6 +62,9 @@ export function mountHeld(ctx: Ctx, routeId: string | null): () => void {
   const preview = el('section', { class: 'review', attrs: { 'aria-label': T.heldOnlyYou } });
   const status2 = el('div');
 
+  /** D30: the server refuses to approve a job while its employer is waiting or not approved. */
+  const unapproved = (j: HeldJobItem): boolean => j.employer_approval_state === 'waiting' || j.employer_approval_state === 'rejected';
+
   function isStarted(j: HeldJobItem): boolean { return forcedStarted.has(j.job_id) || new Date(j.start_at).getTime() <= Date.now(); }
 
   async function load(manual = false): Promise<void> {
@@ -74,7 +78,7 @@ export function mountHeld(ctx: Ctx, routeId: string | null): () => void {
       if (manual) ctx.announce(actionMessage(r.error.apiCode, r.error.detail), 'alert');
       return;
     }
-    const sig = (x: HeldJobItem[]): string => x.map((j) => j.job_id).join(',');
+    const sig = (x: HeldJobItem[]): string => x.map((j) => j.job_id + j.employer_approval_state).join(',');
     const same = loadedOnce && sig(items) === sig(r.value);
     items = r.value;
     loadedOnce = true;
@@ -148,6 +152,7 @@ export function mountHeld(ctx: Ctx, routeId: string | null): () => void {
     const only = el('div', { class: 'only-you' },
       el('h3', { text: T.heldOnlyYou }),
       el('p', {}, `Employer: ${employer} (${j.verification_level === 'verified' ? T.heldEmployerVerified : T.heldEmployerNew})`),
+      el('p', {}, T.heldApproval(stateLabel(j.employer_approval_state)), ' ', button(T.heldOpenEmployer, () => ctx.navigate('employers', j.employer_id), { kind: 'link', label: `${T.heldOpenEmployer}: ${employer}` })),
       el('p', {}, `Phone: `, el('span', { class: 'phone-masked', text: j.phone_masked ? maskPhone(j.phone_masked) : '' })),
       el('p', {}, `${T.heldPosted(relative(Date.now() - new Date(j.created_at).getTime()))}. ${T.heldFirstJob(!j.first_job_cleared)}`),
       el('p', {}, j.pay_flag ? chip('warning', payNote) : payNote),
@@ -155,10 +160,10 @@ export function mountHeld(ctx: Ctx, routeId: string | null): () => void {
       ...codes.map((c) => el('p', { class: 'hit' }, chip('warning', T.heldHit), ' ', T.heldRule(c))),
       el('p', { class: 'sub', text: `Request ...${j.job_id.slice(-4)}` }));
     const actions = el('div', { class: 'review-actions' },
-      button(T.approveButton, () => void approve(j), { kind: 'primary', big: true, disabled: busy || started, id: 'approve-btn', label: `${T.approveButton}: ${j.title}` }),
+      button(T.approveButton, () => void approve(j), { kind: 'primary', big: true, disabled: busy || started || unapproved(j), id: 'approve-btn', label: `${T.approveButton}: ${j.title}` }),
       button(T.removeButton, () => openRemove(j), { kind: 'danger', big: true, disabled: busy, id: 'remove-btn', label: `${T.removeButton}: ${j.title}` }),
       busy ? el('span', { class: 'sub', text: T.working }) : null);
-    preview.append(card, only, actions, el('p', { class: 'hint', text: started ? T.approveStartedDisabled : T.approveNote }));
+    preview.append(card, only, actions, el('p', { class: 'hint', text: started ? T.approveStartedDisabled : unapproved(j) ? T.heldNeedsApproval : T.approveNote }));
   }
 
   function finishRemoval(id: string): void {
@@ -176,6 +181,7 @@ export function mountHeld(ctx: Ctx, routeId: string | null): () => void {
   async function approve(j: HeldJobItem): Promise<void> {
     if (working.has(j.job_id)) return;
     if (isStarted(j)) { ctx.announce(T.approveStarted, 'alert'); return; }
+    if (unapproved(j)) { ctx.announce(T.heldNeedsApproval, 'alert'); return; }
     working.add(j.job_id);
     drawPreview();
     const r = await ctx.guard(() => approveJob(j.job_id), { consequential: true });
@@ -183,6 +189,7 @@ export function mountHeld(ctx: Ctx, routeId: string | null): () => void {
     if (disposed) return;
     if (!r.ok) {
       const c = r.error.apiCode;
+      if (r.error.detail === EMPLOYER_NOT_APPROVED) { ctx.announce(T.heldNeedsApproval, 'alert'); drawPreview(); void load(); return; } // still held
       ctx.announce(c === 'NOT_FOUND' ? T.approveGone : c === 'INVALID_STATE' ? T.approveGone : actionMessage(c, r.error.detail), 'alert');
       if (c === 'NOT_FOUND' || c === 'INVALID_STATE') { finishRemoval(j.job_id); return; }
       drawPreview();
@@ -267,7 +274,7 @@ export function mountHeld(ctx: Ctx, routeId: string | null): () => void {
     } else if (!cur) return;
     else if (a.type === 'approve') { if (isStarted(cur)) ctx.announce(T.approveStarted, 'alert'); else void approve(cur); }
     else if (a.type === 'remove') openRemove(cur);
-    else if (a.type === 'reveal') ctx.announce('Phone numbers can be revealed in the employer queue.');
+    else if (a.type === 'reveal') ctx.announce('Phone numbers can be revealed on the employer approval page.');
   }
   ctx.setKeyHandler(onKey);
 

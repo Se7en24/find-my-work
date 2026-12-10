@@ -15,6 +15,10 @@ import { hoursBefore } from '../src/lib/format.ts';
 import { startChipInfo, matchCodes } from '../src/screens/held.ts';
 import { detailPhrases, filterRows, targetText } from '../src/screens/audit.ts';
 import { amountText } from '../src/screens/compensation.ts';
+import { dueState } from '../src/screens/employers.ts';
+import { revealPurpose } from '../src/screens/employerReview.ts';
+import { REJECT_REASONS, PAUSE_REASONS, FOLLOW_UP_REASONS, employerSees, reasonLabel, stateLabel, typeLabel } from '../src/lib/copy.ts';
+import { formatDistance } from '../src/lib/format.ts';
 import { T } from '../src/lib/copy.ts';
 
 describe('session timers (SA-07)', () => {
@@ -305,13 +309,15 @@ describe('compensation screen logic (slice 5a)', () => {
     expect(parseHash('#/compensation').page).toBe('compensation');
     expect(hashFor('compensation')).toBe('#/compensation');
   });
-  it('has a readable label for every action written to the audit log up to slice 5a', () => {
+  it('has a readable label for every action the server writes to the audit log', () => {
     const dir = join(process.cwd(), '..', 'supabase', 'migrations');
-    const sql = readdirSync(dir).filter((f) => f < '20261202').map((f) => readFileSync(join(dir, f), 'utf8')).join('\n');
+    const sql = readdirSync(dir).map((f) => readFileSync(join(dir, f), 'utf8')).join('\n');
     // every insert statement names the action just before the target type
     const inserts = [...sql.matchAll(/insert into app_private\.audit_log\([^;]*;/g)].map((m) => m[0]).join('\n');
     const written = new Set([...inserts.matchAll(/'([a-z_]+)',\s*'(?:job|user|category|cancel_reason|incident|application)'/g)].map((m) => m[1]!));
-    for (const a of ['resolve_cancel_review', 'create_category', 'cancel_job', 'counter_mismatch', 'approve_job', 'verify_employer', 'dispute_attendance']) expect([...written]).toContain(a);
+    for (const a of ['resolve_cancel_review', 'create_category', 'cancel_job', 'counter_mismatch', 'approve_job', 'verify_employer', 'dispute_attendance', 'view_employer_review', 'approve_employer', 'call_attempt']) expect([...written]).toContain(a);
+    // these two are chosen by a CASE in the insert, so the pattern above cannot see them
+    for (const a of ['pause_hiring', 'unpause_hiring']) { expect(sql).toContain(`'${a}'`); expect(AUDIT_ACTIONS[a], a).toBeTruthy(); }
     for (const a of written) expect(AUDIT_ACTIONS[a], a).toBeTruthy();
   });
   it('words the new audit details and targets', () => {
@@ -323,5 +329,54 @@ describe('compensation screen logic (slice 5a)', () => {
     expect(targetText('cancel_reason', '12')).toBe('cancel reason 12');
     expect(targetText('category', 'catering_waiter')).toBe('category catering_waiter');
     expect(targetText('category', null)).toBe('category');
+  });
+});
+
+describe('employer approval (D30)', () => {
+  const now = Date.parse('2026-12-10T10:00:00Z');
+  const at = (hours: number): string => new Date(now + hours * 3_600_000).toISOString();
+  it('says Late only when the server does, Due soon within 3 hours, nothing after a decision', () => {
+    expect(dueState({ late: true, due_at: at(-1), approval_state: 'waiting' }, now)).toBe('late');
+    expect(dueState({ late: false, due_at: at(2), approval_state: 'recheck' }, now)).toBe('soon');
+    expect(dueState({ late: false, due_at: at(20), approval_state: 'waiting' }, now)).toBeNull();
+    expect(dueState({ late: false, due_at: at(1), approval_state: 'rejected' }, now)).toBeNull();
+  });
+  it('picks the audited reveal purpose the server accepts', () => {
+    expect(revealPurpose({ approval_state: 'waiting', verification_level: 'phone' })).toBe('verify');
+    expect(revealPurpose({ approval_state: 'rejected', verification_level: 'phone' })).toBe('verify');
+    expect(revealPurpose({ approval_state: 'recheck', verification_level: 'phone' })).toBe('recheck');
+    expect(revealPurpose({ approval_state: 'recheck_rejected', verification_level: 'verified' })).toBe('recheck');
+    expect(revealPurpose({ approval_state: 'approved', verification_level: 'phone' })).toBe('follow_up');
+    expect(revealPurpose({ approval_state: 'rejected', verification_level: 'verified' })).toBe('follow_up');
+  });
+  it('offers exactly the server reason codes and never prints a raw one', () => {
+    expect(REJECT_REASONS.map((r) => r.code)).toEqual(['wrong_details', 'wrong_place', 'cannot_confirm_business', 'unsuitable_business', 'duplicate_account', 'other']);
+    expect(PAUSE_REASONS.map((r) => r.code)).toEqual(['complaint', 'safety', 'non_payment', 'suspected_fraud', 'other']);
+    expect(FOLLOW_UP_REASONS.map((r) => r.code)).toEqual(['complaint', 'payment', 'safety', 'other']);
+    for (const c of ['not_met', 'non_payment', 'suspected_fraud', 'payment', 'wrong_place', 'complaint', 'safety']) expect(reasonLabel(c)).not.toBe(c);
+    expect(['waiting', 'approved', 'rejected', 'recheck', 'recheck_rejected'].map(stateLabel)).toEqual(['Waiting', 'Approved', 'Not approved', 'Checking a change', 'Change not approved']);
+    expect([typeLabel('event_org'), typeLabel('household'), typeLabel('new_type'), typeLabel(null)]).toEqual(['Event organiser', 'Household', 'Other', 'Not given']);
+  });
+  it('shows the sentence the employer will read, with the household wording', () => {
+    expect(employerSees('cannot_confirm_business', false)).toBe('We could not confirm your business. Check your details.');
+    expect(employerSees('cannot_confirm_business', true)).toBe('We could not confirm your home. Check your details.');
+    expect(employerSees('wrong_place', true)).toBe('We could not find your place at the pin. Check the pin and address.');
+  });
+  it('words distances, audit details and the one server hint', () => {
+    expect([formatDistance(40), formatDistance(999), formatDistance(1234), formatDistance(-1)]).toEqual(['40 m', '999 m', '1.2 km', '']);
+    expect(detailPhrases({ kind: 'change', note_present: true })).toEqual(['Note present', 'Changed details']);
+    expect(detailPhrases({ state: 'recheck_rejected' })).toEqual(['State: Change not approved']);
+    expect(detailPhrases({ purpose: 'follow_up', reason: 'payment' })).toEqual(['Reason: Payment', 'Purpose: follow up']);
+    expect(detailPhrases({ reason: null, note_present: false })).toEqual([]);
+    expect(mapError({ message: 'INVALID_STATE', hint: 'employer_not_approved', status: 409 })).toEqual({ code: 'INVALID_STATE', detail: 'employer_not_approved' });
+    expect(mapError({ message: 'INVALID_STATE', hint: 'call 9876543210', status: 409 })).toEqual({ code: 'INVALID_STATE', detail: 'INVALID_STATE' });
+    expect(mapError({ message: 'STALE_DETAILS', status: 409 }).code).toBe('STALE_DETAILS');
+  });
+  it('routes to the queue and to one approval page, and only for a real id', () => {
+    const id = '10000000-0000-4000-8000-000000000003';
+    expect(parseHash(`#/employers/${id}`)).toEqual({ page: 'employers', id });
+    expect(hashFor('employers', id)).toBe(`#/employers/${id}`);
+    expect(parseHash('#/employers')).toEqual({ page: 'employers', id: null });
+    expect(parseHash('#/employers/not-an-id').page).toBe('dashboard');
   });
 });

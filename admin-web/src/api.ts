@@ -34,16 +34,34 @@ function sb(): SupabaseClient {
 // ---------- types of the existing admin functions (docs/SLICE0_LOG.md, Slice 2 backend) ----------
 export type AdminRole = 'admin' | 'moderator';
 
+/** D30: 'recheck' is an approved employer whose changed details wait for a check. */
+export type ApprovalState = 'waiting' | 'approved' | 'rejected' | 'recheck' | 'recheck_rejected';
+export type QueueFilter = 'new' | 'changed' | 'no_answer' | 'rejected';
 export interface EmployerItem {
-  employer_id: string; business_name: string | null; display_label: string | null; business_type: string | null; area_id: number | string | null;
-  phone_masked: string | null; signed_up_at: string; assisted_onboarding: boolean; held_jobs: number;
+  employer_id: string; business_name: string | null; new_business_name: string | null; display_label: string | null; business_type: string | null;
+  area_id: number | string | null; area_name: string | null; contact_name: string | null; phone_masked: string | null; signed_up_at: string;
+  assisted_onboarding: boolean; held_jobs: number; kind: 'new' | 'change'; approval_state: ApprovalState; reason_code: string | null;
+  submitted_at: string; due_at: string | null; late: boolean; details_version: number; call_attempts: number; last_call_attempt_at: string | null;
+  hiring_paused: boolean;
 }
+export interface EmployerDetails {
+  business_name: string | null; business_type: string | null; area_id: number | null; area_name: string | null;
+  lat: number | null; lng: number | null; address_text: string | null;
+}
+export interface EmployerReview {
+  employer_id: string; approval_state: ApprovalState; details_version: number; reason_code: string | null; submitted_at: string; due_at: string | null;
+  verification_level: string; hiring_paused: boolean; pause_reason: string | null; contact_name: string | null; signed_up_at: string; phone_masked: string | null;
+  current: EmployerDetails; pending: EmployerDetails | null; changed_fields: string[]; pin_moved_m: number | null; live_jobs: number; confirmed_workers: number;
+  call_attempts: number; last_call_attempt_at: string | null; history: Array<{ decision: string; reason_code: string | null; at: string }>;
+}
+export type RevealPurpose = 'verify' | 'recheck' | 'follow_up';
+export interface PauseResult { ok: boolean; hiring_paused: boolean; changed: boolean; live_jobs: number; confirmed_workers: number }
 export interface HeldJobItem {
   job_id: string; title: string; description: string; requirements: string | null; category_slug: string; category_label: string | null;
   pay_type: string; amount_inr: number; pay_flag: 'low' | 'high' | null; start_at: string; end_at: string; needed_count: number; backup_count: number;
   location_exposure: string | null; created_at: string; screening_score: number | null; screening_matches: unknown; employer_id: string;
   employer_label: string | null; business_name: string | null; business_type: string | null; phone_masked: string | null;
-  verification_level: string | null; first_job_cleared: boolean;
+  verification_level: string | null; first_job_cleared: boolean; employer_approval_state: ApprovalState;
 }
 export interface CategoryItem { slug: string; label_en: string; sort_order: number; is_active: boolean; jobs_count: number; seekers_count: number }
 export interface AuditItem {
@@ -55,7 +73,7 @@ export interface ChangeResult { ok: boolean; changed?: boolean; code?: string }
 // Not built on the server yet: typed so the screens are ready, the call returns "not available" (never invented data).
 export type NotAvailable = { available: false };
 export interface DashboardCounts {
-  as_of: string; employers_waiting: number; held_jobs: number; held_starting_24h: number; pay_flagged: number;
+  as_of: string; employers_waiting: number; employers_late: number; held_jobs: number; held_starting_24h: number; pay_flagged: number;
   /** Unreviewed unsafe and emergency cancel reasons. null for a moderator, who may not read that queue. */
   cancel_reasons_to_review: number | null;
   /** Emergency cancellation reviews waiting for a decision. null for a moderator. */
@@ -91,7 +109,7 @@ async function call<T>(name: string, args?: Record<string, unknown>): Promise<T>
     throw new ApiError(m.code, m.detail);
   }
   if (res.error) {
-    const raw: RawError = { message: res.error.message, code: res.error.code, status: res.status };
+    const raw: RawError = { message: res.error.message, code: res.error.code, status: res.status, hint: res.error.hint };
     const m = mapError(raw);
     throw new ApiError(m.code, m.detail);
   }
@@ -172,9 +190,13 @@ export async function getMyAdminRole(): Promise<AdminRole | null> {
   return rows && rows[0] ? rows[0].role : null;
 }
 
+/** Longest waiting first. No filter means new and changed together. The cursor is opaque. */
+export async function listApprovalQueue(limit: number, cursor: string | null, filter: QueueFilter | null): Promise<{ items: EmployerItem[]; nextCursor: string | null }> {
+  const r = await call<{ items: EmployerItem[]; next_cursor: string | null }>('admin_list_employers_to_verify', { p_limit: limit, p_cursor: cursor, p_filter: filter });
+  return { items: r.items ?? [], nextCursor: r.next_cursor ?? null };
+}
 export async function listEmployers(limit = 100): Promise<EmployerItem[]> {
-  const r = await call<{ items: EmployerItem[] }>('admin_list_employers_to_verify', { p_limit: limit });
-  return r.items ?? [];
+  return (await listApprovalQueue(limit, null, null)).items;
 }
 export async function listHeldJobs(limit = 100): Promise<HeldJobItem[]> {
   const r = await call<{ items: HeldJobItem[] }>('admin_list_held_jobs', { p_limit: limit });
@@ -192,11 +214,24 @@ export async function listAudit(limit = 50, cursor: number | null = null): Promi
 export async function verifyEmployer(id: string, note: string | null, assisted: boolean): Promise<ChangeResult> {
   return call<ChangeResult>('admin_verify_employer', { p_employer_id: id, p_verified: true, p_note: note, p_assisted: assisted });
 }
-export async function rejectEmployer(id: string, reason: string, note: string | null): Promise<ChangeResult> {
-  return call<ChangeResult>('admin_reject_employer', { p_employer_id: id, p_reason_code: reason, p_note: note });
+/** Address and exact pin. Fresh code, and EVERY call is recorded in the audit log: never call this on a timer. */
+export async function getEmployerReview(id: string): Promise<EmployerReview> {
+  return call<EmployerReview>('admin_get_employer_review', { p_employer_id: id });
 }
-export async function revealPhone(id: string): Promise<string> {
-  const r = await call<{ ok: boolean; phone?: string }>('admin_reveal_phone', { p_employer_id: id, p_purpose: 'verify' });
+export async function approveEmployer(id: string, version: number, note: string | null): Promise<ChangeResult> {
+  return call<ChangeResult>('admin_approve_employer', { p_employer_id: id, p_details_version: version, p_note: note });
+}
+export async function rejectEmployer(id: string, reason: string, note: string | null, version: number): Promise<{ ok: boolean; approval_state: ApprovalState }> {
+  return call<{ ok: boolean; approval_state: ApprovalState }>('admin_reject_employer', { p_employer_id: id, p_reason_code: reason, p_note: note, p_details_version: version });
+}
+export async function logCallAttempt(id: string): Promise<{ ok: boolean; call_attempts: number }> {
+  return call<{ ok: boolean; call_attempts: number }>('admin_log_call_attempt', { p_employer_id: id });
+}
+export async function setHiringPause(id: string, paused: boolean, reason: string | null, note: string | null): Promise<PauseResult> {
+  return call<PauseResult>('admin_set_hiring_pause', { p_employer_id: id, p_paused: paused, p_reason_code: reason, p_note: note });
+}
+export async function revealPhone(id: string, purpose: RevealPurpose, reason: string | null = null): Promise<string> {
+  const r = await call<{ ok: boolean; phone?: string }>('admin_reveal_phone', { p_employer_id: id, p_purpose: purpose, p_reason_code: reason });
   if (!r.ok || !r.phone) throw new ApiError('UNKNOWN', 'REVEAL');
   return r.phone;
 }

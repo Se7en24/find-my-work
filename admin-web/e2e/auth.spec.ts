@@ -16,7 +16,7 @@ test.describe('sign-in, second factor, access', () => {
     await signInUi(page, admin);
     await expect(page.getByText('Admin sign in')).toHaveCount(0);
     // the rail shows the six items
-    for (const n of ['Dashboard', 'Employers to verify', 'Held jobs', 'Categories', 'Audit log', 'Metrics']) await expect(page.getByRole('link', { name: new RegExp(n) })).toBeVisible();
+    for (const n of ['Dashboard', 'Employers to approve', 'Held jobs', 'Categories', 'Audit log', 'Metrics']) await expect(page.getByRole('link', { name: new RegExp(n) })).toBeVisible();
     // storage: no cookies, no IndexedDB, nothing in localStorage; the session lives in sessionStorage only
     const s = await storageDump(page);
     expect(s.cookies).toBe('');
@@ -124,19 +124,19 @@ test.describe('sign-in, second factor, access', () => {
     await page.getByLabel('Enter the 6 digit code the app shows').fill(await nextCode(key2));
     await page.locator('#code-submit').click();
     // the page the admin first asked for (#/employers) opens after enrolment
-    await expect(page.getByRole('heading', { level: 1, name: 'Employers to verify' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Employers to approve' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
   });
 
   test('sign out ends the session and Back shows no admin data (SA-09)', async ({ page }) => {
     const admin = await account(ADMIN_EMAIL);
     await signInUi(page, admin);
-    await page.getByRole('link', { name: /Employers to verify/ }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Employers to verify' })).toBeVisible();
+    await page.getByRole('link', { name: /Employers to approve/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Employers to approve' })).toBeVisible();
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page.getByRole('heading', { name: 'Admin sign in' })).toBeVisible();
     expect((await storageDump(page)).session).not.toContain('fmw-admin-session');
-    expect(await page.locator('body').innerText()).not.toContain('Employers to verify');
+    expect(await page.locator('body').innerText()).not.toContain('Employers to approve');
     await page.goBack().catch(() => undefined);
     await expect(page.getByRole('heading', { name: 'Admin sign in' })).toBeVisible();
     await page.reload();

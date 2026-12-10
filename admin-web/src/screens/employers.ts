@@ -1,67 +1,97 @@
-// Employer verification queue (SA-60 to SA-64, SA-41): verify, reject with a short note, audited phone reveal that re-masks after 30 s.
-import { listEmployers, verifyEmployer, rejectEmployer, revealPhone, type EmployerItem } from '../api';
-import { T, REJECT_REASONS } from '../lib/copy';
+// Employers to approve (D30, SA-60): new employers and changed details, longest waiting first. Deciding, calling and revealing the number
+// happen on the approval page (employerReview.ts). The list carries a masked phone at most and this screen does not show it.
+import { listApprovalQueue, type EmployerItem, type QueueFilter } from '../api';
+import { T, reasonLabel, typeLabel } from '../lib/copy';
 import { clear, el, chip } from '../lib/dom';
 import { actionMessage } from '../lib/errors';
-import { relative } from '../lib/format';
+import { formatIst, relative } from '../lib/format';
 import type { KeyAction } from '../lib/keys';
-import { checkNote, maskPhone } from '../lib/mask';
-import { createPhoneReveal } from '../ui/phoneReveal';
-import { button, emptyState, errorPanel, field, openDialog, pageHead, skeleton, startPoller, textInput, type Ctx } from '../ui/common';
+import { redactPhoneRuns } from '../lib/mask';
+import { button, emptyState, errorPanel, field, pageHead, skeleton, startPoller, textInput, type Ctx } from '../ui/common';
 
 const LIMIT = 100;
+const SOON_MS = 3 * 3_600_000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FILTERS: ReadonlyArray<[string, string]> = [['', T.empFilterAll], ['new', T.empFilterNew], ['changed', T.empFilterChanged], ['no_answer', T.empFilterNoAnswer], ['rejected', T.empFilterRejected]];
+
+/** "Late" and "Due soon" are words; null means the call is not due yet. Only the server says that a request is late. */
+export function dueState(it: Pick<EmployerItem, 'late' | 'due_at' | 'approval_state'>, now: number): 'late' | 'soon' | null {
+  if (it.approval_state !== 'waiting' && it.approval_state !== 'recheck') return null;
+  if (it.late) return 'late';
+  return it.due_at && new Date(it.due_at).getTime() - now < SOON_MS ? 'soon' : null;
+}
 
 export function mountEmployers(ctx: Ctx): () => void {
   let items: EmployerItem[] = [];
+  let next: string | null = null;
   let status: 'loading' | 'ready' | 'error' = 'loading';
   let selected = 0;
-  const working = new Set<string>();
-  let loadedOnce = false;
   let disposed = false;
+  let seq = 0; // an answer for an older list (filter changed) is dropped
+  let extraPages = false;
 
   const head = pageHead(T.empTitle, () => void load(true));
-  const body = el('div', { class: 'page-body' });
-  ctx.main.append(head.root, body);
-
-  const phones = createPhoneReveal<string>({
-    ctx,
-    confirmText: T.phoneConfirm,
-    openLabel: T.phoneReveal,
-    confirmLabel: T.phoneShow,
-    openAria: T.phoneRevealFor,
-    fetch: (id) => revealPhone(id),
-    onFail: (err) => ctx.announce(err.apiCode === 'RATE_LIMITED' ? `${T.phoneFail} ${T.errRate}` : T.phoneFail, 'alert'),
-    working,
-    render: () => render(),
-    focus: (id, sel) => focusRow(id, sel),
+  const filter = el('select', { class: 'input', attrs: { id: 'queue-filter' } }, ...FILTERS.map(([v, l]) => el('option', { text: l, attrs: { value: v } })));
+  const byId = textInput({ maxlength: 36 });
+  const byIdField = field(T.empById, byId, T.empByIdHint);
+  const open = el('form', { class: 'filters' }, byIdField.root, button(T.empByIdButton, null, { kind: 'secondary', type: 'submit' }));
+  open.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = byId.value.trim().toLowerCase();
+    if (!UUID.test(id)) { byIdField.error.textContent = T.empByIdBad; return; }
+    ctx.navigate('employers', id);
   });
+  const toolbar = el('div', { class: 'toolbar' }, el('p', { class: 'hint', text: T.empIntro }), el('div', { class: 'filters' }, field(T.empFilter, filter).root));
+  const body = el('div', { class: 'page-body' });
+  ctx.main.append(head.root, toolbar, body, el('div', { class: 'panel by-id' }, open));
+  filter.addEventListener('change', () => { status = 'loading'; items = []; next = null; selected = 0; render(); void load(); });
+
+  const chosen = (): QueueFilter | null => (filter.value || null) as QueueFilter | null;
+  const signature = (x: EmployerItem[], more: string | null): string =>
+    `${x.map((e) => [e.employer_id, e.approval_state, e.details_version, e.call_attempts, e.late, e.hiring_paused, e.held_jobs].join(':')).join(',')}|${more ?? ''}`;
 
   async function load(manual = false): Promise<void> {
-    if (!loadedOnce) { status = 'loading'; render(); }
+    const mine = ++seq;
+    if (status !== 'ready') { status = 'loading'; render(); }
     head.setRefreshing(true);
-    const r = await ctx.guard(() => listEmployers(LIMIT), { consequential: false });
+    const f = chosen();
+    const r = await ctx.guard(() => listApprovalQueue(LIMIT, null, f), { consequential: false });
+    if (disposed || mine !== seq) return;
     head.setRefreshing(false);
-    if (disposed) return;
     if (!r.ok) {
-      if (!loadedOnce) { status = 'error'; render(); }
+      if (status !== 'ready') { status = 'error'; render(); }
       if (manual) ctx.announce(actionMessage(r.error.apiCode, r.error.detail), 'alert');
       return;
     }
-    const sig = (x: EmployerItem[]): string => x.map((e) => e.employer_id + e.held_jobs).join(",");
-    const same = loadedOnce && sig(items) === sig(r.value);
-    items = r.value;
-    loadedOnce = true;
+    const same = status === 'ready' && signature(items, next) === signature(r.value.items, r.value.nextCursor);
+    items = r.value.items; next = r.value.nextCursor;
+    extraPages = false;
     status = 'ready';
     selected = Math.min(selected, Math.max(0, items.length - 1));
     head.setUpdated(Date.now());
-    ctx.setCounts({ employers: items.length });
+    if (f === null) ctx.setCounts({ employers: items.length });
     if (!same) render();
+  }
+
+  async function more(): Promise<void> {
+    if (next === null) return;
+    const cursor = next;
+    const mine = seq;
+    const r = await ctx.guard(() => listApprovalQueue(LIMIT, cursor, chosen()), { consequential: false });
+    if (disposed || mine !== seq) return;
+    if (!r.ok) { ctx.announce(actionMessage(r.error.apiCode, r.error.detail), 'alert'); if (r.error.apiCode === 'INVALID_CURSOR') void load(); return; }
+    const seen = new Set(items.map((x) => x.employer_id));
+    items = items.concat(r.value.items.filter((x) => !seen.has(x.employer_id)));
+    next = r.value.nextCursor;
+    extraPages = true;
+    render();
   }
 
   function summary(): string {
     if (!items.length) return '';
-    const oldest = Date.now() - new Date(items[0]!.signed_up_at).getTime();
-    return items.length >= LIMIT ? `${T.empSummaryCapped(LIMIT)} Oldest has waited ${relative(oldest)}.` : T.empSummary(items.length, relative(oldest));
+    if (chosen() !== null) return T.empCount(items.length);
+    const oldest = relative(Date.now() - new Date(items[0]!.submitted_at).getTime());
+    return next !== null ? `${T.empSummaryMore(items.length)} Oldest has waited ${oldest}.` : T.empSummary(items.length, oldest);
   }
 
   function render(): void {
@@ -69,133 +99,46 @@ export function mountEmployers(ctx: Ctx): () => void {
     head.summary.textContent = status === 'ready' ? summary() : '';
     if (status === 'loading') { body.append(skeleton()); return; }
     if (status === 'error') { body.append(errorPanel(T.errPage, () => void load(true))); return; }
-    if (!items.length) { body.append(emptyState(T.empEmpty, T.empEmptyHint)); return; }
+    if (!items.length) { body.append(chosen() === null ? emptyState(T.empEmpty, T.empEmptyHint) : emptyState(T.empEmptyFiltered, '')); return; }
     const table = el('table', { class: 'table' },
       el('caption', { class: 'sr-only', text: T.empTitle }),
-      el('thead', {}, el('tr', {}, ...[T.empColBusiness, T.empColType, T.empColArea, T.empColJoined, T.empColPhone, T.empColWaiting, T.empColActions].map((h) => el('th', { text: h, attrs: { scope: 'col' } })))));
+      el('thead', {}, el('tr', {}, ...[T.empColBusiness, T.empColType, T.empColArea, T.empColKind, T.empColWaiting, T.empColDue, T.empColCalls, T.empColActions].map((h) => el('th', { text: h, attrs: { scope: 'col' } })))));
     const tbody = el('tbody');
     items.forEach((it, i) => tbody.append(row(it, i)));
     table.append(tbody);
-    body.append(el('div', { class: 'table-wrap', attrs: { tabindex: '0', role: 'region', 'aria-label': T.empTitle } }, table), el('p', { class: 'hint kb-hint', text: T.shortcutsHint }));
+    body.append(el('div', { class: 'table-wrap', attrs: { tabindex: '0', role: 'region', 'aria-label': T.empTitle } }, table));
+    if (next !== null) body.append(button(T.empMore, () => void more(), { kind: 'secondary', id: 'queue-more' }));
+    body.append(el('p', { class: 'hint kb-hint', text: T.empShortcutsHint }));
   }
 
-  function label(it: EmployerItem): string { return it.display_label || it.business_name || 'Employer'; }
+  const label = (it: EmployerItem): string => redactPhoneRuns(it.business_name || it.display_label || 'Employer');
 
   function row(it: EmployerItem, i: number): HTMLElement {
     const name = label(it);
-    const busy = working.has(it.employer_id);
-    const waiting = Date.now() - new Date(it.signed_up_at).getTime();
+    const due = dueState(it, Date.now());
+    const waiting = Date.now() - new Date(it.submitted_at).getTime();
+    const renamed = it.new_business_name && it.new_business_name !== it.business_name ? redactPhoneRuns(it.new_business_name) : null;
     const tr = el('tr', { class: i === selected ? 'row-selected' : '', attrs: { 'data-id': it.employer_id, tabindex: i === selected ? '0' : '-1', 'aria-current': i === selected ? 'true' : null } },
-      el('th', { attrs: { scope: 'row' } }, el('span', { class: 'strong', text: name }), it.held_jobs > 0 ? el('span', { class: 'sub' }, chip('info', T.empJobsHeld(it.held_jobs))) : null),
-      el('td', { text: it.business_type ?? '' }),
-      el('td', { text: it.area_id === null || it.area_id === undefined ? '' : `Area ${it.area_id}` }),
-      el('td', {}, it.assisted_onboarding ? T.empJoinedAssisted : T.empJoinedSelf, el('span', { class: 'sub', text: it.assisted_onboarding ? T.empAssistedYes : T.empAssistedNo })),
-      el('td', {}, phones.cell(it.employer_id, name, it.phone_masked ? maskPhone(it.phone_masked) : '')),
-      el('td', {}, el('time', { text: relative(waiting), attrs: { datetime: it.signed_up_at, title: it.signed_up_at } })),
-      el('td', {}, el('div', { class: 'actions' },
-        button(T.verifyButton, () => openVerify(it), { kind: 'primary', label: T.verifyFor(name), disabled: busy }),
-        button(T.rejectButton, () => openReject(it), { kind: 'secondary', label: T.rejectFor(name), disabled: busy }),
-        busy ? el('span', { class: 'sub', text: T.working }) : null)),
-    );
+      el('th', { attrs: { scope: 'row' } }, el('span', { class: 'strong', text: name }),
+        renamed ? el('span', { class: 'sub', text: T.empNewName(renamed) }) : null,
+        it.contact_name ? el('span', { class: 'sub', text: T.empContact(redactPhoneRuns(it.contact_name)) }) : null,
+        it.assisted_onboarding ? el('span', { class: 'sub', text: T.empAssisted }) : null,
+        it.held_jobs > 0 ? el('span', { class: 'sub' }, chip('info', T.empJobsHeld(it.held_jobs))) : null,
+        it.hiring_paused ? el('span', { class: 'sub' }, chip('danger', T.empPaused, 'lock')) : null),
+      el('td', { text: typeLabel(it.business_type) }),
+      el('td', { text: it.area_name ?? '' }),
+      el('td', {}, it.kind === 'change' ? T.empKindChange : T.empKindNew, it.reason_code ? el('span', { class: 'sub', text: T.reviewReason(reasonLabel(it.reason_code)) }) : null),
+      el('td', {}, el('time', { text: relative(waiting), attrs: { datetime: it.submitted_at, title: it.submitted_at } })),
+      el('td', {}, it.due_at && (it.approval_state === 'waiting' || it.approval_state === 'recheck') ? formatIst(it.due_at) : '',
+        due ? el('span', { class: 'sub' }, due === 'late' ? chip('danger', T.empLate, 'clock') : chip('warning', T.empDueSoon, 'clock')) : null),
+      el('td', {}, T.empNoAnswer(it.call_attempts), it.last_call_attempt_at ? el('span', { class: 'sub', text: formatIst(it.last_call_attempt_at) }) : null),
+      el('td', {}, button(T.empOpen, () => ctx.navigate('employers', it.employer_id), { kind: 'primary', label: T.empOpenFor(name) })));
     tr.addEventListener('focus', () => { selected = i; }, true);
     return tr;
   }
 
-  function focusRow(id: string, sel?: string): void {
-    const tr = body.querySelector<HTMLElement>(`tr[data-id="${CSS.escape(id)}"]`);
-    (sel ? tr?.querySelector<HTMLElement>(sel) : tr)?.focus();
-  }
-
-  function afterRemoved(id: string): void {
-    const idx = items.findIndex((x) => x.employer_id === id);
-    items = items.filter((x) => x.employer_id !== id);
-    phones.drop(id);
-    selected = Math.min(idx, items.length - 1);
-    ctx.setCounts({ employers: items.length });
-    render();
-    const next = items[selected];
-    if (next) focusRow(next.employer_id);
-    else (body.querySelector<HTMLElement>('.empty-title') ?? head.h1).focus();
-  }
-
-  function openVerify(it: EmployerItem): void {
-    const name = label(it);
-    const assisted = el('input', { attrs: { type: 'checkbox', id: 'v-assisted' } });
-    assisted.checked = it.assisted_onboarding;
-    const note = textInput({ maxlength: 64 });
-    const nf = field(T.verifyNote, note);
-    const count = el('p', { class: 'hint', text: T.noteCount(0) });
-    const msg = el('p', { class: 'field-error', attrs: { role: 'alert' } });
-    note.addEventListener('input', () => { count.textContent = T.noteCount(note.value.length); nf.error.textContent = ''; });
-    openDialog({
-      title: T.verifyTitle(name),
-      build(b, h) {
-        b.append(el('p', { text: T.verifyEffects }), el('p', { class: 'hint', text: T.verifyNoUndo }),
-          el('div', { class: 'check' }, assisted, el('label', { text: T.verifyAssisted, attrs: { for: 'v-assisted' } })), nf.root, count, msg,
-          el('div', { class: 'dialog-actions' },
-            button(T.cancel, () => h.close(), { kind: 'secondary' }),
-            button(T.verifyConfirm, () => void submit(h), { kind: 'primary', id: 'verify-confirm' })));
-        note.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void submit(h); } });
-      },
-      focus: () => note,
-    });
-    async function submit(h: { close(): void; setBusy(b: boolean): void }): Promise<void> {
-      if (working.has(it.employer_id)) return;
-      const problem = checkNote(note.value, { required: false });
-      if (problem) { nf.error.textContent = problem === 'number' ? T.noteHasNumber : problem === 'long' ? T.noteTooLong : T.noteTooShort; return; }
-      working.add(it.employer_id);
-      h.setBusy(true);
-      const r = await ctx.guard(() => verifyEmployer(it.employer_id, note.value.trim() || null, assisted.checked), { consequential: true });
-      working.delete(it.employer_id);
-      if (disposed) return;
-      if (!r.ok) {
-        h.setBusy(false);
-        msg.textContent = r.error.apiCode === 'INVALID_NOTE' ? T.noteHasNumber : actionMessage(r.error.apiCode, r.error.detail);
-        return;
-      }
-      h.close();
-      ctx.announce(r.value.changed === false ? T.verifyAlready : T.verifyDone(name));
-      afterRemoved(it.employer_id);
-    }
-  }
-
-  function openReject(it: EmployerItem): void {
-    const name = label(it);
-    const reason = el('select', { class: 'input', attrs: { id: 'r-reason' } }, el('option', { text: '', attrs: { value: '' } }), ...REJECT_REASONS.map((r) => el('option', { text: r.label, attrs: { value: r.code } })));
-    const rf = field(T.rejectReason, reason);
-    const note = textInput({ maxlength: 64 });
-    const nf = field(T.rejectNote, note);
-    const msg = el('p', { class: 'field-error', attrs: { role: 'alert' } });
-    openDialog({
-      title: T.rejectTitle(name),
-      build(b, h) {
-        b.append(el('p', { text: T.rejectBody }), rf.root, nf.root, msg,
-          el('div', { class: 'dialog-actions' },
-            button(T.cancel, () => h.close(), { kind: 'secondary' }),
-            button(T.rejectConfirm, () => void submit(h), { kind: 'danger', id: 'reject-confirm' })));
-      },
-      focus: () => reason,
-    });
-    async function submit(h: { close(): void; setBusy(b: boolean): void }): Promise<void> {
-      if (working.has(it.employer_id)) return;
-      rf.error.textContent = ''; nf.error.textContent = '';
-      if (!reason.value) { rf.error.textContent = T.removeReasonNeeded; return; }
-      const problem = checkNote(note.value, { required: true });
-      if (problem) { nf.error.textContent = problem === 'number' ? T.noteHasNumber : problem === 'long' ? T.noteTooLong : T.noteTooShort; return; }
-      working.add(it.employer_id);
-      h.setBusy(true);
-      const r = await ctx.guard(() => rejectEmployer(it.employer_id, reason.value, note.value.trim()), { consequential: true });
-      working.delete(it.employer_id);
-      if (disposed) return;
-      if (!r.ok) {
-        h.setBusy(false);
-        msg.textContent = r.error.apiCode === 'INVALID_NOTE' ? T.noteHasNumber : actionMessage(r.error.apiCode, r.error.detail);
-        return;
-      }
-      h.close();
-      ctx.announce(T.rejectDone(name));
-      afterRemoved(it.employer_id);
-    }
+  function focusRow(id: string): void {
+    body.querySelector<HTMLElement>(`tr[data-id="${CSS.escape(id)}"]`)?.focus();
   }
 
   function onKey(a: KeyAction): void {
@@ -206,19 +149,11 @@ export function mountEmployers(ctx: Ctx): () => void {
       render();
       const n = items[selected];
       if (n) focusRow(n.employer_id);
-    } else if (!cur) return;
-    else if (a.type === 'approve') openVerify(cur);
-    else if (a.type === 'remove') openReject(cur);
-    else if (a.type === 'reveal') phones.ask(cur.employer_id);
+    } else if (a.type === 'approve' && cur) ctx.navigate('employers', cur.employer_id);
   }
   ctx.setKeyHandler(onKey);
 
   void load();
-  const stopPoll = startPoller(() => void load());
-  return () => {
-    disposed = true;
-    stopPoll();
-    phones.dispose();
-    ctx.setKeyHandler(null);
-  };
+  const stopPoll = startPoller(() => { if (!extraPages) void load(); });
+  return () => { disposed = true; stopPoll(); ctx.setKeyHandler(null); };
 }

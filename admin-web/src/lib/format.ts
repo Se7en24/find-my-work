@@ -84,6 +84,12 @@ export function hoursBefore(h: number): string {
   return `${v} ${v === 1 ? 'hour' : 'hours'}`;
 }
 
+/** "40 m", "1.2 km": how far a pin moved. */
+export function formatDistance(m: number): string {
+  if (!Number.isFinite(m) || m < 0) return '';
+  return m < 1000 ? `${Math.round(m)} m` : `${(Math.round(m / 100) / 10).toString()} km`;
+}
+
 /** "m:ss" countdown. */
 export function countdown(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));

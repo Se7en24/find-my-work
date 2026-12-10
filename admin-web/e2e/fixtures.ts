@@ -101,6 +101,7 @@ async function http(method: string, p: string, o: { token?: string; body?: unkno
 }
 const rpc = (name: string, token: string, args: object): Promise<{ status: number; body: any }> => http('POST', '/rest/v1/rpc/' + name, { token, body: args });
 
+/** A new employer: with the D30 gate on they are WAITING for approval and cannot post. */
 export async function makeEmployer(phone: string, name: string): Promise<Employer> {
   await removeUserByPhone(phone);
   const u = await fetch(K.url + '/auth/v1/admin/users', { method: 'POST', headers: { apikey: K.svc, authorization: 'Bearer ' + K.svc, 'content-type': 'application/json' }, body: JSON.stringify({ phone, phone_confirm: true, password: PASS }) });
@@ -152,15 +153,28 @@ export async function callAs(token: string, name: string, args: object): Promise
 }
 
 const H = 3_600_000;
+
+/** What the phone call ends with, written directly (D30 gate is on): used where a test needs an employer who may post. */
+export async function approveEmployer(id: string): Promise<void> {
+  await db((c) => c.query("update app_private.employer_approval set state = 'approved', reason_code = null, decided_at = now() where user_id = $1 and state <> 'approved'", [id]));
+}
+
+export async function approvalOf(id: string): Promise<{ state: string; reason_code: string | null; paused: boolean }> {
+  return db(async (c) => (await c.query('select app_private.employer_state($1) state, app_private.approval_reason($1) reason_code, app_private.hiring_paused($1) paused', [id])).rows[0]);
+}
+
+/** A job held for review. With the gate on an approved employer's post comes back clear, so it is held by hand, as the text check would. */
 export async function postHeldJob(e: Employer, o: { title: string; description?: string; startInMs: number; category?: string }): Promise<string> {
   const start = new Date(Date.now() + o.startInMs);
   const end = new Date(start.getTime() + 8 * H);
+  await approveEmployer(e.id);
   const r = await rpc('post_job', e.token, {
     p_job: { title: o.title, description: o.description ?? 'Help serve guests.', category_slug: o.category ?? 'catering_waiter', pay_type: 'per_day', pay_min_inr: 800, start_at: start.toISOString(), end_at: end.toISOString(), site_kind: 'business_premises', needed_count: 2, use_profile_place: true },
     p_client_request_id: crypto.randomUUID(),
   });
   if (!r.body?.ok) throw new Error('post_job failed: ' + JSON.stringify(r.body));
-  if (r.body.moderation !== 'held') throw new Error('expected a held job, got ' + r.body.moderation);
+  if (r.body.moderation !== 'clear') throw new Error('expected a clear job, got ' + r.body.moderation);
+  await db((c) => c.query("update public.jobs set moderation_status = 'held' where id = $1", [r.body.job_id]));
   return r.body.job_id as string;
 }
 

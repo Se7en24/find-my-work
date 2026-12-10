@@ -70,6 +70,17 @@ code { font-family: ui-monospace, Consolas, monospace; }
 .section { display: grid; gap: var(--sp-2); }
 .section > h2, .section > p { margin: 0; }
 .intro { margin-bottom: var(--sp-4); }
+.facts { display: grid; grid-template-columns: minmax(120px, max-content) 1fr; gap: var(--sp-2) var(--sp-4); margin: 0 0 var(--sp-2); }
+.facts dt { font-weight: 600; color: var(--ink2); }
+.facts dd { margin: 0; min-width: 0; }
+.facts .field { max-width: 320px; }
+.facts .phone, .facts .phone-confirm { justify-items: start; }
+.facts .btn-link, .toolbar > .btn-link { padding-left: 0; }
+.pin { overflow-wrap: anywhere; }
+.history { margin: 0; padding-left: var(--sp-4); }
+.row-changed { background: var(--warning-tint); }
+.by-id { margin-top: var(--sp-4); }
+.by-id .field { margin: 0; min-width: 320px; }
 .kb-hint { margin-top: var(--sp-2); }
 
 .panel { background: var(--card); border: 1px solid var(--hairline); border-radius: var(--r-md); padding: var(--sp-4); }

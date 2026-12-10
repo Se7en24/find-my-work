@@ -2,7 +2,7 @@
 // One admin session is shared by the whole file (serial). All test data is created through the real API and removed afterwards.
 import { expect, test, type Page } from '@playwright/test';
 import {
-  ADMIN_EMAIL, account, auditCount, auditDetails, cleanupAll, db, employerVerified, fillCode, jobState, makeEmployer, postHeldJob, recordRequests, setJobStart, signInUi,
+  ADMIN_EMAIL, account, approvalOf, auditCount, auditDetails, cleanupAll, db, employerVerified, fillCode, jobState, makeEmployer, postHeldJob, recordRequests, setJobStart, signInUi,
   storageDump, watchCsp, type Account, type Employer,
 } from './fixtures';
 
@@ -52,14 +52,24 @@ test.afterAll(async () => {
   await cleanupAll();
 });
 
-test('employer queue: masked phone, audited reveal that re-masks after 30 s (SA-41, SA-60)', async () => {
-  await page.getByRole('link', { name: /Employers to verify/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Employers to verify' })).toBeVisible();
-  const row = page.locator('tr', { hasText: 'E2E Verify Shop' });
-  await expect(row).toBeVisible();
-  await expect(row.locator('.phone-masked')).toHaveText('+91 99xxx xx101');
+/** From the queue to one employer's approval page. The code from sign-in may be older than 5 minutes by now. */
+async function openEmployer(name: string): Promise<void> {
+  await page.getByRole('link', { name: /Employers to approve/ }).click();
+  await page.getByRole('button', { name: `Open ${name}` }).click();
+  await fresh();
+  await expect(page.getByRole('heading', { level: 1, name: 'Approval page' })).toBeVisible();
+  await expect(page.locator('.page-head .summary')).toHaveText(name);
+}
+
+test('approval page: masked phone, audited reveal that re-masks after 30 s (SA-41, SA-60)', async () => {
+  await page.getByRole('link', { name: /Employers to approve/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Employers to approve' })).toBeVisible();
+  await expect(page.locator('tr', { hasText: 'E2E Verify Shop' })).toBeVisible();
+  await expect(page.locator('table caption')).toHaveText('Employers to approve');
   expect(await page.locator('body').innerText()).not.toContain('9999906101');
-  await expect(page.locator('table caption')).toHaveText('Employers to verify');
+  await openEmployer('E2E Verify Shop');
+  const row = page.locator('#phone-cell');
+  await expect(row.locator('.phone-masked')).toHaveText('+91 99xxx xx101');
   // reveal asks first, and nothing is recorded until Show number is pressed
   await row.getByRole('button', { name: 'Reveal number for E2E Verify Shop' }).click();
   await expect(row.getByText('Show this number? This is recorded in the audit log.')).toBeVisible();
@@ -82,8 +92,8 @@ test('employer queue: masked phone, audited reveal that re-masks after 30 s (SA-
   await expect(row.locator('.phone-masked')).toHaveText('+91 99xxx xx101');
 });
 
-test('employer queue: hide number button, copy off, no digits left behind', async () => {
-  const row = page.locator('tr', { hasText: 'E2E Verify Shop' });
+test('approval page: hide number button, a dialog clears it, no digits left behind', async () => {
+  const row = page.locator('#phone-cell');
   await row.getByRole('button', { name: 'Reveal number for E2E Verify Shop' }).click();
   await row.getByRole('button', { name: /Show number/ }).click();
   await fresh();
@@ -100,47 +110,57 @@ test('employer queue: hide number button, copy off, no digits left behind', asyn
   await page.keyboard.press('Escape');
 });
 
-test('verify an employer with the assisted flag and a note (SA-61)', async () => {
-  const row = page.locator('tr', { hasText: 'E2E Verify Shop' });
-  await row.getByRole('button', { name: 'Verify E2E Verify Shop' }).click();
+test('met in person with the assisted flag and a note also approves (SA-61)', async () => {
+  await page.getByRole('button', { name: 'Met in person' }).click();
   const dlg = page.getByRole('dialog');
-  await expect(dlg.getByRole('heading', { name: 'Verify E2E Verify Shop' })).toBeVisible();
+  await expect(dlg.getByRole('heading', { name: 'Met in person: E2E Verify Shop' })).toBeVisible();
   await expect(dlg.getByText('This cannot be undone on this site.')).toBeVisible();
   // a note with a phone number is refused before any call
   await dlg.getByLabel(/Note \(optional\)/).fill('call 9876543210 now');
-  await dlg.getByRole('button', { name: 'Verify employer' }).click();
+  await dlg.getByRole('button', { name: 'Mark as met' }).click();
   await expect(dlg.getByText('Remove the phone number from the note.')).toBeVisible();
   expect(await employerVerified(eVerify.id)).not.toBe('verified');
   await dlg.getByLabel(/Note \(optional\)/).fill('seen at the shop');
   await dlg.getByLabel('I sat with this employer').check();
-  await dlg.getByRole('button', { name: 'Verify employer' }).click();
+  await dlg.getByRole('button', { name: 'Mark as met' }).click();
   await fresh();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('tr', { hasText: 'E2E Verify Shop' })).toHaveCount(0);
-  await expect(page.locator('#live-status')).toHaveText('Verified E2E Verify Shop.');
+  await expect(page.locator('#live-status')).toHaveText('Marked as met: E2E Verify Shop.');
+  await expect(page.getByRole('region', { name: 'Approved', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Met in person' })).toHaveCount(0);
   expect(await employerVerified(eVerify.id)).toBe('verified');
+  expect((await approvalOf(eVerify.id)).state).toBe('approved');
   expect(await auditCount('verify_employer', eVerify.id)).toBe(1);
   expect(await auditDetails('verify_employer', eVerify.id)).toEqual([{ assisted: true, note_present: true }]);
-  // focus moved to a row or the empty heading, never to the body
-  const tag = await page.evaluate(() => document.activeElement?.tagName);
-  expect(tag).not.toBe('BODY');
+  // focus moved to the heading, never to the body
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY');
+  await page.getByRole('button', { name: 'Back to the list' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Employers to approve' })).toBeVisible();
+  await expect(page.locator('tbody tr').first()).toBeVisible();
+  await expect(page.locator('tr', { hasText: 'E2E Verify Shop' })).toHaveCount(0);
 });
 
-test('reject needs a reason and a note, then the employer leaves the queue', async () => {
-  const row = page.locator('tr', { hasText: 'E2E Reject Shop' });
-  await row.getByRole('button', { name: 'Reject E2E Reject Shop' }).click();
+test('not approved needs a reason, shows the sentence they will read, and leaves the list', async () => {
+  await openEmployer('E2E Reject Shop');
+  await page.locator('#reject-employer').click();
   const dlg = page.getByRole('dialog');
-  await dlg.getByRole('button', { name: 'Reject employer' }).click();
+  await dlg.getByRole('button', { name: 'Do not approve' }).click();
   await expect(dlg.getByText('Choose a reason.')).toBeVisible();
-  await dlg.getByLabel('Reason (required)').selectOption('not_met');
-  await dlg.getByRole('button', { name: 'Reject employer' }).click();
-  await expect(dlg.getByText('Write at least 3 characters.')).toBeVisible();
-  await dlg.getByLabel(/Note \(required\)/).fill('could not reach them');
-  await dlg.getByRole('button', { name: 'Reject employer' }).click();
+  await dlg.getByLabel('Reason (required)').selectOption('wrong_place');
+  await expect(dlg.locator('#reject-preview')).toHaveText('They will read: "We could not find your place at the pin. Check the pin and address."');
+  await dlg.getByLabel(/Private note/).fill('pin is in a field');
+  await dlg.getByRole('button', { name: 'Do not approve' }).click();
   await fresh();
-  await expect(page.locator('tr', { hasText: 'E2E Reject Shop' })).toHaveCount(0);
+  await expect(page.locator('#review-notice')).toHaveText('Not approved. Tell them to open the app and pull down.');
+  expect(await approvalOf(eReject.id)).toMatchObject({ state: 'rejected', reason_code: 'wrong_place' });
   expect(await auditCount('reject_employer', eReject.id)).toBe(1);
-  expect(await auditDetails('reject_employer', eReject.id)).toEqual([{ reason: 'not_met', note_present: true }]);
+  expect(await auditDetails('reject_employer', eReject.id)).toEqual([{ reason: 'wrong_place', note_present: true }]);
+  await page.getByRole('button', { name: 'Back to the list' }).click();
+  await expect(page.locator('tbody tr').first()).toBeVisible();
+  await expect(page.locator('tr', { hasText: 'E2E Reject Shop' })).toHaveCount(0);
+  await page.getByLabel('Show').selectOption('rejected');
+  await expect(page.locator('tr', { hasText: 'E2E Reject Shop' })).toContainText('Place not found at the pin');
+  await page.getByLabel('Show').selectOption('');
 });
 
 test('held queue: soonest start first, warning and danger chips, plain text for markup (SA-70, SA-74, SA-75)', async () => {
@@ -293,7 +313,7 @@ test('audit log: rows appear with codes only, reveals are marked, filters work (
   const table = page.locator('table');
   await expect(table.locator('tbody tr').first()).toBeVisible();
   const text = await table.innerText();
-  for (const a of ['Approved job', 'Removed job', 'Verified employer', 'Rejected employer', 'Revealed phone number', 'Changed category']) expect(text).toContain(a);
+  for (const a of ['Approved job', 'Removed job', 'Verified employer', 'Rejected employer', 'Revealed phone number', 'Changed category', 'Viewed employer approval page']) expect(text).toContain(a);
   expect(text).toContain('Reason: Fee asked from the worker');
   expect(text).toContain('Assisted: yes');
   const reveal = table.locator('tr', { hasText: 'Revealed phone number' }).first();
@@ -304,7 +324,7 @@ test('audit log: rows appear with codes only, reveals are marked, filters work (
   expect(body).not.toMatch(/99999061\d\d/);
   expect(body).not.toContain('E2E Verify Shop');
   expect(body).not.toContain('seen at the shop');
-  expect(body).not.toContain('could not reach them');
+  expect(body).not.toContain('pin is in a field');
   // the newest rows come first and the log offers no edit or delete control
   await expect(page.getByRole('button', { name: /delete|edit/i })).toHaveCount(0);
   // action filter
@@ -333,7 +353,7 @@ test('dashboard shows the server counts for today; metrics say honestly what is 
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Today' })).toContainText('Jobs posted');
   await expect(page.getByRole('region', { name: 'Today' })).toContainText('Admin actions');
-  await expect(page.getByRole('region', { name: 'Waiting for you' })).toContainText('Employers to verify');
+  await expect(page.getByRole('region', { name: 'Waiting for you' })).toContainText('Employers to approve');
   await page.getByRole('link', { name: 'Metrics' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Metrics' })).toBeVisible();
   await expect(page.locator('main')).toContainText('Not available yet');
@@ -345,7 +365,7 @@ test('keyboard: skip link, focus on the page heading, shortcuts, help dialog, le
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
   // route change moves focus to the page heading
-  await page.getByRole('link', { name: /Employers to verify/ }).click();
+  await page.getByRole('link', { name: /Employers to approve/ }).click();
   await expect(page.locator('#page-title')).toBeFocused();
   // skip link is the first stop on a fresh page
   await page.reload();
@@ -360,7 +380,7 @@ test('keyboard: skip link, focus on the page heading, shortcuts, help dialog, le
   await expect(page.getByRole('heading', { level: 1, name: 'Held jobs' })).toBeVisible();
   await page.keyboard.press('g');
   await page.keyboard.press('e');
-  await expect(page.getByRole('heading', { level: 1, name: 'Employers to verify' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Employers to approve' })).toBeVisible();
   // j and k move the selected row
   const rows = page.locator('tbody tr');
   if ((await rows.count()) >= 2) {
@@ -387,7 +407,7 @@ test('keyboard: skip link, focus on the page heading, shortcuts, help dialog, le
   await expect(helpBtn).toBeFocused();
   await page.keyboard.press('g');
   await page.keyboard.press('h');
-  await expect(page.getByRole('heading', { level: 1, name: 'Employers to verify' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Employers to approve' })).toBeVisible();
   await helpBtn.click();
   await page.getByLabel('Turn off letter shortcuts').uncheck();
   await page.keyboard.press('Escape');
@@ -397,7 +417,7 @@ test('keyboard: skip link, focus on the page heading, shortcuts, help dialog, le
 test('no motion, 1024 px layout and 768 px single column (UX 6.4, SA-99)', async () => {
   await page.goto('/#/employers');
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'Employers to verify' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Employers to approve' })).toBeVisible();
   const motion = await page.evaluate(() => {
     const bad: string[] = [];
     for (const e of Array.from(document.querySelectorAll('*'))) {

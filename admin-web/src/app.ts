@@ -15,6 +15,7 @@ import { mountCancels } from './screens/cancels';
 import { mountCategories } from './screens/categories';
 import { mountCompensation } from './screens/compensation';
 import { mountDashboard } from './screens/dashboard';
+import { mountEmployerReview } from './screens/employerReview';
 import { mountEmployers } from './screens/employers';
 import { mountHeld } from './screens/held';
 import { mountMetrics } from './screens/metrics';
@@ -290,7 +291,7 @@ export function start(root: HTMLElement): void {
     for (const [p, a] of Object.entries(navLinks)) { if (p === route.page) a?.setAttribute('aria-current', 'page'); else a?.removeAttribute('aria-current'); }
     const ctx = ctxFor(mainEl);
     switch (route.page) {
-      case 'employers': unmount = mountEmployers(ctx); break;
+      case 'employers': unmount = route.id ? mountEmployerReview(ctx, route.id) : mountEmployers(ctx); break;
       case 'held': unmount = mountHeld(ctx, route.id); break;
       case 'categories': unmount = mountCategories(ctx); break;
       case 'audit': unmount = mountAudit(ctx, meId); break;

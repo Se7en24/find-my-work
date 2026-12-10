@@ -64,9 +64,9 @@ export class KeyRouter {
 
 export const SHORTCUTS: ReadonlyArray<{ keys: string; what: string }> = [
   { keys: 'j / k', what: 'Next / previous row' },
-  { keys: 'a', what: 'Employers: open Verify. Held jobs: Approve' },
-  { keys: 'r', what: 'Employers: open Reject. Held jobs: open Remove' },
-  { keys: 'p', what: 'Reveal phone number (asks first)' },
+  { keys: 'a', what: 'Employers: open the request. Held jobs: Approve' },
+  { keys: 'r', what: 'Held jobs: open Remove' },
+  { keys: 'p', what: 'Approval page: reveal phone number (asks first)' },
   { keys: '1 to 6', what: 'In the Remove dialog: choose a reason' },
   { keys: '/', what: 'Audit log: focus the filters' },
   { keys: 'g then d, e, h, c, l, m', what: 'Go to Dashboard, Employers, Held jobs, Categories, Audit log, Metrics' },

@@ -32,12 +32,12 @@ test('screenshots', async ({ page }) => {
   await page.waitForTimeout(800);
   await shot('03-dashboard');
 
-  await page.getByRole('link', { name: /Employers to verify/ }).click();
-  await expect(page.locator('tr', { hasText: 'Hotel Anjali' })).toBeVisible();
+  await page.getByRole('link', { name: /Employers to approve/ }).click();
+  await expect(page.locator('tr', { hasText: 'Raju Workshop' })).toBeVisible();
   await shot('04-employers-queue');
-  await page.locator('tr', { hasText: 'Hotel Anjali' }).getByRole('button', { name: 'Verify Hotel Anjali' }).click();
-  await shot('05-verify-dialog');
-  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Open Raju Workshop' }).click();
+  await expect(page.getByRole('heading', { name: 'On the call' })).toBeVisible();
+  await shot('05-approval-page');
 
   await page.getByRole('link', { name: /Held jobs/ }).click();
   await expect(page.locator('.queue-item').first()).toBeVisible();

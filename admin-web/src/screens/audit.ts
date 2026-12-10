@@ -1,15 +1,18 @@
 // Audit log viewer (SA-90, SA-91): read only, newest first, cursor paging, codes only. Only allow-listed detail keys are rendered.
 import { listAudit, type AuditItem } from '../api';
-import { T, AUDIT_ACTIONS, auditTargetLabel, reasonLabel } from '../lib/copy';
+import { T, AUDIT_ACTIONS, auditTargetLabel, reasonLabel, stateLabel } from '../lib/copy';
 import { clear, el, chip } from '../lib/dom';
 import { actionMessage } from '../lib/errors';
 import { formatIst, istDayKey, shortId } from '../lib/format';
 import type { KeyAction } from '../lib/keys';
+import { hashFor } from '../lib/router';
 import { button, emptyState, errorPanel, field, pageHead, skeleton, type Ctx } from '../ui/common';
 
 const PAGE = 50;
 const CODE = /^[a-z_]{2,32}$/;
-const SENSITIVE: ReadonlySet<string> = new Set(['reveal_phone', 'reveal_safety_phone']);
+const SENSITIVE: ReadonlySet<string> = new Set(['reveal_phone', 'reveal_safety_phone', 'view_employer_review']);
+const PURPOSES: Readonly<Record<string, string>> = { safety_follow_up: T.auditPurposeSafety, recheck: T.auditPurposeRecheck, follow_up: T.auditPurposeFollowUp };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Turns the details object into short coded phrases. Unknown keys and any non-code value are dropped. */
 export function detailPhrases(d: Record<string, unknown> | null): string[] {
@@ -17,12 +20,14 @@ export function detailPhrases(d: Record<string, unknown> | null): string[] {
   const out: string[] = [];
   if (typeof d.reason === 'string' && CODE.test(d.reason)) out.push(T.auditDetailReason(reasonLabel(d.reason)));
   if (typeof d.assisted === 'boolean') out.push(T.auditDetailAssisted(d.assisted));
-  if (typeof d.purpose === 'string' && CODE.test(d.purpose)) out.push(T.auditDetailPurpose(d.purpose === 'safety_follow_up' ? T.auditPurposeSafety : d.purpose));
+  if (typeof d.purpose === 'string' && CODE.test(d.purpose)) out.push(T.auditDetailPurpose(Object.prototype.hasOwnProperty.call(PURPOSES, d.purpose) ? (PURPOSES[d.purpose] as string) : d.purpose));
   if (typeof d.created === 'boolean') out.push(T.auditDetailCreated(d.created));
   if (typeof d.active === 'boolean') out.push(T.auditDetailActive(d.active));
   if (d.note_present === true) out.push(T.auditDetailNote);
   if (d.outcome === 'upheld' || d.outcome === 'waived') out.push(T.auditDetailOutcome(d.outcome === 'upheld'));
   if (d.emergency_claimed === true) out.push(T.auditDetailEmergency);
+  if (d.kind === 'new' || d.kind === 'change') out.push(T.auditDetailKind(d.kind === 'change'));
+  if (typeof d.state === 'string' && CODE.test(d.state)) out.push(T.auditDetailState(stateLabel(d.state)));
   return out;
 }
 
@@ -106,7 +111,10 @@ export function mountAudit(ctx: Ctx, meId: string): () => void {
           el('th', { attrs: { scope: 'row' } }, el('time', { text: formatIst(r.created_at, true), attrs: { datetime: r.created_at, title: r.created_at } })),
           el('td', { text: r.actor_id === meId ? T.auditYou : r.actor_id ? r.actor_id.slice(0, 6) : r.actor_kind }),
           el('td', {}, AUDIT_ACTIONS[r.action] ?? r.action, sensitive ? el('span', { class: 'sub' }, chip('warning', T.auditSensitive)) : null),
-          el('td', { text: targetText(r.target_type, r.target_id) }),
+          // an admin action on a user is always about an employer, so it links to their approval page
+          el('td', {}, r.actor_kind === 'admin' && r.target_type === 'user' && r.target_id && UUID.test(r.target_id)
+            ? el('a', { text: targetText(r.target_type, r.target_id), attrs: { href: hashFor('employers', r.target_id), 'aria-label': T.auditOpenEmployer(shortId(r.target_id)) } })
+            : targetText(r.target_type, r.target_id)),
           el('td', { text: detailPhrases(r.details).join('. ') }));
         tr.addEventListener('focus', () => { selected = i; }, true);
         tb.append(tr);

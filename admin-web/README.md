@@ -1,7 +1,7 @@
 # Find My Work admin website
 
 A small static site (plain TypeScript in strict mode, Vite, hand-written HTML and CSS using the design tokens) for the founder to
-verify employers, clear held first jobs, follow up on cancel reasons and decide emergency cancellation reviews (both admin role only), manage categories and read the audit log. It adds no powers: every action is an audited
+approve employers (D30), clear held jobs, follow up on cancel reasons and decide emergency cancellation reviews (both admin role only), manage categories and read the audit log. It adds no powers: every action is an audited
 admin RPC that the database enforces (`is_admin()` at `aal2`). Plan: `docs/ADMIN_SITE_PLAN.md`. UX: `docs/ADMIN_SITE_UX.md`.
 
 Packages (exact pins, `package-lock.json` committed, `.npmrc` has `ignore-scripts=true` and `save-exact=true`):
@@ -76,6 +76,9 @@ Screenshots: `$env:SHOTS_DIR='<folder>'; npx playwright test screens.spec.ts`.
   worker's number (fresh code, audited, 30 a day) through the same component as the employer reveal (`src/ui/phoneReveal.ts`).
 - Compensation (`#/compensation`, admin role only): `admin_list_compensation_issues` and `admin_resolve_cancel_review` (ADMIN_RUNBOOK section 9). No phone
   number is returned or revealed. A decision cannot be changed, so it is confirmed in a dialog and needs a fresh code.
+- Employer approval (D30, `#/employers` and `#/employers/<id>`, admin and moderator): the address and exact pin are shown only on the approval page.
+  Every opening is audited and needs a fresh code, so that page is never polled; after an action it is updated from the server's answer. The pin is
+  numbers to copy, never a link to a map service. No ID documents. A number is revealed with a purpose (`verify`, `recheck`, or `follow_up` with a reason).
 - Phones are masked by the server; a full number comes only from the two audited reveal functions, is shown for 30 seconds and cleared on hide,
   on opening any dialog, on tab hide and on sign out.
 - Errors are shown by code (`src/lib/errors.ts`); raw server messages, hints and details are never rendered or logged.

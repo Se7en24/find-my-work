@@ -47,16 +47,18 @@ export function mountDashboard(ctx: Ctx): () => void {
     clear(body);
     const nothing = emps.length === 0 && held.length === 0 && (!showCancels || cancels === 0) && (!showReviews || reviews === 0);
     head.summary.textContent = nothing ? T.dashNothing : '';
-    const oldestEmp = emps[0] ? Date.now() - new Date(emps[0].signed_up_at).getTime() : 0;
+    const oldestEmp = emps[0] ? Date.now() - new Date(emps[0].submitted_at).getTime() : 0;
+    const waiting = counts?.employers_waiting ?? emps.length; // the count function is not capped at 100
+    const late = counts?.employers_late ?? emps.filter((x) => x.late).length;
     const soonest = held[0] ? new Date(held[0].start_at).getTime() - Date.now() : null;
-    const count = (n: number): string => (n >= CAP ? T.dashCapped(CAP) : String(n));
+    const count = (n: number): string => (n === CAP ? T.dashCapped(CAP) : String(n));
     const tile = (title: string, n: number, lines: Array<Node | string>, page: 'employers' | 'held'): HTMLElement =>
       el('section', { class: 'tile', attrs: { 'aria-label': title } }, el('h3', { text: title }), el('p', { class: 'big', text: count(n) }),
         ...(n === 0 ? [el('p', { class: 'sub', text: T.dashNothing })] : lines.map((l) => el('p', { class: 'sub' }, l))),
         button(T.dashOpenQueue, () => ctx.navigate(page), { kind: 'secondary', label: `${T.dashOpenQueue}: ${title}` }));
     body.append(el('section', { class: 'panel', attrs: { 'aria-label': T.dashWaiting } }, el('h2', { text: T.dashWaiting }),
       el('div', { class: 'tiles' },
-        tile(T.navEmployers, emps.length, [T.dashOldest(relative(oldestEmp)), oldestEmp > 24 * 3_600_000 ? chip('warning', T.dashOverDay) : T.dashPromise], 'employers'),
+        tile(T.navEmployers, waiting, [T.dashOldest(relative(oldestEmp)), late > 0 ? chip('danger', T.dashLate(late)) : T.dashPromise], 'employers'),
         tile(T.navHeld, held.length, [soonest !== null ? (soonest <= 0 ? chip('danger', T.heldStarted) : T.dashSoonest(relative(soonest))) : '', soonest !== null && soonest > 0 && soonest < 3 * 3_600_000 ? chip('warning', T.navStartsSoon) : '',
           ...(counts && counts.held_starting_24h > 0 ? [T.dashStarting24h(counts.held_starting_24h)] : []),
           ...(counts && counts.pay_flagged > 0 ? [T.dashPayFlagged(counts.pay_flagged)] : [])], 'held'),

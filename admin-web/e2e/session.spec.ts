@@ -19,7 +19,7 @@ test('15 minutes without a click signs out, with a visible countdown first (SA-0
   await expect(page.getByRole('heading', { name: 'Admin sign in' })).toBeVisible();
   await expect(page.getByText('You were signed out after 15 minutes without use.')).toBeVisible();
   // nothing left on the page or in storage
-  expect(await page.locator('body').innerText()).not.toContain('Employers to verify');
+  expect(await page.locator('body').innerText()).not.toContain('Employers to approve');
   expect((await storageDump(page)).session).not.toContain('fmw-admin-session');
 });
 
@@ -37,11 +37,13 @@ test('a consequential action asks for a fresh code after 5 minutes (SA-08)', asy
   const e = await makeEmployer(PHONE, 'E2E Fresh Shop');
   await page.clock.install();
   await signInUi(page, admin);
-  await page.getByRole('link', { name: /Employers to verify/ }).click();
-  const row = page.locator('tr', { hasText: 'E2E Fresh Shop' });
-  await expect(row).toBeVisible();
-  // the code from sign-in is still fresh: no prompt
-  await row.getByRole('button', { name: 'Reveal number for E2E Fresh Shop' }).click();
+  await page.getByRole('link', { name: /Employers to approve/ }).click();
+  // the code from sign-in is still fresh: opening the approval page asks for nothing
+  await page.getByRole('button', { name: 'Open E2E Fresh Shop' }).click();
+  const row = page.locator('#phone-cell');
+  const reveal = row.getByRole('button', { name: 'Reveal number for E2E Fresh Shop' });
+  await expect(reveal).toBeVisible();
+  await reveal.click();
   await page.clock.fastForward('06:00');
   await row.getByRole('button', { name: /Show number/ }).click();
   const prompt = page.getByRole('heading', { name: 'Enter a new code' });
@@ -53,7 +55,7 @@ test('a consequential action asks for a fresh code after 5 minutes (SA-08)', asy
   expect(await auditCount('reveal_phone', e.id)).toBe(0);
   await expect(row.locator('[data-revealed]')).toHaveCount(0);
   // a wrong code is refused; the right one lets the action through
-  await row.getByRole('button', { name: 'Reveal number for E2E Fresh Shop' }).click();
+  await reveal.click();
   await row.getByRole('button', { name: /Show number/ }).click();
   await expect(prompt).toBeVisible();
   await page.getByLabel('6 digit code').fill('000000');
@@ -68,7 +70,7 @@ test('a rejected session mid-action shows the session-ended dialog (UX 5.8)', as
   const admin = await account(ADMIN_EMAIL);
   await signInUi(page, admin);
   await page.route('**/rest/v1/rpc/admin_list_employers_to_verify', (r) => r.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ code: 'PGRST301', message: 'JWT expired' }) }));
-  await page.getByRole('link', { name: /Employers to verify/ }).click();
+  await page.getByRole('link', { name: /Employers to approve/ }).click();
   const dlg = page.getByRole('dialog', { name: 'Your session has ended' });
   await expect(dlg).toBeVisible();
   await dlg.getByRole('button', { name: 'Sign in again' }).click();
@@ -90,7 +92,7 @@ test('server errors show a stable message, never raw text or digits (SA-27, SA-5
   // a network failure is the same calm state with Try again, and the queue is not shown as empty
   await page.unroute('**/rest/v1/rpc/admin_list_held_jobs');
   await page.route('**/rest/v1/rpc/admin_list_held_jobs', (r) => r.abort());
-  await page.getByRole('link', { name: /Employers to verify/ }).click();
+  await page.getByRole('link', { name: /Employers to approve/ }).click();
   await page.getByRole('link', { name: /Held jobs/ }).click();
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   await expect(page.getByText('No jobs are held.')).toHaveCount(0);
@@ -103,16 +105,16 @@ test('server errors show a stable message, never raw text or digits (SA-27, SA-5
 test('moderator sees fewer items; a revoked admin is moved to the no-access page on the next call (UX 5.3)', async ({ page }) => {
   const mod = await account(MODERATOR_EMAIL, { role: 'moderator', fresh: true });
   await signInUi(page, mod);
-  await expect(page.getByRole('link', { name: /Employers to verify/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Employers to approve/ })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Categories' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Audit log' })).toHaveCount(0);
   await page.goto('/#/audit');
   await expect(page.getByText('The audit log is for the admin role only.')).toBeVisible();
-  await page.getByRole('link', { name: /Employers to verify/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Employers to verify' })).toBeVisible();
+  await page.getByRole('link', { name: /Employers to approve/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Employers to approve' })).toBeVisible();
   await db((c) => c.query('update app_private.admin_roles set revoked_at = now() where user_id = $1', [mod.id]));
   await page.getByRole('button', { name: 'Refresh' }).click();
   await expect(page.getByRole('heading', { name: 'You do not have access' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0);
-  expect(await page.locator('body').innerText()).not.toContain('Employers to verify');
+  expect(await page.locator('body').innerText()).not.toContain('Employers to approve');
 });
