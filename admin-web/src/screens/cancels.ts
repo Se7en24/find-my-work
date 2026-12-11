@@ -54,7 +54,7 @@ export function mountCancels(ctx: Ctx): () => void {
     if (message) notice.append(icon('alert'), ' ', message);
   }
 
-  const signature = (x: CancelReasonItem[], more: string | null, n: number): string => `${x.map((i) => `${i.id}:${i.reviewed_at ?? ''}`).join(',')}|${more ?? ''}|${n}`;
+  const signature = (x: CancelReasonItem[], more: string | null, n: number): string => `${x.map((i) => JSON.stringify(i)).join(',')}|${more ?? ''}|${n}`; // every shown field, so a changed title or name is drawn
 
   async function load(manual = false): Promise<void> {
     if (!allowed) { draw(); return; }

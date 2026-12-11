@@ -47,8 +47,7 @@ export function mountEmployers(ctx: Ctx): () => void {
   filter.addEventListener('change', () => { status = 'loading'; items = []; next = null; selected = 0; render(); void load(); });
 
   const chosen = (): QueueFilter | null => (filter.value || null) as QueueFilter | null;
-  const signature = (x: EmployerItem[], more: string | null): string =>
-    `${x.map((e) => [e.employer_id, e.approval_state, e.details_version, e.call_attempts, e.late, e.hiring_paused, e.held_jobs].join(':')).join(',')}|${more ?? ''}`;
+  const signature = (x: EmployerItem[], more: string | null): string => `${x.map((e) => JSON.stringify(e)).join(',')}|${more ?? ''}`;
 
   async function load(manual = false): Promise<void> {
     const mine = ++seq;

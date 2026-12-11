@@ -173,7 +173,8 @@ export async function postHeldJob(e: Employer, o: { title: string; description?:
     p_client_request_id: crypto.randomUUID(),
   });
   if (!r.body?.ok) throw new Error('post_job failed: ' + JSON.stringify(r.body));
-  if (r.body.moderation !== 'clear') throw new Error('expected a clear job, got ' + r.body.moderation);
+  // an approved employer's job is clear unless the text check holds it (a phone number in the text does); otherwise it is held by hand
+  if (r.body.moderation !== 'clear' && r.body.moderation !== 'held') throw new Error('unexpected moderation ' + r.body.moderation);
   await db((c) => c.query("update public.jobs set moderation_status = 'held' where id = $1", [r.body.job_id]));
   return r.body.job_id as string;
 }

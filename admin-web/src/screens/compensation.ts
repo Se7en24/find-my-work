@@ -42,7 +42,7 @@ export function mountCompensation(ctx: Ctx): () => void {
   }
 
   const signature = (x: CompensationIssueItem[], more: string | null, n: number): string =>
-    `${x.map((i) => `${i.id}:${i.workers}:${i.total_inr}`).join(',')}|${more ?? ''}|${n}`;
+    `${x.map((i) => JSON.stringify(i)).join(',')}|${more ?? ''}|${n}`; // every shown field, so a changed title or name is drawn
 
   async function load(manual = false): Promise<void> {
     if (!allowed) { draw(); return; }

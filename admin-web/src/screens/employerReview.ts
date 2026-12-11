@@ -333,6 +333,7 @@ export function mountEmployerReview(ctx: Ctx, id: string): () => void {
   function openPause(r: EmployerReview): void {
     const reason = el('select', { class: 'input', attrs: { id: 'pause-reason' } }, el('option', { text: '', attrs: { value: '' } }), ...PAUSE_REASONS.map((x) => el('option', { text: x.label, attrs: { value: x.code } })));
     const rf = field(T.pauseReason, reason);
+    reason.addEventListener('change', () => { rf.error.textContent = ''; });
     const note = noteField(T.pauseNote);
     const msg = el('p', { class: 'field-error', attrs: { role: 'alert' } });
     openDialog({

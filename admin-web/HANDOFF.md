@@ -1,6 +1,6 @@
 # Admin web: status (v1 slice plus the cancel reasons screen)
 
-Re-run: `npm run typecheck`, `npm test` (56 vitest tests), `npm run build`, `npm run test:e2e` (46 Playwright tests, about 14 minutes, needs the local stack and Docker on PATH).
+Re-run: `npm run typecheck`, `npm test` (62 vitest tests), `npm run build`, `npm run test:e2e` (57 Playwright tests, about 16 minutes, needs the local stack and Docker on PATH).
 See `README.md` for run, create-admin, test and security notes.
 
 Added 2026-12-10, employer approval gate (D30, not committed):

@@ -136,7 +136,7 @@ test('met in person with the assisted flag and a note also approves (SA-61)', as
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY');
   await page.getByRole('button', { name: 'Back to the list' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Employers to approve' })).toBeVisible();
-  await expect(page.locator('tbody tr').first()).toBeVisible();
+  await expect(page.locator('tbody tr, .empty-title').first()).toBeVisible(); // the queue may be empty on a clean database
   await expect(page.locator('tr', { hasText: 'E2E Verify Shop' })).toHaveCount(0);
 });
 
@@ -156,7 +156,7 @@ test('not approved needs a reason, shows the sentence they will read, and leaves
   expect(await auditCount('reject_employer', eReject.id)).toBe(1);
   expect(await auditDetails('reject_employer', eReject.id)).toEqual([{ reason: 'wrong_place', note_present: true }]);
   await page.getByRole('button', { name: 'Back to the list' }).click();
-  await expect(page.locator('tbody tr').first()).toBeVisible();
+  await expect(page.locator('tbody tr, .empty-title').first()).toBeVisible();
   await expect(page.locator('tr', { hasText: 'E2E Reject Shop' })).toHaveCount(0);
   await page.getByLabel('Show').selectOption('rejected');
   await expect(page.locator('tr', { hasText: 'E2E Reject Shop' })).toContainText('Place not found at the pin');

@@ -112,6 +112,7 @@ test('moderator sees fewer items; a revoked admin is moved to the no-access page
   await expect(page.getByText('The audit log is for the admin role only.')).toBeVisible();
   await page.getByRole('link', { name: /Employers to approve/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Employers to approve' })).toBeVisible();
+  await expect(page.locator('.updated')).toContainText('Updated'); // the first read has finished: the revoke below must be met by the NEXT call
   await db((c) => c.query('update app_private.admin_roles set revoked_at = now() where user_id = $1', [mod.id]));
   await page.getByRole('button', { name: 'Refresh' }).click();
   await expect(page.getByRole('heading', { name: 'You do not have access' })).toBeVisible();
