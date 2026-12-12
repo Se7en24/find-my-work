@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -158,10 +159,10 @@ class HiringDetailsScreen extends ConsumerWidget {
       );
       if (result.textRejected) return WriteResult.textRejected;
     }
-    await session.refresh().catchError((Object _) {});
-    if (context.mounted) ref.invalidate(hiringDetailsProvider);
     showFmwSnackOn(messenger, l.hiringDetailsSaved);
     router.canPop() ? router.pop() : router.go(Routes.posts);
+    // The card on My Posts reads the new status.
+    unawaited(session.refresh().catchError((Object _) {}));
     return WriteResult.ok;
   }
 

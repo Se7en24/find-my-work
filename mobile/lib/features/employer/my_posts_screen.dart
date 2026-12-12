@@ -58,6 +58,8 @@ class _MyPostsScreenState extends ConsumerState<MyPostsScreen> {
     if (mounted) await ref.read(compensationProvider.notifier).refresh();
     // The call is the notice: read the approval status again (on open, return, pull down, every minute).
     if (mounted && ref.read(hiringApprovalProvider) != null) {
+      // The team's number and hours can change too: "Call us" follows the config.
+      if (ref.read(hiringGateProvider) != HiringGate.open) ref.invalidate(publicConfigProvider);
       await ref.read(sessionProvider.notifier).refresh().catchError((Object _) {});
     }
   }

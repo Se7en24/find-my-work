@@ -2,7 +2,14 @@
 
 **Find My Work (FMW)**: free hyperlocal micro-job app, Kottayam pilot. Flutter (Android first) + Supabase (local Docker). Decisions: docs/DECISIONS.md (D1 to D22). Commands: docs/COMMANDS.md. Private repo: github.com/Se7en24/find-my-work.
 
-## PAUSED 2026-12-12 (newest): pick up here
+## STATE 2026-12-13 (newest)
+- **Employer approval gate (D30) complete and verified by the main session, local only, not pushed:** backend eee4932 (pgTAP 22 suites / 2488, API 714, concurrency, gates), admin screens (clean-database full Playwright 57/57, 62 unit), app screens (analyze clean, 820 tests, release manifest PASS, 30 screenshots docs/screens/approval/, note docs/handoff/employer_approval_mobile.md).
+- Also done: admin compensation screen, was_booked flag (worker sees booked vs backup on early-cancelled jobs), slice 5a review-scope money bug fix.
+- Known limits: draft file lives in app code cache (cleared on app update); no real "Call us" number yet; final-refusal card and worker view during a re-check not captured; job-edit place lock waits for round 2.
+- Gate is ON in the local database (migration 20261202000900). Founder owes: team phone number.
+- Next options: slice 5b notifications (needed before real workers), slice 6 ratings, slice 7 safety, round 2 job editing (needs go-ahead). Portfolio notes: docs/portfolio/case_study_and_interview_prep.md.
+
+## PAUSED 2026-12-12 (older)
 - App approval screens: re-checked by main session (analyze clean, 820 tests). Emulator walk and screenshots (docs/screens/approval/) still TODO; needs the gate on and a way to approve/reject/pause (admin RPCs).
 - Admin approval screens: builder fixed the 4 browser-test failures (list redraw bug, fixtures, races) and reports 57/57 on a used database. My clean-database full run (reset, then full Playwright, ~15 min) was STOPPED before finishing: re-run it first, then commit as verified.
 - Resume order: dev_up.ps1, db_reset_local.ps1, admin full Playwright, then app emulator walk (one at a time, shared database), commit, ask before pushing.

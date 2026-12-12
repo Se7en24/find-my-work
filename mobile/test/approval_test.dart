@@ -9,6 +9,7 @@ import 'package:find_my_work/data/identity/models.dart';
 import 'package:find_my_work/data/work/local_stores.dart';
 import 'package:find_my_work/data/work/work_models.dart';
 import 'package:find_my_work/widgets/fmw_button.dart';
+import 'package:find_my_work/features/profile/employer_form.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -536,6 +537,8 @@ void main() {
       expect(backend.lastUpdate!.businessName, 'Anand Foods');
       expect(backend.lastUpdate!.areaId, 1);
       expect(find.text('Details saved.'), findsOneWidget);
+      // The screen closes after a save.
+      expect(find.byType(EmployerProfileForm), findsNothing);
     });
 
     testWidgets('only case and spaces changed: no warning', (t) async {
