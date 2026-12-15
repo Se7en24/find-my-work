@@ -1,6 +1,7 @@
 import 'package:find_my_work/app/router.dart';
 import 'package:find_my_work/core/crash_reporter.dart';
 import 'package:find_my_work/core/mode.dart';
+import 'package:find_my_work/core/push_gateway.dart';
 import 'package:find_my_work/data/feed/feed_models.dart';
 import 'package:find_my_work/data/work/work_models.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers.dart';
+import 'fake_alerts.dart';
 import 'fake_work.dart';
 import 'fakes.dart';
 
@@ -28,6 +30,8 @@ Future<ProviderContainer> pumpWork(
   Object? extra,
   CrashReporter? reporter,
   bool settle = true,
+  FakeAlertsApi? alerts,
+  FakePushGateway? push,
 }) async {
   final c = await pumpApp(
     t,
@@ -43,6 +47,8 @@ Future<ProviderContainer> pumpWork(
     backend: backend,
     jobs: posts,
     reporter: reporter,
+    alerts: alerts,
+    push: push,
   );
   if (path != null) {
     c.read(routerProvider).push(path, extra: extra);

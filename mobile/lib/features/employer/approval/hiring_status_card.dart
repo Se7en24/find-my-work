@@ -189,12 +189,16 @@ class _HiringStatusCardState extends ConsumerState<HiringStatusCard> {
         Text(own == null ? l.approvalWaitingBodyNoPhone : l.approvalWaitingBody(own), style: FmwType.body),
         const SizedBox(height: FmwSpacing.s2),
         Text(l.approvalCardWaiting, style: FmwType.bodyStrong),
+        const SizedBox(height: FmwSpacing.s1),
+        Text(l.approvalWaitingAlertsLine, style: FmwType.secondary),
         ...progress(),
       ]),
       HiringGate.recheck => _frame(FmwIcons.clock, l.approvalRecheckTitle, [
         Text(own == null ? l.approvalRecheckBodyNoPhone : l.approvalRecheckBody(own), style: FmwType.body),
         const SizedBox(height: FmwSpacing.s2),
         Text(l.approvalOldShown, style: FmwType.bodyStrong),
+        const SizedBox(height: FmwSpacing.s1),
+        Text(l.approvalWaitingAlertsLine, style: FmwType.secondary),
         ...progress(),
       ]),
       HiringGate.rejected => _frame(

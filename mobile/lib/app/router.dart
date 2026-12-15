@@ -6,6 +6,8 @@ import '../core/mode.dart';
 import '../core/secure_window.dart';
 import '../data/feed/feed_models.dart';
 import '../data/identity/models.dart';
+import '../features/alerts/alert_settings_screen.dart';
+import '../features/alerts/alert_target.dart' show AlertSheet;
 import '../features/auth/blocked_screen.dart';
 import '../features/auth/code_screen.dart';
 import '../features/auth/load_error_screen.dart';
@@ -54,6 +56,7 @@ abstract final class Routes {
   static const myJobs = '/my-jobs';
   static const alerts = '/alerts';
   static const me = '/me';
+  static const alertSettings = '/settings/alerts';
   // Employer
   static const posts = '/posts';
   static const post = '/post';
@@ -234,11 +237,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.booking,
-        builder: (_, state) => BookingScreen(applicationId: state.pathParameters['id']!),
+        builder: (_, state) => BookingScreen(
+          applicationId: state.pathParameters['id']!,
+          openSheet: state.extra is AlertSheet ? state.extra! as AlertSheet : null,
+        ),
       ),
       GoRoute(
         path: Routes.applicants,
         builder: (_, state) => SecureScreen(child: ApplicantsScreen(jobId: state.pathParameters['id']!)),
+      ),
+      GoRoute(
+        path: Routes.alertSettings,
+        builder: (_, _) => const AlertSettingsScreen(),
       ),
       GoRoute(
         path: Routes.pin,

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:find_my_work/app/alerts_providers.dart';
 import 'package:find_my_work/app/app.dart';
 import 'package:find_my_work/app/employer_providers.dart';
 import 'package:find_my_work/app/feed_providers.dart';
@@ -7,6 +8,8 @@ import 'package:find_my_work/app/providers.dart';
 import 'package:find_my_work/app/session.dart';
 import 'package:find_my_work/app/work_providers.dart';
 import 'package:find_my_work/core/crash_reporter.dart';
+import 'package:find_my_work/core/push_gateway.dart';
+import 'package:find_my_work/data/alerts/alerts_store.dart';
 import 'package:find_my_work/core/mode.dart';
 import 'package:find_my_work/core/theme.dart';
 import 'package:find_my_work/data/employer/draft_store.dart';
@@ -17,6 +20,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/fake_alerts.dart';
 import 'support/fake_work.dart';
 import 'support/fakes.dart';
 
@@ -60,6 +64,10 @@ Future<ProviderContainer> pumpApp(
   bool settle = true,
   PostDraftStore? drafts,
   SeenFlags? seen,
+  FakeAlertsApi? alerts,
+  FakePushGateway? push,
+  AlertsCache? alertsCache,
+  AlertPrefs? alertPrefs,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -82,6 +90,11 @@ Future<ProviderContainer> pumpApp(
       if (drafts != null) postDraftStoreProvider.overrideWithValue(drafts),
       if (seen != null) seenFlagsProvider.overrideWithValue(seen),
       identityApiProvider.overrideWithValue(fake),
+      alertsApiProvider.overrideWithValue(alerts ?? FakeAlertsApi()),
+      // Alerts are on by default so no existing screen meets the permission sheet.
+      pushGatewayProvider.overrideWithValue(push ?? FakePushGateway()),
+      alertsCacheProvider.overrideWithValue(alertsCache ?? MemoryAlertsCache()),
+      alertPrefsProvider.overrideWithValue(alertPrefs ?? MemoryAlertPrefs()),
       employerJobsApiProvider.overrideWithValue(jobs ?? FakeEmployerJobs()),
       if (clock != null) clockProvider.overrideWithValue(clock.call),
       if (reporter != null) crashReporterProvider.overrideWithValue(reporter),

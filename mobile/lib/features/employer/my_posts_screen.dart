@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/alerts_providers.dart';
 import '../../app/employer_providers.dart';
 import '../../app/hiring.dart';
 import '../../app/session.dart';
@@ -182,6 +183,7 @@ class _MyPostsScreenState extends ConsumerState<MyPostsScreen> {
         mode: AppMode.employer,
         area: AppConfig.area,
         onBellTap: () => context.go(Routes.employerAlerts),
+        bellCount: ref.watch(unreadProvider.select((u) => u.employer)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

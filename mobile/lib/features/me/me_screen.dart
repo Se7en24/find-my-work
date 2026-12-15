@@ -175,7 +175,7 @@ class MeScreen extends ConsumerWidget {
                 const _Rule(),
                 _Row(icon: FmwIcons.help, title: l.meHelp, onTap: later),
                 const _Rule(),
-                _Row(icon: FmwIcons.settings, title: l.meSettings, onTap: later),
+                _Row(icon: FmwIcons.settings, title: l.meSettings, onTap: () => context.push(Routes.alertSettings)),
                 if (kDebugMode) ...[
                   const _Rule(),
                   _Row(icon: FmwIcons.gallery, title: l.meGallery, onTap: () => context.push(Routes.gallery)),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/alerts_providers.dart';
 import '../../app/feed_providers.dart';
 import '../../app/router.dart';
 import '../../app/session.dart';
@@ -21,6 +22,7 @@ import '../../widgets/fmw_chip.dart';
 import '../../widgets/fmw_sheet.dart';
 import '../../widgets/job_text.dart';
 import '../../widgets/status_banner.dart';
+import '../alerts/alert_sheets.dart';
 import '../work/work_common.dart';
 
 String noteLabel(AppLocalizations l, ApplyNote n) => switch (n) {
@@ -87,6 +89,12 @@ class _ApplySheetState extends ConsumerState<ApplySheet> {
       _already = already;
       _busy = false;
     });
+    // The answer arrives later, so this is the moment to ask about alerts (once, never at launch).
+    if (!already) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(askForAlerts(context, ref, AlertAsk.afterApply));
+      });
+    }
   }
 
   Future<void> _send() async {

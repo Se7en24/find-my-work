@@ -2,7 +2,13 @@
 
 **Find My Work (FMW)**: free hyperlocal micro-job app, Kottayam pilot. Flutter (Android first) + Supabase (local Docker). Decisions: docs/DECISIONS.md (D1 to D22). Commands: docs/COMMANDS.md. Private repo: github.com/Se7en24/find-my-work.
 
-## STATE 2026-12-13 (newest)
+## STATE 2026-12-15 (newest)
+- **Slice 5b-1 (D31) built and verified by the main session, local, not pushed:** backend e1e0953 (24 pgTAP suites / 2684, API 775, concurrency T1-T7, gates), app (analyze clean, 930 tests, release manifest PASS, 19 screenshots docs/screens/slice5b/, note docs/handoff/slice5b_mobile_builder.md). Alerts tab both roles, Still coming? sheet, rescue strip/note, permission sheets behind a fake PushGateway, settings, battery guide. No Firebase/packages yet.
+- Follow-ups needed (small backend round): add job_title, start_at (and amount for money rows) to list_notifications payload; send flag_at with the application; employer Remind call; rescue Hide on server; waiting/re-check-started row writers. Also TalkBack walk on a real phone.
+- 5b-2 (later): Firebase project (founder creates, free), firebase_core/messaging/flutter_local_notifications, real-phone delivery, brand-specific battery steps (tell us the test phone).
+- Not pushed since 4bc4f89. Founder owes: team phone number for "Call us".
+
+## STATE 2026-12-13 (older)
 - **Employer approval gate (D30) complete and verified by the main session, local only, not pushed:** backend eee4932 (pgTAP 22 suites / 2488, API 714, concurrency, gates), admin screens (clean-database full Playwright 57/57, 62 unit), app screens (analyze clean, 820 tests, release manifest PASS, 30 screenshots docs/screens/approval/, note docs/handoff/employer_approval_mobile.md).
 - Also done: admin compensation screen, was_booked flag (worker sees booked vs backup on early-cancelled jobs), slice 5a review-scope money bug fix.
 - Known limits: draft file lives in app code cache (cleared on app update); no real "Call us" number yet; final-refusal card and worker view during a re-check not captured; job-edit place lock waits for round 2.

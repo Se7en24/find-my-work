@@ -6690,6 +6690,948 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Workers see an area until your first job is done.'**
   String get approvalExpoFirst;
+
+  /// No description provided for @notifOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to see the details.'**
+  String get notifOpenBody;
+
+  /// No description provided for @notifUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You have an update'**
+  String get notifUpdateTitle;
+
+  /// No description provided for @notifConfirmedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You are confirmed'**
+  String get notifConfirmedTitle;
+
+  /// No description provided for @notifConfirmedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}, {when}. Tap to see the details.'**
+  String notifConfirmedBody(String job, String when);
+
+  /// No description provided for @notifConfirmedNewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}, {when}. Tap to say you are coming.'**
+  String notifConfirmedNewBody(String job, String when);
+
+  /// No description provided for @notifStandbyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You are on standby'**
+  String get notifStandbyTitle;
+
+  /// No description provided for @notifStandbyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}, {when}. We will tell you if a spot opens.'**
+  String notifStandbyBody(String job, String when);
+
+  /// No description provided for @notifSwappedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The employer is covering {job}, {when}. We will tell you if a spot opens.'**
+  String notifSwappedBody(String job, String when);
+
+  /// No description provided for @notifRejectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not selected'**
+  String get notifRejectedTitle;
+
+  /// No description provided for @notifRejectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}, {when}.'**
+  String notifRejectedBody(String job, String when);
+
+  /// No description provided for @notifPromotedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A spot opened'**
+  String get notifPromotedTitle;
+
+  /// No description provided for @notifPromotedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You are confirmed for {job}, {when}. Tap to answer.'**
+  String notifPromotedBody(String job, String when);
+
+  /// No description provided for @notifPromotedNewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You are confirmed for {job}, {when}. Tap to say you can come.'**
+  String notifPromotedNewBody(String job, String when);
+
+  /// No description provided for @notifStillComingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Still coming?'**
+  String get notifStillComingTitle;
+
+  /// No description provided for @notifStillComingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}, {when}. Tap to answer.'**
+  String notifStillComingBody(String job, String when);
+
+  /// No description provided for @notifStillComingNudgeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please answer: still coming?'**
+  String get notifStillComingNudgeTitle;
+
+  /// No description provided for @notifReminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Job starts at {time}'**
+  String notifReminderTitle(String time);
+
+  /// No description provided for @notifReminderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job} at {place}. Tap for details.'**
+  String notifReminderBody(String job, String place);
+
+  /// No description provided for @notifReminderAnswerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job} at {place}. Tap to say you are coming.'**
+  String notifReminderAnswerBody(String job, String place);
+
+  /// No description provided for @notifReminderSoonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting soon'**
+  String get notifReminderSoonTitle;
+
+  /// No description provided for @notifReminderSoonBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job} starts at {time}. Tap to say you are coming.'**
+  String notifReminderSoonBody(String job, String time);
+
+  /// No description provided for @notifCancelledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Job cancelled'**
+  String get notifCancelledTitle;
+
+  /// No description provided for @notifRemovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from a job'**
+  String get notifRemovedTitle;
+
+  /// No description provided for @notifCancelledHead.
+  ///
+  /// In en, this message translates to:
+  /// **'{place} cancelled {job}.'**
+  String notifCancelledHead(String place, String job);
+
+  /// No description provided for @notifRemovedHead.
+  ///
+  /// In en, this message translates to:
+  /// **'{place} removed you from {job}.'**
+  String notifRemovedHead(String place, String job);
+
+  /// No description provided for @notifTailReliability.
+  ///
+  /// In en, this message translates to:
+  /// **'This does not affect your reliability.'**
+  String get notifTailReliability;
+
+  /// No description provided for @notifTailOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed Rs {amount}, paid directly by the employer.'**
+  String notifTailOwed(int amount);
+
+  /// No description provided for @notifTailReview.
+  ///
+  /// In en, this message translates to:
+  /// **'We are checking this.'**
+  String get notifTailReview;
+
+  /// No description provided for @notifRescueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Same-day work'**
+  String get notifRescueTitle;
+
+  /// No description provided for @notifRescueBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 job is} other{{n} jobs are}} open {day} near you.'**
+  String notifRescueBody(int n, String day);
+
+  /// No description provided for @notifCompOwedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rs {amount} is owed to you'**
+  String notifCompOwedTitle(int amount);
+
+  /// No description provided for @notifCompOwedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{place} owes you for {job}.'**
+  String notifCompOwedBody(String place, String job);
+
+  /// No description provided for @notifCompPaidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment marked as paid'**
+  String get notifCompPaidTitle;
+
+  /// No description provided for @notifCompPaidBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}: Rs {amount}. Tap to say you received it.'**
+  String notifCompPaidBody(String job, int amount);
+
+  /// No description provided for @notifCompSettledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as settled'**
+  String get notifCompSettledTitle;
+
+  /// No description provided for @notifCompSettledBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Rs {amount} for {job} is marked settled.'**
+  String notifCompSettledBody(int amount, String job);
+
+  /// No description provided for @notifBackupReleasedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Standby ended'**
+  String get notifBackupReleasedTitle;
+
+  /// No description provided for @notifBackupReleasedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}, {when}. Your standby has ended.'**
+  String notifBackupReleasedBody(String job, String when);
+
+  /// No description provided for @notifJobFinishedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Job finished'**
+  String get notifJobFinishedTitle;
+
+  /// No description provided for @notifJobFinishedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}. Tap to see the job.'**
+  String notifJobFinishedBody(String job);
+
+  /// No description provided for @notifApplicantTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New applicant'**
+  String get notifApplicantTitle;
+
+  /// No description provided for @notifApplicantsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} new applicants'**
+  String notifApplicantsTitle(int n);
+
+  /// No description provided for @notifApplicantBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}, {when}. Tap to review.'**
+  String notifApplicantBody(String job, String when);
+
+  /// No description provided for @notifWorkerCancelledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A worker cancelled'**
+  String get notifWorkerCancelledTitle;
+
+  /// No description provided for @notifWorkerCancelledBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}, {when}.'**
+  String notifWorkerCancelledBody(String job, String when);
+
+  /// No description provided for @notifNoReplyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A worker has not answered'**
+  String get notifNoReplyTitle;
+
+  /// No description provided for @notifNoReplyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}, {when}. You can use a backup.'**
+  String notifNoReplyBody(String job, String when);
+
+  /// No description provided for @notifNoReplyNoBackupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}, {when}. You can call or remove them.'**
+  String notifNoReplyNoBackupBody(String job, String when);
+
+  /// No description provided for @notifAttendance24Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Did everyone come?'**
+  String get notifAttendance24Title;
+
+  /// No description provided for @notifAttendance24Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark attendance for {job}. It closes by itself in 2 days.'**
+  String notifAttendance24Body(String job);
+
+  /// No description provided for @notifAttendance48Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark attendance'**
+  String get notifAttendance48Title;
+
+  /// No description provided for @notifAttendance48Body.
+  ///
+  /// In en, this message translates to:
+  /// **'{job} closes by itself tomorrow, with no ratings.'**
+  String notifAttendance48Body(String job);
+
+  /// No description provided for @notifAutoClosedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Job closed'**
+  String get notifAutoClosedTitle;
+
+  /// No description provided for @notifAutoClosedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job} was closed automatically. Attendance was not marked.'**
+  String notifAutoClosedBody(String job);
+
+  /// No description provided for @notifCompReceivedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment marked received'**
+  String get notifCompReceivedTitle;
+
+  /// No description provided for @notifCompReceivedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A worker marked your payment as received.'**
+  String get notifCompReceivedBody;
+
+  /// No description provided for @notifCompReminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A payment is still owed'**
+  String get notifCompReminderTitle;
+
+  /// No description provided for @notifCompReminderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot post until this is settled. Tap to see who.'**
+  String get notifCompReminderBody;
+
+  /// No description provided for @notifJobHeldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your job is being checked'**
+  String get notifJobHeldTitle;
+
+  /// No description provided for @notifJobHeldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}. We will review it soon.'**
+  String notifJobHeldBody(String job);
+
+  /// No description provided for @notifJobUpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your job is up'**
+  String get notifJobUpTitle;
+
+  /// No description provided for @notifJobUpBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Workers near you can see {job} now.'**
+  String notifJobUpBody(String job);
+
+  /// No description provided for @notifJobRemovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your job was removed'**
+  String get notifJobRemovedTitle;
+
+  /// No description provided for @notifJobRemovedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job} did not meet our rules. Tap for details.'**
+  String notifJobRemovedBody(String job);
+
+  /// No description provided for @notifApprovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You are approved'**
+  String get notifApprovedTitle;
+
+  /// No description provided for @notifApprovedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can post jobs now.'**
+  String get notifApprovedBody;
+
+  /// No description provided for @notifRecheckApprovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes are approved'**
+  String get notifRecheckApprovedTitle;
+
+  /// No description provided for @notifRecheckApprovedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can post jobs again.'**
+  String get notifRecheckApprovedBody;
+
+  /// No description provided for @notifRefusedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not approve you'**
+  String get notifRefusedTitle;
+
+  /// No description provided for @notifRefusedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app to see what to fix.'**
+  String get notifRefusedBody;
+
+  /// No description provided for @notifRecheckRefusedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not approve your change'**
+  String get notifRecheckRefusedTitle;
+
+  /// No description provided for @notifRecheckRefusedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app to see your options. Your jobs stay as they are.'**
+  String get notifRecheckRefusedBody;
+
+  /// No description provided for @notifCallMissedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not reach you'**
+  String get notifCallMissedTitle;
+
+  /// No description provided for @notifCallMissedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We will try again. Open the app for details.'**
+  String get notifCallMissedBody;
+
+  /// No description provided for @notifPausedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hiring is paused'**
+  String get notifPausedTitle;
+
+  /// No description provided for @notifPausedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your booked workers keep their contact. Open the app.'**
+  String get notifPausedBody;
+
+  /// No description provided for @notifResumedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hiring is open again'**
+  String get notifResumedTitle;
+
+  /// No description provided for @notifResumedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can accept workers again.'**
+  String get notifResumedBody;
+
+  /// No description provided for @notifHiddenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find My Work'**
+  String get notifHiddenTitle;
+
+  /// No description provided for @notifHiddenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a new alert.'**
+  String get notifHiddenBody;
+
+  /// No description provided for @notifHiddenAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Please answer a question about a job.'**
+  String get notifHiddenAction;
+
+  /// No description provided for @notifHiddenAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'You have an update about your account.'**
+  String get notifHiddenAccount;
+
+  /// No description provided for @alertWhenToday.
+  ///
+  /// In en, this message translates to:
+  /// **'today {time}'**
+  String alertWhenToday(String time);
+
+  /// No description provided for @alertPlaceFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'The employer'**
+  String get alertPlaceFallback;
+
+  /// No description provided for @alertsMarkAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all read'**
+  String get alertsMarkAllRead;
+
+  /// No description provided for @alertsMarkedAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'All alerts marked read'**
+  String get alertsMarkedAllRead;
+
+  /// No description provided for @alertsNewWord.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get alertsNewWord;
+
+  /// No description provided for @alertsUnreadSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get alertsUnreadSpoken;
+
+  /// No description provided for @alertsMarkReadAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as read'**
+  String get alertsMarkReadAction;
+
+  /// No description provided for @alertsDeleteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete alert'**
+  String get alertsDeleteAction;
+
+  /// No description provided for @alertsDayToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get alertsDayToday;
+
+  /// No description provided for @alertsDayYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get alertsDayYesterday;
+
+  /// No description provided for @alertsFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts older than 90 days are removed.'**
+  String get alertsFooter;
+
+  /// No description provided for @alertsRefreshFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not refresh. Pull down to try again.'**
+  String get alertsRefreshFailed;
+
+  /// No description provided for @alertsErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your alerts'**
+  String get alertsErrorTitle;
+
+  /// No description provided for @alertsErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your internet and try again.'**
+  String get alertsErrorBody;
+
+  /// No description provided for @alertsLoadMoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load more alerts.'**
+  String get alertsLoadMoreFailed;
+
+  /// No description provided for @alertsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this alert?'**
+  String get alertsDeleteTitle;
+
+  /// No description provided for @alertsDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It will be removed from your list.'**
+  String get alertsDeleteBody;
+
+  /// No description provided for @alertsDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get alertsDeleteConfirm;
+
+  /// No description provided for @alertsDeleteKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get alertsDeleteKeep;
+
+  /// No description provided for @alertsDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert deleted'**
+  String get alertsDeleted;
+
+  /// No description provided for @alertsDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete. Try again.'**
+  String get alertsDeleteFailed;
+
+  /// No description provided for @alertsOtherHiring.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} new in Hiring'**
+  String alertsOtherHiring(int n);
+
+  /// No description provided for @alertsOtherFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} new in Finding work'**
+  String alertsOtherFinding(int n);
+
+  /// No description provided for @alertsNewAnnounce.
+  ///
+  /// In en, this message translates to:
+  /// **'New alert: {title}'**
+  String alertsNewAnnounce(String title);
+
+  /// No description provided for @alertTargetGone.
+  ///
+  /// In en, this message translates to:
+  /// **'That job is no longer available.'**
+  String get alertTargetGone;
+
+  /// No description provided for @alertsOffBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts are off on this phone.'**
+  String get alertsOffBannerTitle;
+
+  /// No description provided for @alertsOffBannerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can still see everything here. Open the app before your jobs to check.'**
+  String get alertsOffBannerBody;
+
+  /// No description provided for @alertsOffBannerCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on alerts'**
+  String get alertsOffBannerCta;
+
+  /// No description provided for @alertsOffBannerClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide for now'**
+  String get alertsOffBannerClose;
+
+  /// No description provided for @switchSpaceTitleHiring.
+  ///
+  /// In en, this message translates to:
+  /// **'This is for your Hiring space'**
+  String get switchSpaceTitleHiring;
+
+  /// No description provided for @switchSpaceTitleWork.
+  ///
+  /// In en, this message translates to:
+  /// **'This is for your Finding work space'**
+  String get switchSpaceTitleWork;
+
+  /// No description provided for @switchSpaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to see it.'**
+  String get switchSpaceBody;
+
+  /// No description provided for @switchSpaceSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch'**
+  String get switchSpaceSwitch;
+
+  /// No description provided for @switchSpaceNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get switchSpaceNotNow;
+
+  /// No description provided for @permAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get alerts about your jobs'**
+  String get permAskTitle;
+
+  /// No description provided for @permAskBodyWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'We will tell you when an employer replies, and before a job starts.'**
+  String get permAskBodyWorker;
+
+  /// No description provided for @permAskBodyEmployer.
+  ///
+  /// In en, this message translates to:
+  /// **'We will tell you when our team has checked your details, and when workers reply.'**
+  String get permAskBodyEmployer;
+
+  /// No description provided for @permAskAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow alerts'**
+  String get permAskAllow;
+
+  /// No description provided for @permAskLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get permAskLater;
+
+  /// No description provided for @permDeniedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts are off. You can still see everything in the Alerts tab.'**
+  String get permDeniedSnack;
+
+  /// No description provided for @settingsAlertsRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts on this phone'**
+  String get settingsAlertsRow;
+
+  /// No description provided for @settingsAlertsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get settingsAlertsOn;
+
+  /// No description provided for @settingsAlertsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsAlertsOff;
+
+  /// No description provided for @settingsAlertDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Show job details in alerts'**
+  String get settingsAlertDetails;
+
+  /// No description provided for @settingsAlertDetailsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off to show only \'You have a new alert\' on the lock screen.'**
+  String get settingsAlertDetailsHelp;
+
+  /// No description provided for @settingsBatteryRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Make sure alerts arrive'**
+  String get settingsBatteryRow;
+
+  /// No description provided for @settingsAlertsSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Try again.'**
+  String get settingsAlertsSaveFailed;
+
+  /// No description provided for @batteryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make sure alerts arrive'**
+  String get batteryTitle;
+
+  /// No description provided for @batteryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Some phones stop apps to save battery. Then alerts come late. You can stop that for Find My Work.'**
+  String get batteryBody;
+
+  /// No description provided for @batteryStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Open Settings, then Apps, then Find My Work.'**
+  String get batteryStep1;
+
+  /// No description provided for @batteryStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Tap Battery.'**
+  String get batteryStep2;
+
+  /// No description provided for @batteryStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Choose Unrestricted, or Don\'t optimise.'**
+  String get batteryStep3;
+
+  /// No description provided for @batteryOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get batteryOpen;
+
+  /// No description provided for @batteryLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get batteryLater;
+
+  /// No description provided for @batteryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Menus look different on each phone.'**
+  String get batteryNote;
+
+  /// No description provided for @stillComingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Still coming?'**
+  String get stillComingTitle;
+
+  /// No description provided for @stillComingJobLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}, {when}'**
+  String stillComingJobLine(String job, String when);
+
+  /// No description provided for @stillComingYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I\'m coming'**
+  String get stillComingYes;
+
+  /// No description provided for @stillComingNo.
+  ///
+  /// In en, this message translates to:
+  /// **'I cannot come'**
+  String get stillComingNo;
+
+  /// No description provided for @stillComingEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel before {by} to count as early.'**
+  String stillComingEarly(String by);
+
+  /// No description provided for @stillComingAnswerBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Please answer by {by}. If we do not hear, the employer may use a backup.'**
+  String stillComingAnswerBy(String by);
+
+  /// No description provided for @stillComingAlertsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts are off, so open the app before {time}.'**
+  String stillComingAlertsOff(String time);
+
+  /// No description provided for @stillComingThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks. Your answer is saved.'**
+  String get stillComingThanks;
+
+  /// No description provided for @stillComingError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your answer. Try again.'**
+  String get stillComingError;
+
+  /// No description provided for @rescueNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No jobs are open {day} yet. Check Jobs later.'**
+  String rescueNone(String day);
+
+  /// No description provided for @rescueLineOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 job is} other{{n} jobs are}} open {day}. They show first in your Jobs tab.'**
+  String rescueLineOpen(int n, String day);
+
+  /// No description provided for @rescueStripHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get rescueStripHide;
+
+  /// No description provided for @rescueStripHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden.'**
+  String get rescueStripHidden;
+
+  /// No description provided for @rescueStripUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get rescueStripUndo;
+
+  /// No description provided for @approvalWaitingAlertsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'We will also post the result in Alerts.'**
+  String get approvalWaitingAlertsLine;
+
+  /// No description provided for @chBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'Job updates'**
+  String get chBookings;
+
+  /// No description provided for @chReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get chReminders;
+
+  /// No description provided for @chHiring.
+  ///
+  /// In en, this message translates to:
+  /// **'Hiring updates'**
+  String get chHiring;
+
+  /// No description provided for @chAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account and approval'**
+  String get chAccount;
+
+  /// No description provided for @settingsAlertDetailsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts now say: {title}. {body}'**
+  String settingsAlertDetailsOff(String title, String body);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

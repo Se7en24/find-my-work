@@ -12,6 +12,7 @@ import '../data/identity/api_error.dart';
 import '../data/identity/models.dart';
 import '../data/identity/repositories.dart';
 import '../data/work/local_stores.dart';
+import 'alerts_providers.dart';
 
 // ---------------------------------------------------------------------------
 // Backend and infrastructure providers. main() and tests override these.
@@ -131,6 +132,8 @@ class SessionController extends Notifier<SessionState> {
 
   /// Log out always works, even offline: the phone signs out at once.
   Future<void> logout() async {
+    // This phone stops getting this person's alerts while the login still works (a second at most, never blocks offline).
+    await unregisterThisDevice(ref, state.me?.userId ?? '');
     final done = _auth.signOut();
     _endLogin(loginEnded: false);
     unawaited(done);
@@ -142,6 +145,7 @@ class SessionController extends Notifier<SessionState> {
     ref.invalidate(loginFlowProvider);
     unawaited(ref.read(feedCacheProvider).clear());
     unawaited(ref.read(myJobsCacheProvider).clear());
+    unawaited(ref.read(alertsCacheProvider).clear());
     unawaited(ref.read(postDraftStoreProvider).clear());
   }
 

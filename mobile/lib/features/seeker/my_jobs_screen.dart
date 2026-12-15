@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/alerts_providers.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../app/session.dart';
@@ -39,6 +40,19 @@ class MyJobsScreen extends ConsumerStatefulWidget {
 
 class _MyJobsScreenState extends ConsumerState<MyJobsScreen> {
   MyBucket? _chosen;
+
+  @override
+  void initState() {
+    super.initState();
+    // A "Not selected" alert opens this tab on the Closed chip.
+    final asked = ref.read(myJobsChipRequestProvider);
+    if (asked != null) {
+      _chosen = asked;
+      Future.microtask(() {
+        if (mounted) ref.read(myJobsChipRequestProvider.notifier).clear();
+      });
+    }
+  }
   final Set<String> _confirming = {};
   final Map<String, String> _errors = {};
 
@@ -95,6 +109,11 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen> {
     final now = ref.watch(nowProvider);
     final clock = ref.watch(clockProvider);
 
+    ref.listen<MyBucket?>(myJobsChipRequestProvider, (_, b) {
+      if (b == null) return;
+      setState(() => _chosen = b);
+      ref.read(myJobsChipRequestProvider.notifier).clear();
+    });
     final chosen = _chosen ?? MyBucket.values.firstWhere((b) => s.count(b) > 0, orElse: () => MyBucket.confirmed);
 
     return ScreenFrame(

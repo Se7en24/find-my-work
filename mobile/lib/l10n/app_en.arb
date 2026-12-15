@@ -2913,5 +2913,545 @@
   "hiringDetailsSave": "Save",
   "hiringDetailsSaved": "Details saved.",
   "hiringDetailsLoadError": "We could not load your details.",
-  "approvalExpoFirst": "Workers see an area until your first job is done."
+  "approvalExpoFirst": "Workers see an area until your first job is done.",
+  "notifOpenBody": "Tap to see the details.",
+  "notifUpdateTitle": "You have an update",
+  "notifConfirmedTitle": "You are confirmed",
+  "notifConfirmedBody": "{job}, {when}. Tap to see the details.",
+  "@notifConfirmedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifConfirmedNewBody": "{job}, {when}. Tap to say you are coming.",
+  "@notifConfirmedNewBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifStandbyTitle": "You are on standby",
+  "notifStandbyBody": "{job}, {when}. We will tell you if a spot opens.",
+  "@notifStandbyBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifSwappedBody": "The employer is covering {job}, {when}. We will tell you if a spot opens.",
+  "@notifSwappedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifRejectedTitle": "Not selected",
+  "notifRejectedBody": "{job}, {when}.",
+  "@notifRejectedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifPromotedTitle": "A spot opened",
+  "notifPromotedBody": "You are confirmed for {job}, {when}. Tap to answer.",
+  "@notifPromotedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifPromotedNewBody": "You are confirmed for {job}, {when}. Tap to say you can come.",
+  "@notifPromotedNewBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifStillComingTitle": "Still coming?",
+  "notifStillComingBody": "{job}, {when}. Tap to answer.",
+  "@notifStillComingBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifStillComingNudgeTitle": "Please answer: still coming?",
+  "notifReminderTitle": "Job starts at {time}",
+  "@notifReminderTitle": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "notifReminderBody": "{job} at {place}. Tap for details.",
+  "@notifReminderBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "notifReminderAnswerBody": "{job} at {place}. Tap to say you are coming.",
+  "@notifReminderAnswerBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "notifReminderSoonTitle": "Starting soon",
+  "notifReminderSoonBody": "{job} starts at {time}. Tap to say you are coming.",
+  "@notifReminderSoonBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCancelledTitle": "Job cancelled",
+  "notifRemovedTitle": "Removed from a job",
+  "notifCancelledHead": "{place} cancelled {job}.",
+  "@notifCancelledHead": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifRemovedHead": "{place} removed you from {job}.",
+  "@notifRemovedHead": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifTailReliability": "This does not affect your reliability.",
+  "notifTailOwed": "Owed Rs {amount}, paid directly by the employer.",
+  "@notifTailOwed": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "notifTailReview": "We are checking this.",
+  "notifRescueTitle": "Same-day work",
+  "notifRescueBody": "{n, plural, one{1 job is} other{{n} jobs are}} open {day} near you.",
+  "@notifRescueBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCompOwedTitle": "Rs {amount} is owed to you",
+  "@notifCompOwedTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "notifCompOwedBody": "{place} owes you for {job}.",
+  "@notifCompOwedBody": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCompPaidTitle": "Payment marked as paid",
+  "notifCompPaidBody": "{job}: Rs {amount}. Tap to say you received it.",
+  "@notifCompPaidBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "notifCompSettledTitle": "Marked as settled",
+  "notifCompSettledBody": "Rs {amount} for {job} is marked settled.",
+  "@notifCompSettledBody": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifBackupReleasedTitle": "Standby ended",
+  "notifBackupReleasedBody": "{job}, {when}. Your standby has ended.",
+  "@notifBackupReleasedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifJobFinishedTitle": "Job finished",
+  "notifJobFinishedBody": "{job}. Tap to see the job.",
+  "@notifJobFinishedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifApplicantTitle": "New applicant",
+  "notifApplicantsTitle": "{n} new applicants",
+  "@notifApplicantsTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "notifApplicantBody": "{job}, {when}. Tap to review.",
+  "@notifApplicantBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifWorkerCancelledTitle": "A worker cancelled",
+  "notifWorkerCancelledBody": "{job}, {when}.",
+  "@notifWorkerCancelledBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifNoReplyTitle": "A worker has not answered",
+  "notifNoReplyBody": "{job}, {when}. You can use a backup.",
+  "@notifNoReplyBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifNoReplyNoBackupBody": "{job}, {when}. You can call or remove them.",
+  "@notifNoReplyNoBackupBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifAttendance24Title": "Did everyone come?",
+  "notifAttendance24Body": "Mark attendance for {job}. It closes by itself in 2 days.",
+  "@notifAttendance24Body": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifAttendance48Title": "Mark attendance",
+  "notifAttendance48Body": "{job} closes by itself tomorrow, with no ratings.",
+  "@notifAttendance48Body": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifAutoClosedTitle": "Job closed",
+  "notifAutoClosedBody": "{job} was closed automatically. Attendance was not marked.",
+  "@notifAutoClosedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCompReceivedTitle": "Payment marked received",
+  "notifCompReceivedBody": "A worker marked your payment as received.",
+  "notifCompReminderTitle": "A payment is still owed",
+  "notifCompReminderBody": "You cannot post until this is settled. Tap to see who.",
+  "notifJobHeldTitle": "Your job is being checked",
+  "notifJobHeldBody": "{job}. We will review it soon.",
+  "@notifJobHeldBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifJobUpTitle": "Your job is up",
+  "notifJobUpBody": "Workers near you can see {job} now.",
+  "@notifJobUpBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifJobRemovedTitle": "Your job was removed",
+  "notifJobRemovedBody": "{job} did not meet our rules. Tap for details.",
+  "@notifJobRemovedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifApprovedTitle": "You are approved",
+  "notifApprovedBody": "You can post jobs now.",
+  "notifRecheckApprovedTitle": "Your changes are approved",
+  "notifRecheckApprovedBody": "You can post jobs again.",
+  "notifRefusedTitle": "We could not approve you",
+  "notifRefusedBody": "Open the app to see what to fix.",
+  "notifRecheckRefusedTitle": "We could not approve your change",
+  "notifRecheckRefusedBody": "Open the app to see your options. Your jobs stay as they are.",
+  "notifCallMissedTitle": "We could not reach you",
+  "notifCallMissedBody": "We will try again. Open the app for details.",
+  "notifPausedTitle": "Hiring is paused",
+  "notifPausedBody": "Your booked workers keep their contact. Open the app.",
+  "notifResumedTitle": "Hiring is open again",
+  "notifResumedBody": "You can accept workers again.",
+  "notifHiddenTitle": "Find My Work",
+  "notifHiddenBody": "You have a new alert.",
+  "notifHiddenAction": "Please answer a question about a job.",
+  "notifHiddenAccount": "You have an update about your account.",
+  "alertWhenToday": "today {time}",
+  "@alertWhenToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "alertPlaceFallback": "The employer",
+  "alertsMarkAllRead": "Mark all read",
+  "alertsMarkedAllRead": "All alerts marked read",
+  "alertsNewWord": "New",
+  "alertsUnreadSpoken": "Unread",
+  "alertsMarkReadAction": "Mark as read",
+  "alertsDeleteAction": "Delete alert",
+  "alertsDayToday": "Today",
+  "alertsDayYesterday": "Yesterday",
+  "alertsFooter": "Alerts older than 90 days are removed.",
+  "alertsRefreshFailed": "Could not refresh. Pull down to try again.",
+  "alertsErrorTitle": "Could not load your alerts",
+  "alertsErrorBody": "Check your internet and try again.",
+  "alertsLoadMoreFailed": "Could not load more alerts.",
+  "alertsDeleteTitle": "Delete this alert?",
+  "alertsDeleteBody": "It will be removed from your list.",
+  "alertsDeleteConfirm": "Delete",
+  "alertsDeleteKeep": "Keep",
+  "alertsDeleted": "Alert deleted",
+  "alertsDeleteFailed": "Could not delete. Try again.",
+  "alertsOtherHiring": "{n} new in Hiring",
+  "@alertsOtherHiring": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsOtherFinding": "{n} new in Finding work",
+  "@alertsOtherFinding": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsNewAnnounce": "New alert: {title}",
+  "@alertsNewAnnounce": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "alertTargetGone": "That job is no longer available.",
+  "alertsOffBannerTitle": "Alerts are off on this phone.",
+  "alertsOffBannerBody": "You can still see everything here. Open the app before your jobs to check.",
+  "alertsOffBannerCta": "Turn on alerts",
+  "alertsOffBannerClose": "Hide for now",
+  "switchSpaceTitleHiring": "This is for your Hiring space",
+  "switchSpaceTitleWork": "This is for your Finding work space",
+  "switchSpaceBody": "Switch to see it.",
+  "switchSpaceSwitch": "Switch",
+  "switchSpaceNotNow": "Not now",
+  "permAskTitle": "Get alerts about your jobs",
+  "permAskBodyWorker": "We will tell you when an employer replies, and before a job starts.",
+  "permAskBodyEmployer": "We will tell you when our team has checked your details, and when workers reply.",
+  "permAskAllow": "Allow alerts",
+  "permAskLater": "Not now",
+  "permDeniedSnack": "Alerts are off. You can still see everything in the Alerts tab.",
+  "settingsAlertsRow": "Alerts on this phone",
+  "settingsAlertsOn": "On",
+  "settingsAlertsOff": "Off",
+  "settingsAlertDetails": "Show job details in alerts",
+  "settingsAlertDetailsHelp": "Turn off to show only 'You have a new alert' on the lock screen.",
+  "settingsBatteryRow": "Make sure alerts arrive",
+  "settingsAlertsSaveFailed": "Could not save. Try again.",
+  "batteryTitle": "Make sure alerts arrive",
+  "batteryBody": "Some phones stop apps to save battery. Then alerts come late. You can stop that for Find My Work.",
+  "batteryStep1": "1. Open Settings, then Apps, then Find My Work.",
+  "batteryStep2": "2. Tap Battery.",
+  "batteryStep3": "3. Choose Unrestricted, or Don't optimise.",
+  "batteryOpen": "Open settings",
+  "batteryLater": "Not now",
+  "batteryNote": "Menus look different on each phone.",
+  "stillComingTitle": "Still coming?",
+  "stillComingJobLine": "{job}, {when}",
+  "@stillComingJobLine": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "stillComingYes": "Yes, I'm coming",
+  "stillComingNo": "I cannot come",
+  "stillComingEarly": "Cancel before {by} to count as early.",
+  "@stillComingEarly": {
+    "placeholders": {
+      "by": {
+        "type": "String"
+      }
+    }
+  },
+  "stillComingAnswerBy": "Please answer by {by}. If we do not hear, the employer may use a backup.",
+  "@stillComingAnswerBy": {
+    "placeholders": {
+      "by": {
+        "type": "String"
+      }
+    }
+  },
+  "stillComingAlertsOff": "Alerts are off, so open the app before {time}.",
+  "@stillComingAlertsOff": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stillComingThanks": "Thanks. Your answer is saved.",
+  "stillComingError": "Could not save your answer. Try again.",
+  "rescueNone": "No jobs are open {day} yet. Check Jobs later.",
+  "@rescueNone": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "rescueLineOpen": "{n, plural, one{1 job is} other{{n} jobs are}} open {day}. They show first in your Jobs tab.",
+  "@rescueLineOpen": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "rescueStripHide": "Hide",
+  "rescueStripHidden": "Hidden.",
+  "rescueStripUndo": "Undo",
+  "approvalWaitingAlertsLine": "We will also post the result in Alerts.",
+  "chBookings": "Job updates",
+  "chReminders": "Reminders",
+  "chHiring": "Hiring updates",
+  "chAccount": "Account and approval",
+  "settingsAlertDetailsOff": "Alerts now say: {title}. {body}",
+  "@settingsAlertDetailsOff": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "body": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/alerts_providers.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../app/work_providers.dart';
@@ -24,6 +25,9 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/status_pill.dart';
 import '../../widgets/visible_refresh.dart';
 import '../../widgets/when_text.dart';
+import '../alerts/alert_sheets.dart';
+import '../alerts/alert_target.dart';
+import '../alerts/still_coming_sheet.dart';
 import '../work/contact_buttons.dart';
 import '../work/work_common.dart';
 import 'apply_sheet.dart';
@@ -36,8 +40,11 @@ import 'feed/feed_parts.dart' show StatusBlock;
 /// place with the address, the employer's real name, the contact card and
 /// "Cancel my booking". The window is secure while the booking is confirmed.
 class BookingScreen extends ConsumerStatefulWidget {
-  const BookingScreen({super.key, required this.applicationId});
+  const BookingScreen({super.key, required this.applicationId, this.openSheet});
   final String applicationId;
+
+  /// A sheet to open over the booking (the "Still coming?" alert).
+  final AlertSheet? openSheet;
 
   @override
   ConsumerState<BookingScreen> createState() => _BookingScreenState();
@@ -47,10 +54,64 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   bool _confirming = false;
   bool _opening = false;
   String? _comingError;
+  bool _sheetPending = false;
+  bool _firstAcceptChecked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _sheetPending = widget.openSheet == AlertSheet.stillComing;
+    // One thing at a time: a booking opened for its question shows the question only.
+    _firstAcceptChecked = _sheetPending;
+  }
+
+  /// K16 over K09. A tap always shows the current state: when the question was
+  /// answered already (or cannot be answered) the page shows the answer, no sheet.
+  void _afterBuild(MyApplication? app) {
+    if (app == null) return;
+    if (_sheetPending) {
+      _sheetPending = false;
+      if (app.canConfirm && app.confirmedAt == null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _stillComing(app));
+      }
+      return;
+    }
+    if (!_firstAcceptChecked && app.bucket == MyBucket.confirmed && app.isAccepted && !app.awaitingCompletion) {
+      _firstAcceptChecked = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _firstConfirmed());
+    }
+  }
+
+  /// The first confirmed booking: the second permission chance, or else the battery guide, once.
+  Future<void> _firstConfirmed() async {
+    if (!mounted) return;
+    final push = ref.read(pushProvider.notifier);
+    if (await push.batterySeen() || !mounted) return;
+    if (ref.read(pushProvider).loaded && !ref.read(pushProvider).on && await push.maySecondChance()) {
+      if (mounted) await askForAlerts(context, ref, AlertAsk.firstAcceptance);
+      return;
+    }
+    if (!push.supportsBatteryGuide || !mounted) return;
+    await showBatteryGuide(context, ref);
+  }
+
+  Future<void> _stillComing(MyApplication app) async {
+    if (!mounted) return;
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await showWorkSheet<StillComingResult>(context, builder: (_) => StillComingSheet(app: app));
+    if (!mounted) return;
+    if (result == StillComingResult.yes) {
+      showFmwSnackOn(messenger, l.stillComingThanks);
+    } else if (result == StillComingResult.cannot) {
+      await _cancel(app);
+    }
+  }
 
   MyJobsController get _controller => ref.read(myJobsProvider.notifier);
 
   Future<void> _refresh() async {
+    ref.invalidate(rescueProvider);
     await _controller.refresh();
     if (mounted) ref.invalidate(jobPlaceProvider(widget.applicationId));
   }
@@ -101,6 +162,17 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     if (done == true) showFmwSnackOn(messenger, standby ? l.stubLeftStandby : l.withdrawDone);
   }
 
+  /// The note under a cancelled or removed booking (UX 5.4): how many jobs are open that day, or that none are yet.
+  /// Without the live window it keeps the plain "if jobs are open" line.
+  String? _rescueLine(AppLocalizations l, MyApplication app, DateTime now) {
+    final day = app.rescueDay;
+    if (day == null || app.bucket != MyBucket.closed) return null;
+    final r = ref.watch(rescueProvider).value;
+    final word = rescueDayWord(l, now, day);
+    if (r != null && r.day == day) return r.jobs.isEmpty ? l.rescueNone(word) : l.rescueLineOpen(r.jobs.length, word);
+    return rescueText(l, app, now);
+  }
+
   void _back() => context.canPop() ? context.pop() : context.go(Routes.myJobs);
 
   /// The page title: the plain "My booking", or what happened to the job.
@@ -123,6 +195,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     final l = AppLocalizations.of(context);
     final s = ref.watch(myJobsProvider);
     final app = s.byId(widget.applicationId);
+    _afterBuild(app);
 
     final Widget body;
     if (app != null) {
@@ -260,7 +333,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
               const SizedBox(height: FmwSpacing.s2),
               NoteRow(text: l.compWorkerReview, icon: FmwIcons.info, color: FmwColors.ink),
             ],
-            if (rescueText(l, app, now) case final rescue?) ...[
+            if (_rescueLine(l, app, now) case final rescue?) ...[
               const SizedBox(height: FmwSpacing.s2),
               NoteRow(text: rescue, icon: FmwIcons.info, color: FmwColors.ink),
               const SizedBox(height: FmwSpacing.s3),

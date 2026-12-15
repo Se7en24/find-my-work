@@ -3902,4 +3902,566 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get approvalExpoFirst => 'Workers see an area until your first job is done.';
+
+  @override
+  String get notifOpenBody => 'Tap to see the details.';
+
+  @override
+  String get notifUpdateTitle => 'You have an update';
+
+  @override
+  String get notifConfirmedTitle => 'You are confirmed';
+
+  @override
+  String notifConfirmedBody(String job, String when) {
+    return '$job, $when. Tap to see the details.';
+  }
+
+  @override
+  String notifConfirmedNewBody(String job, String when) {
+    return '$job, $when. Tap to say you are coming.';
+  }
+
+  @override
+  String get notifStandbyTitle => 'You are on standby';
+
+  @override
+  String notifStandbyBody(String job, String when) {
+    return '$job, $when. We will tell you if a spot opens.';
+  }
+
+  @override
+  String notifSwappedBody(String job, String when) {
+    return 'The employer is covering $job, $when. We will tell you if a spot opens.';
+  }
+
+  @override
+  String get notifRejectedTitle => 'Not selected';
+
+  @override
+  String notifRejectedBody(String job, String when) {
+    return '$job, $when.';
+  }
+
+  @override
+  String get notifPromotedTitle => 'A spot opened';
+
+  @override
+  String notifPromotedBody(String job, String when) {
+    return 'You are confirmed for $job, $when. Tap to answer.';
+  }
+
+  @override
+  String notifPromotedNewBody(String job, String when) {
+    return 'You are confirmed for $job, $when. Tap to say you can come.';
+  }
+
+  @override
+  String get notifStillComingTitle => 'Still coming?';
+
+  @override
+  String notifStillComingBody(String job, String when) {
+    return '$job, $when. Tap to answer.';
+  }
+
+  @override
+  String get notifStillComingNudgeTitle => 'Please answer: still coming?';
+
+  @override
+  String notifReminderTitle(String time) {
+    return 'Job starts at $time';
+  }
+
+  @override
+  String notifReminderBody(String job, String place) {
+    return '$job at $place. Tap for details.';
+  }
+
+  @override
+  String notifReminderAnswerBody(String job, String place) {
+    return '$job at $place. Tap to say you are coming.';
+  }
+
+  @override
+  String get notifReminderSoonTitle => 'Starting soon';
+
+  @override
+  String notifReminderSoonBody(String job, String time) {
+    return '$job starts at $time. Tap to say you are coming.';
+  }
+
+  @override
+  String get notifCancelledTitle => 'Job cancelled';
+
+  @override
+  String get notifRemovedTitle => 'Removed from a job';
+
+  @override
+  String notifCancelledHead(String place, String job) {
+    return '$place cancelled $job.';
+  }
+
+  @override
+  String notifRemovedHead(String place, String job) {
+    return '$place removed you from $job.';
+  }
+
+  @override
+  String get notifTailReliability => 'This does not affect your reliability.';
+
+  @override
+  String notifTailOwed(int amount) {
+    return 'Owed Rs $amount, paid directly by the employer.';
+  }
+
+  @override
+  String get notifTailReview => 'We are checking this.';
+
+  @override
+  String get notifRescueTitle => 'Same-day work';
+
+  @override
+  String notifRescueBody(int n, String day) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n jobs are', one: '1 job is');
+    return '$_temp0 open $day near you.';
+  }
+
+  @override
+  String notifCompOwedTitle(int amount) {
+    return 'Rs $amount is owed to you';
+  }
+
+  @override
+  String notifCompOwedBody(String place, String job) {
+    return '$place owes you for $job.';
+  }
+
+  @override
+  String get notifCompPaidTitle => 'Payment marked as paid';
+
+  @override
+  String notifCompPaidBody(String job, int amount) {
+    return '$job: Rs $amount. Tap to say you received it.';
+  }
+
+  @override
+  String get notifCompSettledTitle => 'Marked as settled';
+
+  @override
+  String notifCompSettledBody(int amount, String job) {
+    return 'Rs $amount for $job is marked settled.';
+  }
+
+  @override
+  String get notifBackupReleasedTitle => 'Standby ended';
+
+  @override
+  String notifBackupReleasedBody(String job, String when) {
+    return '$job, $when. Your standby has ended.';
+  }
+
+  @override
+  String get notifJobFinishedTitle => 'Job finished';
+
+  @override
+  String notifJobFinishedBody(String job) {
+    return '$job. Tap to see the job.';
+  }
+
+  @override
+  String get notifApplicantTitle => 'New applicant';
+
+  @override
+  String notifApplicantsTitle(int n) {
+    return '$n new applicants';
+  }
+
+  @override
+  String notifApplicantBody(String job, String when) {
+    return '$job, $when. Tap to review.';
+  }
+
+  @override
+  String get notifWorkerCancelledTitle => 'A worker cancelled';
+
+  @override
+  String notifWorkerCancelledBody(String job, String when) {
+    return '$job, $when.';
+  }
+
+  @override
+  String get notifNoReplyTitle => 'A worker has not answered';
+
+  @override
+  String notifNoReplyBody(String job, String when) {
+    return '$job, $when. You can use a backup.';
+  }
+
+  @override
+  String notifNoReplyNoBackupBody(String job, String when) {
+    return '$job, $when. You can call or remove them.';
+  }
+
+  @override
+  String get notifAttendance24Title => 'Did everyone come?';
+
+  @override
+  String notifAttendance24Body(String job) {
+    return 'Mark attendance for $job. It closes by itself in 2 days.';
+  }
+
+  @override
+  String get notifAttendance48Title => 'Mark attendance';
+
+  @override
+  String notifAttendance48Body(String job) {
+    return '$job closes by itself tomorrow, with no ratings.';
+  }
+
+  @override
+  String get notifAutoClosedTitle => 'Job closed';
+
+  @override
+  String notifAutoClosedBody(String job) {
+    return '$job was closed automatically. Attendance was not marked.';
+  }
+
+  @override
+  String get notifCompReceivedTitle => 'Payment marked received';
+
+  @override
+  String get notifCompReceivedBody => 'A worker marked your payment as received.';
+
+  @override
+  String get notifCompReminderTitle => 'A payment is still owed';
+
+  @override
+  String get notifCompReminderBody => 'You cannot post until this is settled. Tap to see who.';
+
+  @override
+  String get notifJobHeldTitle => 'Your job is being checked';
+
+  @override
+  String notifJobHeldBody(String job) {
+    return '$job. We will review it soon.';
+  }
+
+  @override
+  String get notifJobUpTitle => 'Your job is up';
+
+  @override
+  String notifJobUpBody(String job) {
+    return 'Workers near you can see $job now.';
+  }
+
+  @override
+  String get notifJobRemovedTitle => 'Your job was removed';
+
+  @override
+  String notifJobRemovedBody(String job) {
+    return '$job did not meet our rules. Tap for details.';
+  }
+
+  @override
+  String get notifApprovedTitle => 'You are approved';
+
+  @override
+  String get notifApprovedBody => 'You can post jobs now.';
+
+  @override
+  String get notifRecheckApprovedTitle => 'Your changes are approved';
+
+  @override
+  String get notifRecheckApprovedBody => 'You can post jobs again.';
+
+  @override
+  String get notifRefusedTitle => 'We could not approve you';
+
+  @override
+  String get notifRefusedBody => 'Open the app to see what to fix.';
+
+  @override
+  String get notifRecheckRefusedTitle => 'We could not approve your change';
+
+  @override
+  String get notifRecheckRefusedBody => 'Open the app to see your options. Your jobs stay as they are.';
+
+  @override
+  String get notifCallMissedTitle => 'We could not reach you';
+
+  @override
+  String get notifCallMissedBody => 'We will try again. Open the app for details.';
+
+  @override
+  String get notifPausedTitle => 'Hiring is paused';
+
+  @override
+  String get notifPausedBody => 'Your booked workers keep their contact. Open the app.';
+
+  @override
+  String get notifResumedTitle => 'Hiring is open again';
+
+  @override
+  String get notifResumedBody => 'You can accept workers again.';
+
+  @override
+  String get notifHiddenTitle => 'Find My Work';
+
+  @override
+  String get notifHiddenBody => 'You have a new alert.';
+
+  @override
+  String get notifHiddenAction => 'Please answer a question about a job.';
+
+  @override
+  String get notifHiddenAccount => 'You have an update about your account.';
+
+  @override
+  String alertWhenToday(String time) {
+    return 'today $time';
+  }
+
+  @override
+  String get alertPlaceFallback => 'The employer';
+
+  @override
+  String get alertsMarkAllRead => 'Mark all read';
+
+  @override
+  String get alertsMarkedAllRead => 'All alerts marked read';
+
+  @override
+  String get alertsNewWord => 'New';
+
+  @override
+  String get alertsUnreadSpoken => 'Unread';
+
+  @override
+  String get alertsMarkReadAction => 'Mark as read';
+
+  @override
+  String get alertsDeleteAction => 'Delete alert';
+
+  @override
+  String get alertsDayToday => 'Today';
+
+  @override
+  String get alertsDayYesterday => 'Yesterday';
+
+  @override
+  String get alertsFooter => 'Alerts older than 90 days are removed.';
+
+  @override
+  String get alertsRefreshFailed => 'Could not refresh. Pull down to try again.';
+
+  @override
+  String get alertsErrorTitle => 'Could not load your alerts';
+
+  @override
+  String get alertsErrorBody => 'Check your internet and try again.';
+
+  @override
+  String get alertsLoadMoreFailed => 'Could not load more alerts.';
+
+  @override
+  String get alertsDeleteTitle => 'Delete this alert?';
+
+  @override
+  String get alertsDeleteBody => 'It will be removed from your list.';
+
+  @override
+  String get alertsDeleteConfirm => 'Delete';
+
+  @override
+  String get alertsDeleteKeep => 'Keep';
+
+  @override
+  String get alertsDeleted => 'Alert deleted';
+
+  @override
+  String get alertsDeleteFailed => 'Could not delete. Try again.';
+
+  @override
+  String alertsOtherHiring(int n) {
+    return '$n new in Hiring';
+  }
+
+  @override
+  String alertsOtherFinding(int n) {
+    return '$n new in Finding work';
+  }
+
+  @override
+  String alertsNewAnnounce(String title) {
+    return 'New alert: $title';
+  }
+
+  @override
+  String get alertTargetGone => 'That job is no longer available.';
+
+  @override
+  String get alertsOffBannerTitle => 'Alerts are off on this phone.';
+
+  @override
+  String get alertsOffBannerBody => 'You can still see everything here. Open the app before your jobs to check.';
+
+  @override
+  String get alertsOffBannerCta => 'Turn on alerts';
+
+  @override
+  String get alertsOffBannerClose => 'Hide for now';
+
+  @override
+  String get switchSpaceTitleHiring => 'This is for your Hiring space';
+
+  @override
+  String get switchSpaceTitleWork => 'This is for your Finding work space';
+
+  @override
+  String get switchSpaceBody => 'Switch to see it.';
+
+  @override
+  String get switchSpaceSwitch => 'Switch';
+
+  @override
+  String get switchSpaceNotNow => 'Not now';
+
+  @override
+  String get permAskTitle => 'Get alerts about your jobs';
+
+  @override
+  String get permAskBodyWorker => 'We will tell you when an employer replies, and before a job starts.';
+
+  @override
+  String get permAskBodyEmployer => 'We will tell you when our team has checked your details, and when workers reply.';
+
+  @override
+  String get permAskAllow => 'Allow alerts';
+
+  @override
+  String get permAskLater => 'Not now';
+
+  @override
+  String get permDeniedSnack => 'Alerts are off. You can still see everything in the Alerts tab.';
+
+  @override
+  String get settingsAlertsRow => 'Alerts on this phone';
+
+  @override
+  String get settingsAlertsOn => 'On';
+
+  @override
+  String get settingsAlertsOff => 'Off';
+
+  @override
+  String get settingsAlertDetails => 'Show job details in alerts';
+
+  @override
+  String get settingsAlertDetailsHelp => 'Turn off to show only \'You have a new alert\' on the lock screen.';
+
+  @override
+  String get settingsBatteryRow => 'Make sure alerts arrive';
+
+  @override
+  String get settingsAlertsSaveFailed => 'Could not save. Try again.';
+
+  @override
+  String get batteryTitle => 'Make sure alerts arrive';
+
+  @override
+  String get batteryBody =>
+      'Some phones stop apps to save battery. Then alerts come late. You can stop that for Find My Work.';
+
+  @override
+  String get batteryStep1 => '1. Open Settings, then Apps, then Find My Work.';
+
+  @override
+  String get batteryStep2 => '2. Tap Battery.';
+
+  @override
+  String get batteryStep3 => '3. Choose Unrestricted, or Don\'t optimise.';
+
+  @override
+  String get batteryOpen => 'Open settings';
+
+  @override
+  String get batteryLater => 'Not now';
+
+  @override
+  String get batteryNote => 'Menus look different on each phone.';
+
+  @override
+  String get stillComingTitle => 'Still coming?';
+
+  @override
+  String stillComingJobLine(String job, String when) {
+    return '$job, $when';
+  }
+
+  @override
+  String get stillComingYes => 'Yes, I\'m coming';
+
+  @override
+  String get stillComingNo => 'I cannot come';
+
+  @override
+  String stillComingEarly(String by) {
+    return 'Cancel before $by to count as early.';
+  }
+
+  @override
+  String stillComingAnswerBy(String by) {
+    return 'Please answer by $by. If we do not hear, the employer may use a backup.';
+  }
+
+  @override
+  String stillComingAlertsOff(String time) {
+    return 'Alerts are off, so open the app before $time.';
+  }
+
+  @override
+  String get stillComingThanks => 'Thanks. Your answer is saved.';
+
+  @override
+  String get stillComingError => 'Could not save your answer. Try again.';
+
+  @override
+  String rescueNone(String day) {
+    return 'No jobs are open $day yet. Check Jobs later.';
+  }
+
+  @override
+  String rescueLineOpen(int n, String day) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n jobs are', one: '1 job is');
+    return '$_temp0 open $day. They show first in your Jobs tab.';
+  }
+
+  @override
+  String get rescueStripHide => 'Hide';
+
+  @override
+  String get rescueStripHidden => 'Hidden.';
+
+  @override
+  String get rescueStripUndo => 'Undo';
+
+  @override
+  String get approvalWaitingAlertsLine => 'We will also post the result in Alerts.';
+
+  @override
+  String get chBookings => 'Job updates';
+
+  @override
+  String get chReminders => 'Reminders';
+
+  @override
+  String get chHiring => 'Hiring updates';
+
+  @override
+  String get chAccount => 'Account and approval';
+
+  @override
+  String settingsAlertDetailsOff(String title, String body) {
+    return 'Alerts now say: $title. $body';
+  }
 }

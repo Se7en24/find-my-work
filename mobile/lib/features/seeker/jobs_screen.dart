@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/alerts_providers.dart';
 import '../../app/feed_providers.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
@@ -24,6 +25,7 @@ import '../../widgets/fmw_top_bar.dart';
 import '../../widgets/job_card.dart';
 import '../../widgets/job_text.dart';
 import '../../widgets/screen_frame.dart';
+import '../alerts/rescue_strip.dart';
 import 'feed/feed_parts.dart';
 import 'filter_sheet.dart';
 
@@ -57,6 +59,7 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
 
   Future<void> _pullRefresh() {
     ref.invalidate(feedCategoriesProvider);
+    ref.invalidate(rescueProvider);
     return ref.read(feedControllerProvider.notifier).refresh();
   }
 
@@ -139,6 +142,7 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
               onAction: controller.refresh,
             ),
           if (state.backOnline) FeedBanner(message: l.commonBackOnline),
+          const RescueStrip(),
           const SizedBox(height: FmwSpacing.s2),
         ],
       ),
@@ -147,7 +151,12 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
     final slivers = <Widget>[header, ..._body(context, l, state, filters, cfg, place, now, controller)];
 
     return ScreenFrame(
-      topBar: FmwTopBar.home(mode: AppMode.seeker, area: AppConfig.area, onBellTap: () => context.go(Routes.alerts)),
+      topBar: FmwTopBar.home(
+        mode: AppMode.seeker,
+        area: AppConfig.area,
+        onBellTap: () => context.go(Routes.alerts),
+        bellCount: ref.watch(unreadProvider.select((u) => u.seeker)),
+      ),
       child: Semantics(
         customSemanticsActions: {CustomSemanticsAction(label: l.feedRefreshAction): _pullRefresh},
         child: RefreshIndicator(
@@ -249,10 +258,14 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
     // Flat list of rows: headers, cards, footers. Built once per state.
     final items = <_Item>[];
     String? lastGroup;
+    final hiddenDay = ref.watch(rescueHiddenProvider);
+    final rescueDay = ref.watch(rescueProvider).value?.day;
     for (final job in state.rows) {
-      final group = job.isRescue ? 'rescue' : job.istDay;
+      // A hidden same-day group goes back to its day (the order from the server does not change).
+      final rescue = job.isRescue && (hiddenDay == null || hiddenDay != (rescueDay ?? job.istDay));
+      final group = rescue ? 'rescue' : job.istDay;
       if (group != lastGroup) {
-        items.add(_Item.header(job.isRescue ? l.feedRescueHeader : job.dayLabel(now, l)));
+        items.add(rescue ? _Item.rescueHeader(l.feedRescueHeader, rescueDay ?? job.istDay) : _Item.header(job.dayLabel(now, l)));
         lastGroup = group;
       }
       items.add(_Item.job(job));
@@ -305,7 +318,19 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
             FmwSizes.screenMargin,
             FmwSpacing.s2,
           ),
-          child: Semantics(header: true, child: Text(item.text!, style: FmwType.title3)),
+          child: item.rescueDay == null
+              ? Semantics(header: true, child: Text(item.text!, style: FmwType.title3))
+              : Row(
+                  children: [
+                    Expanded(child: Semantics(header: true, child: Text(item.text!, style: FmwType.title3))),
+                    FmwButton(
+                      label: l.rescueStripHide,
+                      kind: FmwButtonKind.text,
+                      expand: false,
+                      onPressed: () => hideRescue(context, ref, item.rescueDay!),
+                    ),
+                  ],
+                ),
         );
       case _Kind.job:
         return Padding(
@@ -469,8 +494,9 @@ class _AreaRow extends StatelessWidget {
 enum _Kind { header, job, noneClose, farther, loadingMore, moreError, loadMore, end }
 
 class _Item {
-  const _Item._(this.kind, {this.text, this.job});
+  const _Item._(this.kind, {this.text, this.job, this.rescueDay});
   factory _Item.header(String t) => _Item._(_Kind.header, text: t);
+  factory _Item.rescueHeader(String t, String day) => _Item._(_Kind.header, text: t, rescueDay: day);
   factory _Item.job(FeedJob j) => _Item._(_Kind.job, job: j);
   factory _Item.noneClose() => const _Item._(_Kind.noneClose);
   factory _Item.farther() => const _Item._(_Kind.farther);
@@ -482,4 +508,7 @@ class _Item {
   final _Kind kind;
   final String? text;
   final FeedJob? job;
+
+  /// Set on the same-day group header: it carries the Hide button.
+  final String? rescueDay;
 }
