@@ -16,6 +16,13 @@
     "any cancel tier number of another party, the emergency flag of a worker"
   ],
   "rpcs": {
+    "delete_notifications": { "employer": "scanned", "why": "S5b-1: own rows only; counts only (tests/api/slice5b_push.test.js)" },
+    "list_notifications": { "employer": "scanned", "why": "S5b-1: own rows only; closed key set; bodies scanned (tests/api/slice5b_push.test.js)" },
+    "mark_notifications_read": { "employer": "scanned", "why": "S5b-1: own rows only; counts only (tests/api/slice5b_push.test.js)" },
+    "register_device": { "employer": "scanned", "why": "S5b-1: own device token only; the token is never returned (tests/api/slice5b_push.test.js)" },
+    "rescue_jobs": { "employer": "scanned", "why": "S5b-1: card fields only: no coordinates, no address, no phone; bodies scanned (tests/api/slice5b_push.test.js)" },
+    "unread_count": { "employer": "scanned", "why": "S5b-1: counts only (tests/api/slice5b_push.test.js)" },
+    "unregister_device": { "employer": "scanned", "why": "S5b-1: removes only the caller's own token row (tests/api/slice5b_push.test.js)" },
     "admin_approve_employer": { "employer": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 220)" },
     "admin_get_employer_review": { "employer": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 220)" },
     "admin_log_call_attempt": { "employer": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 220)" },

@@ -1,0 +1,299 @@
+-- Slice 5b-1 (D31): device tokens, the Alerts centre, the single writer (push or row only, space, applicant collapse), still-coming kinds and the 25 h nudge,
+-- the rescue row merged into the cancel push, the rescue list, and the D30 approval events. Dispatch and push text are in suite 250.
+select no_plan();
+select pg_temp.as_su();
+
+create function pg_temp.err(p_sql text) returns text language plpgsql as $$
+declare m text; h text;
+begin execute p_sql; return 'ok';
+exception when others then get stacked diagnostics m = message_text, h = pg_exception_hint; return sqlstate || '|' || m || '|' || coalesce(h, ''); end $$;
+create function pg_temp.cj(p_who text, p_expr text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.as_user(pg_temp.g(p_who)); execute 'select ' || p_expr into r; perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.ce(p_who text, p_expr text) returns text language plpgsql as $$
+declare r text;
+begin perform pg_temp.as_user(pg_temp.g(p_who)); r := pg_temp.err('select ' || p_expr); perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.aj(p_who text, p_expr text, p_age int default 0) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.as_user(pg_temp.g(p_who), 'aal2', p_age); execute 'select ' || p_expr into r; perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.q(p_sql text) returns text language plpgsql security definer as $$ declare r text; begin execute p_sql into r; return r; end $$;
+create function pg_temp.keys(p_j jsonb) returns text language sql immutable as $$ select string_agg(k, ',' order by k) from jsonb_object_keys(p_j) k $$;
+-- latest notification of a user and type: one column, a count, the push text
+create function pg_temp.nq(p_who text, p_type text, p_expr text) returns text language plpgsql security definer as $$
+declare r text; begin execute format('select %s from public.notifications where user_id = %L and type = %L order by created_at desc, id desc limit 1', p_expr, pg_temp.g(p_who), p_type) into r; return r; end $$;
+create function pg_temp.nc(p_who text, p_type text) returns int language sql security definer as $$ select count(*)::int from public.notifications where user_id = pg_temp.g(p_who) and type::text = p_type $$;
+create function pg_temp.pt(p_who text, p_type text, p_detail boolean default true) returns jsonb language sql security definer as $$
+  select app_private.push_text((select id from public.notifications where user_id = pg_temp.g(p_who) and type::text = p_type order by created_at desc, id desc limit 1), p_detail, now()) $$;
+create function pg_temp.reg(p_who text, p_token text, p_show text default 'null') returns text language plpgsql as $$
+begin
+  delete from app_private.rate_events where user_id = pg_temp.g(p_who) and action = 'register_device';
+  return pg_temp.ce(p_who, format('public.register_device(%L, ''android'', ''1.0.0'', %s)', p_token, p_show)); end $$;
+grant execute on all functions in schema pg_temp to public;
+
+select pg_temp.put('e', pg_temp.mk_employer(13001)::text);
+select pg_temp.put('f', pg_temp.mk_employer(13002)::text);
+do $$ begin for i in 1..6 loop perform pg_temp.put('w' || i, pg_temp.mk_seeker(13010 + i)::text); end loop; end $$;
+
+-- ================= device tokens =================
+select is(pg_temp.cj('w1', 'public.register_device(''tokenAAAA1111'', ''android'', ''1.2.3'')'), '{"ok": true, "show_details": true}'::jsonb, 'register_device: ok, details on by default');
+select is(pg_temp.q($$select user_id::text from app_private.device_tokens where token = 'tokenAAAA1111'$$), pg_temp.g('w1')::text, 'the token belongs to w1');
+select is(pg_temp.cj('w1', 'public.register_device(''tokenAAAA1111'', ''android'', null, false)') ->> 'show_details', 'false', 'the switch is stored per phone');
+select is(pg_temp.cj('w1', 'public.register_device(''tokenAAAA1111'', ''android'')') ->> 'show_details', 'false', 'registering again without the switch keeps it');
+select is(pg_temp.cj('w1', 'public.register_device(''tokenAAAA1111'', ''android'', null, true)') ->> 'show_details', 'true', 'and the app can turn it on again');
+select is(pg_temp.cj('w2', 'public.register_device(''tokenAAAA1111'', ''android'')') ->> 'show_details', 'true', 'a second user takes the same phone over');
+select is(pg_temp.q($$select user_id::text from app_private.device_tokens where token = 'tokenAAAA1111'$$), pg_temp.g('w2')::text, 'the token moved to w2: w1 no longer receives');
+select is(pg_temp.q($$select count(*)::text from app_private.device_tokens where token = 'tokenAAAA1111'$$), '1', 'still one row for the phone');
+select is(pg_temp.cj('w1', 'public.unregister_device(''tokenAAAA1111'')'), '{"ok": true, "removed": false}'::jsonb, 'a stale session of w1 cannot remove the new owner''s token');
+select is(pg_temp.q($$select count(*)::text from app_private.device_tokens where token = 'tokenAAAA1111'$$), '1', 'the token is still there');
+select is(pg_temp.cj('w2', 'public.unregister_device(''tokenAAAA1111'')'), '{"ok": true, "removed": true}'::jsonb, 'the owner can remove it');
+select is(pg_temp.reg('w1', 'short'), 'PT422|INVALID_TOKEN|', 'a token shorter than 8 characters is refused');
+select is(pg_temp.reg('w1', 'has space in token'), 'PT422|INVALID_TOKEN|', 'a token with spaces is refused, and the message does not repeat it');
+select is(pg_temp.ce('w1', 'public.register_device(null, ''android'')'), 'PT422|INVALID_TOKEN|', 'null token');
+select is(pg_temp.ce('w1', 'public.register_device(''tokenBBBB2222'', ''web'')'), 'PT422|INVALID_PLATFORM|', 'platform must be android or ios');
+select is(pg_temp.ce('w1', 'public.register_device(''tokenBBBB2222'', ''ios'', ''bad version!'')'), 'PT422|INVALID_VERSION|', 'bad app version');
+do $$ begin for i in 1..7 loop perform pg_temp.reg('w3', 'tokenW3-' || i || '-0000'); perform pg_temp.x(format($q$update app_private.device_tokens set last_seen_at = now() - interval '%s minutes' where token = %L$q$, 10 - i, 'tokenW3-' || i || '-0000')); end loop; end $$;
+select is(pg_temp.q(format($q$select count(*)::text from app_private.device_tokens where user_id = %L$q$, pg_temp.g('w3'))), '5', 'at most 5 phones per person');
+select is(pg_temp.q(format($q$select string_agg(token, ',' order by token) from app_private.device_tokens where user_id = %L$q$, pg_temp.g('w3'))), 'tokenW3-3-0000,tokenW3-4-0000,tokenW3-5-0000,tokenW3-6-0000,tokenW3-7-0000', 'the oldest were removed');
+do $$ declare i int; begin
+  delete from app_private.rate_events where user_id = pg_temp.g('w4');
+  for i in 1..30 loop perform pg_temp.cj('w4', format('public.register_device(%L, ''android'')', 'tokenW4-' || i || '-0000')); end loop; end $$;
+select is(pg_temp.ce('w4', 'public.register_device(''tokenW4-31-0000'', ''android'')'), 'PT429|RATE_LIMITED|register_device', 'the 31st registration in a day is rate limited');
+select pg_temp.as_anon();
+select is(pg_temp.err('select public.register_device(''tokenANON-0000'', ''android'')') like '42501%', true, 'anon cannot register a device');
+select is(pg_temp.err('select public.list_notifications()') like '42501%', true, 'anon cannot list notifications');
+select pg_temp.as_su();
+select pg_temp.as_user(pg_temp.g('w1'));
+select is(pg_temp.err('select token from app_private.device_tokens') like '42501%', true, 'a user cannot read the token table');
+select pg_temp.as_su();
+select is(pg_temp.ce('w5', 'public.unregister_device(''tokenNEVER-0000'')'), 'ok', 'removing an unknown token is harmless');
+
+-- ================= one writer: push or row only, space, the allow-list =================
+select app_private.enqueue_notification(pg_temp.g('w1'), 'application_accepted', jsonb_build_object('job_id', gen_random_uuid()), 'x:acc');
+select app_private.enqueue_notification(pg_temp.g('w1'), 'same_day_rescue', jsonb_build_object('count', 2, 'day', current_date), 'x:resc');
+select app_private.enqueue_notification(pg_temp.g('w1'), 'applications_paused', jsonb_build_object('until', current_date), 'x:pause');
+select app_private.enqueue_notification(pg_temp.g('w1'), 'compensation_received', jsonb_build_object('record_id', gen_random_uuid(), 'auto', true), 'x:cra');
+select app_private.enqueue_notification(pg_temp.g('w1'), 'compensation_received', jsonb_build_object('record_id', gen_random_uuid()), 'x:cr');
+select app_private.enqueue_note_only(pg_temp.g('w1'), 'application_rejected', '{}', 'x:note');
+select app_private.enqueue_notification(pg_temp.g('w1'), 'application_accepted', jsonb_build_object('job_id', gen_random_uuid()), 'x:acc');
+select is(pg_temp.q(format($q$select string_agg(dedupe_key || '=' || push, ',' order by dedupe_key) from public.notifications where user_id = %L and dedupe_key like 'x:%%'$q$, pg_temp.g('w1'))),
+  'x:acc=pending,x:cr=pending,x:cra=skipped,x:note=skipped,x:pause=skipped,x:resc=skipped', 'push-or-row-only: approved types pending, rows-only types skipped, a repeat of the same key adds nothing');
+select is(pg_temp.err($$select app_private.enqueue_notification(gen_random_uuid(), 'application_accepted', '{"phone": "1"}', null)$$), 'PT422|NOTIFICATION_KEY_NOT_ALLOWED|phone', 'the payload allow-list still refuses a phone key');
+select is(pg_temp.err($$select app_private.enqueue_notification(gen_random_uuid(), 'application_accepted', jsonb_build_object('reason', repeat('x', 65)), null)$$), 'PT422|NOTIFICATION_VALUE_NOT_ALLOWED|reason', 'and a long string');
+select is(pg_temp.q(format($q$select space from public.notifications where user_id = %L and dedupe_key = 'x:acc'$q$, pg_temp.g('w1'))), 'seeker', 'a worker type is the Finding work space');
+select is(pg_temp.q($$select string_agg(push_wanted::text, ',') from (select app_private.push_wanted(t::notification_type, '{}') push_wanted from unnest(array['hiring_resumed','paid_prompt','rate_prompt','compensation_owed','compensation_reminder','backup_released','dispute_opened','employer_approved']) t) x$$),
+  'false,false,false,false,false,false,false,true', 'push_wanted: rows-only and untemplated types do not push');
+
+select pg_temp.x($q$delete from public.notifications where dedupe_key like 'x:%'$q$);
+-- ================= the Alerts centre =================
+select pg_temp.x(format($q$delete from public.notifications where user_id = %L$q$, pg_temp.g('w5')));
+do $$
+declare i int;
+begin
+  for i in 1..7 loop
+    perform app_private.enqueue_notification(pg_temp.g('w5'), (array['application_accepted','application_rejected','backup_promoted','job_reminder','job_cancelled','application_backup','confirm_attendance'])[i]::notification_type,
+                                            jsonb_build_object('job_id', gen_random_uuid()), 'c:' || i);
+    update public.notifications set created_at = now() - make_interval(mins => 70 - i * 10) where user_id = pg_temp.g('w5') and dedupe_key = 'c:' || i;
+  end loop;
+end $$;
+select is(pg_temp.keys(pg_temp.cj('w5', 'public.list_notifications(3)')), 'has_more,items,next_before,next_before_id', 'list_notifications: result keys');
+select is(pg_temp.keys(pg_temp.cj('w5', 'public.list_notifications(3)') -> 'items' -> 0), 'created_at,id,payload,read_at,space,type', 'one item: the closed key set (no push state, no dedupe key)');
+select is(jsonb_array_length(pg_temp.cj('w5', 'public.list_notifications(3)') -> 'items'), 3, 'a page of 3');
+select is((pg_temp.cj('w5', 'public.list_notifications(3)') -> 'items' -> 0 ->> 'type'), 'confirm_attendance', 'newest first');
+select pg_temp.put('p1', pg_temp.cj('w5', 'public.list_notifications(3)')::text);
+select pg_temp.put('p2', pg_temp.cj('w5', format('public.list_notifications(3, %L::timestamptz, %L::uuid)', pg_temp.gt('p1')::jsonb ->> 'next_before', pg_temp.gt('p1')::jsonb ->> 'next_before_id'))::text);
+select pg_temp.put('p3', pg_temp.cj('w5', format('public.list_notifications(3, %L::timestamptz, %L::uuid)', pg_temp.gt('p2')::jsonb ->> 'next_before', pg_temp.gt('p2')::jsonb ->> 'next_before_id'))::text);
+select is((pg_temp.gt('p1')::jsonb ->> 'has_more') || ',' || (pg_temp.gt('p2')::jsonb ->> 'has_more') || ',' || (pg_temp.gt('p3')::jsonb ->> 'has_more'), 'true,true,false', 'keyset paging: more, more, last');
+select is((select count(distinct i ->> 'id')::int from (select jsonb_array_elements(pg_temp.gt(k)::jsonb -> 'items') i from unnest(array['p1','p2','p3']) k) x), 7, 'three pages cover the seven rows with no repeat');
+select is(pg_temp.gt('p3')::jsonb ->> 'next_before', null, 'the last page has no cursor');
+select is(pg_temp.ce('w5', 'public.list_notifications(0)'), 'PT422|INVALID_LIMIT|limit', 'limit 0 refused');
+select is(pg_temp.ce('w5', 'public.list_notifications(51)'), 'PT422|INVALID_LIMIT|limit', 'limit 51 refused');
+select is(pg_temp.ce('w5', 'public.list_notifications(10, now(), null)'), 'PT422|INVALID_CURSOR|cursor', 'half a cursor refused');
+select is(pg_temp.ce('w5', 'public.list_notifications(10, null, null, false, ''admin'')'), 'PT422|INVALID_SPACE|space', 'a bad space refused');
+select is(pg_temp.cj('w5', 'public.unread_count()'), '{"total": 7, "seeker": 7, "employer": 0}'::jsonb, 'unread_count: all seven, per space');
+select is(pg_temp.cj('w5', format('public.mark_notifications_read(array[%L::uuid])', pg_temp.gt('p1')::jsonb -> 'items' -> 0 ->> 'id')), '{"ok": true, "changed": 1}'::jsonb, 'mark one read');
+select is(pg_temp.cj('w5', format('public.mark_notifications_read(array[%L::uuid])', pg_temp.gt('p1')::jsonb -> 'items' -> 0 ->> 'id')), '{"ok": true, "changed": 0}'::jsonb, 'marking again changes nothing (idempotent)');
+select is(pg_temp.cj('w5', 'public.unread_count()') ->> 'total', '6', 'six unread');
+select is(jsonb_array_length(pg_temp.cj('w5', 'public.list_notifications(50, null, null, true)') -> 'items'), 6, 'unread only');
+select is(pg_temp.ce('w5', 'public.mark_notifications_read(null, null)'), 'PT422|INVALID_PAYLOAD|ids_or_up_to', 'ids or up_to, one of them');
+select is(pg_temp.ce('w5', 'public.mark_notifications_read(array[gen_random_uuid()], now())'), 'PT422|INVALID_PAYLOAD|ids_or_up_to', 'not both');
+select is(pg_temp.ce('w5', 'public.mark_notifications_read(array(select gen_random_uuid() from generate_series(1, 101)))'), 'PT422|INVALID_PAYLOAD|ids', 'at most 100 ids');
+select is(pg_temp.cj('w1', format('public.mark_notifications_read(array[%L::uuid])', pg_temp.gt('p1')::jsonb -> 'items' -> 1 ->> 'id')) ->> 'changed', '0', 'another person''s row is not touched');
+select is(pg_temp.cj('w1', format('public.delete_notifications(array[%L::uuid])', pg_temp.gt('p1')::jsonb -> 'items' -> 1 ->> 'id')) ->> 'deleted', '0', 'nor deleted');
+select is(pg_temp.cj('w5', format('public.mark_notifications_read(null, %L::timestamptz)', (now() - interval '35 minutes')::text)) ->> 'changed', '3', 'mark everything up to a time (the three oldest)');
+select is(pg_temp.cj('w5', 'public.unread_count()') ->> 'total', '3', 'three left');
+select is(pg_temp.cj('w5', 'public.mark_notifications_read(null, now())') ->> 'changed', '3', 'mark all');
+select is(pg_temp.cj('w5', format('public.delete_notifications(array[%L::uuid, %L::uuid])', pg_temp.gt('p1')::jsonb -> 'items' -> 0 ->> 'id', pg_temp.gt('p1')::jsonb -> 'items' -> 1 ->> 'id')) ->> 'deleted', '2', 'delete two');
+select is(pg_temp.cj('w5', 'public.unread_count()') ->> 'total', '0', 'nothing unread, five rows left');
+select is(pg_temp.ce('w5', 'public.delete_notifications(array[]::uuid[])'), 'PT422|INVALID_PAYLOAD|ids', 'an empty delete is refused');
+select pg_temp.as_user(pg_temp.g('w5'));
+select is(pg_temp.err('select push from public.notifications') like '42501%', true, 'the push state is not readable by a user');
+select is(pg_temp.err('select space from public.notifications') like '42501%', true, 'nor the space column (the list call returns it)');
+select is(pg_temp.err('delete from public.notifications') like '42501%', true, 'no direct delete');
+select pg_temp.as_su();
+-- the two spaces
+select app_private.enqueue_notification(pg_temp.g('e'), 'application_received', jsonb_build_object('job_id', gen_random_uuid()), 'sp:1');
+select app_private.enqueue_notification(pg_temp.g('e'), 'same_day_rescue', jsonb_build_object('count', 0, 'day', current_date), 'sp:2');
+select is(pg_temp.cj('e', 'public.unread_count()'), '{"total": 2, "seeker": 1, "employer": 1}'::jsonb, 'one person in both spaces: counts per space');
+select is(pg_temp.cj('e', 'public.list_notifications(10, null, null, false, ''employer'')') -> 'items' -> 0 ->> 'type', 'application_received', 'filter by space');
+select is(jsonb_array_length(pg_temp.cj('e', 'public.list_notifications(10, null, null, false, ''seeker'')') -> 'items'), 1, 'the other space has its own row');
+
+-- ================= first applicant pushes at once; more within 30 minutes update the same row =================
+select pg_temp.x($q$delete from public.notifications where dedupe_key in ('sp:1', 'sp:2')$q$);
+select pg_temp.post('e', 'J1', pg_temp.job_json(now() + interval '4 days', 8, 3, 1, 800, 'business_premises', 9.5950, 76.5300, 'T240 collapse job')); select pg_temp.as_su();
+select pg_temp.apply('w1', 'J1'); select pg_temp.as_su();
+select is(pg_temp.nq('e', 'application_received', 'push::text || ''/'' || coalesce(payload ->> ''n'', ''-'')') , 'pending/-', 'first applicant: a pending row with no count');
+select pg_temp.apply('w2', 'J1'); select pg_temp.as_su();
+select pg_temp.apply('w3', 'J1'); select pg_temp.as_su();
+select is(pg_temp.q(format($q$select count(*)::text from public.notifications where user_id = %L and type = 'application_received' and payload ->> 'job_id' = %L$q$, pg_temp.g('e'), pg_temp.g('J1'))), '1', 'three applicants within 30 minutes: still one row');
+select is(pg_temp.nq('e', 'application_received', 'payload ->> ''n'''), '3', 'it counts them');
+select pg_temp.x(format($q$update public.notifications set read_at = now(), push = 'sent' where user_id = %L and type = 'application_received'$q$, pg_temp.g('e')));
+select pg_temp.apply('w4', 'J1'); select pg_temp.as_su();
+select is(pg_temp.nq('e', 'application_received', '(read_at is null)::text || ''/'' || push::text || ''/'' || (payload ->> ''n'')'), 'true/sent/4', 'a new applicant makes the row unread again, with no second push');
+select pg_temp.x(format($q$update public.notifications set created_at = now() - interval '31 minutes' where user_id = %L and type = 'application_received'$q$, pg_temp.g('e')));
+select pg_temp.apply('w5', 'J1'); select pg_temp.as_su();
+select is(pg_temp.nc('e', 'application_received'), 2, 'after 30 quiet minutes the next applicant is a new row');
+select is(pg_temp.nq('e', 'application_received', 'push::text'), 'pending', 'which pushes');
+
+-- ================= still coming: timing, kind, the 25 h nudge, no ask for a worker who already said yes =================
+select pg_temp.put('stP', (select start_at::text from public.jobs where id = pg_temp.g('J1')));
+select pg_temp.decide('e', 'J1', 'w1', 'accept'); select pg_temp.decide('e', 'J1', 'w2', 'accept'); select pg_temp.decide('e', 'J1', 'w3', 'accept'); select pg_temp.as_su();
+select is(pg_temp.sv(format($q$select (confirm_prompt_due_at = start_at - interval '28 hours')::text || ',' || (unconfirmed_flag_due_at = start_at - interval '18 hours')::text || ',' || (reminder_due_at = start_at - interval '3 hours')::text
+                               from public.applications a join public.jobs j on j.id = a.job_id where a.id = %L$q$, pg_temp.app(pg_temp.g('J1'), pg_temp.g('w1')))), 'true,true,true', 'prompt start-28h, "No reply" flag start-18h, reminder start-3h');
+select is(pg_temp.q($$select value ->> 'nudge_hours_before' || '/' || (value ->> 'flag_hours_before') from app_private.app_config where key = 'reminders'$$), '25/18', 'the nudge and flag hours are config values');
+select pg_temp.as_user(pg_temp.g('w2')); select public.confirm_attendance(pg_temp.app(pg_temp.g('J1'), pg_temp.g('w2'))); select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '28 hours');
+select app_private.cron_confirm_requests();
+select is(pg_temp.nq('w1', 'confirm_attendance', 'payload ->> ''kind'''), 'prompt', 'the 28 h message says kind = prompt');
+select is(pg_temp.nc('w2', 'confirm_attendance'), 0, 'a worker who already said yes is not asked again');
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '25 hours 1 second');
+select is(app_private.cron_confirm_nudges(), 0, 'no nudge before start-25h');
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '25 hours');
+select is(app_private.cron_confirm_nudges(), 2, 'at start-25h the nudge goes to the two workers who have not answered (w1 and w3)');
+select is(app_private.cron_confirm_nudges(), 0, 'and only once');
+select is(pg_temp.q(format($q$select payload ->> 'kind' from public.notifications where user_id = %L and dedupe_key like 'nudge:%%'$q$, pg_temp.g('w1'))), 'nudge', 'kind = nudge');
+select is(pg_temp.nc('w1', 'confirm_attendance'), 2, 'prompt row and nudge row');
+select is(pg_temp.nc('w2', 'confirm_attendance'), 0, 'w2 still nothing');
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '18 hours 1 second');
+select app_private.cron_unconfirmed_flags();
+select is(pg_temp.nc('e', 'worker_unconfirmed'), 0, 'no "No reply" flag before start-18h');
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '18 hours');
+select app_private.cron_unconfirmed_flags();
+select is(pg_temp.nc('e', 'worker_unconfirmed'), 2, 'the "No reply" flag at start-18h, for w1 and w3');
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '3 hours');
+select app_private.cron_reminders();
+select is(pg_temp.nc('w2', 'job_reminder'), 1, 'the 3 h reminder still goes to the worker who said yes');
+select pg_temp.at_clear();
+
+select pg_temp.x($q$delete from app_private.rate_events where action = 'post_job'$q$);
+-- lead times 40 h, 28 h exactly, 27 h 59 m, 12 h: due times and kind
+do $$
+declare v_lead interval; i int := 0; v_st timestamptz; r text;
+begin
+  foreach v_lead in array array[interval '40 hours', interval '28 hours', interval '27 hours 59 minutes', interval '12 hours'] loop
+    i := i + 1;
+    v_st := ((date_trunc('day', now() at time zone 'Asia/Kolkata') + make_interval(days => 20 + i, hours => 10)) at time zone 'Asia/Kolkata');
+    perform pg_temp.at(v_st - interval '45 hours');
+    perform pg_temp.post('e', 'JL' || i, pg_temp.job_json(v_st, 4, 1, 0, 800, 'business_premises', 9.5950, 76.5300, 'Lead ' || i)); perform pg_temp.as_su();
+    perform pg_temp.apply('w6', 'JL' || i); perform pg_temp.as_su();
+    perform pg_temp.at(v_st - v_lead);
+    perform pg_temp.decide('e', 'JL' || i, 'w6', 'accept'); perform pg_temp.as_su();
+    perform app_private.cron_confirm_requests();
+    select (a.confirm_prompt_due_at - (j.start_at - v_lead))::text || '|' || (j.start_at - a.confirm_prompt_due_at)::text || '|' || (j.start_at - a.unconfirmed_flag_due_at)::text || '|' || coalesce((select n.payload ->> 'kind' from public.notifications n where n.dedupe_key = 'confirm:' || a.id), '-')
+      into r from public.applications a join public.jobs j on j.id = a.job_id where a.id = pg_temp.app(pg_temp.g('JL' || i), pg_temp.g('w6'));
+    perform pg_temp.put('lead' || i, r);
+    perform pg_temp.at_clear();
+  end loop;
+end $$;
+select is(pg_temp.gt('lead1'), '12:00:00|1 day 04:00:00|18:00:00|-', 'lead 40 h: prompt due 12 h later (start-28h), flag at start-18h, nothing sent yet');
+select is(pg_temp.gt('lead2'), '00:00:00|1 day 04:00:00|18:00:00|prompt', 'lead exactly 28 h: the same, kind prompt');
+select is(pg_temp.gt('lead3'), '00:00:00|1 day 03:59:00|21:59:00|late', 'lead 27 h 59 m: prompt now, kind late, flag after the old 6 h grace');
+select is(pg_temp.gt('lead4'), '00:00:00|12:00:00|09:00:00|late', 'lead 12 h: prompt now, kind late, flag after a quarter of the time left');
+
+-- ================= rescue: one merged push, the row for "none open", the list =================
+select pg_temp.put('T0', (((date_trunc('day', now() at time zone 'Asia/Kolkata') + interval '12 days 6 hours') at time zone 'Asia/Kolkata'))::text);
+select pg_temp.at(pg_temp.gt('T0')::timestamptz);
+select pg_temp.x($q$delete from app_private.rate_events where action = 'post_job'$q$);
+select pg_temp.post('e', 'R2', pg_temp.job_json(pg_temp.gt('T0')::timestamptz + interval '5 hours', 4, 1, 1, 800, 'business_premises', 9.5950, 76.5300, 'Rescue source')); select pg_temp.as_su();
+select pg_temp.post('f', 'R3', pg_temp.job_json(pg_temp.gt('T0')::timestamptz + interval '9 hours', 4, 2, 0, 700, 'business_premises', 9.5951, 76.5301, 'Open same day')); select pg_temp.as_su();
+select pg_temp.apply('w1', 'R2'); select pg_temp.apply('w2', 'R2'); select pg_temp.as_su();
+select pg_temp.decide('e', 'R2', 'w1', 'accept'); select pg_temp.decide('e', 'R2', 'w2', 'accept'); select pg_temp.as_su();
+select is(pg_temp.st('R2', 'w2'), 'backup', 'fixture: w2 is the standby');
+select pg_temp.as_user(pg_temp.g('e')); select public.cancel_job(pg_temp.g('R2'), 'no_longer_needed'); select pg_temp.as_su();
+select is(pg_temp.nq('w1', 'same_day_rescue', 'payload ->> ''count'' || ''/'' || push::text'), '1/skipped', 'the confirmed worker gets the rescue row (1 job open) and it never pushes by itself');
+select is(pg_temp.nq('w1', 'job_cancelled', 'push::text'), 'pending', 'the cancel notice is the push');
+select ok((pg_temp.pt('w1', 'job_cancelled') ->> 'body') like '%1 job is open %near you.' and (pg_temp.pt('w1', 'job_cancelled') ->> 'body') like '%Owed Rs %', 'the cancel push says one job is open and the money owed');
+select is(pg_temp.nc('w2', 'same_day_rescue'), 0, 'a standby worker gets no rescue');
+select ok((pg_temp.pt('w2', 'job_cancelled') ->> 'body') not like '%open%', 'and the cancel text has no rescue sentence');
+select is(pg_temp.keys(pg_temp.cj('w1', 'public.rescue_jobs()')), 'day,items', 'rescue_jobs: result keys');
+select is(jsonb_array_length(pg_temp.cj('w1', 'public.rescue_jobs()') -> 'items'), 1, 'one open job for w1');
+select is(pg_temp.keys(pg_temp.cj('w1', 'public.rescue_jobs()') -> 'items' -> 0), 'area_name,category_slug,employer_name,end_at,job_id,pay_max_inr,pay_min_inr,pay_type,spots_left,start_at,title', 'only card fields: no coordinates, no address, no phone');
+select is(pg_temp.cj('w5', 'public.rescue_jobs()'), '{"day": null, "items": []}'::jsonb, 'a worker with no rescue window gets an empty list');
+select pg_temp.at_clear();
+-- nothing open on another day: a row with count 0, still no push, and the text has no rescue promise
+select pg_temp.put('T1', (((date_trunc('day', now() at time zone 'Asia/Kolkata') + interval '13 days 6 hours') at time zone 'Asia/Kolkata'))::text);
+select pg_temp.at(pg_temp.gt('T1')::timestamptz);
+select pg_temp.x($q$delete from app_private.rate_events where action = 'post_job'$q$);
+select pg_temp.post('f', 'R4', pg_temp.job_json(pg_temp.gt('T1')::timestamptz + interval '5 hours', 4, 1, 0, 800, 'business_premises', 9.5950, 76.5300, 'Rescue source 2')); select pg_temp.as_su();
+select pg_temp.apply('w3', 'R4'); select pg_temp.as_su();
+select pg_temp.decide('f', 'R4', 'w3', 'accept'); select pg_temp.as_su();
+select pg_temp.as_user(pg_temp.g('f')); select public.cancel_job(pg_temp.g('R4'), 'no_longer_needed'); select pg_temp.as_su();
+select is(pg_temp.nq('w3', 'same_day_rescue', 'payload ->> ''count'' || ''/'' || push::text'), '0/skipped', 'none open: an in-app note with count 0 and no push');
+select ok((pg_temp.pt('w3', 'job_cancelled') ->> 'body') not like '%open%' and (pg_temp.pt('w3', 'job_cancelled') ->> 'body') like '%Owed Rs %', 'the cancel push promises nothing about other jobs');
+select pg_temp.at_clear();
+
+-- ================= D30 approval events =================
+update app_private.app_config set value = value || '{"required": true}' where key = 'approval';
+update app_private.app_config set value = value || '{"first_job_review": false}' where key = 'jobs';
+select pg_temp.put('a1', pg_temp.mk_seeker(13101)::text); select pg_temp.put('a2', pg_temp.mk_seeker(13102)::text);
+select pg_temp.put('adm', pg_temp.mk_seeker(13103)::text); select pg_temp.put('mod', pg_temp.mk_seeker(13104)::text);
+select pg_temp.x(format($q$insert into app_private.admin_roles(user_id, role) values (%L, 'admin'), (%L, 'moderator')$q$, pg_temp.g('adm'), pg_temp.g('mod')));
+do $$
+declare k text;
+begin
+  foreach k in array array['a1', 'a2'] loop
+    perform pg_temp.cj(k, format('public.setup_space(''employer'', %L::jsonb)', jsonb_build_object('business_name', 'Appr Shop ' || k, 'business_type', 'shop', 'address_text', 'Market Road 1',
+            'lat', 9.5950, 'lng', 76.5300, 'area_id', (select id from public.areas where name = 'Kottayam'))));
+  end loop;
+end $$;
+create function pg_temp.ver(p_who text) returns int language sql security definer as $$ select details_version from app_private.employer_approval where user_id = pg_temp.g(p_who) $$;
+grant execute on function pg_temp.ver(text) to public;
+select is(pg_temp.nc('a1', 'employer_approved') + pg_temp.nc('a1', 'employer_refused'), 0, 'no result rows while waiting');
+select pg_temp.aj('mod', format('public.admin_log_call_attempt(%L::uuid)', pg_temp.g('a1')));
+select is(pg_temp.nq('a1', 'employer_call_missed', 'payload::text'), '{"n": 1, "kind": "new"}', 'a missed call is a row with the attempt number');
+select is(pg_temp.nq('a1', 'employer_call_missed', 'push::text || ''/'' || space'), 'pending/employer', 'it pushes, in the employer space');
+select is((pg_temp.pt('a1', 'employer_call_missed') ->> 'title') || ' | ' || (pg_temp.pt('a1', 'employer_call_missed') ->> 'body'), 'We could not reach you | We will try again. Open the app for details.', 'missed call text');
+select pg_temp.aj('mod', format('public.admin_log_call_attempt(%L::uuid)', pg_temp.g('a1')));
+select is(pg_temp.nc('a1', 'employer_call_missed'), 2, 'the second missed call is its own row');
+select pg_temp.aj('adm', format('public.admin_approve_employer(%L::uuid, %s)', pg_temp.g('a1'), pg_temp.ver('a1')));
+select is(pg_temp.nq('a1', 'employer_approved', 'payload::text || ''/'' || push::text'), '{"kind": "new"}/pending', 'approved: kind new, pushes');
+select pg_temp.aj('adm', format('public.admin_approve_employer(%L::uuid, %s)', pg_temp.g('a1'), pg_temp.ver('a1')));
+select is(pg_temp.nc('a1', 'employer_approved'), 1, 'approving again adds no second message');
+select is((pg_temp.pt('a1', 'employer_approved') ->> 'title') || ' | ' || (pg_temp.pt('a1', 'employer_approved') ->> 'body'), 'You are approved | You can post jobs now.', 'approved text');
+select is((pg_temp.pt('a1', 'employer_approved', false) ->> 'title') || ' | ' || (pg_temp.pt('a1', 'employer_approved', false) ->> 'body'), 'Find My Work | You have an update about your account.', 'hidden details: the account line');
+-- re-check: a changed name is staged, then refused, then approved
+select pg_temp.cj('a1', format('public.upsert_employer_profile(''Renamed Shop'', ''shop'', ''Market Road 1'', 9.5950, 76.5300, %s)', (select id from public.areas where name = 'Kottayam')));
+select pg_temp.aj('adm', format('public.admin_reject_employer(%L::uuid, ''wrong_details'', null, %s)', pg_temp.g('a1'), pg_temp.ver('a1')));
+select is(pg_temp.nq('a1', 'employer_refused', 'payload::text'), '{"kind": "recheck"}', 're-check refused: kind recheck, and no reason in the payload');
+select is((pg_temp.pt('a1', 'employer_refused') ->> 'title'), 'We could not approve your change', 're-check refused text');
+select ok((pg_temp.pt('a1', 'employer_refused') ->> 'body') !~* 'wrong|detail reason|code', 'the push never names the reason');
+select pg_temp.cj('a1', 'public.request_employer_review()');
+select pg_temp.aj('adm', format('public.admin_approve_employer(%L::uuid, %s)', pg_temp.g('a1'), pg_temp.ver('a1')));
+select is(pg_temp.q(format($q$select string_agg(payload ->> 'kind', ',' order by payload ->> 'kind') from public.notifications where user_id = %L and type = 'employer_approved'$q$, pg_temp.g('a1'))), 'new,recheck', 're-check approved: a second row, kind recheck');
+select is(pg_temp.nc('a1', 'employer_approved'), 2, 'two approved rows in all');
+-- a first refusal
+select pg_temp.aj('adm', format('public.admin_reject_employer(%L::uuid, ''cannot_confirm_business'', null, %s)', pg_temp.g('a2'), pg_temp.ver('a2')));
+select is(pg_temp.nq('a2', 'employer_refused', 'payload::text'), '{"kind": "new"}', 'first refusal: kind new');
+select is(pg_temp.pt('a2', 'employer_refused') ->> 'body', 'Open the app to see what to fix.', 'refusal text, no reason');
+-- pause and resume
+select pg_temp.aj('adm', format('public.admin_set_hiring_pause(%L::uuid, true, ''safety'')', pg_temp.g('a1')));
+select is(pg_temp.nq('a1', 'hiring_paused', 'payload::text || ''/'' || push::text'), '{}/pending', 'hiring paused: a row that pushes, with an empty payload (no reason)');
+select is((pg_temp.pt('a1', 'hiring_paused') ->> 'title') || ' | ' || (pg_temp.pt('a1', 'hiring_paused') ->> 'body'), 'Hiring is paused | Your booked workers keep their contact. Open the app.', 'paused text');
+select pg_temp.aj('adm', format('public.admin_set_hiring_pause(%L::uuid, false)', pg_temp.g('a1')));
+select is(pg_temp.nq('a1', 'hiring_resumed', 'push::text'), 'skipped', 'resumed is a row only');
+select pg_temp.aj('adm', format('public.admin_set_hiring_pause(%L::uuid, false)', pg_temp.g('a1')));
+select is(pg_temp.nc('a1', 'hiring_resumed') + pg_temp.nc('a1', 'hiring_paused'), 2, 'a repeat call changes nothing and writes nothing');
+select is(pg_temp.q(format($q$select count(*)::text from public.notifications where user_id in (%L, %L) and payload::text ~* '(safety|wrong_details|cannot_confirm|reason)'$q$, pg_temp.g('a1'), pg_temp.g('a2'))), '0', 'no reason code is in any approval notification');
+
+select is((select count(*)::int from app_private.ci_gate_violations()), 0, 'CI gates pass');
+select * from finish();
+rollback;

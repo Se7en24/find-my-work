@@ -327,3 +327,26 @@ commit;
 A job that is itself unsafe is removed with R. Removing releases every worker with no compensation and closes their contact, so phone confirmed workers first.
 
 **Team number ("Call us"):** hidden in the app until `app_config` key `approval`, field `team_phone`, is set. Setting it is a one-line config migration once the founder has the number.
+
+## 11. Alerts and pushes (slice 5b-1, D31)
+
+Every event is a row in the person's Alerts list first. A push is a courtesy that follows within about a minute (the schedule ticks once a minute). If a push fails, nobody loses the message: the row is there when they open the app. Rows stay 90 days; delivery details (attempts, error code) are cleared after 30 days.
+
+**What a push may say:** a job title (28 characters), a place label, a rupee amount, a time. Never a phone number, an address, a person's name, or a reason. With "Show job details in alerts" off on the phone it says only "You have a new alert". The approval results (approved, refused, call missed, hiring paused) say only that there is an update; the reason stays on the card in the app.
+
+**PD How are pushes doing** (counts only, no text, no person)
+```sql
+-- @snippet PD
+select push, coalesce(push_error_code, '-') as code, count(*) from public.notifications where created_at > now() - interval '24 hours' group by 1, 2 order by 3 desc;
+```
+`pending` older than 5 minutes means the dispatcher is not running (check the two Vault secrets `push_fn_url` and `push_fn_key`, and the function's own `PUSH_FN_KEY`). `skipped / no_token` is a person with no registered phone: they still see the row. `skipped / unregistered`: the phone was gone, its token was dropped.
+
+**PF Failed pushes** (ids and types only)
+```sql
+-- @snippet PF
+select id, type, created_at, push_attempts, push_error_code from public.notifications where push = 'failed' order by created_at desc limit 50;
+```
+
+**Secrets** (never in git, never in a chat): the cron side reads `push_fn_url` and `push_fn_key` from Vault; the function reads `PUSH_FN_KEY` (the same value), `FCM_SERVICE_ACCOUNT_JSON` (from the Firebase project, created by the founder in slice 5b-2) and gets `SUPABASE_DB_URL` from the platform. Locally the tests start the function with a throw-away key and a pretend FCM server; `FCM_API_BASE` and `FCM_TOKEN_URL` are honoured only when `FMW_ENV=local`.
+
+**Employer approval results** now also create an alert for the employer when you approve (AP), refuse, log a missed call (CA) or pause hiring. Telling them to open the app and pull down is no longer the only way they learn.

@@ -143,4 +143,38 @@ async function t5(ctx, rnd, i) {
   return { v, res, info: `S=${S} ${serial ? 'serial-opposite' : 'parallel'}` };
 }
 
-module.exports = { t1, t2, t3, t4, t5, SEEKERS, EMPLOYERS };
+// T7 (slice 5b): two dispatcher claims at once never share a row; one decided row is completed once; two users registering the same phone leave one owner ----
+async function t7(ctx, rnd) {
+  const v = [], K = L.ri(rnd, 5, 25), [u1, u2] = pickSeekers(rnd, 2), tok = 'tokenC7-' + L.ri(rnd, 100000, 999999) + '-' + L.ri(rnd, 100000, 999999);
+  await ctx.adm.query("delete from app_private.device_tokens where user_id = any($1::uuid[])", [[u1, u2]]);
+  await ctx.adm.query("insert into app_private.device_tokens(token, user_id, platform) values ($1, $2, 'android')", ['tokenC7-owner-' + u1.slice(-6), u1]);
+  const ins = await ctx.adm.query(`insert into public.notifications(user_id, type, payload, dedupe_key, space)
+      select $1, 'application_accepted', jsonb_build_object('job_id', gen_random_uuid()), 'c7:' || g || ':' || gen_random_uuid(), 'seeker' from generate_series(1, $2) g returning id`, [u1, K]);
+  const mine = new Set(ins.rows.map((r) => r.id));
+  const claim = (c) => c.query('select app_private.push_claim_batch(200) as b').then((r) => r.rows[0].b, (e) => ({ error: e }));
+  const [a, b] = await Promise.all([claim(ctx.pool.at(0)), claim(ctx.pool.at(1))]);
+  for (const x of [a, b]) if (x && x.error) v.push('T7: a claim failed [' + x.error.code + '] ' + x.error.message);
+  const ia = (Array.isArray(a) ? a : []).map((x) => x.id), ib = (Array.isArray(b) ? b : []).map((x) => x.id);
+  const both = ia.filter((i) => ib.includes(i));
+  if (both.length) v.push('T7: ' + both.length + ' notifications were claimed by both dispatchers');
+  const got = new Set([...ia, ...ib].filter((i) => mine.has(i)));
+  if (got.size !== K) v.push('T7: ' + got.size + ' of ' + K + ' pending rows were claimed (each must be claimed exactly once)');
+  if (ia.length + ib.length < K) v.push('T7: fewer claimed than pending');
+  // the same row decided twice at once: one wins
+  const target = [...mine][0];
+  const [c1, c2] = await Promise.all([ctx.pool.at(2), ctx.pool.at(3)].map((c) => c.query("select app_private.push_complete($1::uuid, 'sent') as r", [target]).then((r) => r.rows[0].r, (e) => 'ERR ' + e.message)));
+  if ([c1, c2].filter((x) => x === true).length !== 1) v.push('T7: completing one row twice at once returned ' + JSON.stringify([c1, c2]) + ', expected exactly one true');
+  const st = (await ctx.adm.query('select push, push_attempts from public.notifications where id = $1', [target])).rows[0];
+  if (st.push !== 'sent') v.push('T7: the row is ' + st.push + ' after two completions');
+  // two users, one phone, at the same moment
+  const res = await L.fireAll([{ client: ctx.pool.at(4), uid: u1, fn: 'register_device', args: [tok, 'android', '1.0.0', null] }, { client: ctx.pool.at(5), uid: u2, fn: 'register_device', args: [tok, 'android', '1.0.0', null] }]);
+  noRaw(v, res, 'T7');
+  for (const r of res) if (!r.ok) v.push('T7: register_device failed [' + r.sqlstate + '] ' + r.msg);
+  const rows = (await ctx.adm.query('select user_id from app_private.device_tokens where token = $1', [tok])).rows;
+  if (rows.length !== 1 || ![u1, u2].includes(rows[0].user_id)) v.push('T7: the phone has ' + rows.length + ' owners after two simultaneous registrations');
+  await ctx.adm.query('delete from app_private.device_tokens where user_id = any($1::uuid[])', [[u1, u2]]);
+  await ctx.adm.query('update public.notifications set push = $1 where user_id = $2', ['skipped', u1]);
+  return { v, res, info: 'K=' + K };
+}
+
+module.exports = { t1, t2, t3, t4, t5, t7, SEEKERS, EMPLOYERS };

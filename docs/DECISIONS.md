@@ -101,6 +101,17 @@ Employers cannot post until the team approves them (sign up, fill details, waiti
 10. "Call us" needs a team number from the founder; hidden until one is set.
 Plans: docs/handoff/employer_approval_ux.md and employer_approval_backend_gap.md. Where they differ, this entry wins (pin 100 m; suspend = hiring pause; the post draft is saved on the phone, which the code does not do today).
 
+## D31: Slice 5b notifications approved at the defaults (2026-12-15)
+Plans: docs/handoff/slice5b_backend_gap.md and slice5b_ux.md. Split: 5b-1 = backend, in-app Alerts, fake push server tests; 5b-2 = Firebase and real phone (founder creates the free Firebase project; last gate). Defaults approved:
+1. Packages approved (versions pinned, listed by the builder before download): firebase_core, firebase_messaging, flutter_local_notifications, a settings-opener, one small Postgres library for the push function. 2. Job-edit notifications wait for round 2.
+3. Still coming: prompt 28 h before start, nudge 25 h, "No reply" flag 18 h (all config). A worker who tapped Yes earlier is not asked again (BACKLOG wins); they still get the 3 h reminder. One nudge 3 h before a changed-job answer expires.
+4. Pushes take about a minute (schedule ticks each minute). Night 10 PM to 6 AM IST: reminders go at once on a silent channel. First applicant pushes at once; more within 30 min update the same row.
+5. Rescue: one merged push for cancel plus rescue; rescued jobs rank first to the end of the cancelled job's IST day; no push and no "we will tell you" promise when none are open (in-app note instead); still sent when an emergency cancel is held for review; backups, pending and swapped workers get none.
+6. Push text never has a phone, address, name or reason; job titles and amounts allowed. All pushes private on lock screen; "Show job details in alerts" switch on by default, off shows "You have a new alert". No separate compensation-owed push.
+7. Employers get push for approved, refused, re-check results, missed call, hiring paused (never the reason); waiting and re-check started are list rows only. Push for the other space shows a "Switch space?" sheet.
+8. Permission asked after a worker's first Apply, after an employer's "Send for checking"; one second chance; generic battery guide once on first confirmed booking (brand steps later). Alerts kept 90 days (existing rule); push delivery details 30 days.
+9. Admin site: only a hint line, a read-only "Last alerts" list, a failed-pushes tile.
+
 ## D11: Attendance never marked (decided 2026-11-21)
 Remind the employer at job end + 24h and again at +48h. If still unmarked at +72h, the job auto-completes with no reliability effect and no ratings.
 

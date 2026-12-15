@@ -444,7 +444,7 @@ SQL status: **W** = body written in `docs/sql/04_functions.sql` (unexecuted), **
 | Function | Trigger | Responsibility |
 |---|---|---|
 | `send-sms-hook` (hosted only) | Auth Send-SMS hook | +91 allow-list, per-phone 1/60 s, 5/h, 10/day via atomic `sms_counters`, global budget, conversion monitor, HMAC phone in logs, DLT template ids |
-| `push-dispatcher` | pg_cron kick | claim outbox with `FOR UPDATE SKIP LOCKED`, render English templates by `type`, FCM v1, backoff 30 s/2 m/10 m/1 h, 5 attempts then `failed` (dead letter) |
+| `push-dispatcher` | pg_cron kick | claim outbox with `FOR UPDATE SKIP LOCKED` (`app_private.push_claim_batch`, 2 min lease), English text made in SQL (`app_private.push_text`, privacy guards), FCM v1, backoff 30 s/2 m/10 m/1 h, 5 attempts then `failed` (dead letter). Built in slice 5b-1: reaches the database by `SUPABASE_DB_URL` (direct, not PostgREST), `verify_jwt = false` plus a constant-time shared-secret check, FCM address overrides only when `FMW_ENV=local` |
 | `photo-reencode` | Storage webhook | 3.8 |
 | `account-delete`, `account-purge` | app / pg_cron | 3.9 and 6.5; purge is idempotent and DB-driven |
 | `verify-otp` (Plan B only) | app | 3.9 |

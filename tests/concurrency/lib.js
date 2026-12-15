@@ -52,6 +52,7 @@ const SIGS = {
   withdraw_application: '$1::uuid',
   cancel_job: '$1::uuid, $2::text, $3::text',
   unaccept_worker: '$1::uuid, $2::text, $3::uuid',
+  register_device: '$1::text, $2::text, $3::text, $4::boolean',
 };
 // Prepared call: opens the txn now, returns a function that fires the RPC and commits (so many calls can be barrier-released together).
 async function prepare(client, uid, fn, args) {

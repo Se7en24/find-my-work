@@ -1,5 +1,5 @@
 'use strict';
-// Usage: node tests/concurrency/run.js [--tests t1,t2,t3,t4,t5,t6] [--repeat N] [--seed S] [--soak-secs 45] [--workers 40] [--keep-users] [--quick] [--cleanup]
+// Usage: node tests/concurrency/run.js [--tests t1,t2,t3,t4,t5,t6,t7] [--repeat N] [--seed S] [--soak-secs 45] [--workers 40] [--keep-users] [--quick] [--cleanup]
 const fs = require('fs');
 const path = require('path');
 const L = require('./lib');
@@ -9,12 +9,12 @@ const { soak } = require('./soak');
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true); };
 const quick = !!opt('quick', false);
-const DEFAULT_REPEAT = { t1: 200, t2: 60, t3: 100, t4: 100, t5: 60 };
-const want = String(opt('tests', 't1,t2,t3,t4,t5,t6')).split(',');
+const DEFAULT_REPEAT = { t1: 200, t2: 60, t3: 100, t4: 100, t5: 60, t7: 60 };
+const want = String(opt('tests', 't1,t2,t3,t4,t5,t7,t6')).split(',');
 const seed = Number(opt('seed', Date.now() % 1e9));
 const soakSecs = Number(opt('soak-secs', quick ? 10 : 45)), workers = Number(opt('workers', 40));
 const NAMES = { t1: 'T1 N+B+K simultaneous accepts', t2: 'T2 double apply (same seeker)', t3: 'T3 backup promotion order under concurrent cancels',
-  t4: 'T4 withdraw vs accept race', t5: 'T5 overlapping jobs, exclusion constraint', t6: 'T6 lock-order / deadlock soak' };
+  t4: 'T4 withdraw vs accept race', t5: 'T5 overlapping jobs, exclusion constraint', t6: 'T6 lock-order / deadlock soak', t7: 'T7 dispatcher claims and shared phone' };
 
 (async () => {
   const adm = await L.admin();
@@ -29,7 +29,7 @@ const NAMES = { t1: 'T1 N+B+K simultaneous accepts', t2: 'T2 double apply (same 
   const report = { seed, startedAt: new Date().toISOString(), tests: {} };
   let anyFail = false;
 
-  for (const name of ['t1', 't2', 't3', 't4', 't5']) {
+  for (const name of ['t1', 't2', 't3', 't4', 't5', 't7']) {
     if (!want.includes(name)) continue;
     const reps = Number(opt('repeat', quick ? Math.max(5, Math.round(DEFAULT_REPEAT[name] / 10)) : DEFAULT_REPEAT[name]));
     const rnd = L.rng(seed + name.charCodeAt(1) * 7919);

@@ -41,6 +41,8 @@ If PowerShell blocks a `.ps1` script, run it like this instead (example):
 | Run the API tests | `npm run test:api` |
 | Run the concurrency tests (about 75 s; keep workers at 60 or fewer) | `npm run test:concurrency` |
 | Quick concurrency run | `npm run test:concurrency:quick` |
+| Pretend FCM server by hand (the API test starts its own in docker) | `node scripts/local/fake_fcm.js --port 9099` |
+| Serve the push function by hand (env file in `supabase/.temp`, never committed) | `npx supabase functions serve push-dispatcher --env-file supabase/.temp/push_fn.env` |
 | Back up the local database | `.\scripts\local\db_dump.ps1` |
 | Prove a backup restores (scratch DB, compares row counts) | `.\scripts\local\db_restore_test.ps1` |
 | Stop the stack (data is kept) | `npx supabase stop` |
