@@ -7632,6 +7632,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Alerts now say: {title}. {body}'**
   String settingsAlertDetailsOff(String title, String body);
+
+  /// No description provided for @notifWaitingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We got your details'**
+  String get notifWaitingTitle;
+
+  /// No description provided for @notifWaitingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We will call within one working day.'**
+  String get notifWaitingBody;
+
+  /// No description provided for @notifRecheckWaitingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your new details'**
+  String get notifRecheckWaitingTitle;
+
+  /// No description provided for @notifRecheckWaitingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We will call within one working day. Your jobs stay as they are.'**
+  String get notifRecheckWaitingBody;
+
+  /// No description provided for @remindButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind'**
+  String get remindButton;
+
+  /// No description provided for @remindedAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminded {ago}'**
+  String remindedAgo(String ago);
+
+  /// No description provided for @remindSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder sent.'**
+  String get remindSent;
+
+  /// No description provided for @remindTooSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'You reminded this worker a moment ago. Try again later.'**
+  String get remindTooSoon;
+
+  /// No description provided for @remindInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This worker cannot be reminded now.'**
+  String get remindInvalid;
+
+  /// No description provided for @remindGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This worker is no longer on this job.'**
+  String get remindGone;
+
+  /// No description provided for @remindRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many reminders today. Try again tomorrow.'**
+  String get remindRateLimited;
+
+  /// No description provided for @remindFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send the reminder. Try again.'**
+  String get remindFailed;
+
+  /// No description provided for @stillComingCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}, {when}. Please answer by {by}.'**
+  String stillComingCardBody(String job, String when, String by);
+
+  /// No description provided for @stillComingCardCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer now'**
+  String get stillComingCardCta;
+
+  /// No description provided for @notifRemindTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{place} is waiting'**
+  String notifRemindTitle(String place);
+
+  /// No description provided for @notifRemindBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to say you are coming to {job}.'**
+  String notifRemindBody(String job);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

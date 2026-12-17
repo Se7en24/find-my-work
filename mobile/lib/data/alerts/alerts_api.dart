@@ -21,6 +21,9 @@ abstract interface class AlertsApi {
   /// `rescue_jobs`: the open same-day window and its jobs.
   Future<RescueState> rescue({int limit = 20});
 
+  /// `hide_rescue`: hides or shows the open same-day window on the server.
+  Future<void> hideRescue(bool hidden);
+
   /// `register_device`. The token is never logged or returned. Answers the
   /// stored "show job details" setting.
   Future<bool> registerDevice(String token, {required String platform, String? appVersion, bool? showDetails});

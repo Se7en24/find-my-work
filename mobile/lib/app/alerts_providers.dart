@@ -377,7 +377,6 @@ const String prefAsks = 'perm_asks';
 const String prefBatterySeen = 'battery_seen';
 const String prefShowDetails = 'show_details';
 const String prefBannerUntil = 'banner_hidden_until';
-const String prefRescueHidden = 'rescue_hidden_day';
 
 class PushController extends Notifier<PushState> {
   String _userId = '';
@@ -563,33 +562,6 @@ final rescueProvider = FutureProvider<RescueState>((ref) {
 }, retry: _noRetry);
 
 Duration? _noRetry(int retryCount, Object error) => null;
-
-/// The rescue day the worker hid (stored on the phone: the server has no hide call yet).
-class RescueHiddenController extends Notifier<String?> {
-  @override
-  String? build() {
-    final user = ref.watch(sessionProvider.select((s) => s.me?.userId)) ?? '';
-    if (user.isNotEmpty) {
-      Future.microtask(() async {
-        final v = await ref.read(alertPrefsProvider).get(user, prefRescueHidden);
-        if (ref.mounted && v is String) state = v;
-      });
-    }
-    return null;
-  }
-
-  Future<void> hide(String day) async {
-    state = day;
-    await ref.read(alertPrefsProvider).set(ref.read(sessionProvider).me?.userId ?? '', prefRescueHidden, day);
-  }
-
-  Future<void> undo() async {
-    state = null;
-    await ref.read(alertPrefsProvider).set(ref.read(sessionProvider).me?.userId ?? '', prefRescueHidden, null);
-  }
-}
-
-final rescueHiddenProvider = NotifierProvider<RescueHiddenController, String?>(RescueHiddenController.new);
 
 /// "Rejected" opens My Jobs on the Closed chip: the alert asks, the screen takes it once.
 class MyJobsChipRequest extends Notifier<MyBucket?> {

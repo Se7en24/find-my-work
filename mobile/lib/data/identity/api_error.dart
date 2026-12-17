@@ -56,6 +56,7 @@ enum ApiErrorCode {
   invalidReason,
   notFound,
   invalidState,
+  remindTooSoon,
 
   // The worker feed and job detail (slice 3)
   jobNotFound,
@@ -148,6 +149,7 @@ enum ApiErrorCode {
     'INVALID_REASON' => invalidReason,
     'NOT_FOUND' => notFound,
     'INVALID_STATE' => invalidState,
+    'REMIND_TOO_SOON' => remindTooSoon,
     'JOB_NOT_FOUND' => jobNotFound,
     'SEEKER_PROFILE_REQUIRED' => seekerProfileRequired,
     'AREA_REQUIRED' => areaRequired,

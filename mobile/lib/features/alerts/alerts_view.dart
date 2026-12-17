@@ -78,7 +78,19 @@ class _AlertsViewState extends ConsumerState<AlertsView> {
     showFmwSnackOn(messenger, ok ? l.alertsDeleted : l.alertsDeleteFailed);
   }
 
+  /// The server's read-time title, start and amount first; the loaded lists only fill what it left out.
   AlertInfo _info(AlertEntry a) {
+    final lists = _listInfo(a);
+    return AlertInfo(
+      job: a.jobTitle ?? lists.job,
+      start: a.startAt ?? lists.start,
+      place: lists.place,
+      amount: a.amountInr ?? lists.amount,
+      canConfirm: lists.canConfirm,
+    );
+  }
+
+  AlertInfo _listInfo(AlertEntry a) {
     if (a.space == AlertSpace.employer) {
       final p = ref.watch(myPostsProvider).posts?.where((p) => p.id == a.jobId).firstOrNull;
       return p == null ? AlertInfo.none : AlertInfo(job: p.title, start: p.startAt);

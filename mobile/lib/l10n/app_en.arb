@@ -3453,5 +3453,55 @@
         "type": "String"
       }
     }
+  },
+  "notifWaitingTitle": "We got your details",
+  "notifWaitingBody": "We will call within one working day.",
+  "notifRecheckWaitingTitle": "Checking your new details",
+  "notifRecheckWaitingBody": "We will call within one working day. Your jobs stay as they are.",
+  "remindButton": "Remind",
+  "remindedAgo": "Reminded {ago}",
+  "@remindedAgo": {
+    "placeholders": {
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
+  "remindSent": "Reminder sent.",
+  "remindTooSoon": "You reminded this worker a moment ago. Try again later.",
+  "remindInvalid": "This worker cannot be reminded now.",
+  "remindGone": "This worker is no longer on this job.",
+  "remindRateLimited": "Too many reminders today. Try again tomorrow.",
+  "remindFailed": "Could not send the reminder. Try again.",
+  "stillComingCardBody": "{job}, {when}. Please answer by {by}.",
+  "@stillComingCardBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      },
+      "by": {
+        "type": "String"
+      }
+    }
+  },
+  "stillComingCardCta": "Answer now",
+  "notifRemindTitle": "{place} is waiting",
+  "@notifRemindTitle": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "notifRemindBody": "Tap to say you are coming to {job}.",
+  "@notifRemindBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
   }
 }

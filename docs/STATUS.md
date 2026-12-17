@@ -2,7 +2,13 @@
 
 **Find My Work (FMW)**: free hyperlocal micro-job app, Kottayam pilot. Flutter (Android first) + Supabase (local Docker). Decisions: docs/DECISIONS.md (D1 to D22). Commands: docs/COMMANDS.md. Private repo: github.com/Se7en24/find-my-work.
 
-## STATE 2026-12-15 (newest)
+## STATE 2026-12-17 (newest)
+- **Slice 5b-1 follow-up done and verified (local):** backend 1c62d5a (25 pgTAP suites / 2736, API 786, concurrency clean, gates clean): alert rows carry job_title/start_at/amount_inr, flag_at, remind_worker, hide_rescue, employer_waiting rows. App: analyze clean, 951 tests, release manifest PASS, screenshots 20-27 in docs/screens/slice5b/.
+- Remaining gap: E08 has no "prompt sent" flag, so Remind shows for every booked worker who has not said yes (server answers INVALID_STATE before the prompt). No TalkBack walk.
+- **Slice 5b-1 is complete.** Next: 5b-2 (Firebase real push; founder creates free Firebase project, tell us the test phone), or slice 6 ratings/reliability, slice 7 safety, round 2 job editing (needs go-ahead).
+- Pushed to GitHub up to b106478; later commits local.
+
+## STATE 2026-12-15 (older)
 - **Slice 5b-1 (D31) built and verified by the main session, local, not pushed:** backend e1e0953 (24 pgTAP suites / 2684, API 775, concurrency T1-T7, gates), app (analyze clean, 930 tests, release manifest PASS, 19 screenshots docs/screens/slice5b/, note docs/handoff/slice5b_mobile_builder.md). Alerts tab both roles, Still coming? sheet, rescue strip/note, permission sheets behind a fake PushGateway, settings, battery guide. No Firebase/packages yet.
 - Follow-ups needed (small backend round): add job_title, start_at (and amount for money rows) to list_notifications payload; send flag_at with the application; employer Remind call; rescue Hide on server; waiting/re-check-started row writers. Also TalkBack walk on a real phone.
 - 5b-2 (later): Firebase project (founder creates, free), firebase_core/messaging/flutter_local_notifications, real-phone delivery, brand-specific battery steps (tell us the test phone).

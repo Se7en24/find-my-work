@@ -232,7 +232,7 @@ void main() {
 
   group('K16 "Still coming?" (UX 5.2)', () {
     FakeWorkApi comingWork({bool canConfirm = true, DateTime? confirmedAt}) => FakeWorkApi(
-      apps: [testApp(bucket: MyBucket.confirmed, startHours: 40, canConfirm: canConfirm, confirmedAt: confirmedAt)],
+      apps: [testApp(bucket: MyBucket.confirmed, startHours: 40, canConfirm: canConfirm, confirmedAt: confirmedAt, flagAt: feedAt(22))],
     );
 
     FakeAlertsApi prompt() => FakeAlertsApi(items: [row('a', AlertType.confirmAttendance, payload: pay(kind: 'prompt'))]);
@@ -292,6 +292,15 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byType(StillComingSheet), findsOneWidget);
       expect(find.textContaining('No internet'), findsWidgets);
+    });
+
+    testWidgets('without a flag time from the server there is no deadline line', (t) async {
+      final work = FakeWorkApi(apps: [testApp(bucket: MyBucket.confirmed, startHours: 40, canConfirm: true)]);
+      await openAlerts(t, prompt(), work: work);
+      await t.tap(find.text('Still coming?').first);
+      await t.pumpAndSettle();
+      expect(find.textContaining('Please answer by'), findsNothing);
+      expect(find.textContaining('Cancel before'), findsOneWidget);
     });
 
     testWidgets('alerts off: the one extra line with the flag time', (t) async {
@@ -627,34 +636,35 @@ void main() {
       expect(find.text('Same-day work for you'), findsNothing);
     });
 
-    testWidgets('hidden stays hidden for that day after a restart; a new day shows again', (t) async {
-      final prefs = MemoryAlertPrefs();
-      await prefs.set('u1', 'rescue_hidden_day', '2026-11-22');
-      final c = await pumpApp(
-        t,
-        alerts: window(),
-        alertPrefs: prefs,
-        feed: FakeFeedApi(jobs: testFeedJobs(3)),
-        now: feedNow,
-        clock: TestClock(feedNow),
-        size: const Size(360, 1800),
-      );
+    testWidgets('Hide goes to the server (hide_rescue) and Undo takes it back; a window the server says is hidden shows no strip', (t) async {
+      final api = window();
+      final c = await pumpWork(t, alerts: api, feed: FakeFeedApi(jobs: testFeedJobs(3)));
       c.read(routerProvider).go(Routes.jobs);
       await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(FmwButton, 'Hide'));
+      await t.pumpAndSettle();
+      expect(api.hideCalls, [true]);
       expect(find.text('No jobs are open today yet. Check Jobs later.'), findsNothing);
-      final api2 = FakeAlertsApi()..rescueState = const RescueState(day: '2026-11-23');
-      final c2 = await pumpApp(
-        t,
-        alerts: api2,
-        alertPrefs: prefs,
-        feed: FakeFeedApi(jobs: testFeedJobs(3)),
-        now: feedNow,
-        clock: TestClock(feedNow),
-        size: const Size(360, 1800),
-      );
+      await t.tap(find.text('Undo'));
+      await t.pumpAndSettle();
+      expect(api.hideCalls, [true, false]);
+      expect(find.text('No jobs are open today yet. Check Jobs later.'), findsOneWidget);
+      // A new start: the server still says hidden, so the strip stays away on every phone.
+      api.rescueState = const RescueState(day: '2026-11-22', hidden: true);
+      final c2 = await pumpWork(t, alerts: api, feed: FakeFeedApi(jobs: testFeedJobs(3)));
       c2.read(routerProvider).go(Routes.jobs);
       await t.pumpAndSettle();
-      expect(find.text('No jobs are open tomorrow yet. Check Jobs later.'), findsOneWidget);
+      expect(find.text('No jobs are open today yet. Check Jobs later.'), findsNothing);
+    });
+
+    testWidgets('a failed hide leaves the strip as the server says', (t) async {
+      final api = window()..hideError = const ApiError(ApiErrorCode.network);
+      final c = await pumpWork(t, alerts: api, feed: FakeFeedApi(jobs: testFeedJobs(3)));
+      c.read(routerProvider).go(Routes.jobs);
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(FmwButton, 'Hide'));
+      await t.pumpAndSettle();
+      expect(find.text('No jobs are open today yet. Check Jobs later.'), findsOneWidget);
     });
 
     testWidgets('a cancelled booking: how many are open, none yet, or the plain line without a window', (t) async {

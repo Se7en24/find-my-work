@@ -80,6 +80,9 @@ AlertText composeAlert(AppLocalizations l, AlertEntry a, AlertInfo i, {required 
     case AlertType.confirmAttendance:
       final kind = a.kind;
       if (kind == 'prompt') return t(l.notifStillComingTitle, withJob(() => l.notifStillComingBody(job, when)), FmwIcons.clock);
+      if (kind == 'remind') {
+        return t(l.notifRemindTitle(place), i.job != null ? l.notifRemindBody(job) : l.notifOpenBody, FmwIcons.clock);
+      }
       if (kind == 'nudge') return t(l.notifStillComingNudgeTitle, withJob(() => l.notifStillComingBody(job, when)), FmwIcons.clock);
       if (hasJob && i.start!.difference(a.createdAt) < const Duration(hours: 3)) {
         return t(l.notifReminderSoonTitle, l.notifReminderSoonBody(job, FmwFormat.time(FmwFormat.ist(i.start!))), FmwIcons.clock);
@@ -164,6 +167,10 @@ AlertText composeAlert(AppLocalizations l, AlertEntry a, AlertInfo i, {required 
       return t(l.notifCallMissedTitle, l.notifCallMissedBody, FmwIcons.phone);
     case AlertType.hiringPaused:
       return t(l.notifPausedTitle, l.notifPausedBody, FmwIcons.warning);
+    case AlertType.employerWaiting:
+      return a.kind == 'recheck'
+          ? t(l.notifRecheckWaitingTitle, l.notifRecheckWaitingBody, FmwIcons.clock)
+          : t(l.notifWaitingTitle, l.notifWaitingBody, FmwIcons.clock);
     case AlertType.hiringResumed:
       return t(l.notifResumedTitle, l.notifResumedBody, FmwIcons.check);
     case AlertType.paidPrompt || AlertType.paidReminder || AlertType.ratePrompt:

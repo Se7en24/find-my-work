@@ -70,6 +70,13 @@ class SupabaseWork implements WorkApi {
   );
 
   @override
+  Future<DateTime?> remind(String applicationId) async {
+    final raw = await _rpc('remind_worker', {'p_application_id': applicationId});
+    final at = raw is Map ? raw['next_allowed_at'] : null;
+    return at == null ? null : DateTime.tryParse('$at');
+  }
+
+  @override
   Future<Contact> contact(String applicationId) async =>
       _need(Contact.fromJson(await _rpc('get_contact', {'p_application_id': applicationId})));
 

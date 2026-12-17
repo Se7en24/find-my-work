@@ -18,6 +18,9 @@ abstract interface class WorkApi {
 
   Future<MyApplicationsPage> myApplications(MyBucket bucket, {int limit = 30, ListCursor? after});
 
+  /// `remind_worker` (the employer's Remind). Answers when the next one is allowed.
+  Future<DateTime?> remind(String applicationId);
+
   /// `get_contact`. Call ONLY from a Call or WhatsApp tap: each call writes an audit row.
   Future<Contact> contact(String applicationId);
 

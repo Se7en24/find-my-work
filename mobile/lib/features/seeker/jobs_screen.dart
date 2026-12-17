@@ -258,14 +258,12 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
     // Flat list of rows: headers, cards, footers. Built once per state.
     final items = <_Item>[];
     String? lastGroup;
-    final hiddenDay = ref.watch(rescueHiddenProvider);
-    final rescueDay = ref.watch(rescueProvider).value?.day;
     for (final job in state.rows) {
-      // A hidden same-day group goes back to its day (the order from the server does not change).
-      final rescue = job.isRescue && (hiddenDay == null || hiddenDay != (rescueDay ?? job.istDay));
+      // While the worker has the group hidden the server stops ranking it first, so nothing is regrouped here.
+      final rescue = job.isRescue;
       final group = rescue ? 'rescue' : job.istDay;
       if (group != lastGroup) {
-        items.add(rescue ? _Item.rescueHeader(l.feedRescueHeader, rescueDay ?? job.istDay) : _Item.header(job.dayLabel(now, l)));
+        items.add(rescue ? _Item.rescueHeader(l.feedRescueHeader, job.istDay) : _Item.header(job.dayLabel(now, l)));
         lastGroup = group;
       }
       items.add(_Item.job(job));
@@ -327,7 +325,7 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
                       label: l.rescueStripHide,
                       kind: FmwButtonKind.text,
                       expand: false,
-                      onPressed: () => hideRescue(context, ref, item.rescueDay!),
+                      onPressed: () => hideRescue(context, ref),
                     ),
                   ],
                 ),

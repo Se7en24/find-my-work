@@ -24,6 +24,8 @@ import '../../widgets/screen_frame.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/visible_refresh.dart';
 import '../work/work_common.dart';
+import '../alerts/alert_target.dart' show AlertSheet;
+import '../alerts/still_coming_card.dart';
 import 'apply_sheet.dart';
 import 'booking_card.dart';
 import 'owed_card.dart';
@@ -221,6 +223,9 @@ class _MyJobsScreenState extends ConsumerState<MyJobsScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: FmwSpacing.s6),
         children: [
+          for (final a in s.items)
+            if (stillComingDue(a))
+              StillComingCard(app: a, onAnswer: () => context.push(Routes.bookingPath(a.id), extra: AlertSheet.stillComing)),
           OwedStrip(
             saved: [
               for (final a in s.items)

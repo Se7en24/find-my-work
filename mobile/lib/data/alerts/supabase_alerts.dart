@@ -62,6 +62,11 @@ class SupabaseAlerts implements AlertsApi {
   Future<RescueState> rescue({int limit = 20}) async => _need(RescueState.fromJson(await _rpc('rescue_jobs', {'p_limit': limit})));
 
   @override
+  Future<void> hideRescue(bool hidden) async {
+    await _rpc('hide_rescue', {'p_hidden': hidden});
+  }
+
+  @override
   Future<bool> registerDevice(String token, {required String platform, String? appVersion, bool? showDetails}) async {
     final raw = await _rpc('register_device', {
       'p_token': token,

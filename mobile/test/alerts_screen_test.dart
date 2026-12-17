@@ -30,7 +30,13 @@ AlertEntry row(
   double hoursAgo = 2,
   bool read = false,
   Map<String, Object?> payload = const {'job_id': 'job-1', 'application_id': 'app-1'},
+  String? jobTitle,
+  DateTime? startAt,
+  int? amountInr,
 }) => AlertEntry(
+  jobTitle: jobTitle,
+  startAt: startAt,
+  amountInr: amountInr,
   id: id,
   type: type,
   space: space,

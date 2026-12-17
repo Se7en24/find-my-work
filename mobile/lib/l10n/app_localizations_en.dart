@@ -4464,4 +4464,60 @@ class AppLocalizationsEn extends AppLocalizations {
   String settingsAlertDetailsOff(String title, String body) {
     return 'Alerts now say: $title. $body';
   }
+
+  @override
+  String get notifWaitingTitle => 'We got your details';
+
+  @override
+  String get notifWaitingBody => 'We will call within one working day.';
+
+  @override
+  String get notifRecheckWaitingTitle => 'Checking your new details';
+
+  @override
+  String get notifRecheckWaitingBody => 'We will call within one working day. Your jobs stay as they are.';
+
+  @override
+  String get remindButton => 'Remind';
+
+  @override
+  String remindedAgo(String ago) {
+    return 'Reminded $ago';
+  }
+
+  @override
+  String get remindSent => 'Reminder sent.';
+
+  @override
+  String get remindTooSoon => 'You reminded this worker a moment ago. Try again later.';
+
+  @override
+  String get remindInvalid => 'This worker cannot be reminded now.';
+
+  @override
+  String get remindGone => 'This worker is no longer on this job.';
+
+  @override
+  String get remindRateLimited => 'Too many reminders today. Try again tomorrow.';
+
+  @override
+  String get remindFailed => 'Could not send the reminder. Try again.';
+
+  @override
+  String stillComingCardBody(String job, String when, String by) {
+    return '$job, $when. Please answer by $by.';
+  }
+
+  @override
+  String get stillComingCardCta => 'Answer now';
+
+  @override
+  String notifRemindTitle(String place) {
+    return '$place is waiting';
+  }
+
+  @override
+  String notifRemindBody(String job) {
+    return 'Tap to say you are coming to $job.';
+  }
 }

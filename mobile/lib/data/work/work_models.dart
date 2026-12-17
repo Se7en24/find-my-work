@@ -78,9 +78,13 @@ class OwnApplication {
     this.appliedAt,
     this.confirmed = false,
     this.standbyPosition,
+    this.flagAt,
   });
 
   final String id;
+
+  /// When the "No reply" flag is due (server time); null once answered or flagged.
+  final DateTime? flagAt;
   final AppStatus status;
   final DateTime? appliedAt;
 
@@ -99,6 +103,7 @@ class OwnApplication {
       appliedAt: _time(j['applied_at']),
       confirmed: j['confirmed'] == true,
       standbyPosition: _int(j['standby_position']),
+      flagAt: _time(j['flag_at']),
     );
   }
 }
@@ -236,7 +241,11 @@ class MyApplication {
     this.rescueDay,
     this.closedReason,
     this.wasBooked = false,
+    this.flagAt,
   });
+
+  /// When the "No reply" flag is due; null once the worker said Yes or was flagged.
+  final DateTime? flagAt;
 
   final String id;
   final String jobId;
@@ -338,6 +347,7 @@ class MyApplication {
       rescueDay: _text(j['rescue_day']),
       closedReason: ClosedReason.parse(j['closed_reason']),
       wasBooked: j['was_booked'] == true,
+      flagAt: _time(j['flag_at']),
     );
   }
 

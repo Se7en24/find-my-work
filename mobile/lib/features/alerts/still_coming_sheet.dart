@@ -14,11 +14,9 @@ import '../../widgets/status_banner.dart';
 import '../work/work_common.dart';
 
 /// Hours before the start of a job: the "cancel before" line (the early and
-/// late line, D15) and the time the employer may use a backup (the "No reply"
-/// flag, D31 item 3, config `reminders.flag_hours_before`). The server does not
-/// send the flag time yet, so the phone shows the configured default.
+/// late line, D15). The time the employer may use a backup comes from the
+/// server (`flag_at`); with none, no deadline line is shown.
 const int stillComingEarlyHours = 24;
-const int stillComingFlagHours = 18;
 
 enum StillComingResult { yes, cannot }
 
@@ -63,7 +61,7 @@ class _StillComingSheetState extends ConsumerState<StillComingSheet> {
     final app = widget.app;
     final off = ref.watch(pushProvider.select((s) => s.loaded && !s.on));
     final early = app.startAt.subtract(const Duration(hours: stillComingEarlyHours));
-    final flag = app.startAt.subtract(const Duration(hours: stillComingFlagHours));
+    final flag = app.flagAt;
     return FmwSheetBody(
       title: l.stillComingTitle,
       actions: [
@@ -82,11 +80,13 @@ class _StillComingSheetState extends ConsumerState<StillComingSheet> {
           if (app.employerName.isNotEmpty) Text(app.employerName, style: FmwType.secondary),
           const SizedBox(height: FmwSpacing.s3),
           Text(l.stillComingEarly(whenShort(early)), style: FmwType.body),
-          const SizedBox(height: FmwSpacing.s2),
-          Text(l.stillComingAnswerBy(whenShort(flag)), style: FmwType.body),
-          if (off) ...[
+          if (flag != null) ...[
             const SizedBox(height: FmwSpacing.s2),
-            Text(l.stillComingAlertsOff(whenShort(flag)), style: FmwType.secondaryStrong),
+            Text(l.stillComingAnswerBy(whenShort(flag)), style: FmwType.body),
+            if (off) ...[
+              const SizedBox(height: FmwSpacing.s2),
+              Text(l.stillComingAlertsOff(whenShort(flag)), style: FmwType.secondaryStrong),
+            ],
           ],
         ],
       ),

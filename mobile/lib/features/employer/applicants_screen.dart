@@ -176,6 +176,54 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
     if (mounted) unawaited(_controller.refresh(own: true));
   }
 
+  /// When the next Remind is allowed, per worker (the server says; once per 2 hours).
+  final Map<String, DateTime> _remindNext = {};
+  final Set<String> _reminding = {};
+
+  Widget _remindButton(AppLocalizations l, ApplicantRow r) {
+    final now = ref.read(clockProvider)();
+    final next = _remindNext[r.applicationId];
+    final waiting = next != null && next.isAfter(now);
+    return FmwButton(
+      label: waiting ? l.remindedAgo(agoText(l, now, next.subtract(const Duration(hours: 2)))) : l.remindButton,
+      kind: FmwButtonKind.secondary,
+      loading: _reminding.contains(r.applicationId),
+      onPressed: waiting ? null : () => _remind(r),
+    );
+  }
+
+  Future<void> _remind(ApplicantRow r) async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _reminding.add(r.applicationId));
+    String message;
+    try {
+      final next = await ref.read(workApiProvider).remind(r.applicationId);
+      if (next != null) _remindNext[r.applicationId] = next;
+      message = l.remindSent;
+    } on ApiError catch (e) {
+      switch (e.code) {
+        case ApiErrorCode.remindTooSoon:
+          final secs = int.tryParse(e.hint ?? '');
+          if (secs != null) _remindNext[r.applicationId] = DateTime.fromMillisecondsSinceEpoch(secs * 1000, isUtc: true);
+          message = l.remindTooSoon;
+        case ApiErrorCode.invalidState:
+          unawaited(_controller.refresh(own: true));
+          message = l.remindInvalid;
+        case ApiErrorCode.notFound:
+          unawaited(_controller.refresh(own: true));
+          message = l.remindGone;
+        case ApiErrorCode.rateLimited:
+          message = l.remindRateLimited;
+        default:
+          message = l.remindFailed;
+      }
+    }
+    if (!mounted) return;
+    setState(() => _reminding.remove(r.applicationId));
+    showFmwSnackOn(messenger, message);
+  }
+
   Future<void> _swap(ApplicantRow worker, ApplicantRow backup) async {
     await showWorkSheet<bool>(
       context,
@@ -535,6 +583,11 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
             kind: FmwButtonKind.secondary,
             onPressed: () => _swap(r, backups.first),
           ),
+          const SizedBox(height: FmwSpacing.s2),
+        ],
+        // Any booked worker who has not said yes; the server refuses (INVALID_STATE) while the question is not sent yet.
+        if (!r.saidYes && r.status == AppStatus.accepted) ...[
+          _remindButton(l, r),
           const SizedBox(height: FmwSpacing.s2),
         ],
         if (r.canUnaccept)

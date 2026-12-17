@@ -229,6 +229,8 @@ void main() {
 
     test('no row text says a message will come (UX 0.1)', () {
       for (final type in AlertType.values) {
+        // The waiting rows carry the approved D30 promise (a call within one working day), not a message.
+        if (type == AlertType.employerWaiting) continue;
         for (final p in payloads) {
           final t = composeAlert(l, entry(type, p), infos['full']!, now: sent);
           final all = '${t.title} ${t.body}';

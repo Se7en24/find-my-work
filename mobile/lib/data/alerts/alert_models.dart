@@ -54,6 +54,7 @@ enum AlertType {
   employerCallMissed('employer_call_missed'),
   hiringPaused('hiring_paused'),
   hiringResumed('hiring_resumed'),
+  employerWaiting('employer_waiting'),
   unknown('');
 
   const AlertType(this.wire);
@@ -98,6 +99,9 @@ class AlertEntry {
     required this.createdAt,
     this.payload = const {},
     this.readAt,
+    this.jobTitle,
+    this.startAt,
+    this.amountInr,
   });
 
   final String id;
@@ -106,6 +110,11 @@ class AlertEntry {
   final DateTime createdAt;
   final DateTime? readAt;
   final Map<String, Object?> payload;
+
+  /// Read-time facts from the server (null when the job is held or removed, or there is no amount).
+  final String? jobTitle;
+  final DateTime? startAt;
+  final int? amountInr;
 
   bool get unread => readAt == null;
 
@@ -131,8 +140,17 @@ class AlertEntry {
   String? get recordId => str('record_id');
   String? get kind => str('kind');
 
-  AlertEntry asRead(DateTime at) =>
-      AlertEntry(id: id, type: type, space: space, createdAt: createdAt, readAt: readAt ?? at, payload: payload);
+  AlertEntry asRead(DateTime at) => AlertEntry(
+    id: id,
+    type: type,
+    space: space,
+    createdAt: createdAt,
+    readAt: readAt ?? at,
+    payload: payload,
+    jobTitle: jobTitle,
+    startAt: startAt,
+    amountInr: amountInr,
+  );
 
   static AlertEntry? fromJson(Object? raw) {
     if (raw is! Map) return null;
@@ -156,6 +174,9 @@ class AlertEntry {
       createdAt: created,
       readAt: readAt,
       payload: payload,
+      jobTitle: raw['job_title'] is String && (raw['job_title'] as String).isNotEmpty ? raw['job_title'] as String : null,
+      startAt: raw['start_at'] == null ? null : DateTime.tryParse('${raw['start_at']}'),
+      amountInr: raw['amount_inr'] is num ? (raw['amount_inr'] as num).toInt() : null,
     );
   }
 
@@ -167,6 +188,9 @@ class AlertEntry {
     'payload': payload,
     'created_at': createdAt.toUtc().toIso8601String(),
     'read_at': readAt?.toUtc().toIso8601String(),
+    'job_title': jobTitle,
+    'start_at': startAt?.toUtc().toIso8601String(),
+    'amount_inr': amountInr,
   };
 }
 
@@ -238,8 +262,11 @@ class RescueJob {
 /// are open yet" note.
 @immutable
 class RescueState {
-  const RescueState({this.day, this.jobs = const []});
+  const RescueState({this.day, this.jobs = const [], this.hidden = false});
   final String? day;
+
+  /// The worker hid this window (kept on the server, so it holds on every phone).
+  final bool hidden;
   final List<RescueJob> jobs;
 
   bool get hasWindow => day != null;
@@ -257,6 +284,6 @@ class RescueState {
       final start = DateTime.tryParse('${r['start_at']}');
       if (id is String && title is String && start != null) jobs.add(RescueJob(jobId: id, title: title, startAt: start));
     }
-    return RescueState(day: day is String ? day : null, jobs: jobs);
+    return RescueState(day: day is String ? day : null, jobs: jobs, hidden: raw['hidden'] == true);
   }
 }

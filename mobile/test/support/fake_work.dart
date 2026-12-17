@@ -38,6 +38,7 @@ MyApplication testApp({
   String? rescueDay,
   String? compensationId,
   bool? wasBooked,
+  DateTime? flagAt,
 }) {
   final start = feedAt(startHours);
   final end = start.add(Duration(minutes: (lengthHours * 60).round()));
@@ -91,6 +92,7 @@ MyApplication testApp({
     compensationStatus: compState,
     compensationInr: compAmount,
     rescueDay: rescueDay,
+    flagAt: flagAt,
     compensationId: compensationId,
     wasBooked:
         wasBooked ?? (rescueDay != null || compState != null || confirmedAt != null || closedReason == ClosedReason.removed),
@@ -332,6 +334,16 @@ class FakeWorkApi implements WorkApi {
       asOf: feedNow,
       next: from + page.length < all.length ? ListCursor('t', page.last.id) : null,
     );
+  }
+
+  ApiError? remindError;
+  DateTime remindNext = feedAt(2);
+
+  @override
+  Future<DateTime?> remind(String applicationId) async {
+    calls.add('remind:$applicationId');
+    if (remindError != null) throw remindError!;
+    return remindNext;
   }
 
   @override

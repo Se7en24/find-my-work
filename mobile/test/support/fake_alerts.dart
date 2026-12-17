@@ -34,7 +34,13 @@ class FakeAlertsApi implements AlertsApi {
     DateTime? at,
     bool read = false,
     Map<String, Object?> payload = const {},
+    String? jobTitle,
+    DateTime? startAt,
+    int? amountInr,
   }) => AlertEntry(
+    jobTitle: jobTitle,
+    startAt: startAt,
+    amountInr: amountInr,
     id: id,
     type: type,
     space: space,
@@ -112,6 +118,17 @@ class FakeAlertsApi implements AlertsApi {
     calls.add('rescue');
     if (rescueError != null) throw rescueError!;
     return rescueState;
+  }
+
+  final List<bool> hideCalls = [];
+  ApiError? hideError;
+
+  @override
+  Future<void> hideRescue(bool hidden) async {
+    calls.add('hide');
+    if (hideError != null) throw hideError!;
+    hideCalls.add(hidden);
+    rescueState = RescueState(day: rescueState.day, jobs: rescueState.jobs, hidden: hidden);
   }
 
   bool lastShowDetails = true;

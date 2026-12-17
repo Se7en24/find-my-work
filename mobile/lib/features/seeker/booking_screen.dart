@@ -27,6 +27,7 @@ import '../../widgets/visible_refresh.dart';
 import '../../widgets/when_text.dart';
 import '../alerts/alert_sheets.dart';
 import '../alerts/alert_target.dart';
+import '../alerts/still_coming_card.dart';
 import '../alerts/still_coming_sheet.dart';
 import '../work/contact_buttons.dart';
 import '../work/work_common.dart';
@@ -288,6 +289,12 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(FmwSizes.screenMargin, FmwSpacing.s2, FmwSizes.screenMargin, FmwSpacing.s8),
         children: [
+          if (stillComingDue(app))
+            StillComingCard(
+              app: app,
+              margin: const EdgeInsets.only(bottom: FmwSpacing.s3),
+              onAnswer: () => _stillComing(app),
+            ),
           if (confirmed && !waitingMark) ...[
             const SizedBox(height: 8, child: ColoredBox(color: FmwColors.lime)),
             const SizedBox(height: FmwSpacing.s3),

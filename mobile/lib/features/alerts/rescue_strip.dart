@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/alerts_providers.dart';
+import '../../app/feed_providers.dart';
+import '../../data/identity/api_error.dart';
 import '../../app/session.dart';
 import '../../core/icons.dart';
 import '../../core/mode.dart';
@@ -12,20 +14,24 @@ import '../../widgets/fmw_button.dart';
 import '../../widgets/fmw_snackbar.dart';
 import '../work/work_common.dart';
 
-/// Hides the same-day group for the day it was shown: "Hidden. Undo" for 6
-/// seconds. The choice is kept on the phone (the server has no hide call yet).
-Future<void> hideRescue(BuildContext context, WidgetRef ref, String day) async {
+/// Hides the same-day group on the server (`hide_rescue`), so it holds on every phone:
+/// "Hidden. Undo" for 6 seconds. The feed stops boosting while it is hidden.
+Future<void> hideRescue(BuildContext context, WidgetRef ref) async {
   final l = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
-  final controller = ref.read(rescueHiddenProvider.notifier);
-  await controller.hide(day);
-  showFmwSnackOn(
-    messenger,
-    l.rescueStripHidden,
-    actionLabel: l.rescueStripUndo,
-    onAction: () => controller.undo(),
-    duration: const Duration(seconds: 6),
-  );
+  final api = ref.read(alertsApiProvider);
+  Future<void> set(bool hidden) async {
+    try {
+      await api.hideRescue(hidden);
+    } on ApiError {
+      // The strip stays as the server last said; the next refresh shows the truth.
+    }
+    ref.invalidate(rescueProvider);
+    await ref.read(feedControllerProvider.notifier).refresh();
+  }
+
+  await set(true);
+  showFmwSnackOn(messenger, l.rescueStripHidden, actionLabel: l.rescueStripUndo, onAction: () => set(false), duration: const Duration(seconds: 6));
 }
 
 /// The "no jobs are open {day} yet" note (UX 5.4), shown on the Jobs tab while
@@ -38,8 +44,7 @@ class RescueStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final r = ref.watch(rescueProvider).value;
-    final hidden = ref.watch(rescueHiddenProvider);
-    if (r == null || r.day == null || r.jobs.isNotEmpty || hidden == r.day) return const SizedBox.shrink();
+    if (r == null || r.day == null || r.jobs.isNotEmpty || r.hidden) return const SizedBox.shrink();
     final l = AppLocalizations.of(context);
     final word = rescueDayWord(l, ref.watch(clockProvider)(), r.day!);
     return Padding(
@@ -66,7 +71,7 @@ class RescueStrip extends ConsumerWidget {
                   label: l.rescueStripHide,
                   kind: FmwButtonKind.text,
                   expand: false,
-                  onPressed: () => hideRescue(context, ref, r.day!),
+                  onPressed: () => hideRescue(context, ref),
                 ),
               ),
             ],
