@@ -1,6 +1,8 @@
 {
   "_doc": "Every RPC a signed-in user can execute and every public table a signed-in user can select from. seeker = scanned: covered by a sentinel scan in tests/api/slice3_feed.test.js or tests/api/slice4_apply.test.js; exempt needs a written reason. Both tests FAIL when the database exposes a call or table that is not listed here (add it, and scan it from the slice that builds it). Since slice 4 the table applications is no longer readable by clients (reads go through my_applications and list_applicants). Since slice 5a compensation_records is no longer readable by clients either (reads go through my_compensation).",
   "rpcs": {
+    "hide_rescue": { "seeker": "scanned", "why": "S5b-1 follow-up: own rescue window only; the answer is a yes or no (tests/api/slice5b_push.test.js)" },
+    "remind_worker": { "seeker": "scanned", "why": "S5b-1 follow-up: employer only, own job; answer is ok and a time; bodies scanned (tests/api/slice5b_push.test.js)" },
     "delete_notifications": { "seeker": "scanned", "why": "S5b-1: own rows only; counts only (tests/api/slice5b_push.test.js)" },
     "list_notifications": { "seeker": "scanned", "why": "S5b-1: own rows only; closed key set; bodies scanned (tests/api/slice5b_push.test.js)" },
     "mark_notifications_read": { "seeker": "scanned", "why": "S5b-1: own rows only; counts only (tests/api/slice5b_push.test.js)" },

@@ -16,6 +16,8 @@
     "any cancel tier number of another party, the emergency flag of a worker"
   ],
   "rpcs": {
+    "hide_rescue": { "employer": "scanned", "why": "S5b-1 follow-up: own rescue window only; the answer is a yes or no (tests/api/slice5b_push.test.js)" },
+    "remind_worker": { "employer": "scanned", "why": "S5b-1 follow-up: employer only, own job; answer is ok and a time; bodies scanned (tests/api/slice5b_push.test.js)" },
     "delete_notifications": { "employer": "scanned", "why": "S5b-1: own rows only; counts only (tests/api/slice5b_push.test.js)" },
     "list_notifications": { "employer": "scanned", "why": "S5b-1: own rows only; closed key set; bodies scanned (tests/api/slice5b_push.test.js)" },
     "mark_notifications_read": { "employer": "scanned", "why": "S5b-1: own rows only; counts only (tests/api/slice5b_push.test.js)" },

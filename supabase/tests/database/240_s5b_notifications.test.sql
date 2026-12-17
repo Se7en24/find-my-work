@@ -224,7 +224,7 @@ begin
   end loop;
 end $$;
 select is(pg_temp.keys(pg_temp.cj('w5', 'public.list_notifications(3)')), 'has_more,items,next_before,next_before_id', 'list_notifications: result keys');
-select is(pg_temp.keys(pg_temp.cj('w5', 'public.list_notifications(3)') -> 'items' -> 0), 'created_at,id,payload,read_at,space,type', 'one item: the closed key set (no push state, no dedupe key)');
+select is(pg_temp.keys(pg_temp.cj('w5', 'public.list_notifications(3)') -> 'items' -> 0), 'amount_inr,created_at,id,job_title,payload,read_at,space,start_at,type', 'one item: the closed key set (no push state, no dedupe key)');
 select is(jsonb_array_length(pg_temp.cj('w5', 'public.list_notifications(3)') -> 'items'), 3, 'a page of 3');
 select is((pg_temp.cj('w5', 'public.list_notifications(3)') -> 'items' -> 0 ->> 'type'), 'confirm_attendance', 'newest first');
 select pg_temp.put('p1', pg_temp.cj('w5', 'public.list_notifications(3)')::text);
@@ -352,10 +352,10 @@ select is(pg_temp.nq('w1', 'job_cancelled', 'push::text'), 'pending', 'the cance
 select ok((pg_temp.pt('w1', 'job_cancelled') ->> 'body') like '%1 job is open %near you.' and (pg_temp.pt('w1', 'job_cancelled') ->> 'body') like '%Owed Rs %', 'the cancel push says one job is open and the money owed');
 select is(pg_temp.nc('w2', 'same_day_rescue'), 0, 'a standby worker gets no rescue');
 select ok((pg_temp.pt('w2', 'job_cancelled') ->> 'body') not like '%open%', 'and the cancel text has no rescue sentence');
-select is(pg_temp.keys(pg_temp.cj('w1', 'public.rescue_jobs()')), 'day,items', 'rescue_jobs: result keys');
+select is(pg_temp.keys(pg_temp.cj('w1', 'public.rescue_jobs()')), 'day,hidden,items', 'rescue_jobs: result keys');
 select is(jsonb_array_length(pg_temp.cj('w1', 'public.rescue_jobs()') -> 'items'), 1, 'one open job for w1');
 select is(pg_temp.keys(pg_temp.cj('w1', 'public.rescue_jobs()') -> 'items' -> 0), 'area_name,category_slug,employer_name,end_at,job_id,pay_max_inr,pay_min_inr,pay_type,spots_left,start_at,title', 'only card fields: no coordinates, no address, no phone');
-select is(pg_temp.cj('w5', 'public.rescue_jobs()'), '{"day": null, "items": []}'::jsonb, 'a worker with no rescue window gets an empty list');
+select is(pg_temp.cj('w5', 'public.rescue_jobs()'), '{"day": null, "hidden": false, "items": []}'::jsonb, 'a worker with no rescue window gets an empty list');
 select pg_temp.at_clear();
 -- nothing open on another day: a row with count 0, still no push, and the text has no rescue promise
 select pg_temp.put('T1', (((date_trunc('day', now() at time zone 'Asia/Kolkata') + interval '13 days 6 hours') at time zone 'Asia/Kolkata'))::text);

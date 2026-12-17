@@ -427,7 +427,7 @@ select is(pg_temp.keys(pg_temp.gt('G')::jsonb), 'applications_open,area_id,area_
           'get_job: exactly the 33 documented keys');
 select is(pg_temp.gt('G')::jsonb -> 'my_application' ->> 'status', 'accepted', 'get_job: my_application shows my own accepted application');
 select is(pg_temp.gt('G')::jsonb ->> 'applications_open', 'false', 'get_job: applications_open is false for a worker who already has a live application');
-select is(pg_temp.keys(pg_temp.gt('G')::jsonb -> 'my_application'), 'application_id,applied_at,confirmed,standby_position,status', 'get_job: my_application keys');
+select is(pg_temp.keys(pg_temp.gt('G')::jsonb -> 'my_application'), 'application_id,applied_at,confirmed,flag_at,standby_position,status', 'get_job: my_application keys');
 -- J1 is now full for confirmed (w1 + promoted w3) and has no backup: a stranger gets PT404, the accepted worker still opens it
 select is((select status::text from public.jobs where id = pg_temp.g('J1')), 'filled', 'fixture: J1 is filled');
 select is(pg_temp.ce('w6', format('public.get_job(%L::uuid)', pg_temp.g('J1'))), 'ok', 'a stranger still sees J1 while a standby place is free (the cancel above freed none: B=1 and w3 left it)');
@@ -485,8 +485,8 @@ select pg_temp.as_su();
 select pg_temp.put('MA', pg_temp.cj('wm', 'public.my_applications()')::text);
 select pg_temp.as_su();
 select is(pg_temp.keys(pg_temp.gt('MA')::jsonb), 'as_of,counts,items,next_cursor,ok', 'my_applications: the answer has exactly as_of, counts, items, next_cursor, ok');
-select is(pg_temp.keys(pg_temp.gt('MA')::jsonb -> 'items' -> 0), 'application_id,applied_at,awaiting_completion,bucket,can_confirm,cancel_action,closed_automatically,closed_reason,compensation_id,compensation_inr,compensation_status,completed_at,confirmed_at,contact_allowed,contact_expires_at,decided_at,employer_name,job,job_id,moved_up,notes,outcome,rescue_day,standby_position,status,was_booked',
-          'my_applications rows: exactly the 26 documented keys (no phone, no employer id, no other worker)');
+select is(pg_temp.keys(pg_temp.gt('MA')::jsonb -> 'items' -> 0), 'application_id,applied_at,awaiting_completion,bucket,can_confirm,cancel_action,closed_automatically,closed_reason,compensation_id,compensation_inr,compensation_status,completed_at,confirmed_at,contact_allowed,contact_expires_at,decided_at,employer_name,flag_at,job,job_id,moved_up,notes,outcome,rescue_day,standby_position,status,was_booked',
+          'my_applications rows: exactly the 27 documented keys (no phone, no employer id, no other worker)');
 select is(pg_temp.keys(pg_temp.gt('MA')::jsonb -> 'items' -> 0 -> 'job'), 'area_name,category_slug,end_at,job_status,location_exposure,pay_max_inr,pay_min_inr,pay_type,start_at,title,under_review', 'my_applications: the job summary keys');
 select is(pg_temp.gt('MA')::jsonb -> 'counts', '{"confirmed": 1, "pending": 1, "standby": 2, "done": 0, "closed": 1}'::jsonb, 'buckets: 1 confirmed, 1 pending, 2 standby, 0 done, 1 closed');
 select is(jsonb_array_length(pg_temp.cj('wm', 'public.my_applications(''confirmed'')') -> 'items'), 1, 'confirmed bucket: one card');
