@@ -77,6 +77,38 @@ class SupabaseWork implements WorkApi {
   }
 
   @override
+  Future<void> confirmPaid(String applicationId) async {
+    await _rpc('confirm_paid', {'p_application_id': applicationId});
+  }
+
+  @override
+  Future<PaidState> paidNotYet(String applicationId) async {
+    final raw = await _rpc('paid_not_yet', {'p_application_id': applicationId});
+    return (raw is Map ? PaidState.parse(raw['paid_state']) : null) ?? PaidState.notYet;
+  }
+
+  @override
+  Future<void> submitRating(String applicationId, int stars, {String? tag}) async {
+    await _rpc('submit_rating', {'p_application_id': applicationId, 'p_stars': stars, 'p_tag': ?tag});
+  }
+
+  @override
+  Future<List<PendingRating>> pendingRatings() async {
+    final raw = await _rpc('pending_ratings', {});
+    if (raw is! Map || raw['items'] is! List) throw const ApiError(ApiErrorCode.unknown);
+    return [for (final r in raw['items'] as List) ?PendingRating.fromJson(r)];
+  }
+
+  @override
+  Future<RatingsView> ratings(String role) async =>
+      _need(RatingsView.fromJson(await _rpc('get_ratings', {'p_role': role})));
+
+  @override
+  Future<void> disputeAttendance(String applicationId, DisputeReason? reason) async {
+    await _rpc('dispute_attendance', {'p_application_id': applicationId, 'p_reason': ?reason?.wire});
+  }
+
+  @override
   Future<Contact> contact(String applicationId) async =>
       _need(Contact.fromJson(await _rpc('get_contact', {'p_application_id': applicationId})));
 

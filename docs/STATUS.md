@@ -2,7 +2,13 @@
 
 **Find My Work (FMW)**: free hyperlocal micro-job app, Kottayam pilot. Flutter (Android first) + Supabase (local Docker). Decisions: docs/DECISIONS.md (D1 to D22). Commands: docs/COMMANDS.md. Private repo: github.com/Se7en24/find-my-work.
 
-## STATE 2026-12-17 (newest)
+## STATE 2026-12-20 (newest)
+- **Slice 6 round 1 (D32) complete and verified by the main session, local:** backend 51e93b7 (26 pgTAP suites / 2874, API 827, concurrency incl. T8, gates), admin disputes f1fbecf (clean-database Playwright 64/64, 65 unit), app (analyze clean, 1032 tests, release manifest PASS, 28 screenshots docs/screens/slice6/, note docs/handoff/slice6_mobile_builder.md). Paid record, ratings, disputes + admin resolve, Your ratings, Alerts rows.
+- **Round 2 not started (needs founder go-ahead):** reliability steps screen (get_my_standing), apply limits and blocked_reason, "Cancels late" for unsettled compensation, backup credit, employer paid band, pending_ratings use.
+- Known gaps: other side's stars only in "Your ratings"; rating 1-of-2 run and offline copy not seen on emulator; no TalkBack walk; dispute-resolved alert is row only (one-line change to push).
+- Pushed to GitHub up to cf16208; later commits local.
+
+## STATE 2026-12-17 (older)
 - **Slice 5b-1 follow-up done and verified (local):** backend 1c62d5a (25 pgTAP suites / 2736, API 786, concurrency clean, gates clean): alert rows carry job_title/start_at/amount_inr, flag_at, remind_worker, hide_rescue, employer_waiting rows. App: analyze clean, 951 tests, release manifest PASS, screenshots 20-27 in docs/screens/slice5b/.
 - Remaining gap: E08 has no "prompt sent" flag, so Remind shows for every booked worker who has not said yes (server answers INVALID_STATE before the prompt). No TalkBack walk.
 - **Slice 5b-1 is complete.** Next: 5b-2 (Firebase real push; founder creates free Firebase project, tell us the test phone), or slice 6 ratings/reliability, slice 7 safety, round 2 job editing (needs go-ahead).

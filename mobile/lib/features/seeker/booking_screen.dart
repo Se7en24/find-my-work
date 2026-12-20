@@ -26,6 +26,7 @@ import '../../widgets/status_pill.dart';
 import '../../widgets/visible_refresh.dart';
 import '../../widgets/when_text.dart';
 import '../alerts/alert_sheets.dart';
+import '../ratings/done_cards.dart';
 import '../alerts/alert_target.dart';
 import '../alerts/still_coming_card.dart';
 import '../alerts/still_coming_sheet.dart';
@@ -303,7 +304,15 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           ],
           Align(
             alignment: Alignment.centerLeft,
-            child: StatusPill(status: pill.status, label: pill.label),
+            child: Wrap(
+              spacing: FmwSpacing.s2,
+              runSpacing: FmwSpacing.s1,
+              children: [
+                StatusPill(status: pill.status, label: pill.label),
+                if (app.bucket == MyBucket.done && app.disputeState == DisputeState.open)
+                  StatusPill(status: PillStatus.waiting, label: l.underReviewShort),
+              ],
+            ),
           ),
           const SizedBox(height: FmwSpacing.s3),
           Row(
@@ -354,6 +363,11 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           ] else if (app.bucket == MyBucket.done) ...[
             const SizedBox(height: FmwSpacing.s3),
             Text(doneLine(l, app), style: FmwType.body),
+            if (app.outcome == AttendanceOutcome.attended) ...[
+              if (app.paidState != null) ...[const SizedBox(height: FmwSpacing.s4), PaidCard(app: app)],
+              if (app.canRate || app.rated || app.rateUntil != null) ...[const SizedBox(height: FmwSpacing.s3), RateCard(app: app)],
+            ],
+            if (app.outcome == AttendanceOutcome.noShow) ...[const SizedBox(height: FmwSpacing.s3), DisputeBlock(app: app)],
           ] else if (waitingMark) ...[
             const SizedBox(height: FmwSpacing.s3),
             Text(l.stubAwaitingMark, style: FmwType.body),

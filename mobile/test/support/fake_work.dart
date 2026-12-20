@@ -39,6 +39,12 @@ MyApplication testApp({
   String? compensationId,
   bool? wasBooked,
   DateTime? flagAt,
+  PaidState? paidState,
+  bool rated = false,
+  bool canRate = false,
+  DateTime? rateUntil,
+  DisputeState? disputeState,
+  bool canDispute = false,
 }) {
   final start = feedAt(startHours);
   final end = start.add(Duration(minutes: (lengthHours * 60).round()));
@@ -93,6 +99,12 @@ MyApplication testApp({
     compensationInr: compAmount,
     rescueDay: rescueDay,
     flagAt: flagAt,
+    paidState: paidState,
+    rated: rated,
+    canRate: canRate,
+    rateUntil: rateUntil,
+    disputeState: disputeState,
+    canDispute: canDispute,
     compensationId: compensationId,
     wasBooked:
         wasBooked ?? (rescueDay != null || compState != null || confirmedAt != null || closedReason == ClosedReason.removed),
@@ -115,7 +127,15 @@ ApplicantRow testRow({
   bool canSwap = false,
   AttendanceOutcome? attendance,
   DateTime? canCorrectUntil,
+  bool rated = false,
+  bool canRate = false,
+  DateTime? rateUntil,
+  bool disputed = false,
 }) => ApplicantRow(
+  rated: rated,
+  canRate: canRate,
+  rateUntil: rateUntil,
+  disputed: disputed,
   applicationId: id,
   status: status,
   displayName: name,
@@ -334,6 +354,67 @@ class FakeWorkApi implements WorkApi {
       asOf: feedNow,
       next: from + page.length < all.length ? ListCursor('t', page.last.id) : null,
     );
+  }
+
+  // Slice 6
+  ApiError? paidAnswerError;
+  ApiError? ratingError;
+  ApiError? disputeError;
+  ApiError? ratingsError;
+  PaidState notYetAnswer = PaidState.notYet;
+  List<PendingRating> pending = [];
+  final Map<String, RatingsView> ratingsByRole = {};
+  final List<({String app, int stars, String? tag})> submitted = [];
+  final List<({String app, DisputeReason? reason})> disputes = [];
+
+  void _patch(String id, MyApplication Function(MyApplication a) f) => apps = [for (final a in apps) a.id == id ? f(a) : a];
+
+  @override
+  Future<void> confirmPaid(String applicationId) async {
+    calls.add('paid:yes');
+    if (paidAnswerError != null) throw paidAnswerError!;
+    _patch(applicationId, (a) => a.withSlice6(paidState: PaidState.yes));
+  }
+
+  @override
+  Future<PaidState> paidNotYet(String applicationId) async {
+    calls.add('paid:notyet');
+    if (paidAnswerError != null) throw paidError!;
+    _patch(applicationId, (a) => a.withSlice6(paidState: notYetAnswer));
+    return notYetAnswer;
+  }
+
+  @override
+  Future<void> submitRating(String applicationId, int stars, {String? tag}) async {
+    calls.add('rate:$stars');
+    if (ratingError != null) throw ratingError!;
+    submitted.add((app: applicationId, stars: stars, tag: tag));
+    _patch(applicationId, (a) => a.withSlice6(rated: true, canRate: false));
+    applicantRows = [
+      for (final r in applicantRows)
+        if (r.applicationId == applicationId)
+          testRow(id: r.applicationId, name: r.displayName, status: r.status, attendance: r.attendance, canCorrectUntil: r.canCorrectUntil, rated: true)
+        else
+          r,
+    ];
+  }
+
+  @override
+  Future<List<PendingRating>> pendingRatings() async => pending;
+
+  @override
+  Future<RatingsView> ratings(String role) async {
+    calls.add('ratings:$role');
+    if (ratingsError != null) throw ratingsError!;
+    return ratingsByRole[role] ?? const RatingsView();
+  }
+
+  @override
+  Future<void> disputeAttendance(String applicationId, DisputeReason? reason) async {
+    calls.add('dispute');
+    if (disputeError != null) throw disputeError!;
+    disputes.add((app: applicationId, reason: reason));
+    _patch(applicationId, (a) => a.withSlice6(disputeState: DisputeState.open, canDispute: false));
   }
 
   ApiError? remindError;

@@ -6919,18 +6919,6 @@ abstract class AppLocalizations {
   /// **'{job}, {when}. Your standby has ended.'**
   String notifBackupReleasedBody(String job, String when);
 
-  /// No description provided for @notifJobFinishedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Job finished'**
-  String get notifJobFinishedTitle;
-
-  /// No description provided for @notifJobFinishedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{job}. Tap to see the job.'**
-  String notifJobFinishedBody(String job);
-
   /// No description provided for @notifApplicantTitle.
   ///
   /// In en, this message translates to:
@@ -7728,6 +7716,636 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap to say you are coming to {job}.'**
   String notifRemindBody(String job);
+
+  /// No description provided for @paidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Did {place} pay you?'**
+  String paidTitle(String place);
+
+  /// No description provided for @paidJobLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}, {when}.'**
+  String paidJobLine(String job, String when);
+
+  /// No description provided for @paidNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We keep a note of your answer. We do not check payments.'**
+  String get paidNote;
+
+  /// No description provided for @paidYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I was paid'**
+  String get paidYes;
+
+  /// No description provided for @paidNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get paidNotYet;
+
+  /// No description provided for @paidAnsweredYes.
+  ///
+  /// In en, this message translates to:
+  /// **'You said you were paid. Thank you.'**
+  String get paidAnsweredYes;
+
+  /// No description provided for @paidAnsweredNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'You said not yet.'**
+  String get paidAnsweredNotYet;
+
+  /// No description provided for @paidYesNow.
+  ///
+  /// In en, this message translates to:
+  /// **'I was paid now'**
+  String get paidYesNow;
+
+  /// No description provided for @paidNotYetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paid yet?'**
+  String get paidNotYetTitle;
+
+  /// No description provided for @paidNotYetOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {place} for your pay. You can call them until {when}.'**
+  String paidNotYetOpen(String place, String when);
+
+  /// No description provided for @paidNotYetClosedSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'The call window has closed. A way to report this is coming.'**
+  String get paidNotYetClosedSoon;
+
+  /// No description provided for @paidNotYetClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get paidNotYetClose;
+
+  /// No description provided for @paidError.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not send your answer. Try again.'**
+  String get paidError;
+
+  /// No description provided for @paidSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer saved.'**
+  String get paidSaved;
+
+  /// No description provided for @noInternetSend.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Connect to send.'**
+  String get noInternetSend;
+
+  /// No description provided for @doneAskPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer: were you paid?'**
+  String get doneAskPaid;
+
+  /// No description provided for @doneSaidPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'You said you were paid.'**
+  String get doneSaidPaid;
+
+  /// No description provided for @doneSaidNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'You said not yet.'**
+  String get doneSaidNotYet;
+
+  /// No description provided for @doneNotRated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not rated yet.'**
+  String get doneNotRated;
+
+  /// No description provided for @doneRated.
+  ///
+  /// In en, this message translates to:
+  /// **'You rated this job.'**
+  String get doneRated;
+
+  /// No description provided for @rateCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate {place}'**
+  String rateCardTitle(String place);
+
+  /// No description provided for @rateCardCloses.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating closes {when}.'**
+  String rateCardCloses(String when);
+
+  /// No description provided for @rateOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get rateOpen;
+
+  /// No description provided for @rateCardDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You rated {place}. It stays private until they rate you, or {when}.'**
+  String rateCardDone(String place, String when);
+
+  /// No description provided for @rateCardClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating closed.'**
+  String get rateCardClosed;
+
+  /// No description provided for @rateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate {name}'**
+  String rateTitle(String name);
+
+  /// No description provided for @rateWord1.
+  ///
+  /// In en, this message translates to:
+  /// **'Poor'**
+  String get rateWord1;
+
+  /// No description provided for @rateWord2.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair'**
+  String get rateWord2;
+
+  /// No description provided for @rateWord3.
+  ///
+  /// In en, this message translates to:
+  /// **'Okay'**
+  String get rateWord3;
+
+  /// No description provided for @rateWord4.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get rateWord4;
+
+  /// No description provided for @rateWord5.
+  ///
+  /// In en, this message translates to:
+  /// **'Great'**
+  String get rateWord5;
+
+  /// No description provided for @rateValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of 5, {word}'**
+  String rateValue(int n, String word);
+
+  /// No description provided for @rateStarsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get rateStarsLabel;
+
+  /// No description provided for @rateTagsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag (optional, pick one)'**
+  String get rateTagsTitle;
+
+  /// No description provided for @tagPay.
+  ///
+  /// In en, this message translates to:
+  /// **'On-time pay'**
+  String get tagPay;
+
+  /// No description provided for @tagRespect.
+  ///
+  /// In en, this message translates to:
+  /// **'Respectful'**
+  String get tagRespect;
+
+  /// No description provided for @tagClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear instructions'**
+  String get tagClear;
+
+  /// No description provided for @tagSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe place'**
+  String get tagSafe;
+
+  /// No description provided for @tagOnTime.
+  ///
+  /// In en, this message translates to:
+  /// **'On time'**
+  String get tagOnTime;
+
+  /// No description provided for @tagHardWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard-working'**
+  String get tagHardWorking;
+
+  /// No description provided for @tagPolite.
+  ///
+  /// In en, this message translates to:
+  /// **'Polite'**
+  String get tagPolite;
+
+  /// No description provided for @tagSkilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Skilled'**
+  String get tagSkilled;
+
+  /// No description provided for @ratePrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating is private until {name} has rated you, or until {when}.'**
+  String ratePrivate(String name, String when);
+
+  /// No description provided for @rateFinal.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot change it after you send it.'**
+  String get rateFinal;
+
+  /// No description provided for @rateSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send rating'**
+  String get rateSend;
+
+  /// No description provided for @rateNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get rateNotNow;
+
+  /// No description provided for @rateChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a rating first'**
+  String get rateChoose;
+
+  /// No description provided for @rateSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating sent. It stays private until {when} or until they rate you.'**
+  String rateSent(String when);
+
+  /// No description provided for @rateClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The time to rate has passed.'**
+  String get rateClosed;
+
+  /// No description provided for @rateAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'You already rated this job.'**
+  String get rateAlready;
+
+  /// No description provided for @rateNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This job cannot be rated.'**
+  String get rateNotAvailable;
+
+  /// No description provided for @rateError.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not send your rating. Try again.'**
+  String get rateError;
+
+  /// No description provided for @rateProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total}'**
+  String rateProgress(int n, int total);
+
+  /// No description provided for @rateWorkersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate your workers'**
+  String get rateWorkersTitle;
+
+  /// No description provided for @rateRowRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get rateRowRate;
+
+  /// No description provided for @rateRowDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You rated this worker.'**
+  String get rateRowDone;
+
+  /// No description provided for @rateRowClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating closed.'**
+  String get rateRowClosed;
+
+  /// No description provided for @paidConfirmedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid confirmed {n} of {total}'**
+  String paidConfirmedLine(int n, int total);
+
+  /// No description provided for @paidConfirmedInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is this?'**
+  String get paidConfirmedInfoTitle;
+
+  /// No description provided for @paidConfirmedInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Workers tell us when you paid them. We keep a note of their answers. We do not check payments. Workers who have not answered are not counted.'**
+  String get paidConfirmedInfo;
+
+  /// No description provided for @paidEmployerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Have you paid everyone? Pay directly, as agreed.'**
+  String get paidEmployerHint;
+
+  /// No description provided for @paidConfirmedInfoOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'What does Paid confirmed mean?'**
+  String get paidConfirmedInfoOpen;
+
+  /// No description provided for @disputeOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'I was there. Dispute this.'**
+  String get disputeOpen;
+
+  /// No description provided for @disputeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dispute this mark'**
+  String get disputeTitle;
+
+  /// No description provided for @disputeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If the employer marked you as not there by mistake, tell us. We will look at it. Until then it does not affect your reliability.'**
+  String get disputeBody;
+
+  /// No description provided for @disputeReasonThere.
+  ///
+  /// In en, this message translates to:
+  /// **'I was there on time'**
+  String get disputeReasonThere;
+
+  /// No description provided for @disputeReasonSent.
+  ///
+  /// In en, this message translates to:
+  /// **'The employer sent me away'**
+  String get disputeReasonSent;
+
+  /// No description provided for @disputeReasonWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong person marked'**
+  String get disputeReasonWrong;
+
+  /// No description provided for @disputeReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get disputeReasonOther;
+
+  /// No description provided for @disputeSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send dispute'**
+  String get disputeSend;
+
+  /// No description provided for @disputeCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get disputeCancel;
+
+  /// No description provided for @disputeOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'You can only dispute once.'**
+  String get disputeOnce;
+
+  /// No description provided for @disputeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'We are looking at this. This mark does not affect your reliability while we look.'**
+  String get disputeSent;
+
+  /// No description provided for @disputeRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'We reviewed this. The mark stands.'**
+  String get disputeRejected;
+
+  /// No description provided for @disputeError.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not send this. Try again.'**
+  String get disputeError;
+
+  /// No description provided for @disputeClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The time to dispute has passed.'**
+  String get disputeClosed;
+
+  /// No description provided for @disputeTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have 2 disputes waiting for a decision.'**
+  String get disputeTooMany;
+
+  /// No description provided for @disputeEmployerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A worker has asked us to look at an attendance mark. You can still change it until {when}.'**
+  String disputeEmployerNote(String when);
+
+  /// No description provided for @meRatings.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ratings'**
+  String get meRatings;
+
+  /// No description provided for @ratingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ratings'**
+  String get ratingsTitle;
+
+  /// No description provided for @ratingsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{avg} from {count, plural, one{1 rating} other{{count} ratings}}'**
+  String ratingsSummary(String avg, int count);
+
+  /// No description provided for @ratingsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings yet.'**
+  String get ratingsNone;
+
+  /// No description provided for @ratingsPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'You see only the stars, the tag and the month. Never who rated or which job.'**
+  String get ratingsPrivacy;
+
+  /// No description provided for @ratingsStars.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of 5'**
+  String ratingsStars(int n);
+
+  /// No description provided for @ratingsError.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load your ratings. Try again.'**
+  String get ratingsError;
+
+  /// No description provided for @notifPaidAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Did {place} pay you?'**
+  String notifPaidAskTitle(String place);
+
+  /// No description provided for @notifPaidAskTitleNoPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Did they pay you?'**
+  String get notifPaidAskTitleNoPlace;
+
+  /// No description provided for @notifPaidAskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}. Tap to answer.'**
+  String notifPaidAskBody(String job);
+
+  /// No description provided for @notifPaidReminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Were you paid?'**
+  String get notifPaidReminderTitle;
+
+  /// No description provided for @notifPaidRepeatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Have you been paid yet?'**
+  String get notifPaidRepeatTitle;
+
+  /// No description provided for @notifPaidRepeatBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}. Tap to update your answer.'**
+  String notifPaidRepeatBody(String job);
+
+  /// No description provided for @notifRateAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate {place}'**
+  String notifRateAskTitle(String place);
+
+  /// No description provided for @notifRateAskTitleNoPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate the job'**
+  String get notifRateAskTitleNoPlace;
+
+  /// No description provided for @notifRateAskTitleEmployer.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate your workers'**
+  String get notifRateAskTitleEmployer;
+
+  /// No description provided for @notifRateAskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}. Rating closes {date}.'**
+  String notifRateAskBody(String job, String date);
+
+  /// No description provided for @notifRatingInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a new rating'**
+  String get notifRatingInTitle;
+
+  /// No description provided for @notifRatingInBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to see your rating.'**
+  String get notifRatingInBody;
+
+  /// No description provided for @notifDisputeOpenedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A mark was questioned'**
+  String get notifDisputeOpenedTitle;
+
+  /// No description provided for @notifDisputeOpenedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}. You can change attendance for now. Tap to open.'**
+  String notifDisputeOpenedBody(String job);
+
+  /// No description provided for @notifDisputeUpheldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your dispute was accepted'**
+  String get notifDisputeUpheldTitle;
+
+  /// No description provided for @notifDisputeUpheldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}. You are marked as present.'**
+  String notifDisputeUpheldBody(String job);
+
+  /// No description provided for @notifDisputeRejectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We reviewed your dispute'**
+  String get notifDisputeRejectedTitle;
+
+  /// No description provided for @notifDisputeRejectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{job}. The mark stands. Tap for details.'**
+  String notifDisputeRejectedBody(String job);
+
+  /// No description provided for @ratingSummarySpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating {avg} from {count, plural, one{1 rating} other{{count} ratings}}'**
+  String ratingSummarySpoken(String avg, int count);
+
+  /// No description provided for @rateCardDoneNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'You rated {place}.'**
+  String rateCardDoneNoDate(String place);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

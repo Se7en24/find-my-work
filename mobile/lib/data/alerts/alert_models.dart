@@ -55,6 +55,7 @@ enum AlertType {
   hiringPaused('hiring_paused'),
   hiringResumed('hiring_resumed'),
   employerWaiting('employer_waiting'),
+  disputeResolved('dispute_resolved'),
   unknown('');
 
   const AlertType(this.wire);
@@ -86,6 +87,7 @@ const Set<String> _payloadKeys = {
   'compensation_inr',
   'under_review',
   'reason',
+  'rate_until',
 };
 
 /// One row of `list_notifications`. Holds ids, flags and numbers only: the

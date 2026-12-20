@@ -173,11 +173,31 @@ AlertText composeAlert(AppLocalizations l, AlertEntry a, AlertInfo i, {required 
           : t(l.notifWaitingTitle, l.notifWaitingBody, FmwIcons.clock);
     case AlertType.hiringResumed:
       return t(l.notifResumedTitle, l.notifResumedBody, FmwIcons.check);
-    case AlertType.paidPrompt || AlertType.paidReminder || AlertType.ratePrompt:
-      return t(l.notifJobFinishedTitle, i.job != null ? l.notifJobFinishedBody(job) : l.notifOpenBody, FmwIcons.check);
-    case AlertType.ratingRevealed ||
-        AlertType.disputeOpened ||
-        AlertType.applicationsPaused ||
+    case AlertType.paidPrompt:
+      return t(
+        i.place == null ? l.notifPaidAskTitleNoPlace : l.notifPaidAskTitle(_cut(i.place!, 17)),
+        i.job != null ? l.notifPaidAskBody(job) : l.notifOpenBody,
+        FmwIcons.rupee,
+      );
+    case AlertType.paidReminder:
+      return a.kind == 'repeat'
+          ? t(l.notifPaidRepeatTitle, i.job != null ? l.notifPaidRepeatBody(job) : l.notifOpenBody, FmwIcons.rupee)
+          : t(l.notifPaidReminderTitle, i.job != null ? l.notifPaidAskBody(job) : l.notifOpenBody, FmwIcons.rupee);
+    case AlertType.ratePrompt:
+      final until = DateTime.tryParse(a.str('rate_until') ?? '');
+      final title = a.space == AlertSpace.employer
+          ? l.notifRateAskTitleEmployer
+          : (i.place == null ? l.notifRateAskTitleNoPlace : l.notifRateAskTitle(place));
+      return t(title, i.job != null && until != null ? l.notifRateAskBody(job, FmwFormat.date(FmwFormat.ist(until))) : l.notifOpenBody, FmwIcons.star);
+    case AlertType.ratingRevealed:
+      return t(l.notifRatingInTitle, l.notifRatingInBody, FmwIcons.star);
+    case AlertType.disputeOpened:
+      return t(l.notifDisputeOpenedTitle, i.job != null ? l.notifDisputeOpenedBody(job) : l.notifOpenBody, FmwIcons.info);
+    case AlertType.disputeResolved:
+      return a.kind == 'upheld'
+          ? t(l.notifDisputeUpheldTitle, i.job != null ? l.notifDisputeUpheldBody(job) : l.notifOpenBody, FmwIcons.check)
+          : t(l.notifDisputeRejectedTitle, i.job != null ? l.notifDisputeRejectedBody(job) : l.notifOpenBody, FmwIcons.info);
+    case AlertType.applicationsPaused ||
         AlertType.savedSearchMatch ||
         AlertType.jobEdited ||
         AlertType.jobEditReconfirm ||

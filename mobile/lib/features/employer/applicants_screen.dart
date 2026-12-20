@@ -32,6 +32,7 @@ import '../../widgets/visible_refresh.dart';
 import '../seeker/apply_sheet.dart' show noteLabel;
 import '../seeker/feed/feed_parts.dart' show StatusBlock;
 import '../work/contact_buttons.dart';
+import '../ratings/rating_sheet.dart';
 import '../work/work_common.dart';
 import 'remove_sheet.dart';
 
@@ -222,6 +223,22 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
     if (!mounted) return;
     setState(() => _reminding.remove(r.applicationId));
     showFmwSnackOn(messenger, message);
+  }
+
+  Future<void> _rate(ApplicantRow r, ApplicantJob job) async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await showRatingSheet(
+      context,
+      applicationId: r.applicationId,
+      subject: r.displayName,
+      jobLine: l.paidJobLine(job.title, whenShort(job.startAt)),
+      until: r.rateUntil!,
+      forWorker: false,
+    );
+    if (result == null) return;
+    unawaited(_controller.refresh(own: true));
+    if (result == RatingResult.sent) showFmwSnackOn(messenger, l.rateSent(whenDated(r.rateUntil!)));
   }
 
   Future<void> _swap(ApplicantRow worker, ApplicantRow backup) async {
@@ -585,6 +602,11 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
           ),
           const SizedBox(height: FmwSpacing.s2),
         ],
+        if (r.status == AppStatus.attended && r.canRate && r.rateUntil != null) ...[
+          FmwButton(label: l.rateRowRate, kind: FmwButtonKind.secondary, onPressed: () => _rate(r, job)),
+          const SizedBox(height: FmwSpacing.s2),
+        ] else if (r.status == AppStatus.attended && r.rated)
+          Text(l.rateRowDone, style: FmwType.body),
         // Any booked worker who has not said yes; the server refuses (INVALID_STATE) while the question is not sent yet.
         if (!r.saidYes && r.status == AppStatus.accepted) ...[
           _remindButton(l, r),

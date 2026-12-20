@@ -63,6 +63,23 @@ String doneLine(AppLocalizations l, MyApplication a) => switch (a.outcome) {
   _ => l.stubDoneAuto,
 };
 
+/// Slice 6: the small answer and rating lines on a Done card (a tap opens K09).
+List<String> doneExtras(AppLocalizations l, MyApplication a) {
+  if (a.outcome == AttendanceOutcome.noShow) {
+    return [if (a.disputeState == DisputeState.open) l.disputeSent];
+  }
+  if (a.outcome != AttendanceOutcome.attended) return const [];
+  return [
+    switch (a.paidState) {
+      PaidState.none => l.doneAskPaid,
+      PaidState.yes => l.doneSaidPaid,
+      PaidState.notYet => l.doneSaidNotYet,
+      null => null,
+    }?? '',
+    if (a.canRate) l.doneNotRated else if (a.rated) l.doneRated,
+  ].where((s) => s.isNotEmpty).toList();
+}
+
 /// The stub lines under the ticket notch.
 List<String> stubLines(AppLocalizations l, MyApplication a, DateTime now, OwnClose? own) {
   switch (a.bucket) {
@@ -81,7 +98,7 @@ List<String> stubLines(AppLocalizations l, MyApplication a, DateTime now, OwnClo
       final n = a.standbyPosition ?? 1;
       return [n <= 1 ? l.stubStandbyFirst : l.stubStandbyN(n)];
     case MyBucket.done:
-      return [doneLine(l, a)];
+      return [doneLine(l, a), ...doneExtras(l, a)];
     case MyBucket.closed:
       final rescue = rescueText(l, a, now);
       return [closedLine(l, a, own), ?rescue];
@@ -218,6 +235,8 @@ class BookingCard extends StatelessWidget {
                               duration: reduce ? Duration.zero : FmwMotion.sheet,
                               child: StatusPill(key: ValueKey(pill.status), status: pill.status, label: pill.label),
                             ),
+                            if (app.bucket == MyBucket.done && app.disputeState == DisputeState.open)
+                              StatusPill(status: PillStatus.waiting, label: l.underReviewShort),
                             if (updated)
                               Row(
                                 mainAxisSize: MainAxisSize.min,

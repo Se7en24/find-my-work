@@ -3153,15 +3153,6 @@
       }
     }
   },
-  "notifJobFinishedTitle": "Job finished",
-  "notifJobFinishedBody": "{job}. Tap to see the job.",
-  "@notifJobFinishedBody": {
-    "placeholders": {
-      "job": {
-        "type": "String"
-      }
-    }
-  },
   "notifApplicantTitle": "New applicant",
   "notifApplicantsTitle": "{n} new applicants",
   "@notifApplicantsTitle": {
@@ -3500,6 +3491,316 @@
   "@notifRemindBody": {
     "placeholders": {
       "job": {
+        "type": "String"
+      }
+    }
+  },
+  "paidTitle": "Did {place} pay you?",
+  "@paidTitle": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "paidJobLine": "{job}, {when}.",
+  "@paidJobLine": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "paidNote": "We keep a note of your answer. We do not check payments.",
+  "paidYes": "Yes, I was paid",
+  "paidNotYet": "Not yet",
+  "paidAnsweredYes": "You said you were paid. Thank you.",
+  "paidAnsweredNotYet": "You said not yet.",
+  "paidYesNow": "I was paid now",
+  "paidNotYetTitle": "Not paid yet?",
+  "paidNotYetOpen": "Ask {place} for your pay. You can call them until {when}.",
+  "@paidNotYetOpen": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "paidNotYetClosedSoon": "The call window has closed. A way to report this is coming.",
+  "paidNotYetClose": "Close",
+  "paidError": "We could not send your answer. Try again.",
+  "paidSaved": "Answer saved.",
+  "noInternetSend": "No internet. Connect to send.",
+  "doneAskPaid": "Answer: were you paid?",
+  "doneSaidPaid": "You said you were paid.",
+  "doneSaidNotYet": "You said not yet.",
+  "doneNotRated": "Not rated yet.",
+  "doneRated": "You rated this job.",
+  "rateCardTitle": "Rate {place}",
+  "@rateCardTitle": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "rateCardCloses": "Rating closes {when}.",
+  "@rateCardCloses": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "rateOpen": "Rate",
+  "rateCardDone": "You rated {place}. It stays private until they rate you, or {when}.",
+  "@rateCardDone": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "rateCardClosed": "Rating closed.",
+  "rateTitle": "Rate {name}",
+  "@rateTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rateWord1": "Poor",
+  "rateWord2": "Fair",
+  "rateWord3": "Okay",
+  "rateWord4": "Good",
+  "rateWord5": "Great",
+  "rateValue": "{n} of 5, {word}",
+  "@rateValue": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "rateStarsLabel": "Rating",
+  "rateTagsTitle": "Tag (optional, pick one)",
+  "tagPay": "On-time pay",
+  "tagRespect": "Respectful",
+  "tagClear": "Clear instructions",
+  "tagSafe": "Safe place",
+  "tagOnTime": "On time",
+  "tagHardWorking": "Hard-working",
+  "tagPolite": "Polite",
+  "tagSkilled": "Skilled",
+  "ratePrivate": "Your rating is private until {name} has rated you, or until {when}.",
+  "@ratePrivate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "rateFinal": "You cannot change it after you send it.",
+  "rateSend": "Send rating",
+  "rateNotNow": "Not now",
+  "rateChoose": "Choose a rating first",
+  "rateSent": "Rating sent. It stays private until {when} or until they rate you.",
+  "@rateSent": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "rateClosed": "The time to rate has passed.",
+  "rateAlready": "You already rated this job.",
+  "rateNotAvailable": "This job cannot be rated.",
+  "rateError": "We could not send your rating. Try again.",
+  "rateProgress": "{n} of {total}",
+  "@rateProgress": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "rateWorkersTitle": "Rate your workers",
+  "rateRowRate": "Rate",
+  "rateRowDone": "You rated this worker.",
+  "rateRowClosed": "Rating closed.",
+  "paidConfirmedLine": "Paid confirmed {n} of {total}",
+  "@paidConfirmedLine": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "paidConfirmedInfoTitle": "What is this?",
+  "paidConfirmedInfo": "Workers tell us when you paid them. We keep a note of their answers. We do not check payments. Workers who have not answered are not counted.",
+  "paidEmployerHint": "Have you paid everyone? Pay directly, as agreed.",
+  "paidConfirmedInfoOpen": "What does Paid confirmed mean?",
+  "disputeOpen": "I was there. Dispute this.",
+  "disputeTitle": "Dispute this mark",
+  "disputeBody": "If the employer marked you as not there by mistake, tell us. We will look at it. Until then it does not affect your reliability.",
+  "disputeReasonThere": "I was there on time",
+  "disputeReasonSent": "The employer sent me away",
+  "disputeReasonWrong": "Wrong person marked",
+  "disputeReasonOther": "Something else",
+  "disputeSend": "Send dispute",
+  "disputeCancel": "Go back",
+  "disputeOnce": "You can only dispute once.",
+  "disputeSent": "We are looking at this. This mark does not affect your reliability while we look.",
+  "disputeRejected": "We reviewed this. The mark stands.",
+  "disputeError": "We could not send this. Try again.",
+  "disputeClosed": "The time to dispute has passed.",
+  "disputeTooMany": "You already have 2 disputes waiting for a decision.",
+  "disputeEmployerNote": "A worker has asked us to look at an attendance mark. You can still change it until {when}.",
+  "@disputeEmployerNote": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "meRatings": "Your ratings",
+  "ratingsTitle": "Your ratings",
+  "ratingsSummary": "{avg} from {count, plural, one{1 rating} other{{count} ratings}}",
+  "@ratingsSummary": {
+    "placeholders": {
+      "avg": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingsNone": "No ratings yet.",
+  "ratingsPrivacy": "You see only the stars, the tag and the month. Never who rated or which job.",
+  "ratingsStars": "{n} of 5",
+  "@ratingsStars": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingsError": "We could not load your ratings. Try again.",
+  "notifPaidAskTitle": "Did {place} pay you?",
+  "@notifPaidAskTitle": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "notifPaidAskTitleNoPlace": "Did they pay you?",
+  "notifPaidAskBody": "{job}. Tap to answer.",
+  "@notifPaidAskBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifPaidReminderTitle": "Were you paid?",
+  "notifPaidRepeatTitle": "Have you been paid yet?",
+  "notifPaidRepeatBody": "{job}. Tap to update your answer.",
+  "@notifPaidRepeatBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifRateAskTitle": "Rate {place}",
+  "@notifRateAskTitle": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "notifRateAskTitleNoPlace": "Rate the job",
+  "notifRateAskTitleEmployer": "Rate your workers",
+  "notifRateAskBody": "{job}. Rating closes {date}.",
+  "@notifRateAskBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "notifRatingInTitle": "You have a new rating",
+  "notifRatingInBody": "Tap to see your rating.",
+  "notifDisputeOpenedTitle": "A mark was questioned",
+  "notifDisputeOpenedBody": "{job}. You can change attendance for now. Tap to open.",
+  "@notifDisputeOpenedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifDisputeUpheldTitle": "Your dispute was accepted",
+  "notifDisputeUpheldBody": "{job}. You are marked as present.",
+  "@notifDisputeUpheldBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifDisputeRejectedTitle": "We reviewed your dispute",
+  "notifDisputeRejectedBody": "{job}. The mark stands. Tap for details.",
+  "@notifDisputeRejectedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingSummarySpoken": "Rating {avg} from {count, plural, one{1 rating} other{{count} ratings}}",
+  "@ratingSummarySpoken": {
+    "placeholders": {
+      "avg": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rateCardDoneNoDate": "You rated {place}.",
+  "@rateCardDoneNoDate": {
+    "placeholders": {
+      "place": {
         "type": "String"
       }
     }

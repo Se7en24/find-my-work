@@ -23,6 +23,7 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/status_banner.dart';
 import '../../widgets/visible_refresh.dart';
 import '../work/work_common.dart';
+import '../ratings/employer_section.dart';
 import 'cancel_job_sheet.dart';
 import 'post/post_logic.dart';
 import 'post/post_widgets.dart';
@@ -250,6 +251,7 @@ class PostDetailScreen extends ConsumerWidget {
             kind: FmwButtonKind.secondary,
             onPressed: () => context.push(Routes.attendancePath(p.id)),
           ),
+          EmployerCompletedSection(jobId: p.id, jobTitle: p.title, startAt: p.startAt, header: header),
         ];
       case PostMoment.autoClosed:
         return [line(l.e07AutoClosed)];

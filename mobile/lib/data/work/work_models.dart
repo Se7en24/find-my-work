@@ -242,7 +242,27 @@ class MyApplication {
     this.closedReason,
     this.wasBooked = false,
     this.flagAt,
+    this.paidState,
+    this.rated = false,
+    this.canRate = false,
+    this.rateUntil,
+    this.disputeState,
+    this.canDispute = false,
   });
+
+  /// Slice 6: the worker's own paid answer (null unless the slot was Came and completed).
+  final PaidState? paidState;
+
+  /// The worker already rated the employer for this slot.
+  final bool rated;
+  final bool canRate;
+
+  /// When rating closes (server time).
+  final DateTime? rateUntil;
+
+  /// Null, or the state of the worker's dispute of a No-show.
+  final DisputeState? disputeState;
+  final bool canDispute;
 
   /// When the "No reply" flag is due; null once the worker said Yes or was flagged.
   final DateTime? flagAt;
@@ -348,8 +368,61 @@ class MyApplication {
       closedReason: ClosedReason.parse(j['closed_reason']),
       wasBooked: j['was_booked'] == true,
       flagAt: _time(j['flag_at']),
+      paidState: PaidState.parse(j['paid_state']),
+      rated: j['rated'] == true,
+      canRate: j['can_rate'] == true,
+      rateUntil: _time(j['rate_until']),
+      disputeState: DisputeState.parse(j['dispute_state']),
+      canDispute: j['can_dispute'] == true,
     );
   }
+
+  /// Same row with the slice 6 answers of a call replaced (the fake server and optimistic screens use it).
+  MyApplication withSlice6({PaidState? paidState, bool? rated, bool? canRate, DisputeState? disputeState, bool? canDispute}) =>
+      MyApplication(
+        id: id,
+        jobId: jobId,
+        bucket: bucket,
+        status: status,
+        title: title,
+        categorySlug: categorySlug,
+        payType: payType,
+        payInr: payInr,
+        startAt: startAt,
+        endAt: endAt,
+        employerName: employerName,
+        appliedAt: appliedAt,
+        decidedAt: decidedAt,
+        jobStatus: jobStatus,
+        underReview: underReview,
+        approximate: approximate,
+        areaName: areaName,
+        standbyPosition: standbyPosition,
+        movedUp: movedUp,
+        canConfirm: canConfirm,
+        confirmedAt: confirmedAt,
+        cancelAction: cancelAction,
+        contactAllowed: contactAllowed,
+        contactExpiresAt: contactExpiresAt,
+        notes: notes,
+        awaitingCompletion: awaitingCompletion,
+        outcome: outcome,
+        completedAt: completedAt,
+        closedAutomatically: closedAutomatically,
+        compensationId: compensationId,
+        compensationStatus: compensationStatus,
+        compensationInr: compensationInr,
+        rescueDay: rescueDay,
+        closedReason: closedReason,
+        wasBooked: wasBooked,
+        flagAt: flagAt,
+        paidState: paidState ?? this.paidState,
+        rated: rated ?? this.rated,
+        canRate: canRate ?? this.canRate,
+        rateUntil: rateUntil,
+        disputeState: disputeState ?? this.disputeState,
+        canDispute: canDispute ?? this.canDispute,
+      );
 
   /// The saved copy: the same allow-list, nothing more.
   Map<String, dynamic> toCacheJson() => {
@@ -470,7 +543,19 @@ class ApplicantRow {
     this.attendance,
     this.attendanceMarkedAt,
     this.canCorrectUntil,
+    this.rated = false,
+    this.canRate = false,
+    this.rateUntil,
+    this.disputed = false,
   });
+
+  /// Slice 6: the employer rated this worker; may still rate; until when (server time).
+  final bool rated;
+  final bool canRate;
+  final DateTime? rateUntil;
+
+  /// A worker questioned the mark, and the 48 hour correction window is still open.
+  final bool disputed;
 
   final String applicationId;
   final AppStatus status;
@@ -528,6 +613,10 @@ class ApplicantRow {
       },
       attendanceMarkedAt: _time(j['attendance_marked_at']),
       canCorrectUntil: _time(j['can_correct_until']),
+      rated: j['rated'] == true,
+      canRate: j['can_rate'] == true,
+      rateUntil: _time(j['rate_until']),
+      disputed: j['disputed'] == true,
     );
   }
 }
@@ -550,7 +639,11 @@ class ApplicantJob {
     this.autoClosed = false,
     this.canComplete = false,
     this.autoCompleteAt,
+    this.paidConfirmed,
   });
+
+  /// "Paid confirmed x of y" for a marked-complete job (null otherwise). Never who answered.
+  final ({int confirmed, int total})? paidConfirmed;
 
   final String jobId;
   final String title;
@@ -590,6 +683,13 @@ class ApplicantJob {
       autoClosed: j['auto_closed'] == true,
       canComplete: j['can_complete'] == true,
       autoCompleteAt: _time(j['auto_complete_at']),
+      paidConfirmed: switch (j['paid_confirmed']) {
+        final Map m when m['total'] is num && m['confirmed'] is num => (
+          confirmed: (m['confirmed'] as num).toInt(),
+          total: (m['total'] as num).toInt(),
+        ),
+        _ => null,
+      },
     );
   }
 }
@@ -1092,4 +1192,115 @@ class AttendanceEntry {
   final bool attended;
 
   Map<String, dynamic> toJson() => {'application_id': applicationId, 'attended': attended};
+}
+
+// ---------------------------------------------------------------------------
+// Slice 6 round 1: the paid note, ratings, disputes
+// ---------------------------------------------------------------------------
+
+/// The worker's own answer to "Did {place} pay you?". [none] is unanswered.
+enum PaidState {
+  none,
+  yes,
+  notYet;
+
+  static PaidState? parse(Object? s) => switch (s) {
+    'none' => none,
+    'yes' => yes,
+    'not_yet' => notYet,
+    _ => null,
+  };
+}
+
+/// The state of a worker's dispute of a No-show mark.
+enum DisputeState {
+  open,
+  upheld,
+  rejected,
+  corrected;
+
+  static DisputeState? parse(Object? s) => switch (s) {
+    'open' => open,
+    'upheld' => upheld,
+    'rejected' => rejected,
+    'corrected' => corrected,
+    _ => null,
+  };
+}
+
+/// The fixed reasons of a dispute (no free text exists).
+enum DisputeReason {
+  there('there'),
+  sentAway('sent_away'),
+  wrongPerson('wrong_person'),
+  other('other');
+
+  const DisputeReason(this.wire);
+  final String wire;
+}
+
+/// One slot the caller can still rate (`pending_ratings`).
+@immutable
+class PendingRating {
+  const PendingRating({required this.applicationId, required this.jobId, required this.workerSide, required this.partner, required this.jobTitle, required this.startAt, required this.rateUntil});
+  final String applicationId;
+  final String jobId;
+
+  /// The caller rates as the worker (the partner is the employer label), else as the employer.
+  final bool workerSide;
+  final String partner;
+  final String jobTitle;
+  final DateTime startAt;
+  final DateTime rateUntil;
+
+  static PendingRating? fromJson(Object? raw) {
+    final j = _map(raw);
+    final app = j['application_id'];
+    final job = j['job_id'];
+    final start = _time(j['start_at']);
+    final until = _time(j['rate_until']);
+    if (app is! String || job is! String || start == null || until == null) return null;
+    return PendingRating(
+      applicationId: app,
+      jobId: job,
+      workerSide: j['role'] == 'worker',
+      partner: (j['partner_label'] as String?) ?? '',
+      jobTitle: (j['job_title'] as String?) ?? '',
+      startAt: start,
+      rateUntil: until,
+    );
+  }
+}
+
+/// One rating the caller received: stars, a tag word and the month. Never who or which job.
+@immutable
+class ReceivedRating {
+  const ReceivedRating({required this.stars, this.tag, this.month});
+  final int stars;
+  final String? tag;
+
+  /// `YYYY-MM`.
+  final String? month;
+}
+
+/// `get_ratings`: the visible ratings the caller received.
+@immutable
+class RatingsView {
+  const RatingsView({this.count = 0, this.avg, this.items = const []});
+  final int count;
+  final double? avg;
+  final List<ReceivedRating> items;
+
+  static RatingsView? fromJson(Object? raw) {
+    if (raw is! Map || raw['ok'] != true || raw['items'] is! List) return null;
+    return RatingsView(
+      count: _int(raw['count']) ?? 0,
+      avg: (raw['avg'] as num?)?.toDouble(),
+      items: [
+        for (final r in raw['items'] as List)
+          if (r is Map && r['stars'] is num)
+            ReceivedRating(stars: (r['stars'] as num).toInt(), tag: r['tag'] as String?, month: r['month'] as String?),
+      ],
+    );
+  }
 }

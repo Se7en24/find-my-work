@@ -43,6 +43,10 @@ AlertTarget alertTarget(AlertEntry a, {String? Function(String recordId)? record
         return job != null ? AlertTarget(Routes.postDetailPath(job), jobId: job) : const AlertTarget(Routes.posts, tab: true);
       case AlertType.compensationReceived || AlertType.compensationReminder:
         return const AlertTarget(Routes.owed);
+      case AlertType.ratePrompt || AlertType.ratingRevealed:
+        return job != null ? AlertTarget(Routes.postDetailPath(job), jobId: job) : const AlertTarget(Routes.posts, tab: true);
+      case AlertType.disputeOpened:
+        return job != null ? AlertTarget(Routes.attendancePath(job), jobId: job) : const AlertTarget(Routes.posts, tab: true);
       default:
         // Approval results, hiring paused or open again: My Posts, where the status card is on top.
         return const AlertTarget(Routes.posts, tab: true);

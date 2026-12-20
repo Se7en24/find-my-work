@@ -21,6 +21,24 @@ abstract interface class WorkApi {
   /// `remind_worker` (the employer's Remind). Answers when the next one is allowed.
   Future<DateTime?> remind(String applicationId);
 
+  /// `confirm_paid` ("Yes, I was paid"; final).
+  Future<void> confirmPaid(String applicationId);
+
+  /// `paid_not_yet`: answers the state now held (a Yes is never downgraded).
+  Future<PaidState> paidNotYet(String applicationId);
+
+  /// `submit_rating`: 1 to 5 stars and at most one positive tag slug (4 and 5 stars only). Never queued.
+  Future<void> submitRating(String applicationId, int stars, {String? tag});
+
+  /// `pending_ratings`: the slots the caller can still rate.
+  Future<List<PendingRating>> pendingRatings();
+
+  /// `get_ratings`: what the caller received, as the worker (`worker`) or the employer (`employer`).
+  Future<RatingsView> ratings(String role);
+
+  /// `dispute_attendance`: once per slot, a fixed reason code or none.
+  Future<void> disputeAttendance(String applicationId, DisputeReason? reason);
+
   /// `get_contact`. Call ONLY from a Call or WhatsApp tap: each call writes an audit row.
   Future<Contact> contact(String applicationId);
 

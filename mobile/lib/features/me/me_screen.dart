@@ -169,6 +169,8 @@ class MeScreen extends ConsumerWidget {
                   ),
                   const _Rule(),
                 ],
+                _Row(icon: FmwIcons.star, title: l.meRatings, onTap: () => context.push(Routes.myRatings)),
+                const _Rule(),
                 _Row(icon: FmwIcons.me, title: l.meProfile, onTap: later),
                 const _Rule(),
                 _Row(icon: FmwIcons.safety, title: l.meSafety, onTap: later),

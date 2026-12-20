@@ -4061,14 +4061,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notifJobFinishedTitle => 'Job finished';
-
-  @override
-  String notifJobFinishedBody(String job) {
-    return '$job. Tap to see the job.';
-  }
-
-  @override
   String get notifApplicantTitle => 'New applicant';
 
   @override
@@ -4519,5 +4511,374 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String notifRemindBody(String job) {
     return 'Tap to say you are coming to $job.';
+  }
+
+  @override
+  String paidTitle(String place) {
+    return 'Did $place pay you?';
+  }
+
+  @override
+  String paidJobLine(String job, String when) {
+    return '$job, $when.';
+  }
+
+  @override
+  String get paidNote => 'We keep a note of your answer. We do not check payments.';
+
+  @override
+  String get paidYes => 'Yes, I was paid';
+
+  @override
+  String get paidNotYet => 'Not yet';
+
+  @override
+  String get paidAnsweredYes => 'You said you were paid. Thank you.';
+
+  @override
+  String get paidAnsweredNotYet => 'You said not yet.';
+
+  @override
+  String get paidYesNow => 'I was paid now';
+
+  @override
+  String get paidNotYetTitle => 'Not paid yet?';
+
+  @override
+  String paidNotYetOpen(String place, String when) {
+    return 'Ask $place for your pay. You can call them until $when.';
+  }
+
+  @override
+  String get paidNotYetClosedSoon => 'The call window has closed. A way to report this is coming.';
+
+  @override
+  String get paidNotYetClose => 'Close';
+
+  @override
+  String get paidError => 'We could not send your answer. Try again.';
+
+  @override
+  String get paidSaved => 'Answer saved.';
+
+  @override
+  String get noInternetSend => 'No internet. Connect to send.';
+
+  @override
+  String get doneAskPaid => 'Answer: were you paid?';
+
+  @override
+  String get doneSaidPaid => 'You said you were paid.';
+
+  @override
+  String get doneSaidNotYet => 'You said not yet.';
+
+  @override
+  String get doneNotRated => 'Not rated yet.';
+
+  @override
+  String get doneRated => 'You rated this job.';
+
+  @override
+  String rateCardTitle(String place) {
+    return 'Rate $place';
+  }
+
+  @override
+  String rateCardCloses(String when) {
+    return 'Rating closes $when.';
+  }
+
+  @override
+  String get rateOpen => 'Rate';
+
+  @override
+  String rateCardDone(String place, String when) {
+    return 'You rated $place. It stays private until they rate you, or $when.';
+  }
+
+  @override
+  String get rateCardClosed => 'Rating closed.';
+
+  @override
+  String rateTitle(String name) {
+    return 'Rate $name';
+  }
+
+  @override
+  String get rateWord1 => 'Poor';
+
+  @override
+  String get rateWord2 => 'Fair';
+
+  @override
+  String get rateWord3 => 'Okay';
+
+  @override
+  String get rateWord4 => 'Good';
+
+  @override
+  String get rateWord5 => 'Great';
+
+  @override
+  String rateValue(int n, String word) {
+    return '$n of 5, $word';
+  }
+
+  @override
+  String get rateStarsLabel => 'Rating';
+
+  @override
+  String get rateTagsTitle => 'Tag (optional, pick one)';
+
+  @override
+  String get tagPay => 'On-time pay';
+
+  @override
+  String get tagRespect => 'Respectful';
+
+  @override
+  String get tagClear => 'Clear instructions';
+
+  @override
+  String get tagSafe => 'Safe place';
+
+  @override
+  String get tagOnTime => 'On time';
+
+  @override
+  String get tagHardWorking => 'Hard-working';
+
+  @override
+  String get tagPolite => 'Polite';
+
+  @override
+  String get tagSkilled => 'Skilled';
+
+  @override
+  String ratePrivate(String name, String when) {
+    return 'Your rating is private until $name has rated you, or until $when.';
+  }
+
+  @override
+  String get rateFinal => 'You cannot change it after you send it.';
+
+  @override
+  String get rateSend => 'Send rating';
+
+  @override
+  String get rateNotNow => 'Not now';
+
+  @override
+  String get rateChoose => 'Choose a rating first';
+
+  @override
+  String rateSent(String when) {
+    return 'Rating sent. It stays private until $when or until they rate you.';
+  }
+
+  @override
+  String get rateClosed => 'The time to rate has passed.';
+
+  @override
+  String get rateAlready => 'You already rated this job.';
+
+  @override
+  String get rateNotAvailable => 'This job cannot be rated.';
+
+  @override
+  String get rateError => 'We could not send your rating. Try again.';
+
+  @override
+  String rateProgress(int n, int total) {
+    return '$n of $total';
+  }
+
+  @override
+  String get rateWorkersTitle => 'Rate your workers';
+
+  @override
+  String get rateRowRate => 'Rate';
+
+  @override
+  String get rateRowDone => 'You rated this worker.';
+
+  @override
+  String get rateRowClosed => 'Rating closed.';
+
+  @override
+  String paidConfirmedLine(int n, int total) {
+    return 'Paid confirmed $n of $total';
+  }
+
+  @override
+  String get paidConfirmedInfoTitle => 'What is this?';
+
+  @override
+  String get paidConfirmedInfo =>
+      'Workers tell us when you paid them. We keep a note of their answers. We do not check payments. Workers who have not answered are not counted.';
+
+  @override
+  String get paidEmployerHint => 'Have you paid everyone? Pay directly, as agreed.';
+
+  @override
+  String get paidConfirmedInfoOpen => 'What does Paid confirmed mean?';
+
+  @override
+  String get disputeOpen => 'I was there. Dispute this.';
+
+  @override
+  String get disputeTitle => 'Dispute this mark';
+
+  @override
+  String get disputeBody =>
+      'If the employer marked you as not there by mistake, tell us. We will look at it. Until then it does not affect your reliability.';
+
+  @override
+  String get disputeReasonThere => 'I was there on time';
+
+  @override
+  String get disputeReasonSent => 'The employer sent me away';
+
+  @override
+  String get disputeReasonWrong => 'Wrong person marked';
+
+  @override
+  String get disputeReasonOther => 'Something else';
+
+  @override
+  String get disputeSend => 'Send dispute';
+
+  @override
+  String get disputeCancel => 'Go back';
+
+  @override
+  String get disputeOnce => 'You can only dispute once.';
+
+  @override
+  String get disputeSent => 'We are looking at this. This mark does not affect your reliability while we look.';
+
+  @override
+  String get disputeRejected => 'We reviewed this. The mark stands.';
+
+  @override
+  String get disputeError => 'We could not send this. Try again.';
+
+  @override
+  String get disputeClosed => 'The time to dispute has passed.';
+
+  @override
+  String get disputeTooMany => 'You already have 2 disputes waiting for a decision.';
+
+  @override
+  String disputeEmployerNote(String when) {
+    return 'A worker has asked us to look at an attendance mark. You can still change it until $when.';
+  }
+
+  @override
+  String get meRatings => 'Your ratings';
+
+  @override
+  String get ratingsTitle => 'Your ratings';
+
+  @override
+  String ratingsSummary(String avg, int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count ratings', one: '1 rating');
+    return '$avg from $_temp0';
+  }
+
+  @override
+  String get ratingsNone => 'No ratings yet.';
+
+  @override
+  String get ratingsPrivacy => 'You see only the stars, the tag and the month. Never who rated or which job.';
+
+  @override
+  String ratingsStars(int n) {
+    return '$n of 5';
+  }
+
+  @override
+  String get ratingsError => 'We could not load your ratings. Try again.';
+
+  @override
+  String notifPaidAskTitle(String place) {
+    return 'Did $place pay you?';
+  }
+
+  @override
+  String get notifPaidAskTitleNoPlace => 'Did they pay you?';
+
+  @override
+  String notifPaidAskBody(String job) {
+    return '$job. Tap to answer.';
+  }
+
+  @override
+  String get notifPaidReminderTitle => 'Were you paid?';
+
+  @override
+  String get notifPaidRepeatTitle => 'Have you been paid yet?';
+
+  @override
+  String notifPaidRepeatBody(String job) {
+    return '$job. Tap to update your answer.';
+  }
+
+  @override
+  String notifRateAskTitle(String place) {
+    return 'Rate $place';
+  }
+
+  @override
+  String get notifRateAskTitleNoPlace => 'Rate the job';
+
+  @override
+  String get notifRateAskTitleEmployer => 'Rate your workers';
+
+  @override
+  String notifRateAskBody(String job, String date) {
+    return '$job. Rating closes $date.';
+  }
+
+  @override
+  String get notifRatingInTitle => 'You have a new rating';
+
+  @override
+  String get notifRatingInBody => 'Tap to see your rating.';
+
+  @override
+  String get notifDisputeOpenedTitle => 'A mark was questioned';
+
+  @override
+  String notifDisputeOpenedBody(String job) {
+    return '$job. You can change attendance for now. Tap to open.';
+  }
+
+  @override
+  String get notifDisputeUpheldTitle => 'Your dispute was accepted';
+
+  @override
+  String notifDisputeUpheldBody(String job) {
+    return '$job. You are marked as present.';
+  }
+
+  @override
+  String get notifDisputeRejectedTitle => 'We reviewed your dispute';
+
+  @override
+  String notifDisputeRejectedBody(String job) {
+    return '$job. The mark stands. Tap for details.';
+  }
+
+  @override
+  String ratingSummarySpoken(String avg, int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count ratings', one: '1 rating');
+    return 'Rating $avg from $_temp0';
+  }
+
+  @override
+  String rateCardDoneNoDate(String place) {
+    return 'You rated $place.';
   }
 }
