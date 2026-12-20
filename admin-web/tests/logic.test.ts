@@ -15,6 +15,7 @@ import { hoursBefore } from '../src/lib/format.ts';
 import { startChipInfo, matchCodes } from '../src/screens/held.ts';
 import { detailPhrases, filterRows, targetText } from '../src/screens/audit.ts';
 import { amountText } from '../src/screens/compensation.ts';
+import { disputeOutcomeLabel, disputeReasonLabel } from '../src/lib/copy.ts';
 import { dueState } from '../src/screens/employers.ts';
 import { revealPurpose } from '../src/screens/employerReview.ts';
 import { REJECT_REASONS, PAUSE_REASONS, FOLLOW_UP_REASONS, employerSees, reasonLabel, stateLabel, typeLabel } from '../src/lib/copy.ts';
@@ -315,7 +316,7 @@ describe('compensation screen logic (slice 5a)', () => {
     // every insert statement names the action just before the target type
     const inserts = [...sql.matchAll(/insert into app_private\.audit_log\([^;]*;/g)].map((m) => m[0]).join('\n');
     const written = new Set([...inserts.matchAll(/'([a-z_]+)',\s*'(?:job|user|category|cancel_reason|incident|application)'/g)].map((m) => m[1]!));
-    for (const a of ['resolve_cancel_review', 'create_category', 'cancel_job', 'counter_mismatch', 'approve_job', 'verify_employer', 'dispute_attendance', 'view_employer_review', 'approve_employer', 'call_attempt']) expect([...written]).toContain(a);
+    for (const a of ['resolve_cancel_review', 'create_category', 'cancel_job', 'counter_mismatch', 'approve_job', 'verify_employer', 'dispute_attendance', 'view_employer_review', 'approve_employer', 'call_attempt', 'resolve_dispute']) expect([...written]).toContain(a);
     // these two are chosen by a CASE in the insert, so the pattern above cannot see them
     for (const a of ['pause_hiring', 'unpause_hiring']) { expect(sql).toContain(`'${a}'`); expect(AUDIT_ACTIONS[a], a).toBeTruthy(); }
     for (const a of written) expect(AUDIT_ACTIONS[a], a).toBeTruthy();
@@ -378,5 +379,24 @@ describe('employer approval (D30)', () => {
     expect(hashFor('employers', id)).toBe(`#/employers/${id}`);
     expect(parseHash('#/employers')).toEqual({ page: 'employers', id: null });
     expect(parseHash('#/employers/not-an-id').page).toBe('dashboard');
+  });
+});
+
+describe('disputes (slice 6)', () => {
+  it('words reasons and outcomes and never prints an unknown code', () => {
+    expect(['there', 'sent_away', 'wrong_person', 'other'].map(disputeReasonLabel)).toEqual(['I was there', 'The employer sent me away', 'Wrong person marked', 'Another reason']);
+    expect([disputeReasonLabel('x 9876543210'), disputeReasonLabel(null), disputeReasonLabel('constructor')]).toEqual(['Another reason', 'Another reason', 'Another reason']);
+    expect([disputeOutcomeLabel('upheld'), disputeOutcomeLabel('rejected'), disputeOutcomeLabel('corrected_by_employer')]).toEqual(['Upheld: counted as Came', 'Rejected: No-show stands', 'Closed']);
+  });
+  it('words the decision in the audit log by action, not by outcome alone', () => {
+    expect(detailPhrases({ outcome: 'upheld', note_present: true }, 'resolve_dispute')).toEqual(['Note present', 'Decision: counted as Came']);
+    expect(detailPhrases({ outcome: 'rejected' }, 'resolve_dispute')).toEqual(['Decision: No-show stands']);
+    expect(detailPhrases({ outcome: 'upheld' }, 'resolve_cancel_review')).toEqual(['Decision: money is owed']);
+    expect(AUDIT_ACTIONS.resolve_dispute).toBe('Decided dispute');
+    expect(targetText('application', '0b6f2a10-1111-4222-8333-444455556666')).toBe('booking ...6666');
+  });
+  it('routes to the disputes page', () => {
+    expect(parseHash('#/disputes').page).toBe('disputes');
+    expect(hashFor('disputes')).toBe('#/disputes');
   });
 });

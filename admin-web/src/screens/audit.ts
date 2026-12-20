@@ -15,7 +15,7 @@ const PURPOSES: Readonly<Record<string, string>> = { safety_follow_up: T.auditPu
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Turns the details object into short coded phrases. Unknown keys and any non-code value are dropped. */
-export function detailPhrases(d: Record<string, unknown> | null): string[] {
+export function detailPhrases(d: Record<string, unknown> | null, action = ''): string[] {
   if (!d || typeof d !== 'object') return [];
   const out: string[] = [];
   if (typeof d.reason === 'string' && CODE.test(d.reason)) out.push(T.auditDetailReason(reasonLabel(d.reason)));
@@ -24,7 +24,8 @@ export function detailPhrases(d: Record<string, unknown> | null): string[] {
   if (typeof d.created === 'boolean') out.push(T.auditDetailCreated(d.created));
   if (typeof d.active === 'boolean') out.push(T.auditDetailActive(d.active));
   if (d.note_present === true) out.push(T.auditDetailNote);
-  if (d.outcome === 'upheld' || d.outcome === 'waived') out.push(T.auditDetailOutcome(d.outcome === 'upheld'));
+  if (action === 'resolve_dispute') { if (d.outcome === 'upheld' || d.outcome === 'rejected') out.push(T.auditDetailOutcomeDispute(d.outcome === 'upheld')); }
+  else if (d.outcome === 'upheld' || d.outcome === 'waived') out.push(T.auditDetailOutcome(d.outcome === 'upheld'));
   if (d.emergency_claimed === true) out.push(T.auditDetailEmergency);
   if (d.kind === 'new' || d.kind === 'change') out.push(T.auditDetailKind(d.kind === 'change'));
   if (typeof d.state === 'string' && CODE.test(d.state)) out.push(T.auditDetailState(stateLabel(d.state)));
@@ -115,7 +116,7 @@ export function mountAudit(ctx: Ctx, meId: string): () => void {
           el('td', {}, r.actor_kind === 'admin' && r.target_type === 'user' && r.target_id && UUID.test(r.target_id)
             ? el('a', { text: targetText(r.target_type, r.target_id), attrs: { href: hashFor('employers', r.target_id), 'aria-label': T.auditOpenEmployer(shortId(r.target_id)) } })
             : targetText(r.target_type, r.target_id)),
-          el('td', { text: detailPhrases(r.details).join('. ') }));
+          el('td', { text: detailPhrases(r.details, r.action).join('. ') }));
         tr.addEventListener('focus', () => { selected = i; }, true);
         tb.append(tr);
       });

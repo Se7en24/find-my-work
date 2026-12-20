@@ -1,7 +1,12 @@
 # Admin web: status (v1 slice plus the cancel reasons screen)
 
-Re-run: `npm run typecheck`, `npm test` (62 vitest tests), `npm run build`, `npm run test:e2e` (57 Playwright tests, about 16 minutes, needs the local stack and Docker on PATH).
+Re-run: `npm run typecheck`, `npm test` (65 vitest tests), `npm run build`, `npm run test:e2e` (64 Playwright tests, about 17 minutes, needs the local stack and Docker on PATH).
 See `README.md` for run, create-admin, test and security notes.
+
+Added 2026-12-20, disputes (slice 6 round 1, not committed):
+- Disputes page (`#/disputes`): open queue oldest first, "Show decided", dispute detail with the facts the server returns, Uphold and Reject (admin role only, confirm dialog with the effect, fresh code), marking anomalies list (list only), dashboard tile from `open_count` (one extra small list call; `admin_dashboard_counts` is unchanged), audit labels (`resolve_dispute`, target "booking").
+- Screenshots: `docs/screens/admin-disputes/` (`$env:SHOTS_DIR='../docs/screens/admin-disputes'; npx playwright test disputes.spec.ts`).
+- Gaps: the marking anomaly thresholds (10 slots, 40 percent) are not reachable in a browser test, so that list is tested with the documented answer; the note is not shown back anywhere (the server keeps no readable note); no employer drill-down from an anomaly row (no list or search of employers).
 
 Added 2026-12-10, employer approval gate (D30, not committed):
 - "Employers to approve" queue (new, changed, could not reach, not approved), approval page with what changed, call checklist, call tries, approve, not approved,

@@ -276,6 +276,29 @@ export async function resolveCancelReview(incidentId: string, outcome: ReviewOut
   return call<ResolveReviewResult>('admin_resolve_cancel_review', { p_incident_id: incidentId, p_outcome: outcome });
 }
 
+export interface DisputeItem {
+  application_id: string; job_id: string; job_title: string | null; employer_id: string; employer_name: string | null; worker_name: string | null;
+  marked_at: string | null; disputed_at: string; dispute_age_hours: number; reason_code: string | null; status: 'open' | 'resolved'; outcome: string | null;
+  resolved_at: string | null; employer_marked_90d: number; employer_no_shows_90d: number;
+}
+export interface DisputePage { items: DisputeItem[]; nextCursor: string | null; openCount: number }
+export type DisputeOutcome = 'upheld' | 'rejected';
+export interface AnomalyItem { employer_id: string; employer_name: string | null; marked: number; no_shows: number; no_show_share: number; unmarked_jobs: number; window_days: number }
+
+/** Moderator or admin. Open: oldest first. Resolved: newest first. No phone numbers. The cursor is opaque. */
+export async function listDisputes(limit: number, cursor: string | null, status: 'open' | 'resolved'): Promise<DisputePage> {
+  const r = await call<{ items: DisputeItem[]; next_cursor: string | null; open_count: number }>('admin_list_disputes', { p_limit: limit, p_cursor: cursor, p_status: status });
+  return { items: r.items ?? [], nextCursor: r.next_cursor ?? null, openCount: r.open_count ?? 0 };
+}
+/** Admin role only, fresh code, audited. */
+export async function resolveDispute(applicationId: string, outcome: DisputeOutcome, note: string | null): Promise<{ ok: boolean; changed?: boolean }> {
+  return call('admin_resolve_dispute', { p_application_id: applicationId, p_outcome: outcome, p_note: note });
+}
+export async function listMarkingAnomalies(): Promise<AnomalyItem[]> {
+  const r = await call<{ items: AnomalyItem[] }>('admin_list_marking_anomalies');
+  return r.items ?? [];
+}
+
 // ---------- not wired on this site yet (HANDOFF.md); never invented ----------
 export async function getMetrics(): Promise<MetricRow[] | NotAvailable> { return { available: false }; }
 export async function reorderCategories(_slugs: string[]): Promise<NotAvailable> { return { available: false }; }

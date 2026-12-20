@@ -76,6 +76,8 @@ Screenshots: `$env:SHOTS_DIR='<folder>'; npx playwright test screens.spec.ts`.
   worker's number (fresh code, audited, 30 a day) through the same component as the employer reveal (`src/ui/phoneReveal.ts`).
 - Compensation (`#/compensation`, admin role only): `admin_list_compensation_issues` and `admin_resolve_cancel_review` (ADMIN_RUNBOOK section 9). No phone
   number is returned or revealed. A decision cannot be changed, so it is confirmed in a dialog and needs a fresh code.
+- Disputes (`#/disputes`, slice 6): moderators and admins read the open and decided disputes and the marking anomalies list; only the admin role decides
+  (`admin_resolve_dispute`: confirm dialog that states the effect, fresh code, audited with the outcome only). No phone number is returned or shown.
 - Employer approval (D30, `#/employers` and `#/employers/<id>`, admin and moderator): the address and exact pin are shown only on the approval page.
   Every opening is audited and needs a fresh code, so that page is never polled; after an action it is updated from the server's answer. The pin is
   numbers to copy, never a link to a map service. No ID documents. A number is revealed with a purpose (`verify`, `recheck`, or `follow_up` with a reason).

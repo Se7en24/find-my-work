@@ -12,6 +12,7 @@ const TABLE: Array<{ re: RegExp; page: Page }> = [
   { re: /^\/metrics\/?$/, page: 'metrics' },
   { re: /^\/cancel-reasons\/?$/, page: 'cancels' },
   { re: /^\/compensation\/?$/, page: 'compensation' },
+  { re: /^\/disputes\/?$/, page: 'disputes' },
 ];
 
 export function parseHash(hash: string): Route {
@@ -32,6 +33,7 @@ export function hashFor(page: Page, id: string | null = null): string {
     case 'metrics': return '#/metrics';
     case 'cancels': return '#/cancel-reasons';
     case 'compensation': return '#/compensation';
+    case 'disputes': return '#/disputes';
     default: return '#/';
   }
 }
