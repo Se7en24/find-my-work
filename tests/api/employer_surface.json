@@ -16,6 +16,13 @@
     "any cancel tier number of another party, the emergency flag of a worker"
   ],
   "rpcs": {
+    "report_content": { "employer": "scanned", "why": "S7 round 1: quiet {ok:true} for any target; scrubbed note never echoed (tests/api/slice7_safety.test.js)" },
+    "block_user": { "employer": "scanned", "why": "S7 round 1: own block only; answers NOT_FOUND for anyone not shared (tests/api/slice7_safety.test.js)" },
+    "unblock_user": { "employer": "scanned", "why": "S7 round 1: own block only (tests/api/slice7_safety.test.js)" },
+    "list_blocks": { "employer": "scanned", "why": "S7 round 1: own blocked people: name, role, date; no phone (tests/api/slice7_safety.test.js)" },
+    "admin_list_reports": { "employer": "exempt", "why": "S7 round 1: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 290)" },
+    "admin_resolve_report": { "employer": "exempt", "why": "S7 round 1: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 290)" },
+    "admin_user_action": { "employer": "exempt", "why": "S7 round 1: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 290)" },
     "get_my_standing": { "employer": "scanned", "why": "S6 round 2: own step, pause end and explanation codes; no score, no counts (tests/api/slice6_round2.test.js)" },
     "paid_not_yet": { "employer": "scanned", "why": "S6 round 1: own paid answer only; the answer is a state word (tests/api/slice6_round1.test.js)" },
     "pending_ratings": { "employer": "scanned", "why": "S6 round 1: own open rating slots; partner label is the place or first name and initial; bodies scanned (tests/api/slice6_round1.test.js)" },

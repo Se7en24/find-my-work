@@ -394,3 +394,33 @@ select r.user_id, app_private.seeker_step(r.user_id) as step, r.paused_until, r.
   from public.reputation r where r.role = 'seeker' and r.user_id = '<WORKER_ID>';
 ```
 A pause ends by itself on its date; within about 10 minutes the worker gets the "you can apply again" row. "Cancels late" on a job also appears when the employer has had compensation unpaid for more than 7 days (the app says which). Unused standby places give the worker a small credit when the job starts.
+
+## 14. Reports, blocks, ban and suspend (slice 7 round 1, D33)
+
+People report from the app; nobody is told what we decide. A job with 3 reports from people who were confirmed on it is hidden from the feed and takes no new applications (confirmed workers keep everything). At most 2 such holds per employer per week; an established employer (5 or more completed jobs) is never held, he shows on the Founder list. Pause hiring (section 10) is still the gentler first step for an employer; Suspend and Ban stop everything.
+
+**RQ Open reports** (Under 18 first, then oldest; the reporter is never shown)
+```sql
+-- @snippet RQ
+select r.id, r.reason, r.counts_toward_hold as counted, r.created_at, r.target_job_id, r.target_user_id
+  from public.reports r where r.status in ('open', 'reviewing') order by (r.reason = 'underage') desc, r.created_at, r.id;
+```
+**RD Report decision** (moderator or admin, fresh second factor; `dismissed` on a held job's reports lifts the hold when fewer than 3 remain)
+```sql
+-- @snippet RD
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+set local role authenticated;
+select public.admin_resolve_report('<REPORT_ID>', 'dismissed', 'not_a_violation');
+commit;
+```
+**UB Ban, suspend, restore** (admin role, fresh second factor; reason codes `scam, fee_asked, unsafe, under_18, abuse, other`; suspend 1 to 30 days)
+```sql
+-- @snippet UB
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+set local role authenticated;
+select public.admin_user_action('<USER_ID>', 'ban', 'scam');          -- or 'suspend', 'scam', 7 / 'unsuspend' / 'restore'
+commit;
+```
+A ban cancels an employer's open jobs with no penalty to workers and no compensation (workers get "job cancelled" and the same-day rescue line); money is handled by hand from the compensation screen. The phone number is remembered for ever (a keyed hash, not the number). Restore lifts the ban; cancelled jobs stay cancelled.

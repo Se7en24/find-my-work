@@ -197,4 +197,34 @@ async function t8(ctx, rnd) {
   return { v, res, info: '' };
 }
 
-module.exports = { t1, t2, t3, t4, t5, t7, t8, SEEKERS, EMPLOYERS };
+// T9 (slice 7): two reports race to the third and fourth counted report of one job: exactly one hold and one alert, every report stored; an employer blocks a worker while another accept runs -------
+async function t9(ctx, rnd) {
+  const v = [], emp = L.empId(1), seekers = pickSeekers(rnd, 4);
+  await ctx.adm.query('delete from public.blocks where blocker_id = $1', [emp]);
+  const job = await L.createJob(ctx.adm, { employer: emp, needed: 4, backup: 0 });
+  const apps = await L.seedPending(ctx.adm, job, seekers);
+  for (let i = 0; i < 4; i++) { const r = await L.call(ctx.pool.at(i), emp, 'decide_application', [apps[i], 'accept']); if (!r.ok) { v.push('T9 setup: ' + r.msg); return { v, res: [r], info: '' }; } }
+  for (let i = 0; i < 2; i++) { const r = await L.call(ctx.pool.at(i), seekers[i], 'report_content', ['job', job, 'scam', null]); if (!r.ok) v.push('T9 setup report: ' + r.msg); }
+  const res = await L.fireAll([2, 3].map((i) => ({ client: ctx.pool.at(4 + i), uid: seekers[i], fn: 'report_content', args: ['job', job, 'scam', null] })));
+  noRaw(v, res, 'T9');
+  for (const r of res) if (!r.ok) v.push('T9: report failed [' + r.sqlstate + '] ' + r.msg);
+  const j = (await ctx.adm.query('select report_held_at is not null as held, report_ping_at is not null as ping from public.jobs where id = $1', [job])).rows[0];
+  const n = (await ctx.adm.query('select count(*)::int n from public.reports where target_job_id = $1', [job])).rows[0].n;
+  const holds = (await ctx.adm.query("select count(*)::int n from app_private.audit_log where action = 'report_auto_hold' and target_id = $1", [job])).rows[0].n;
+  const notes = (await ctx.adm.query("select count(*)::int n from public.notifications where user_id = $1 and type = 'job_held' and payload ->> 'job_id' = $2", [emp, job])).rows[0].n;
+  if (n !== 4) v.push('T9: ' + n + ' reports stored, expected 4');
+  if (!j.held) v.push('T9: the job was not held');
+  if (holds !== 1 || notes !== 1) v.push('T9: ' + holds + ' hold audit lines and ' + notes + ' alerts, expected one of each');
+  // block against accept on the same pair
+  const job2 = await L.createJob(ctx.adm, { employer: emp, needed: 2, backup: 1 });
+  const apps2 = await L.seedPending(ctx.adm, job2, seekers.slice(0, 3));
+  const res2 = await L.fireAll([{ client: ctx.pool.at(8), uid: emp, fn: 'block_user', args: [seekers[0]] }, { client: ctx.pool.at(9), uid: emp, fn: 'decide_application', args: [apps2[0], 'accept'] },
+                                { client: ctx.pool.at(10), uid: emp, fn: 'decide_application', args: [apps2[1], 'accept'] }]);
+  noRaw(v, res2, 'T9 block');
+  const left = (await ctx.adm.query("select count(*)::int n from public.applications where job_id = $1 and seeker_id = $2 and status in ('accepted','backup','pending')", [job2, seekers[0]])).rows[0].n;
+  if (left !== 0) v.push('T9: the blocked worker still has a live application (' + left + ')');
+  await ctx.adm.query('delete from public.blocks where blocker_id = $1', [emp]);
+  return { v, res: [...res, ...res2], info: '' };
+}
+
+module.exports = { t1, t2, t3, t4, t5, t7, t8, t9, SEEKERS, EMPLOYERS };

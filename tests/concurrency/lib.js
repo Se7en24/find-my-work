@@ -55,6 +55,8 @@ const SIGS = {
   register_device: '$1::text, $2::text, $3::text, $4::boolean',
   submit_rating: '$1::uuid, $2::int, $3::text',
   complete_job: '$1::uuid, $2::jsonb',
+  report_content: '$1::text, $2::uuid, $3::text, $4::text',
+  block_user: '$1::uuid',
 };
 // Prepared call: opens the txn now, returns a function that fires the RPC and commits (so many calls can be barrier-released together).
 async function prepare(client, uid, fn, args) {

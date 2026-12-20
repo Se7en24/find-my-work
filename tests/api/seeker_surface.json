@@ -1,6 +1,13 @@
 {
   "_doc": "Every RPC a signed-in user can execute and every public table a signed-in user can select from. seeker = scanned: covered by a sentinel scan in tests/api/slice3_feed.test.js or tests/api/slice4_apply.test.js; exempt needs a written reason. Both tests FAIL when the database exposes a call or table that is not listed here (add it, and scan it from the slice that builds it). Since slice 4 the table applications is no longer readable by clients (reads go through my_applications and list_applicants). Since slice 5a compensation_records is no longer readable by clients either (reads go through my_compensation).",
   "rpcs": {
+    "report_content": { "seeker": "scanned", "why": "S7 round 1: quiet {ok:true} for any target; scrubbed note never echoed (tests/api/slice7_safety.test.js)" },
+    "block_user": { "seeker": "scanned", "why": "S7 round 1: own block only; answers NOT_FOUND for anyone not shared (tests/api/slice7_safety.test.js)" },
+    "unblock_user": { "seeker": "scanned", "why": "S7 round 1: own block only (tests/api/slice7_safety.test.js)" },
+    "list_blocks": { "seeker": "scanned", "why": "S7 round 1: own blocked people: name, role, date; no phone (tests/api/slice7_safety.test.js)" },
+    "admin_list_reports": { "seeker": "exempt", "why": "S7 round 1: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 290)" },
+    "admin_resolve_report": { "seeker": "exempt", "why": "S7 round 1: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 290)" },
+    "admin_user_action": { "seeker": "exempt", "why": "S7 round 1: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 290)" },
     "get_my_standing": { "seeker": "scanned", "why": "S6 round 2: own step, pause end and explanation codes; no score, no counts (tests/api/slice6_round2.test.js)" },
     "paid_not_yet": { "seeker": "scanned", "why": "S6 round 1: own paid answer only; the answer is a state word (tests/api/slice6_round1.test.js)" },
     "pending_ratings": { "seeker": "scanned", "why": "S6 round 1: own open rating slots; partner label is the place or first name and initial; bodies scanned (tests/api/slice6_round1.test.js)" },
