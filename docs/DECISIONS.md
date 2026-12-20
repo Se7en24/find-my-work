@@ -112,6 +112,14 @@ Plans: docs/handoff/slice5b_backend_gap.md and slice5b_ux.md. Split: 5b-1 = back
 8. Permission asked after a worker's first Apply, after an employer's "Send for checking"; one second chance; generic battery guide once on first confirmed booking (brand steps later). Alerts kept 90 days (existing rule); push delivery details 30 days.
 9. Admin site: only a hint line, a read-only "Last alerts" list, a failed-pushes tile.
 
+## D32: Slice 6 approved at the defaults, two rounds (2026-12-20)
+Plans: docs/handoff/slice6_backend_gap.md and slice6_ux.md. Round 1 = paid record, ratings, dispute plus admin dispute page and resolve action. Round 2 = reliability screens and apply limits (needs a separate go-ahead). Defaults approved:
+1. Paid: workers marked Came on a completed job get "Did {place} pay you?" (Yes / Not yet; we keep a note, we do not check payments). Reminder at +24 h if silent, one repeat 3 days after "Not yet", then stop. Yes cannot be undone; Not yet can become Yes. Employer sees only "Paid confirmed x of y". No paid band shown to workers in the pilot. "I was paid" stays separate from 5a compensation records.
+2. Ratings: 5 stars, one optional positive tag at 4 and 5 stars, 7 days from completion with day 7 accepted (fix existing bug), hidden until both rate or day 7, averages/counts change only at reveal, shown from the first rating (C15 leak accepted; individual ratings shown to the rated person only, month only, no name or job). No rating for No-show or auto-completed. One reminder on day 5.
+3. Disputes: worker may dispute a No-show once per slot within 7 days (fixed reasons); penalty frozen until admin decides; admin dispute page and resolve action in round 1. The employer is told only while the 48 h correction window is open. Upheld dispute or No-show changed to Came opens a fresh 7-day rating window; Came changed to No-show removes the employer's rating of that worker.
+4. Reliability: workers see five named steps (e.g. Good standing, Warning, Limited, Paused until a date), no numbers; employers see only "New" and "Low reliability". "1 active booking" counts Confirmed plus one waiting application, not Standby. "Cancels late" also for unsettled compensation, job detail only, with explanation sheet. Unused backups get the small credit (currently never written). Employer no-show alarm: 10+ marked slots in 90 days and 40%+ no-shows, admin list only.
+5. Alerts: push for the paid question, paid reminder and rate prompt (plain text, no names or amounts); rating-visible, paused, dispute-opened are in-app only. Report buttons hidden until slice 7.
+
 ## D11: Attendance never marked (decided 2026-11-21)
 Remind the employer at job end + 24h and again at +48h. If still unmarked at +72h, the job auto-completes with no reliability effect and no ratings.
 

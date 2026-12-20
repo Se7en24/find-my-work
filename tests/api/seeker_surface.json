@@ -1,6 +1,12 @@
 {
   "_doc": "Every RPC a signed-in user can execute and every public table a signed-in user can select from. seeker = scanned: covered by a sentinel scan in tests/api/slice3_feed.test.js or tests/api/slice4_apply.test.js; exempt needs a written reason. Both tests FAIL when the database exposes a call or table that is not listed here (add it, and scan it from the slice that builds it). Since slice 4 the table applications is no longer readable by clients (reads go through my_applications and list_applicants). Since slice 5a compensation_records is no longer readable by clients either (reads go through my_compensation).",
   "rpcs": {
+    "paid_not_yet": { "seeker": "scanned", "why": "S6 round 1: own paid answer only; the answer is a state word (tests/api/slice6_round1.test.js)" },
+    "pending_ratings": { "seeker": "scanned", "why": "S6 round 1: own open rating slots; partner label is the place or first name and initial; bodies scanned (tests/api/slice6_round1.test.js)" },
+    "get_ratings": { "seeker": "scanned", "why": "S6 round 1: own received ratings: stars, tag, month; no rater, job or id; bodies scanned (tests/api/slice6_round1.test.js)" },
+    "admin_list_disputes": { "seeker": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 270)" },
+    "admin_resolve_dispute": { "seeker": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 270)" },
+    "admin_list_marking_anomalies": { "seeker": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 270)" },
     "hide_rescue": { "seeker": "scanned", "why": "S5b-1 follow-up: own rescue window only; the answer is a yes or no (tests/api/slice5b_push.test.js)" },
     "remind_worker": { "seeker": "scanned", "why": "S5b-1 follow-up: employer only, own job; answer is ok and a time; bodies scanned (tests/api/slice5b_push.test.js)" },
     "delete_notifications": { "seeker": "scanned", "why": "S5b-1: own rows only; counts only (tests/api/slice5b_push.test.js)" },

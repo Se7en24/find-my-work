@@ -309,7 +309,7 @@ select is(pg_temp.sv(format($q$select rating_count::text from public.employer_pr
 select pg_temp.at((select completed_at + interval '7 days 1 minute' from public.jobs where id = pg_temp.g('rj')));
 select is(app_private.fold_visible_ratings() >= 1, true, 'D-9: fold_visible_ratings picks up a rating that became visible by time');
 select app_private.refresh_dirty();
-select is(pg_temp.sv(format($q$select rating_count::text || ':' || rating_avg::text from public.employer_profiles where user_id = %L$q$, pg_temp.g('X'))), '3:4.67', 'D-9: after the fold the storefront shows 3 ratings, average 4.67');
+select is(pg_temp.sv(format($q$select rating_count::text || ':' || rating_avg::text from public.employer_profiles where user_id = %L$q$, pg_temp.g('X'))), '3:4.70', 'D-9: after the fold the storefront shows 3 ratings, average 4.7 (one decimal, D32)');
 select is(pg_temp.sv(format($q$select jobs_completed::text from public.employer_profiles where user_id = %L$q$, pg_temp.g('X'))), '4', 'refresh_employer: jobs_completed counts the 4 completed jobs');
 select is(pg_temp.sv(format($q$select paid_eligible::text from public.reputation where user_id = %L and role = 'employer'$q$, pg_temp.g('X'))), '10', 'refresh_employer: paid_eligible counts attended applications (3+3+3+1)');
 select is(pg_temp.sv($q$select cancels_tier2_180d::text from public.reputation where user_id = '00000000-0000-4000-8000-000000000001' and role = 'employer'$q$), '1', 'refresh_employer: the seed tier-2 cancel is on employer 01 record');

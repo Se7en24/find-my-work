@@ -350,3 +350,35 @@ select id, type, created_at, push_attempts, push_error_code from public.notifica
 **Secrets** (never in git, never in a chat): the cron side reads `push_fn_url` and `push_fn_key` from Vault; the function reads `PUSH_FN_KEY` (the same value), `FCM_SERVICE_ACCOUNT_JSON` (from the Firebase project, created by the founder in slice 5b-2) and gets `SUPABASE_DB_URL` from the platform. Locally the tests start the function with a throw-away key and a pretend FCM server; `FCM_API_BASE` and `FCM_TOKEN_URL` are honoured only when `FMW_ENV=local`.
 
 **Employer approval results** now also create an alert for the employer when you approve (AP), refuse, log a missed call (CA) or pause hiring. Telling them to open the app and pull down is no longer the only way they learn.
+
+## 12. Disputes and marking anomalies (slice 6 round 1, D32)
+
+A worker can dispute a No-show once, up to 7 days after the job was completed. Until you decide, the mark does not count against them. The employer is told in the app only while they can still correct the mark themselves (48 hours); after that you decide.
+
+**DQ Open disputes** (oldest first; worker and place labels only, no phone)
+```sql
+-- @snippet DQ
+select a.id as application_id, j.title, a.dispute_reason, a.disputed_at, a.attendance_marked_at
+  from public.applications a join public.jobs j on j.id = a.job_id
+ where a.disputed_at is not null and a.dispute_resolved_at is null and a.status = 'no_show' order by a.disputed_at, a.id;
+```
+**DR Decide** (needs the admin role and a fresh second factor; `upheld` = the worker was there, `rejected` = the mark stands)
+```sql
+-- @snippet DR
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<ADMIN_ID>', 'role', 'authenticated', 'aal', 'aal2', 'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+set local role authenticated;
+select public.admin_resolve_dispute('<APPLICATION_ID>', 'upheld', 'checked with both');
+commit;
+```
+Upheld: the slot becomes Came, the penalty is cancelled, the worker gets the "Did they pay you?" question and a fresh 7 days to rate. Rejected: the No-show counts from that day. If the employer already corrected the mark the dispute is closed and there is nothing to decide.
+
+**MA Marking anomalies** (employers who mark 10 or more slots in 90 days with 40 percent or more No-shows; a list to look at, nothing happens automatically; thresholds in `app_config` key `marking_anomaly`)
+```sql
+-- @snippet MA
+select j.employer_id, count(*) as marked, count(*) filter (where a.status = 'no_show') as no_shows
+  from public.applications a join public.jobs j on j.id = a.job_id
+ where a.status in ('attended', 'no_show') and a.attendance_marked_at > now() - interval '90 days'
+ group by j.employer_id having count(*) >= 10 and count(*) filter (where a.status = 'no_show')::numeric / count(*) >= 0.4;
+```
+**What a worker's "I was paid" means:** we keep their note, we do not check payments. Employers see only "paid confirmed x of y" for a finished job. A "Not yet" is never shown to the employer; use the paid share in the metrics (M7) when looking at an employer.

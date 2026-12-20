@@ -177,4 +177,24 @@ async function t7(ctx, rnd) {
   return { v, res, info: 'K=' + K };
 }
 
-module.exports = { t1, t2, t3, t4, t5, t7, SEEKERS, EMPLOYERS };
+// T8 (slice 6): both sides rate the same finished slot at the same moment: both ratings are stored, both become visible (neither is missed by the reveal), one row each --------
+async function t8(ctx, rnd) {
+  const v = [], emp = L.empId(1), [s1] = pickSeekers(rnd, 1);
+  const job = await L.createJob(ctx.adm, { employer: emp, needed: 1, backup: 0 });
+  const [app] = await L.seedPending(ctx.adm, job, [s1]);
+  const acc = await L.call(ctx.pool.at(0), emp, 'decide_application', [app, 'accept']);
+  if (!acc.ok) { v.push('T8 setup: ' + acc.msg); return { v, res: [acc], info: '' }; }
+  await ctx.adm.query('begin'); await ctx.adm.query('set local session_replication_role = replica');
+  await ctx.adm.query("update public.jobs set start_at = now() - interval '4 hours', end_at = now() - interval '3 hours' where id = $1", [job]); await ctx.adm.query('commit');
+  const done = await L.call(ctx.pool.at(1), emp, 'complete_job', [job, JSON.stringify([{ application_id: app, attended: true }])]);
+  if (!done.ok) { v.push('T8 setup: complete_job ' + done.msg); return { v, res: [done], info: '' }; }
+  const res = await L.fireAll([{ client: ctx.pool.at(2), uid: emp, fn: 'submit_rating', args: [app, 4, null] }, { client: ctx.pool.at(3), uid: s1, fn: 'submit_rating', args: [app, 5, null] }]);
+  noRaw(v, res, 'T8');
+  for (const r of res) if (!r.ok) v.push('T8: submit_rating failed [' + r.sqlstate + '] ' + r.msg);
+  const rows = (await ctx.adm.query('select rater_id, visible_at <= now() as visible from public.ratings where application_id = $1', [app])).rows;
+  if (rows.length !== 2) v.push('T8: ' + rows.length + ' ratings stored, expected 2');
+  if (rows.some((r) => !r.visible)) v.push('T8: a rating is still hidden although both sides rated (a missed reveal)');
+  return { v, res, info: '' };
+}
+
+module.exports = { t1, t2, t3, t4, t5, t7, t8, SEEKERS, EMPLOYERS };

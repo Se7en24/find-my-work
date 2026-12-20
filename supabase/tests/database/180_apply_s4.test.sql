@@ -297,9 +297,9 @@ select pg_temp.x(format($q$update public.applications set applied_at = now() - i
 select pg_temp.put('L1', pg_temp.cj('eT', format('public.list_applicants(%L::uuid, null, 50)', pg_temp.g('J1')))::text);
 select pg_temp.as_su();
 select is(pg_temp.keys(pg_temp.gt('L1')::jsonb), 'counts,items,job,next_cursor,ok', 'list_applicants: the answer has exactly counts, items, job, next_cursor, ok');
-select is(pg_temp.keys(pg_temp.gt('L1')::jsonb -> 'job'), 'auto_closed,auto_complete_at,backup_count,backup_filled,can_complete,completed_at,confirmed_count,end_at,job_id,needed_count,start_at,status,title,under_review', 'list_applicants: the job header keys');
-select is(pg_temp.keys(pg_temp.gt('L1')::jsonb -> 'items' -> 0), 'application_id,applied_at,attendance,attendance_marked_at,backup_position,can_correct_until,can_swap,can_unaccept,confirmed_coming_at,contact_state,decided_at,display_name,disputed,jobs_done,notes,rating_avg,rating_count,reliability_label,said_yes,status',
-          'S3-45 style: list_applicants rows have exactly the 20 documented keys (no seeker_id, phone, photo, area, message, cancel_kind, apply_count)');
+select is(pg_temp.keys(pg_temp.gt('L1')::jsonb -> 'job'), 'auto_closed,auto_complete_at,backup_count,backup_filled,can_complete,completed_at,confirmed_count,end_at,job_id,needed_count,paid_confirmed,start_at,status,title,under_review', 'list_applicants: the job header keys');
+select is(pg_temp.keys(pg_temp.gt('L1')::jsonb -> 'items' -> 0), 'application_id,applied_at,attendance,attendance_marked_at,backup_position,can_correct_until,can_rate,can_swap,can_unaccept,confirmed_coming_at,contact_state,decided_at,display_name,disputed,jobs_done,notes,rate_until,rated,rating_avg,rating_count,reliability_label,said_yes,status',
+          'S3-45 style: list_applicants rows have exactly the 23 documented keys (no seeker_id, phone, photo, area, message, cancel_kind, apply_count)');
 select is((select jsonb_agg(i ->> 'display_name' order by o) from jsonb_array_elements(pg_temp.gt('L1')::jsonb -> 'items') with ordinality t(i, o)), '["Arun K.", "anu M.", "Ravi", "Worker", "Divya P."]'::jsonb,
           'A4: names are first name and initial only ("Arun K."), a single word stays single, a phone number name is Worker, in oldest-application-first order');
 select is((select jsonb_agg(i ->> 'application_id' order by o) from jsonb_array_elements(pg_temp.gt('L1')::jsonb -> 'items') with ordinality t(i, o)), jsonb_build_array(pg_temp.gt('A1'), pg_temp.gt('A2'), pg_temp.gt('A3'), pg_temp.gt('A4'), pg_temp.gt('A5')),
@@ -485,8 +485,8 @@ select pg_temp.as_su();
 select pg_temp.put('MA', pg_temp.cj('wm', 'public.my_applications()')::text);
 select pg_temp.as_su();
 select is(pg_temp.keys(pg_temp.gt('MA')::jsonb), 'as_of,counts,items,next_cursor,ok', 'my_applications: the answer has exactly as_of, counts, items, next_cursor, ok');
-select is(pg_temp.keys(pg_temp.gt('MA')::jsonb -> 'items' -> 0), 'application_id,applied_at,awaiting_completion,bucket,can_confirm,cancel_action,closed_automatically,closed_reason,compensation_id,compensation_inr,compensation_status,completed_at,confirmed_at,contact_allowed,contact_expires_at,decided_at,employer_name,flag_at,job,job_id,moved_up,notes,outcome,rescue_day,standby_position,status,was_booked',
-          'my_applications rows: exactly the 27 documented keys (no phone, no employer id, no other worker)');
+select is(pg_temp.keys(pg_temp.gt('MA')::jsonb -> 'items' -> 0), 'application_id,applied_at,awaiting_completion,bucket,can_confirm,can_dispute,can_rate,cancel_action,closed_automatically,closed_reason,compensation_id,compensation_inr,compensation_status,completed_at,confirmed_at,contact_allowed,contact_expires_at,decided_at,dispute_state,employer_name,flag_at,job,job_id,moved_up,notes,outcome,paid_state,rate_until,rated,rescue_day,standby_position,status,was_booked',
+          'my_applications rows: exactly the 33 documented keys (no phone, no employer id, no other worker)');
 select is(pg_temp.keys(pg_temp.gt('MA')::jsonb -> 'items' -> 0 -> 'job'), 'area_name,category_slug,end_at,job_status,location_exposure,pay_max_inr,pay_min_inr,pay_type,start_at,title,under_review', 'my_applications: the job summary keys');
 select is(pg_temp.gt('MA')::jsonb -> 'counts', '{"confirmed": 1, "pending": 1, "standby": 2, "done": 0, "closed": 1}'::jsonb, 'buckets: 1 confirmed, 1 pending, 2 standby, 0 done, 1 closed');
 select is(jsonb_array_length(pg_temp.cj('wm', 'public.my_applications(''confirmed'')') -> 'items'), 1, 'confirmed bucket: one card');

@@ -80,7 +80,7 @@ select is(pg_temp.q(format($q$select string_agg(dedupe_key || '=' || push, ',' o
 select is(pg_temp.err($$select app_private.enqueue_notification(gen_random_uuid(), 'application_accepted', '{"phone": "1"}', null)$$), 'PT422|NOTIFICATION_KEY_NOT_ALLOWED|phone', 'the payload allow-list still refuses a phone key');
 select is(pg_temp.err($$select app_private.enqueue_notification(gen_random_uuid(), 'application_accepted', jsonb_build_object('reason', repeat('x', 65)), null)$$), 'PT422|NOTIFICATION_VALUE_NOT_ALLOWED|reason', 'and a long string');
 select is(pg_temp.q(format($q$select space from public.notifications where user_id = %L and dedupe_key = 'x:acc'$q$, pg_temp.g('w1'))), 'seeker', 'a worker type is the Finding work space');
-select is(pg_temp.q($$select string_agg(push_wanted::text, ',') from (select app_private.push_wanted(t::notification_type, '{}') push_wanted from unnest(array['hiring_resumed','paid_prompt','rate_prompt','compensation_owed','compensation_reminder','backup_released','dispute_opened','employer_approved']) t) x$$),
+select is(pg_temp.q($$select string_agg(push_wanted::text, ',') from (select app_private.push_wanted(t::notification_type, '{}') push_wanted from unnest(array['hiring_resumed','rating_revealed','rate_prompt','compensation_owed','compensation_reminder','backup_released','dispute_opened','employer_approved']) t) x$$),
   'false,false,false,false,false,false,false,true', 'push_wanted: rows-only and untemplated types do not push');
 
 select pg_temp.x($q$delete from public.notifications where dedupe_key like 'x:%'$q$);

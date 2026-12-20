@@ -88,9 +88,9 @@ select is(public.mark_attendance(pg_temp.g('a2'), true) ->> 'status', 'attended'
 select pg_temp.at(pg_temp.gt('endK')::timestamptz + interval '1 minute' + interval '48 hours 1 second');
 select throws_ok(format($$select public.mark_attendance(%L, false)$$, pg_temp.g('a2')), 'PT409', 'CORRECTION_WINDOW_CLOSED', 'T-E02: 48 h + 1 s after the marking the correction is refused (the flip did not slide the window)');
 -- rating window
-select pg_temp.at((select completed_at + interval '7 days' from public.jobs where id = pg_temp.g('jK')));
+select pg_temp.at(pg_temp.sv(format($q$select (app_private.rating_closes_at(a.rating_basis_at, j.completed_at) + interval '1 second')::text from public.applications a join public.jobs j on j.id = a.job_id where a.id = %L$q$, pg_temp.g('a2')))::timestamptz);   -- the T-E02 correction above opened a fresh 7-day window (D32)
 select pg_temp.as_user(pg_temp.g('s2'));
-select throws_ok(format($$select public.submit_rating(%L, 3)$$, pg_temp.g('a2')), 'PT409', 'RATING_WINDOW_CLOSED', 'D7: rating window closes after 7 days');
+select throws_ok(format($$select public.submit_rating(%L, 3)$$, pg_temp.g('a2')), 'PT409', 'RATING_WINDOW_CLOSED', 'D7: rating window closes one second after day 7 (day 7 itself is accepted: suite 270)');
 select pg_temp.at_clear();
 
 -- ---- D11: never marked -> reminders at +24h/+48h, auto-complete at +72h, no events, no prompts ----

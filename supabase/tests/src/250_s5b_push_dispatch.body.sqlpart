@@ -76,7 +76,7 @@ select is(app_private.push_text((select id from cases where label like 'job_remi
 select is(app_private.push_text((select id from cases where label like 'job_reminder%'), true, '2026-12-20 17:30+00') ->> 'silent', 'true', 'night: silent');
 select is(app_private.push_text((select id from cases where label like 'job_reminder%'), true, '2026-12-20 04:30+00') ->> 'channel', 'reminders', 'day (10:00 IST): the normal channel');
 select is(app_private.push_text((select id from cases where label like 'job_cancelled%compensation_inr":150%'), true, '2026-12-20 17:30+00') ->> 'channel', 'bookings', 'a cancel is not a reminder: no quiet channel at night');
-select is(app_private.push_text(pg_temp.mkn('w1', 'paid_prompt', '{}', 'q:1'), true), null, 'a type with no push text has no text');
+select is(app_private.push_text(pg_temp.mkn('w1', 'rating_revealed', '{}', 'q:1'), true), null, 'a type with no push text has no text');
 select is(app_private.push_text(pg_temp.mkn('w1', 'compensation_received', '{"record_id":"00000000-0000-4000-8000-000000000001","auto":true}', 'q:2'), true), null, 'auto-settled money is a row only');
 
 -- ================= privacy: hostile titles, labels and addresses =================
@@ -131,7 +131,7 @@ select pg_temp.put('n1', pg_temp.mkn('w1', 'application_accepted', jsonb_build_o
 select pg_temp.put('n2', pg_temp.mkn('w2', 'application_accepted', jsonb_build_object('job_id', pg_temp.g('J')), 'k:2')::text);
 select pg_temp.put('n3', pg_temp.mkn('w3', 'application_accepted', jsonb_build_object('job_id', pg_temp.g('J')), 'k:3')::text);
 select pg_temp.put('n4', pg_temp.mkn('w1', 'application_rejected', jsonb_build_object('job_id', pg_temp.g('J')), 'k:4')::text);
-select pg_temp.put('n5', pg_temp.mkn('w1', 'paid_prompt', '{}', 'k:5')::text);
+select pg_temp.put('n5', pg_temp.mkn('w1', 'rating_revealed', '{}', 'k:5')::text);
 select pg_temp.put('claim1', app_private.push_claim_batch(100)::text);
 select is(jsonb_array_length(pg_temp.gt('claim1')::jsonb), 2, 'claim: the two rows of a worker with a phone (the other two have none)');
 select is((select string_agg(k, ',' order by k) from jsonb_object_keys(pg_temp.gt('claim1')::jsonb -> 0) k), 'attempt,full,hidden,id,tokens,type', 'claimed item: keys (no payload, no user id)');

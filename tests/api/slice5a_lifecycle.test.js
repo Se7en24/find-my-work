@@ -206,7 +206,7 @@ require('./lib/gate.js').setGate(psql, false);      // D30: this file describes 
     r = await E('EV', EV.token, 'complete_job', { p_job_id: jK, p_attendance: [] }); check(isErr(r, 409, 'NOT_ENDED'), 'before the end: 409 NOT_ENDED', r);
     shift(jK, "now() - interval '3 hours'", "now() - interval '2 hours'");
     r = await E('EV', EV.token, 'list_applicants', { p_job_id: jK, p_limit: 50 });
-    check(r.body.job.can_complete === true && keysOf(r.body.job) === 'auto_closed,auto_complete_at,backup_count,backup_filled,can_complete,completed_at,confirmed_count,end_at,job_id,needed_count,start_at,status,title,under_review', 'list_applicants job header: can_complete true and the 14 documented keys', keysOf(r.body.job));
+    check(r.body.job.can_complete === true && keysOf(r.body.job) === 'auto_closed,auto_complete_at,backup_count,backup_filled,can_complete,completed_at,confirmed_count,end_at,job_id,needed_count,paid_confirmed,start_at,status,title,under_review', 'list_applicants job header: can_complete true and the 14 documented keys', keysOf(r.body.job));
     const att = (arr) => E('EV', EV.token, 'complete_job', { p_job_id: jK, p_attendance: arr });
     r = await att([{ application_id: ap.W3 }]); check(isErr(r, 422, 'INVALID_PAYLOAD'), 'attendance: a missing attended is 422 INVALID_PAYLOAD', r);
     r = await att([{ application_id: ap.W3, attended: null }, { application_id: ap.W4, attended: true }]); check(isErr(r, 422, 'INVALID_PAYLOAD'), 'attendance: attended null is 422 INVALID_PAYLOAD', r);

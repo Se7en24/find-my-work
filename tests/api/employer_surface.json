@@ -16,6 +16,12 @@
     "any cancel tier number of another party, the emergency flag of a worker"
   ],
   "rpcs": {
+    "paid_not_yet": { "employer": "scanned", "why": "S6 round 1: own paid answer only; the answer is a state word (tests/api/slice6_round1.test.js)" },
+    "pending_ratings": { "employer": "scanned", "why": "S6 round 1: own open rating slots; partner label is the place or first name and initial; bodies scanned (tests/api/slice6_round1.test.js)" },
+    "get_ratings": { "employer": "scanned", "why": "S6 round 1: own received ratings: stars, tag, month; no rater, job or id; bodies scanned (tests/api/slice6_round1.test.js)" },
+    "admin_list_disputes": { "employer": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 270)" },
+    "admin_resolve_dispute": { "employer": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 270)" },
+    "admin_list_marking_anomalies": { "employer": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 270)" },
     "hide_rescue": { "employer": "scanned", "why": "S5b-1 follow-up: own rescue window only; the answer is a yes or no (tests/api/slice5b_push.test.js)" },
     "remind_worker": { "employer": "scanned", "why": "S5b-1 follow-up: employer only, own job; answer is ok and a time; bodies scanned (tests/api/slice5b_push.test.js)" },
     "delete_notifications": { "employer": "scanned", "why": "S5b-1: own rows only; counts only (tests/api/slice5b_push.test.js)" },
