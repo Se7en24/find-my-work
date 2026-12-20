@@ -423,8 +423,8 @@ select pg_temp.at_clear();
 -- ================= get_job: application-aware =================
 select pg_temp.put('G', pg_temp.cj('w1', format('public.get_job(%L::uuid)', pg_temp.g('J1')))::text);
 select pg_temp.as_su();
-select is(pg_temp.keys(pg_temp.gt('G')::jsonb), 'applications_open,area_id,area_name,backup_count,backup_spots_left,band_hi_km,band_lo_km,category_slug,description,distance_m,employer_business_type,employer_cancels_late,employer_name,employer_rating,employer_rating_count,end_at,job_id,job_status,lat,listing_state,lng,location_exposure,my_application,needed_count,pay_max_inr,pay_min_inr,pay_type,public_radius_m,requirements,spots_left,start_at,title,under_review',
-          'get_job: exactly the 33 documented keys');
+select is(pg_temp.keys(pg_temp.gt('G')::jsonb), 'applications_open,area_id,area_name,backup_count,backup_spots_left,band_hi_km,band_lo_km,blocked_reason,category_slug,description,distance_m,employer_business_type,employer_cancels_late,employer_late_reason,employer_name,employer_rating,employer_rating_count,end_at,job_id,job_status,lat,listing_state,lng,location_exposure,my_application,needed_count,pay_max_inr,pay_min_inr,pay_type,public_radius_m,requirements,spots_left,start_at,title,under_review',
+          'get_job: exactly the 35 documented keys');
 select is(pg_temp.gt('G')::jsonb -> 'my_application' ->> 'status', 'accepted', 'get_job: my_application shows my own accepted application');
 select is(pg_temp.gt('G')::jsonb ->> 'applications_open', 'false', 'get_job: applications_open is false for a worker who already has a live application');
 select is(pg_temp.keys(pg_temp.gt('G')::jsonb -> 'my_application'), 'application_id,applied_at,confirmed,flag_at,standby_position,status', 'get_job: my_application keys');

@@ -199,7 +199,7 @@ select ok(pg_temp.ttl((select id from cases where label like 'confirm_attendance
 -- data and channel
 select is(app_private.push_text((select id from cases where label like 'application_accepted%'), true) -> 'data' ->> 'job_id', pg_temp.g('J')::text, 'the data part carries the job id');
 select is((select string_agg(k, ',' order by k) from jsonb_object_keys(app_private.push_text((select id from cases where label like 'application_accepted%'), true) -> 'data') k), 'job_id,notification_id,type', 'and nothing else but the type and the row id');
-select is((select string_agg(distinct app_private.push_text(id, true) ->> 'channel', ',' order by app_private.push_text(id, true) ->> 'channel') from cases), 'account,bookings,hiring,reminders', 'four channels');
+select is((select string_agg(distinct replace(app_private.push_text(id, true) ->> 'channel', '_quiet', ''), ',' order by replace(app_private.push_text(id, true) ->> 'channel', '_quiet', '')) from cases), 'account,bookings,hiring,reminders', 'four channels');
 select is(app_private.push_text((select id from cases where label like 'job_reminder%'), true, '2026-12-20 17:30+00') ->> 'channel', 'reminders_quiet', 'night (23:00 IST): the quiet channel');
 select is(app_private.push_text((select id from cases where label like 'job_reminder%'), true, '2026-12-20 17:30+00') ->> 'silent', 'true', 'night: silent');
 select is(app_private.push_text((select id from cases where label like 'job_reminder%'), true, '2026-12-20 04:30+00') ->> 'channel', 'reminders', 'day (10:00 IST): the normal channel');

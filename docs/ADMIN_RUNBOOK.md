@@ -382,3 +382,15 @@ select j.employer_id, count(*) as marked, count(*) filter (where a.status = 'no_
  group by j.employer_id having count(*) >= 10 and count(*) filter (where a.status = 'no_show')::numeric / count(*) >= 0.4;
 ```
 **What a worker's "I was paid" means:** we keep their note, we do not check payments. Employers see only "paid confirmed x of y" for a finished job. A "Not yet" is never shown to the employer; use the paid share in the metrics (M7) when looking at an employer.
+
+## 13. Where a worker stands (slice 6 round 2, D32 #4)
+
+Workers see one of five words: New (under 3 scored events), Good standing, Low (score under 0.60), Limited (under 0.45: one active booking, nothing starting within 24 hours), Paused (under 0.30, applications paused 7 days). Employers see only "New" or "Low reliability". Nobody sees the number.
+
+**WS A worker's step** (read-only; the score and events are for you, never repeat them to the worker)
+```sql
+-- @snippet WS
+select r.user_id, app_private.seeker_step(r.user_id) as step, r.paused_until, r.scored_events, r.reliability
+  from public.reputation r where r.role = 'seeker' and r.user_id = '<WORKER_ID>';
+```
+A pause ends by itself on its date; within about 10 minutes the worker gets the "you can apply again" row. "Cancels late" on a job also appears when the employer has had compensation unpaid for more than 7 days (the app says which). Unused standby places give the worker a small credit when the job starts.
