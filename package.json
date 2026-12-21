@@ -11,7 +11,7 @@
     "test:concurrency": "node tests/concurrency/run.js",
     "test:concurrency:quick": "node tests/concurrency/run.js --quick",
     "test:concurrency:cleanup": "node tests/concurrency/run.js --cleanup",
-    "test:api": "node tests/api/identity.test.js && node tests/api/post_job.test.js && node tests/api/admin_backend2.test.js && node tests/api/slice3_feed.test.js && node tests/api/slice4_apply.test.js && node tests/api/slice5a_lifecycle.test.js && node tests/api/employer_approval.test.js && node tests/api/slice5b_push.test.js && node tests/api/slice6_round1.test.js && node tests/api/slice6_round2.test.js && node tests/api/slice7_safety.test.js"
+    "test:api": "node tests/api/identity.test.js && node tests/api/post_job.test.js && node tests/api/admin_backend2.test.js && node tests/api/slice3_feed.test.js && node tests/api/slice4_apply.test.js && node tests/api/slice5a_lifecycle.test.js && node tests/api/employer_approval.test.js && node tests/api/slice5b_push.test.js && node tests/api/slice6_round1.test.js && node tests/api/slice6_round2.test.js && node tests/api/slice7_safety.test.js && node tests/api/slice7_deletion.test.js"
   },
   "keywords": [],
   "author": "",

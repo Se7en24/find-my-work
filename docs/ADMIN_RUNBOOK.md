@@ -424,3 +424,18 @@ select public.admin_user_action('<USER_ID>', 'ban', 'scam');          -- or 'sus
 commit;
 ```
 A ban cancels an employer's open jobs with no penalty to workers and no compensation (workers get "job cancelled" and the same-day rescue line); money is handled by hand from the compensation screen. The phone number is remembered for ever (a keyed hash, not the number). Restore lifts the ban; cancelled jobs stay cancelled.
+
+## 15. Deletions, under 18 and the review project (slice 7 round 2, D33)
+Read the queue of deletions (fresh second factor not needed, admin only; no name, no phone, a short reference):
+```sql
+select public.admin_list_deletions(50);   -- as an admin session
+```
+A deletion that failed three nights running shows `failed: true`; the cause is a SQLSTATE in the audit line (`purge_failed`). Fix the data, the next 22:15 UTC run retries.
+Flag a person you are sure is under 18 (fresh second factor; the person is banned and hidden at once, the rest is erased in 7 days):
+```sql
+select public.admin_flag_minor('<user id>', 'looks about 15');   -- the note stays out of the audit log
+```
+Inside the 7 days a restore cancels the erasure and lifts both flags: `select public.admin_user_action('<user id>', 'restore');`.
+Run the purge by hand (service role, local or after a failure): `select app_private.run_account_purge();`
+Demo reviewer accounts (review project only): set `insert into app_private.app_config(key, value) values ('runtime', '{"env":"review"}');` once, add the two test phone numbers `919999900101` and `919999900102` with a fixed code in Auth settings, then run `scripts/review/seed_reviewer.sql` with psql (see the header of the file). It refuses on any other project.
+Help-line numbers (112, 181, 1098, 1930) live in `app_config.safety_help`; after the founder checks them: `update app_private.app_config set value = jsonb_set(value, '{verified}', 'true') where key = 'safety_help';`

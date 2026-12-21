@@ -16,6 +16,30 @@
     "any cancel tier number of another party, the emergency flag of a worker"
   ],
   "rpcs": {
+    "request_account_deletion": {
+      "employer": "scanned",
+      "why": "S7 round 2: needs a fresh phone code (403 REAUTH_REQUIRED hint otp); dates and counts only (tests/api/slice7_deletion.test.js)"
+    },
+    "cancel_account_deletion": {
+      "employer": "scanned",
+      "why": "S7 round 2: only from the 7-day grace (tests/api/slice7_deletion.test.js)"
+    },
+    "get_deletion_preview": {
+      "employer": "scanned",
+      "why": "S7 round 2: own bookings with job title, start and cancel effect or tier; no other person"
+    },
+    "get_deletion_status": {
+      "employer": "scanned",
+      "why": "S7 round 2: own status and purge date only"
+    },
+    "admin_flag_minor": {
+      "employer": "exempt",
+      "why": "S7 round 2: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 300)"
+    },
+    "admin_list_deletions": {
+      "employer": "exempt",
+      "why": "S7 round 2: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 300)"
+    },
     "report_content": { "employer": "scanned", "why": "S7 round 1: quiet {ok:true} for any target; scrubbed note never echoed (tests/api/slice7_safety.test.js)" },
     "block_user": { "employer": "scanned", "why": "S7 round 1: own block only; answers NOT_FOUND for anyone not shared (tests/api/slice7_safety.test.js)" },
     "unblock_user": { "employer": "scanned", "why": "S7 round 1: own block only (tests/api/slice7_safety.test.js)" },
@@ -184,7 +208,7 @@
     },
     "get_job": {
       "employer": "scanned",
-      "why": "an employer reading their own job gets PT404; a worker view carries no employer private data"
+      "why": "an employer reading their own job gets PT404; a worker view carries no employer private data; S7 round 2: employer_id is the only person id, null unless the worker shares an application with that employer and no block exists"
     },
     "get_job_cancel_preview": {
       "employer": "scanned",
@@ -212,7 +236,7 @@
     },
     "list_applicants": {
       "employer": "scanned",
-      "why": "the applicant list: closed-world keys, names as first name and initial, contact_state instead of a number"
+      "why": "the applicant list: closed-world keys, names as first name and initial, contact_state instead of a number; S7 round 2: items[].worker_id (real profile id, same rule as report_content and block_user; blocked workers are not listed)"
     },
     "mark_attendance": {
       "employer": "scanned",
@@ -220,7 +244,7 @@
     },
     "my_applications": {
       "employer": "exempt",
-      "why": "worker-side call; not an employer view (scanned on the worker side)"
+      "why": "worker-side call; not an employer view (scanned on the worker side); S7 round 2: items[].employer_id on the same rule"
     },
     "my_compensation": {
       "employer": "scanned",

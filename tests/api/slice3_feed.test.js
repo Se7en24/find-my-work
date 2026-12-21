@@ -100,8 +100,8 @@ const { makeScanner } = require('./lib/leak_scan.js');
 const FEED_KEYS = ['job_id', 'title', 'category_slug', 'pay_type', 'pay_min_inr', 'pay_max_inr', 'start_at', 'end_at', 'listing_state', 'spots_left', 'backup_spots_left', 'location_exposure', 'public_radius_m',
   'distance_m', 'band_lo_km', 'band_hi_km', 'area_id', 'area_name', 'employer_name', 'employer_rating', 'employer_rating_count', 'ist_day', 'rescue_rank', 'sort_dist_m', 'blocked_reason'].sort();
 const DETAIL_KEYS = ['job_id', 'title', 'description', 'requirements', 'category_slug', 'pay_type', 'pay_min_inr', 'pay_max_inr', 'start_at', 'end_at', 'needed_count', 'spots_left', 'backup_count', 'backup_spots_left',
-  'listing_state', 'location_exposure', 'public_radius_m', 'lat', 'lng', 'distance_m', 'band_lo_km', 'band_hi_km', 'area_id', 'area_name', 'employer_name', 'employer_business_type', 'employer_rating', 'employer_rating_count', 'job_status', 'under_review', 'applications_open', 'my_application', 'employer_cancels_late', 'blocked_reason', 'employer_late_reason'].sort();
-const HIDDEN = ['employer_id', 'photo_path', 'moderation_status', 'moderation_reason', 'pay_flag', 'screening_score', 'client_request_id', 'content_hash', 'version', 'confirmed_count', 'address_hint', 'address_text', 'phone'];
+  'listing_state', 'location_exposure', 'public_radius_m', 'lat', 'lng', 'distance_m', 'band_lo_km', 'band_hi_km', 'area_id', 'area_name', 'employer_id', 'employer_name', 'employer_business_type', 'employer_rating', 'employer_rating_count', 'job_status', 'under_review', 'applications_open', 'my_application', 'employer_cancels_late', 'blocked_reason', 'employer_late_reason'].sort();
+const HIDDEN = ['photo_path', 'moderation_status', 'moderation_reason', 'pay_flag', 'screening_score', 'client_request_id', 'content_hash', 'version', 'confirmed_count', 'address_hint', 'address_text', 'phone'];
 const keysOf = (o) => Object.keys(o).sort().join();
 const istDay = (ms) => new Date(ms + 5.5 * H).toISOString().slice(0, 10);
 const scan = makeScanner();
@@ -256,8 +256,8 @@ require('./lib/gate.js').setGate(psql, false);      // D30: this file describes 
     console.log('\n[S3-30 to 34, 40 to 44: detail]');
     r = await detail('V', W1.token, jV);
     const dV = r.body;
-    check(r.status === 200 && keysOf(dV) === DETAIL_KEYS.join(), 'S3-45: the detail has exactly the 35 documented keys (slice 3: 28, slice 4 adds job_status, under_review, applications_open, my_application, slice 5a adds employer_cancels_late)', r.status === 200 ? Object.keys(dV) : r);
-    check(HIDDEN.every((k) => !(k in dV)), 'S3-34: no employer id, phone, address, moderation or counter in the detail');
+    check(r.status === 200 && keysOf(dV) === DETAIL_KEYS.join(), 'S3-45: the detail has exactly the 36 documented keys (slice 3: 28, slice 7 adds employer_id (null unless an application exists), slice 4 adds job_status, under_review, applications_open, my_application, slice 5a adds employer_cancels_late)', r.status === 200 ? Object.keys(dV) : r);
+    check(HIDDEN.every((k) => !(k in dV)), 'S3-34: no photo, phone, address, moderation or counter in the detail');
     check(dV.requirements === 'Bring ID' && dV.description === 'Serve at the counter' && dV.employer_business_type === 'shop' && dV.employer_name === 'Shop Verified', 'the detail carries description, requirements, label and business type');
     check(Math.abs(dV.lat - 9.595) < 1e-6 && Math.abs(dV.lng - 76.53) < 1e-6 && dV.location_exposure === 'exact' && dV.distance_m % 100 === 0, 'S3-41: an exact job shows the exact published point and a 100 m distance', [dV.lat, dV.lng, dV.distance_m]);
     r = await detail('H', W1.token, jH);

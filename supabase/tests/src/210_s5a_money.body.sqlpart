@@ -10,7 +10,7 @@ exception when others then get stacked diagnostics m = message_text, h = pg_exce
 grant execute on function pg_temp.err(text) to public;
 create temp table corpus(t text); grant all on corpus to public;
 create temp table sentinels(label text, s text); grant all on sentinels to public;
-create function pg_temp.keep(p_t text) returns void language sql security definer as $$ insert into corpus values (p_t) $$;
+create function pg_temp.keep(p_t text) returns void language sql security definer as $$ insert into corpus values (regexp_replace(p_t, '"(employer_id|worker_id)": ?("[0-9a-f-]{36}"|null),? ?', '', 'g')) $$;
 grant execute on function pg_temp.keep(text) to public;
 create function pg_temp.cj(p_who text, p_expr text) returns jsonb language plpgsql as $$
 declare r jsonb;

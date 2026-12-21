@@ -1,0 +1,225 @@
+-- Slice 7 round 2 (D33 #5 #6 #7): delete my account (fresh code, grace, cancel), the purge and its registry, the under-18 flow, the help line, the suspended-employer hook.
+select no_plan();
+select pg_temp.as_su();
+
+create function pg_temp.err(p_sql text) returns text language plpgsql as $$
+declare m text; h text;
+begin execute p_sql; return 'ok';
+exception when others then get stacked diagnostics m = message_text, h = pg_exception_hint; return sqlstate || '|' || m || '|' || coalesce(h, ''); end $$;
+create function pg_temp.cj(p_who text, p_expr text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.as_user(pg_temp.g(p_who)); execute 'select ' || p_expr into r; perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.ce(p_who text, p_expr text) returns text language plpgsql as $$
+declare r text;
+begin perform pg_temp.as_user(pg_temp.g(p_who)); r := pg_temp.err('select ' || p_expr); perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.aj(p_who text, p_expr text, p_age int default 0) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.as_user(pg_temp.g(p_who), 'aal2', p_age); execute 'select ' || p_expr into r; perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.ae(p_who text, p_expr text, p_age int default 0) returns text language plpgsql as $$
+declare r text;
+begin perform pg_temp.as_user(pg_temp.g(p_who), 'aal2', p_age); r := pg_temp.err('select ' || p_expr); perform pg_temp.as_su(); return r; end $$;
+-- a session whose newest sign-in step is a phone code (or another method) this many seconds old
+create function pg_temp.ou(p_who text, p_age int, p_method text) returns void language plpgsql as $$
+begin
+  reset role;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.g(p_who), 'role', 'authenticated', 'aal', 'aal1',
+    'amr', jsonb_build_array(jsonb_build_object('method', p_method, 'timestamp', extract(epoch from app_private.clock())::bigint - p_age)))::text, true);
+  set local role authenticated;
+end $$;
+create function pg_temp.oj(p_who text, p_expr text, p_age int default 10, p_method text default 'otp') returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.ou(p_who, p_age, p_method); execute 'select ' || p_expr into r; perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.oe(p_who text, p_expr text, p_age int default 10, p_method text default 'otp') returns text language plpgsql as $$
+declare r text;
+begin perform pg_temp.ou(p_who, p_age, p_method); r := pg_temp.err('select ' || p_expr); perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.q(p_sql text) returns text language plpgsql security definer as $$ declare r text; begin execute p_sql into r; return r; end $$;
+create function pg_temp.st(p_wk text) returns text language sql security definer as $$ select account_status::text from public.profiles where id = pg_temp.g(p_wk) $$;
+create function pg_temp.ast(p_jk text, p_wk text) returns text language sql security definer as $$ select status::text from public.applications where job_id = pg_temp.g(p_jk) and seeker_id = pg_temp.g(p_wk) $$;
+create function pg_temp.nrows(p_wk text, p_type text) returns int language sql security definer as $$ select count(*)::int from public.notifications where user_id = pg_temp.g(p_wk) and type::text = p_type $$;
+create function pg_temp.nrefs(p_wk text) returns int language sql security definer as $$ select count(*)::int from auth.users where id = pg_temp.g(p_wk) $$;
+create function pg_temp.flag(p_wk text, p_kind text) returns int language sql security definer as $$
+  select count(*)::int from app_private.identity_flags f join auth.users u on app_private.phone_hmac('+' || ltrim(u.phone, '+')) = f.phone_hmac where u.id = pg_temp.g(p_wk) and f.kind = p_kind $$;
+create function pg_temp.pj(p_k text, p_emp text, p_day int, p_workers text[]) returns void language plpgsql as $$
+declare w text;
+begin
+  perform pg_temp.x($q$delete from app_private.rate_events where action = 'post_job'$q$);
+  perform pg_temp.post(p_emp, p_k, pg_temp.job_json(now() + make_interval(days => p_day), 4, cardinality(p_workers), 2, 800, 'business_premises', 9.5950, 76.5300, 'T300 ' || p_k)); perform pg_temp.as_su();
+  foreach w in array p_workers loop perform pg_temp.apply(w, p_k); perform pg_temp.as_su(); perform pg_temp.decide(p_emp, p_k, w, 'accept'); perform pg_temp.as_su(); end loop;
+end $$;
+-- every row, every column of public, app_private and auth that mentions the needle
+create function pg_temp.scan(p_needle text) returns int language plpgsql security definer as $$
+declare r record; n int := 0; c int;
+begin
+  for r in select n.nspname s, c.relname t from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public', 'app_private', 'auth') and c.relkind in ('r', 'p') and not c.relispartition loop
+    execute format('select count(*) from %I.%I x where x::text ilike %L', r.s, r.t, '%' || p_needle || '%') into c; n := n + c;
+  end loop;
+  return n;
+end $$;
+grant execute on all functions in schema pg_temp to public;
+
+select pg_temp.put('e', pg_temp.mk_employer(19001)::text); select pg_temp.put('f', pg_temp.mk_employer(19002)::text);
+do $$ begin for i in 1..9 loop perform pg_temp.put('w' || i, pg_temp.mk_seeker(19010 + i)::text); end loop; end $$;
+select pg_temp.put('adm', pg_temp.mk_seeker(19031)::text);
+select pg_temp.x(format($q$insert into app_private.admin_roles(user_id, role) values (%L, 'admin')$q$, pg_temp.g('adm')));
+
+-- ================= the help line =================
+select is(public.get_public_config() #>> '{safety_help,lines,0,number}', '112', 'the help line numbers come from config: 112 first');
+select is((select string_agg(l ->> 'number', ',' order by l ->> 'number') from jsonb_array_elements(public.get_public_config() #> '{safety_help,lines}') l), '1098,112,181,1930', '112, 181, 1098 and 1930');
+
+-- ================= the fresh code =================
+select pg_temp.pj('J1', 'e', 4, array['w1', 'w2']);
+select pg_temp.apply('w3', 'J1'); select pg_temp.as_su(); select pg_temp.decide('e', 'J1', 'w3', 'accept'); select pg_temp.as_su();
+select is(pg_temp.ast('J1', 'w3'), 'backup', 'w3 waits as a backup');
+select is(pg_temp.ce('w1', 'public.request_account_deletion()'), 'PT403|REAUTH_REQUIRED|otp', 'a plain session cannot delete the account');
+select is(pg_temp.oe('w1', 'public.request_account_deletion()', 400), 'PT403|REAUTH_REQUIRED|otp', 'a code older than five minutes is not fresh');
+select is(pg_temp.oe('w1', 'public.request_account_deletion()', 10, 'password'), 'PT403|REAUTH_REQUIRED|otp', 'a password sign-in is not a phone code');
+select is(pg_temp.oe('w1', 'public.request_account_deletion()', -3600), 'PT403|REAUTH_REQUIRED|otp', 'a timestamp far in the future is not accepted');
+select is(pg_temp.st('w1'), 'active', 'nothing happened yet');
+select is((pg_temp.cj('w1', 'public.get_deletion_preview()') #>> '{worker_bookings,0,cancel_effect}'), 'none', 'the preview shows a fresh booking as free to cancel');
+select is((pg_temp.cj('w1', 'public.get_deletion_preview()') ->> 'blocked_by_compensation')::text, 'false', 'nothing blocks w1');
+
+-- ================= a worker deletes =================
+select pg_temp.x(format($q$insert into app_private.device_tokens(user_id, token, platform) values (%L, 'tok-w1-300', 'android')$q$, pg_temp.g('w1')));
+select pg_temp.x(format($q$insert into auth.sessions(id, user_id, created_at, updated_at) values (gen_random_uuid(), %L, now(), now())$q$, pg_temp.g('w1')));
+select is((pg_temp.oj('w1', 'public.request_account_deletion()') ->> 'status'), 'pending_deletion', 'the account goes into the grace');
+select is(pg_temp.st('w1'), 'pending_deletion', 'status pending_deletion');
+select is(pg_temp.ast('J1', 'w1'), 'withdrawn', 'the booking is withdrawn');
+select is(pg_temp.ast('J1', 'w3'), 'accepted', 'the backup is promoted');
+select is(pg_temp.q(format($q$select count(*)::text from auth.sessions where user_id = %L$q$, pg_temp.g('w1'))), '0', 'sessions are gone');
+select is(pg_temp.q(format($q$select count(*)::text from app_private.device_tokens where user_id = %L$q$, pg_temp.g('w1'))), '0', 'device tokens are gone');
+select is(pg_temp.q(format($q$select banned_until is null from auth.users where id = %L$q$, pg_temp.g('w1'))), 'true', 'the Auth ban flag is not used: they can sign in to cancel');
+select is(pg_temp.nrows('e', 'application_withdrawn'), 1, 'the employer is told of an ordinary withdrawal');
+select is(pg_temp.q(format($q$select count(*)::text from app_private.audit_log where action = 'request_account_deletion' and actor_id = %L$q$, pg_temp.g('w1'))), '1', 'one audit line');
+select is((pg_temp.oj('w1', 'public.request_account_deletion()') ->> 'changed'), 'false', 'asking twice changes nothing (idempotent) ...');
+select is(pg_temp.q(format($q$select count(*)::text from app_private.audit_log where action = 'request_account_deletion' and actor_id = %L$q$, pg_temp.g('w1'))), '1', '... and writes no second line');
+select is(pg_temp.ce('w1', 'public.get_deletion_preview()'), 'PT403|ACCOUNT_INACTIVE|', 'during the grace the app answers ACCOUNT_INACTIVE');
+select is(pg_temp.cj('w1', 'public.get_me()') is not null, true, 'get_me still answers');
+select is((pg_temp.cj('w1', 'public.get_deletion_status()') ->> 'status'), 'pending_deletion', 'the grace screen reads its state');
+select ok((pg_temp.cj('w1', 'public.get_deletion_status()') ->> 'purge_at')::timestamptz > now() + interval '6 days', 'purge date is about 7 days out');
+select is(pg_temp.ce('w1', 'public.apply_to_job(gen_random_uuid())'), 'PT403|ACCOUNT_INACTIVE|', 'the feed is closed');
+select is((pg_temp.cj('w1', 'public.cancel_account_deletion()') ->> 'status'), 'active', 'Keep my account brings it back');
+select is(pg_temp.ast('J1', 'w1'), 'withdrawn', 'what was cancelled stays cancelled');
+select is(pg_temp.ce('w1', 'public.cancel_account_deletion()'), 'PT409|INVALID_STATE|', 'cancel only from the grace');
+select is(pg_temp.ce('w2', 'public.cancel_account_deletion()'), 'PT409|INVALID_STATE|', 'cancel on an active account is refused');
+
+-- ================= an employer owing compensation is refused; a clean one ends its jobs =================
+select pg_temp.pj('J2', 'f', 1, array['w4', 'w5']);
+select pg_temp.x(format($q$insert into public.compensation_records(job_id, application_id, employer_id, worker_id, tier, amount_inr, status)
+  select %L, a.id, %L, a.seeker_id, 2, 200, 'owed' from public.applications a where a.job_id = %L and a.seeker_id = %L$q$, pg_temp.g('J2'), pg_temp.g('f'), pg_temp.g('J2'), pg_temp.g('w4')));
+select is(pg_temp.oe('f', 'public.request_account_deletion()'), 'PT409|COMPENSATION_OWED|', 'an employer who owes compensation cannot delete');
+select is((pg_temp.cj('f', 'public.get_deletion_preview()') ->> 'blocked_by_compensation'), 'true', 'the preview says so');
+select is(pg_temp.st('f'), 'active', 'and nothing changed');
+select pg_temp.x(format($q$update public.compensation_records set status = 'received' where employer_id = %L$q$, pg_temp.g('f')));
+select is(jsonb_array_length(pg_temp.cj('f', 'public.get_deletion_preview()') -> 'employer_jobs'), 1, 'the preview lists the booked job with its tier');
+select is((pg_temp.oj('f', 'public.request_account_deletion()') ->> 'cancelled_jobs'), '1', 'once settled the employer can delete and the job is cancelled');
+select is(pg_temp.q(format($q$select status::text from public.jobs where id = %L$q$, pg_temp.g('J2'))), 'cancelled', 'J2 is cancelled');
+select is(pg_temp.ast('J2', 'w5'), 'job_cancelled', 'the booked worker sees an ordinary job-cancelled');
+select is(pg_temp.nrows('w5', 'job_cancelled'), 1, 'with the ordinary notification');
+select is((pg_temp.cj('f', 'public.cancel_account_deletion()') ->> 'status'), 'active', 'the employer can also keep the account');
+
+-- ================= the purge =================
+select pg_temp.x(format($q$update public.profiles set display_name = 'Zorbax Quillfeather' where id = %L$q$, pg_temp.g('w1')));
+select pg_temp.x(format($q$update public.applications set message = 'Zorbax message' where seeker_id = %L$q$, pg_temp.g('w1')));
+select pg_temp.x(format($q$insert into app_private.reliability_events(user_id, application_id, job_id, kind) select %L, id, job_id, 'no_show' from public.applications where seeker_id = %L limit 1$q$, pg_temp.g('w1'), pg_temp.g('w1')));
+select pg_temp.x(format($q$update auth.users set raw_user_meta_data = '{"n":"Zorbax"}' where id = %L$q$, pg_temp.g('w1')));
+select pg_temp.put('w1phone', pg_temp.q(format($q$select phone from auth.users where id = %L$q$, pg_temp.g('w1'))));
+select cmp_ok(pg_temp.scan((select v from ctx where k = 'w1phone')), '>', 0, 'the sentinel scan finds the phone while the account lives');
+select cmp_ok(pg_temp.scan('Zorbax'), '>', 0, 'and the name');
+select is((pg_temp.oj('w1', 'public.request_account_deletion()') ->> 'status'), 'pending_deletion', 'w1 deletes again');
+select pg_temp.at(now() + interval '6 days');
+select is(app_private.run_account_purge(), 0, 'inside the grace nothing is purged');
+select pg_temp.at(now() + interval '8 days');
+select is(app_private.run_account_purge(), 1, 'after seven days the nightly run purges one account');
+select is(pg_temp.st('w1'), 'deleted', 'the profile is a tombstone');
+select is(pg_temp.q(format($q$select display_name from public.profiles where id = %L$q$, pg_temp.g('w1'))), 'Former user', 'named Former user');
+select is(pg_temp.nrefs('w1'), 0, 'the auth user is gone');
+select is(pg_temp.scan((select v from ctx where k = 'w1phone')), 0, 'the sentinel scan of all schemas finds no phone');
+select is(pg_temp.scan('Zorbax'), 0, 'no name, no application note, no metadata');
+select is(pg_temp.q(format($q$select count(*)::text from public.applications where seeker_id = %L$q$, pg_temp.g('w1'))), '1', 'the application skeleton stays');
+select is(pg_temp.q(format($q$select count(*)::text from app_private.profile_private where user_id = %L$q$, pg_temp.g('w1'))), '0', 'private profile is gone');
+select is(pg_temp.q(format($q$select count(*)::text from public.seeker_profiles where user_id = %L$q$, pg_temp.g('w1'))), '0', 'seeker profile is gone');
+select is(pg_temp.q(format($q$select count(*)::text from app_private.reliability_events where user_id = %L$q$, pg_temp.g('w1'))), '0', 'the reliability events are gone');
+select is(pg_temp.flag('w1', 'reliability_carry'), 0, '(the user is gone, so the flag is read by hash below)');
+select is(pg_temp.q(format($q$select (carry ->> 'no_shows') from app_private.identity_flags f where kind = 'reliability_carry' and phone_hmac = app_private.phone_hmac('+' || ltrim(%L, '+'))$q$, (select v from ctx where k = 'w1phone'))), '1', 'but the history is carried on the keyed phone for 24 months');
+select is(pg_temp.q(format($q$select count(*)::text from app_private.deletion_ledger where user_id = %L and purged_at < 'infinity'$q$, pg_temp.g('w1'))), '1', 'the ledger records the purge');
+select is(pg_temp.q(format($q$select count(*)::text from app_private.audit_log where action = 'purge_user' and target_id = %L$q$, pg_temp.g('w1'))), '1', 'one audit line with ids only');
+select is(app_private.run_account_purge(), 0, 'a second run purges nothing');
+select is((select count(*)::int from app_private.purge_registry_gaps()), 0, 'every column that holds a user id has a purge registry row');
+select is((select count(*)::int from app_private.ci_gate_violations() where gate = 10), 0, 'CI gate 10 is clean');
+select is((select count(*)::int from cron.job where jobname = 'nightly-account-purge'), 1, 'the purge is scheduled in the database');
+select is((select count(*)::int from cron.job where jobname = 'nightly-purge-kick'), 0, 'the old HTTP kick is gone');
+select pg_temp.at_clear();
+-- a purge failure is recorded and does not stop the rest
+select pg_temp.x(format($q$update public.profiles set account_status = 'pending_deletion', deletion_requested_at = now() - interval '9 days' where id = %L$q$, pg_temp.g('w6')));
+select pg_temp.x(format($q$update public.profiles set account_status = 'pending_deletion', deletion_requested_at = now() - interval '9 days' where id = %L$q$, pg_temp.g('adm')));
+select is(app_private.run_account_purge(), 1, 'an admin cannot be purged; the other account still is');
+select is(pg_temp.q(format($q$select count(*)::text from app_private.audit_log where action = 'purge_failed' and target_id = %L$q$, pg_temp.g('adm'))), '1', 'the failure is written as a code');
+select is(pg_temp.st('w6'), 'deleted', 'w6 was purged');
+
+-- ================= the read path: a counterparty sees a neutral name =================
+select pg_temp.pj('J3', 'e', 6, array['w7']);
+select pg_temp.x(format($q$update public.profiles set account_status = 'pending_deletion', deletion_requested_at = now() - interval '9 days' where id = %L$q$, pg_temp.g('w7')));
+select is(app_private.run_account_purge(), 1, 'w7 (still booked) is purged');
+select is((pg_temp.cj('e', format('public.list_applicants(%L::uuid)', pg_temp.g('J3')))::text ~ 'Former')::text, 'true', 'the employer reads the applicant as Former user');
+select is((pg_temp.cj('e', format('public.list_applicants(%L::uuid)', pg_temp.g('J3')))::text ~ 'Test 19017')::text, 'false', 'never the old name');
+
+-- ================= under 18 =================
+select pg_temp.pj('J4', 'e', 5, array['w8']);
+select is(pg_temp.ae('adm', format('public.admin_flag_minor(%L::uuid, ''note'')', pg_temp.g('w8')), 400), 'PT403|REAUTH_REQUIRED|reauth', 'flagging a minor needs a fresh second factor');
+select is(pg_temp.ae('adm', format('public.admin_flag_minor(%L::uuid)', pg_temp.g('adm'))), 'PT409|INVALID_STATE|admin', 'not on an admin');
+select is((pg_temp.aj('adm', format('public.admin_flag_minor(%L::uuid, ''looks 15'')', pg_temp.g('w8'))) ->> 'changed'), 'true', 'flagged');
+select is(pg_temp.st('w8'), 'banned', 'banned and hidden at once');
+select is(pg_temp.ast('J4', 'w8'), 'withdrawn', 'bookings end');
+select is(pg_temp.flag('w8', 'minor_attempt'), 1, 'the keyed phone flag minor_attempt is written');
+select is(pg_temp.flag('w8', 'ban'), 1, 'and the ban flag');
+select ok((select minor_purge_at from public.profiles where id = pg_temp.g('w8')) > now() + interval '6 days', 'the erasure is set for 7 days out');
+select is((pg_temp.aj('adm', format('public.admin_flag_minor(%L::uuid)', pg_temp.g('w8'))) ->> 'changed'), 'false', 'flagging again changes nothing');
+select pg_temp.put('w8phone', pg_temp.q(format($q$select phone from auth.users where id = %L$q$, pg_temp.g('w8'))));
+select pg_temp.at(now() + interval '3 days');
+select is(app_private.run_account_purge(), 0, 'nothing is erased inside the 7 days');
+select is((pg_temp.aj('adm', format('public.admin_user_action(%L::uuid, ''restore'')', pg_temp.g('w8'))) ->> 'changed'), 'true', 'an admin restores inside the 7 days');
+select is((select minor_purge_at is null from public.profiles where id = pg_temp.g('w8')), true, 'the erasure is cancelled');
+select is(pg_temp.flag('w8', 'minor_attempt'), 0, 'and the flags are lifted');
+select pg_temp.at_clear();
+select pg_temp.pj('J5', 'e', 5, array['w9']);
+select is((pg_temp.aj('adm', format('public.admin_flag_minor(%L::uuid)', pg_temp.g('w9'))) ->> 'changed'), 'true', 'w9 is flagged');
+select pg_temp.put('w9phone', pg_temp.q(format($q$select phone from auth.users where id = %L$q$, pg_temp.g('w9'))));
+select pg_temp.at(now() + interval '8 days');
+select is(app_private.run_account_purge(), 1, 'after 7 days the rest is erased');
+select is(pg_temp.st('w9'), 'deleted', 'tombstone');
+select is(pg_temp.scan((select v from ctx where k = 'w9phone')), 0, 'no phone is left anywhere');
+select is(pg_temp.q(format($q$select count(*)::text from app_private.identity_flags where phone_hmac = app_private.phone_hmac('+' || ltrim(%L, '+')) and kind in ('ban', 'minor_attempt')$q$, (select v from ctx where k = 'w9phone'))), '2', 'the keyed phone fingerprint stays so the number cannot return');
+select is(pg_temp.q(format($q$select count(*)::text from app_private.audit_log where action = 'flag_minor' and target_id = %L$q$, pg_temp.g('w9'))), '1', 'and the audit line stays');
+select pg_temp.at_clear();
+
+-- ================= S7-05e: a suspended employer is told, not hidden =================
+select pg_temp.pj('J6', 'f', 6, array['w2']);
+select is((pg_temp.aj('adm', format('public.admin_user_action(%L::uuid, ''suspend'', ''other'', 3)', pg_temp.g('f'))) ->> 'changed'), 'true', 'the employer is suspended');
+select is(pg_temp.q(format($q$select count(*)::text from public.notifications where user_id = %L and type = 'account_notice' and payload ->> 'event' = 'employer_unavailable'$q$, pg_temp.g('w2'))), '1', 'the confirmed worker is told the employer is unavailable');
+select is(pg_temp.ce('w2', format('public.get_contact(%L::uuid)', pg_temp.app(pg_temp.g('J6'), pg_temp.g('w2')))), 'PT403|PARTY_UNAVAILABLE|', 'the number answers PARTY_UNAVAILABLE, not a silent loss');
+select is((pg_temp.aj('adm', format('public.admin_user_action(%L::uuid, ''unsuspend'')', pg_temp.g('f'))) ->> 'changed'), 'true', 'unsuspended');
+select is(pg_temp.q(format($q$select count(*)::text from public.notifications where user_id = %L and type = 'account_notice' and payload ->> 'event' = 'employer_available'$q$, pg_temp.g('w2'))), '1', 'and told it is back');
+select is((pg_temp.cj('w2', format('public.get_contact(%L::uuid)', pg_temp.app(pg_temp.g('J6'), pg_temp.g('w2')))) ? 'phone_e164')::text, 'true', 'the number works again');
+
+-- ================= the id of the other party, only where reportable =================
+select pg_temp.put('w10', pg_temp.mk_seeker(19020)::text);
+select is(pg_temp.cj('w2', format('public.get_job(%L::uuid)', pg_temp.g('J1'))) ->> 'employer_id', pg_temp.g('e')::text, 'a worker with an application sees the employer id on get_job');
+select is(pg_temp.cj('w10', format('public.get_job(%L::uuid)', pg_temp.g('J1'))) -> 'employer_id', 'null'::jsonb, 'a worker with no application sees the key as null');
+select is((pg_temp.cj('w10', format('public.get_job(%L::uuid)', pg_temp.g('J1'))) ? 'employer_id'), true, 'the key is always present');
+select is((select i ->> 'employer_id' from jsonb_array_elements(pg_temp.cj('w2', 'public.my_applications()') -> 'items') i where i ->> 'job_id' = pg_temp.g('J1')::text), pg_temp.g('e')::text, 'my_applications carries employer_id');
+select is((select i ->> 'worker_id' from jsonb_array_elements(pg_temp.cj('e', format('public.list_applicants(%L::uuid)', pg_temp.g('J1'))) -> 'items') i where i ->> 'application_id' = pg_temp.app(pg_temp.g('J1'), pg_temp.g('w2'))::text), pg_temp.g('w2')::text, 'list_applicants carries worker_id');
+select is(pg_temp.cj('w2', format('public.report_content(''user'', %L::uuid, ''other'')', pg_temp.g('e'))) ->> 'ok', 'true', 'the id is accepted by report_content');
+select is(pg_temp.q(format($q$select count(*)::text from public.reports where reporter_id = %L and target_user_id = %L$q$, pg_temp.g('w2'), pg_temp.g('e'))), '1', 'and it stored a report on that person');
+select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('nearby_jobs', 'find_rescue_jobs', 'saved_search_matches') and pg_get_function_result(p.oid) ~ '(employer_id|worker_id|seeker_id)'), 0, 'no feed list returns a person id');
+select is(pg_temp.cj('e', 'public.block_user(' || quote_literal(pg_temp.g('w2')) || '::uuid)') ->> 'ok', 'true', 'the id is accepted by block_user');
+select is(pg_temp.cj('w2', format('public.get_job(%L::uuid)', pg_temp.g('J1'))) -> 'employer_id', 'null'::jsonb, 'a blocked worker gets no id (get_job)');
+select is((select (i -> 'employer_id')::text from jsonb_array_elements(pg_temp.cj('w2', 'public.my_applications()') -> 'items') i where i ->> 'job_id' = pg_temp.g('J1')::text), 'null', 'a blocked worker gets no id (my_applications)');
+select is((pg_temp.cj('e', format('public.list_applicants(%L::uuid)', pg_temp.g('J1')))::text like '%' || pg_temp.g('w2')::text || '%'), false, 'the blocker never sees the blocked worker id again in the applicants list');
+select is((pg_temp.cj('w3', 'public.my_applications()')::text like '%' || pg_temp.g('f')::text || '%'), false, 'no stranger id is ever in a response');
+
+-- ================= the deletions list =================
+select is((pg_temp.aj('adm', 'public.admin_list_deletions()') ->> 'ok'), 'true', 'the admin deletions list answers');
+select is((pg_temp.aj('adm', 'public.admin_list_deletions()')::text ~ '(\+91|9199999)')::text, 'false', 'it carries no phone');
+select is(pg_temp.ce('w2', 'public.admin_list_deletions()'), 'PT403|FORBIDDEN|', 'only for admins');
+select is(pg_temp.ce('w2', 'public.request_account_deletion()'), 'PT403|REAUTH_REQUIRED|otp', 'a user_metadata role changes nothing');
+select * from finish();

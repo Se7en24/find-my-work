@@ -102,8 +102,10 @@ const empScan = makeScanner(), wrkScan = makeScanner();
 const jobBody = (over) => ({ title: 'Waiter for a wedding', description: 'Help serve guests.', category_slug: 'catering_waiter', pay_type: 'per_day', pay_min_inr: 800,
   start_at: iso(3 * D), end_at: iso(3 * D + 8 * H), site_kind: 'business_premises', needed_count: 2, backup_count: 0, use_profile_place: true, ...over });
 const post = (u, over) => rpc('post_job', u.token, { p_job: jobBody(over), p_client_request_id: crypto.randomUUID() });
-const E = async (label, tok, fn, args) => { const r = await rpc(fn, tok, args || {}); empScan.scan(label + ' ' + fn, r.text); return r; };
-const Wk = async (label, tok, fn, args) => { const r = await rpc(fn, tok, args || {}); wrkScan.scan(label + ' ' + fn, r.text); return r; };
+// slice 7 round 2: employer_id / worker_id are the only person ids a response may carry; removed before the sentinel scan (rule asserted in tests/api/slice7_deletion.test.js)
+const PERSON_ID = /"(employer_id|worker_id)": ?("[0-9a-f-]{36}"|null),?/g;
+const E = async (label, tok, fn, args) => { const r = await rpc(fn, tok, args || {}); empScan.scan(label + ' ' + fn, r.text.replace(PERSON_ID, '')); return r; };
+const Wk = async (label, tok, fn, args) => { const r = await rpc(fn, tok, args || {}); wrkScan.scan(label + ' ' + fn, r.text.replace(PERSON_ID, '')); return r; };
 const shift = (jobId, startSql, endSql) => psql(`set session_replication_role = replica; update public.jobs set start_at = ${startSql}, end_at = ${endSql} where id = '${jobId}'`, 'supabase_admin');
 const sqlq = (q) => psql(q).trim();
 

@@ -17,7 +17,7 @@ select is((select count(*)::int from pg_tables where schemaname in ('public','ap
 select is((select count(*)::int from pg_tables where schemaname = 'public'), 15, 'there are exactly 15 public tables (the RLS matrix covers all of them)');
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','app_private') and c.relkind = 'r' and c.relforcerowsecurity), 0, 'no table uses FORCE RLS (the owner bypasses by design)');
 select is((select count(*)::int from cron.job where jobname = any (array['push-kick','reputation-refresh','confirm-request','unconfirmed-flag','reminders','backup-release','job-lifecycle','fold-ratings','payment-nudges','comp-autosettle',
-           'nightly-trust','nightly-reconcile','nightly-retention','nightly-purge-kick','nightly-unconfirmed-users','nightly-decay-refresh'])), 16, '16 pg_cron jobs registered');
+           'nightly-trust','nightly-reconcile','nightly-retention','nightly-account-purge','nightly-unconfirmed-users','nightly-decay-refresh'])), 16, '16 pg_cron jobs registered (the HTTP purge kick is replaced by the SQL purge)');
 
 -- ---- T-GATE: zero rows after migration and local seed ----
 select is((select count(*)::int from app_private.ci_gate_violations()), 0, 'T-GATE: ci_gate_violations() returns zero rows');
@@ -90,7 +90,7 @@ select throws_ok($$select public.get_public_config()$$, '42501', null, 'anon can
 select throws_ok($$select * from public.nearby_jobs(9.59, 76.52)$$, '42501', null, 'anon cannot call nearby_jobs');
 select pg_temp.as_user(pg_temp.g('s12'));
 select is(jsonb_typeof(public.get_public_config()), 'object', 'authenticated can call get_public_config');
-select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config()) k), 'approval,features,languages,limits,location,versions', 'get_public_config exposes only the documented groups (approval, versions, features, limits, location, languages)');
+select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config()) k), 'approval,features,languages,limits,location,safety_help,versions', 'get_public_config exposes only the documented groups (approval, versions, features, limits, location, languages)');
 select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config() -> 'limits') k), 'apply,cancel_tiers,compensation,employer_band,feed,jobs,lifecycle,pay,reminders', 'get_public_config limits exclude reliability thresholds and rate limits');
 select ok(public.get_public_config()::text !~* 'pepper|secret|reliability', 'get_public_config leaks no pepper, secret or reliability threshold');
 
