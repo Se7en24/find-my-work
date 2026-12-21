@@ -224,7 +224,11 @@ class JobDetail {
     this.mine,
     this.employerCancelsLate = false,
     this.lateReason,
+    this.employerId,
   });
+
+  /// The employer's account id when the server sends one (`employer_id`); the person Report and Block items show only with it.
+  final String? employerId;
 
   /// Why the employer shows "Cancels late": late cancels, unsettled pay or both (null when the flag is off).
   final LateReason? lateReason;
@@ -285,6 +289,7 @@ class JobDetail {
       mine: OwnApplication.fromJson(j['my_application']),
       employerCancelsLate: j['employer_cancels_late'] == true,
       lateReason: LateReason.parse(j['employer_late_reason']),
+      employerId: j['employer_id'] is String ? j['employer_id'] as String : null,
     );
   }
 }

@@ -14,7 +14,10 @@ import 'when_text.dart';
 /// initial, one of two pills, a rating when there is one, jobs done when above
 /// zero. No area, photo, id or number exists in [ApplicantRow].
 class ApplicantCard extends StatelessWidget {
-  const ApplicantCard({super.key, required this.row, this.statusPill, this.details = const [], this.actions = const []});
+  const ApplicantCard({super.key, required this.row, this.statusPill, this.details = const [], this.actions = const [], this.trailing});
+
+  /// The three dots of this person (Report, Block), at the end of the header.
+  final Widget? trailing;
 
   final ApplicantRow row;
 
@@ -89,6 +92,7 @@ class ApplicantCard extends StatelessWidget {
                           ],
                         ),
                       ),
+                      ?trailing,
                     ],
                   ),
                   if (details.isNotEmpty) ...[const SizedBox(height: FmwSpacing.s2), ...details],

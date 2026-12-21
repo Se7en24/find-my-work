@@ -325,7 +325,13 @@ class PublicConfig {
     this.feed = const FeedConfig(),
     this.pollSeconds = 60,
     this.approval = const ApprovalConfig(),
+    this.reportsOn = false,
+    this.blocksOn = false,
   });
+
+  /// `features.reports` and `features.blocks` (slice 7): the Report and Block menus show only when the server says so.
+  final bool reportsOn;
+  final bool blocksOn;
   final String termsVersion;
   final String privacyVersion;
   final PilotBounds bounds;
@@ -352,6 +358,8 @@ class PublicConfig {
       privacyVersion: v['privacy_version'] as String? ?? '',
       bounds: PilotBounds.fromJson(loc['pilot_bbox'] as List?),
       approval: ApprovalConfig.fromJson(j['approval']),
+      reportsOn: (j['features'] as Map?)?['reports'] == true,
+      blocksOn: (j['features'] as Map?)?['blocks'] == true,
     );
   }
 }

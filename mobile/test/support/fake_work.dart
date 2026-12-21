@@ -45,6 +45,7 @@ MyApplication testApp({
   DateTime? rateUntil,
   DisputeState? disputeState,
   bool canDispute = false,
+  String? employerId,
 }) {
   final start = feedAt(startHours);
   final end = start.add(Duration(minutes: (lengthHours * 60).round()));
@@ -105,6 +106,7 @@ MyApplication testApp({
     rateUntil: rateUntil,
     disputeState: disputeState,
     canDispute: canDispute,
+    employerId: employerId,
     compensationId: compensationId,
     wasBooked:
         wasBooked ?? (rescueDay != null || compState != null || confirmedAt != null || closedReason == ClosedReason.removed),
@@ -131,7 +133,9 @@ ApplicantRow testRow({
   bool canRate = false,
   DateTime? rateUntil,
   bool disputed = false,
+  String? workerId,
 }) => ApplicantRow(
+  workerId: workerId,
   rated: rated,
   canRate: canRate,
   rateUntil: rateUntil,

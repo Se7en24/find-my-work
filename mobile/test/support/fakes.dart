@@ -191,9 +191,14 @@ class FakeBackend implements AuthRepository, IdentityApi {
     privacyVersion: '0.1',
     bounds: PilotBounds.fallback,
     approval: approvalConfig,
+    reportsOn: safetyOn,
+    blocksOn: safetyOn,
   );
 
   ApprovalConfig approvalConfig = const ApprovalConfig();
+
+  /// `features.reports` and `features.blocks` of the public config.
+  bool safetyOn = false;
 
   @override
   Future<void> acceptTerms({required String termsVersion, required String privacyVersion}) async {

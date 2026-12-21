@@ -13,6 +13,9 @@ import '../../widgets/fmw_button.dart';
 import '../../widgets/fmw_sheet.dart';
 import '../../widgets/fmw_snackbar.dart';
 import '../../widgets/status_banner.dart';
+import '../../app/safety_providers.dart';
+import '../../data/safety/safety_api.dart';
+import '../safety/safety_menu.dart';
 import '../work/contact_buttons.dart';
 import '../work/work_common.dart';
 import 'dispute_sheet.dart';
@@ -116,12 +119,13 @@ class _PaidCardState extends ConsumerState<PaidCard> {
 }
 
 /// "Not paid yet?": call while the window is open, else the line that a way to report is coming.
-class PaidNotYetSheet extends StatelessWidget {
+class PaidNotYetSheet extends ConsumerWidget {
   const PaidNotYetSheet({super.key, required this.app});
   final MyApplication app;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reports = ref.watch(reportsOnProvider);
     final l = AppLocalizations.of(context);
     final place = app.employerName.isEmpty ? l.feedEmployerFallback : app.employerName;
     final until = app.contactExpiresAt;
@@ -135,6 +139,22 @@ class PaidNotYetSheet extends StatelessWidget {
             Text(l.paidNotYetOpen(place, until == null ? '' : whenDated(until)), style: FmwType.body),
             const SizedBox(height: FmwSpacing.s3),
             ContactButtons(applicationId: app.id, name: place, until: until, dated: true),
+          ] else if (reports) ...[
+            // The Report button is on (slice 7): Did not pay is preselected, the person can still change it.
+            Text(l.paidNotYetClosedReport, style: FmwType.body),
+            const SizedBox(height: FmwSpacing.s3),
+            FmwButton(
+              label: l.paidReport,
+              kind: FmwButtonKind.secondary,
+              onPressed: () => runReportFlow(
+                context,
+                ref,
+                target: ReportTarget.job,
+                targetId: app.jobId,
+                forWorker: true,
+                preselect: ReportReason.unpaid,
+              ),
+            ),
           ] else
             Text(l.paidNotYetClosedSoon, style: FmwType.body),
           const SizedBox(height: FmwSpacing.s3),
@@ -163,6 +183,7 @@ class RateCard extends ConsumerWidget {
       jobLine: l.paidJobLine(app.title, whenShort(app.startAt)),
       until: until,
       forWorker: true,
+      reportJobId: app.jobId,
     );
     if (result == null) return;
     await ref.read(myJobsProvider.notifier).refresh(own: true);

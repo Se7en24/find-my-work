@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/hiring.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
+import '../../app/safety_providers.dart';
 import '../../app/session.dart';
 import '../../app/work_providers.dart';
 import '../../core/icons.dart';
@@ -183,6 +184,10 @@ class MeScreen extends ConsumerWidget {
                 const _Rule(),
                 _Row(icon: FmwIcons.help, title: l.meHelp, onTap: later),
                 const _Rule(),
+                if (ref.watch(blocksOnProvider)) ...[
+                  _Row(icon: FmwIcons.lock, title: l.meBlocked, onTap: () => context.push(Routes.blockedPeople)),
+                  const _Rule(),
+                ],
                 _Row(icon: FmwIcons.settings, title: l.meSettings, onTap: () => context.push(Routes.alertSettings)),
                 if (kDebugMode) ...[
                   const _Rule(),

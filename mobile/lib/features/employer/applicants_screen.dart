@@ -33,6 +33,7 @@ import '../seeker/apply_sheet.dart' show noteLabel;
 import '../seeker/feed/feed_parts.dart' show StatusBlock;
 import '../work/contact_buttons.dart';
 import '../ratings/rating_sheet.dart';
+import '../safety/safety_menu.dart';
 import '../work/work_common.dart';
 import 'remove_sheet.dart';
 
@@ -224,6 +225,15 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
     setState(() => _reminding.remove(r.applicationId));
     showFmwSnackOn(messenger, message);
   }
+
+  /// The three dots of one person (D33 #1): Report and Block, never a swipe. A Confirmed worker shows the
+  /// cost of blocking (same as removing) in the sheet before the button works (D33 #9).
+  Widget _menu(ApplicantRow r, {bool booked = false}) => PersonSafetyMenu(
+    userId: r.workerId,
+    name: r.displayName,
+    costApplicationId: booked && r.status == AppStatus.accepted ? r.applicationId : null,
+    onBlocked: () => unawaited(_controller.refresh(own: true)),
+  );
 
   Future<void> _rate(ApplicantRow r, ApplicantJob job) async {
     final l = AppLocalizations.of(context);
@@ -502,6 +512,7 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
       final text = queued.accept ? l.applicantAccepting(r.displayName) : l.applicantRejecting(r.displayName);
       return ApplicantCard(
         row: r,
+        trailing: _menu(r),
         details: details,
         actions: [
           Semantics(liveRegion: true, child: Text(text, style: FmwType.bodyStrong)),
@@ -527,6 +538,7 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
     final paused = ref.watch(hiringGateProvider) == HiringGate.paused;
     return ApplicantCard(
       row: r,
+      trailing: _menu(r),
       details: details,
       actions: [
         FmwButton(
@@ -560,6 +572,7 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
     final waiting = r.contactState == ContactState.waitingWorker;
     return ApplicantCard(
       row: r,
+      trailing: _menu(r, booked: true),
       statusPill: StatusPill(status: PillStatus.confirmed, label: l.statusConfirmed),
       details: [
         // W05: "Said yes" appears when the worker has tapped.
@@ -625,6 +638,7 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
 
   Widget _backup(AppLocalizations l, ApplicantRow r) => ApplicantCard(
     row: r,
+    trailing: _menu(r),
     statusPill: StatusPill(status: PillStatus.standby, label: l.applicantBackupNumber(r.backupPosition ?? 1)),
     details: [
       ..._notes(l, r),

@@ -63,6 +63,7 @@ enum ApiErrorCode {
   invalidStars,
   invalidTag,
   tooManyDisputes,
+  blockLimit,
 
   // The worker feed and job detail (slice 3)
   jobNotFound,
@@ -162,6 +163,7 @@ enum ApiErrorCode {
     'INVALID_STARS' => invalidStars,
     'INVALID_TAG' => invalidTag,
     'TOO_MANY_DISPUTES' => tooManyDisputes,
+    'BLOCK_LIMIT' => blockLimit,
     'JOB_NOT_FOUND' => jobNotFound,
     'SEEKER_PROFILE_REQUIRED' => seekerProfileRequired,
     'AREA_REQUIRED' => areaRequired,

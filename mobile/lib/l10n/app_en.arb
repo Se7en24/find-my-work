@@ -3934,5 +3934,122 @@
     }
   },
   "reliabPausedBodyNoDateBanner": "Applications are paused for now. You can still look at jobs and go to jobs you have already booked.",
-  "reliabOlder": "Older events count less after 90 days."
+  "reliabOlder": "Older events count less after 90 days.",
+  "reportMenuJob": "Report this job",
+  "reportMenuEmployer": "Report this employer",
+  "reportMenuPerson": "Report this person",
+  "reportMoreOptions": "More options for {title}",
+  "@reportMoreOptions": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "reportTitleJob": "Report this job",
+  "reportTitlePerson": "Report this person",
+  "reportHelp": "Pick the closest reason.",
+  "reportReasonScam": "Looks like a scam",
+  "reportReasonFee": "Asked for money",
+  "reportReasonInappropriate": "Not appropriate",
+  "reportReasonUnderagePerson": "Someone looks under 18",
+  "reportReasonUnderageJob": "Asks for someone under 18",
+  "reportReasonUnpaid": "Did not pay",
+  "reportReasonOther": "Something else",
+  "reportNoteLabel": "Anything to add? (optional)",
+  "reportNoteHint": "Please leave out phone numbers. We remove them.",
+  "reportNoteCount": "{count} of 300",
+  "@reportNoteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportNoteLooksPhone": "That looks like a phone number. We will remove it.",
+  "reportSend": "Send report",
+  "reportCancel": "Cancel",
+  "reportDoneTitle": "Thank you. We have your report.",
+  "reportDoneBody": "We look at every report. We may not be able to tell you what we decide.",
+  "reportBlockOfferPerson": "Block this person too?",
+  "reportBlockOfferEmployer": "Block this employer too?",
+  "reportBlockOfferYes": "Block",
+  "reportBlockOfferNo": "Not now",
+  "reportDone": "Done",
+  "reportErrLimit": "You have sent many reports today. Try again tomorrow.",
+  "reportContactLink": "Report a problem",
+  "paidReport": "Report this",
+  "paidNotYetClosedReport": "The call window has closed. If you are still not paid, you can report it.",
+  "rateProblem": "Something went wrong? You can report a problem.",
+  "rateProblemButton": "Report",
+  "blockMenuPerson": "Block this person",
+  "blockMenuEmployer": "Block this employer",
+  "blockTitle": "Block {name}?",
+  "@blockTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blockBody": "You will not see each other's jobs, applications or profile.",
+  "blockBody2": "Any application between you is cancelled, and phone numbers stop working between you.",
+  "blockBodySilent": "They will not be told that you blocked them.",
+  "blockWorkerSafety": "You can leave this booking without it counting against you.",
+  "blockOwesLine": "You have booked this worker. Blocking works like removing them, so the same cost applies.",
+  "blockConfirm": "Block",
+  "blockCancel": "Cancel",
+  "blockDone": "{name} is blocked. You can undo this in Settings.",
+  "@blockDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blockErrLimit": "You have blocked as many people as we allow. Unblock someone first.",
+  "blockErr": "We could not block right now. Try again.",
+  "blockCostLoading": "Checking the cost",
+  "blockCostFailed": "We could not check the cost. Try again.",
+  "blockListTitle": "Blocked people",
+  "blockListEmployers": "Employers",
+  "blockListWorkers": "Workers",
+  "blockListRoleEmployer": "Employer",
+  "blockListRoleWorker": "Worker",
+  "blockListOn": "Blocked {date}",
+  "@blockListOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "blockListUnblock": "Unblock",
+  "blockListUnblockTitle": "Unblock {name}?",
+  "@blockListUnblockTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blockListUnblockBody": "You will see each other's jobs again. Applications we cancelled stay cancelled.",
+  "blockListEmptyTitle": "You have not blocked anyone.",
+  "blockListEmptyBody": "If someone bothers you, open their job or profile and tap the three dots.",
+  "blockListLoadFailed": "Could not load this list. Try again.",
+  "blockListSpoken": "{name}, {role}, {when}. Unblock button.",
+  "@blockListSpoken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "meBlocked": "Blocked people"
 }

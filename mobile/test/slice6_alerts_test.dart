@@ -228,7 +228,8 @@ void main() {
 
     test('Report buttons are not in this slice', () {
       for (final k in keys) {
-        if (k == 'paidNotYetClosedSoon') continue;
+        // The slice 6 "coming" line stays for a server with the switch off; slice 7 keys carry the real buttons.
+        if (k == 'paidNotYetClosedSoon' || k == 'paidReport' || k == 'paidNotYetClosedReport' || k.startsWith('rateProblem')) continue;
         expect((arb[k] as String).contains('Report'), isFalse, reason: k);
       }
     });
@@ -263,7 +264,6 @@ void main() {
       for (final p in files) {
         final s = File(p).readAsStringSync();
         expect(s.toLowerCase().contains('verified'), isFalse, reason: p);
-        expect(s.contains('l.paidReport'), isFalse, reason: p);
       }
     });
   });

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/alerts_providers.dart';
+import '../../app/safety_providers.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../app/work_providers.dart';
@@ -27,6 +28,8 @@ import '../../widgets/visible_refresh.dart';
 import '../../widgets/when_text.dart';
 import '../alerts/alert_sheets.dart';
 import '../ratings/done_cards.dart';
+import '../safety/safety_menu.dart';
+import '../../data/safety/safety_api.dart';
 import '../alerts/alert_target.dart';
 import '../alerts/still_coming_card.dart';
 import '../alerts/still_coming_sheet.dart';
@@ -236,7 +239,21 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FmwTopBar.title(title: app == null ? l.bookingTitle : _title(l, app), onBack: _back),
+                  FmwTopBar.title(
+                    title: app == null ? l.bookingTitle : _title(l, app),
+                    onBack: _back,
+                    trailing: [
+                      if (app != null)
+                        JobSafetyMenu(
+                          jobId: app.jobId,
+                          title: app.title,
+                          employerName: app.employerName,
+                          employerId: app.employerId,
+                          hasBooking: app.bucket == MyBucket.confirmed,
+                          onBlocked: _back,
+                        ),
+                    ],
+                  ),
                   Expanded(
                     child: VisibleRefresh(
                       onRefresh: _refresh,
@@ -491,7 +508,20 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     if (app.underReview) return [Text(l.contactHeld, style: FmwType.body)];
     if (offline) return _connect(l, l.bookingOffline);
     if (app.contactAllowed) {
-      return [ContactButtons(applicationId: app.id, name: employer, until: app.contactExpiresAt, onDenied: _refresh)];
+      return [
+        ContactButtons(applicationId: app.id, name: employer, until: app.contactExpiresAt, onDenied: _refresh),
+        // Report a problem, from the contact section (UX_FLOWS section 9).
+        if (ref.watch(reportsOnProvider))
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FmwButton(
+              label: l.reportContactLink,
+              kind: FmwButtonKind.text,
+              expand: false,
+              onPressed: () => runReportFlow(context, ref, target: ReportTarget.job, targetId: app.jobId, forWorker: true),
+            ),
+          ),
+      ];
     }
     final ended = app.contactExpiresAt != null && now.isAfter(app.contactExpiresAt!);
     return [Text(ended ? l.contactClosed : l.contactDenied, style: FmwType.body)];

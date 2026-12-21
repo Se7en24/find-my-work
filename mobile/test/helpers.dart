@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:find_my_work/app/alerts_providers.dart';
 import 'package:find_my_work/app/app.dart';
+import 'package:find_my_work/app/safety_providers.dart';
 import 'package:find_my_work/app/employer_providers.dart';
 import 'package:find_my_work/app/feed_providers.dart';
 import 'package:find_my_work/app/providers.dart';
@@ -21,6 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_alerts.dart';
+import 'support/fake_safety.dart';
 import 'support/fake_work.dart';
 import 'support/fakes.dart';
 
@@ -68,6 +70,7 @@ Future<ProviderContainer> pumpApp(
   FakePushGateway? push,
   AlertsCache? alertsCache,
   AlertPrefs? alertPrefs,
+  FakeSafetyApi? safety,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -91,6 +94,7 @@ Future<ProviderContainer> pumpApp(
       if (seen != null) seenFlagsProvider.overrideWithValue(seen),
       identityApiProvider.overrideWithValue(fake),
       alertsApiProvider.overrideWithValue(alerts ?? FakeAlertsApi()),
+      safetyApiProvider.overrideWithValue(safety ?? FakeSafetyApi()),
       // Alerts are on by default so no existing screen meets the permission sheet.
       pushGatewayProvider.overrideWithValue(push ?? FakePushGateway()),
       alertsCacheProvider.overrideWithValue(alertsCache ?? MemoryAlertsCache()),

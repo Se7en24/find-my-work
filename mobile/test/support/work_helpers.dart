@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers.dart';
 import 'fake_alerts.dart';
+import 'fake_safety.dart';
 import 'fake_work.dart';
 import 'fakes.dart';
 
@@ -32,6 +33,7 @@ Future<ProviderContainer> pumpWork(
   bool settle = true,
   FakeAlertsApi? alerts,
   FakePushGateway? push,
+  FakeSafetyApi? safety,
 }) async {
   final c = await pumpApp(
     t,
@@ -49,6 +51,7 @@ Future<ProviderContainer> pumpWork(
     reporter: reporter,
     alerts: alerts,
     push: push,
+    safety: safety,
   );
   if (path != null) {
     c.read(routerProvider).push(path, extra: extra);

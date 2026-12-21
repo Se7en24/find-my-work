@@ -21,9 +21,10 @@ class FmwTopBar extends StatelessWidget {
     this.showBell = true,
     this.bellCount = 0,
   }) : title = null,
-       onBack = null;
+       onBack = null,
+       trailing = const [];
 
-  const FmwTopBar.title({super.key, required this.title, this.onBack})
+  const FmwTopBar.title({super.key, required this.title, this.onBack, this.trailing = const []})
     : mode = null,
       onModeTap = null,
       area = null,
@@ -33,6 +34,9 @@ class FmwTopBar extends StatelessWidget {
 
   final String? title;
   final VoidCallback? onBack;
+
+  /// Buttons at the end of a title bar (the Report and Block menu).
+  final List<Widget> trailing;
   final AppMode? mode;
   final VoidCallback? onModeTap;
   final String? area;
@@ -69,6 +73,7 @@ class FmwTopBar extends StatelessWidget {
                       ),
                     ),
                   Expanded(child: Text(title!, style: FmwType.title3)),
+                  ...trailing,
                 ],
               )
             : Row(

@@ -8772,6 +8772,378 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Older events count less after 90 days.'**
   String get reliabOlder;
+
+  /// No description provided for @reportMenuJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this job'**
+  String get reportMenuJob;
+
+  /// No description provided for @reportMenuEmployer.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this employer'**
+  String get reportMenuEmployer;
+
+  /// No description provided for @reportMenuPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this person'**
+  String get reportMenuPerson;
+
+  /// No description provided for @reportMoreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options for {title}'**
+  String reportMoreOptions(String title);
+
+  /// No description provided for @reportTitleJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this job'**
+  String get reportTitleJob;
+
+  /// No description provided for @reportTitlePerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this person'**
+  String get reportTitlePerson;
+
+  /// No description provided for @reportHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the closest reason.'**
+  String get reportHelp;
+
+  /// No description provided for @reportReasonScam.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like a scam'**
+  String get reportReasonScam;
+
+  /// No description provided for @reportReasonFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked for money'**
+  String get reportReasonFee;
+
+  /// No description provided for @reportReasonInappropriate.
+  ///
+  /// In en, this message translates to:
+  /// **'Not appropriate'**
+  String get reportReasonInappropriate;
+
+  /// No description provided for @reportReasonUnderagePerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone looks under 18'**
+  String get reportReasonUnderagePerson;
+
+  /// No description provided for @reportReasonUnderageJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Asks for someone under 18'**
+  String get reportReasonUnderageJob;
+
+  /// No description provided for @reportReasonUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not pay'**
+  String get reportReasonUnpaid;
+
+  /// No description provided for @reportReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get reportReasonOther;
+
+  /// No description provided for @reportNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything to add? (optional)'**
+  String get reportNoteLabel;
+
+  /// No description provided for @reportNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Please leave out phone numbers. We remove them.'**
+  String get reportNoteHint;
+
+  /// No description provided for @reportNoteCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of 300'**
+  String reportNoteCount(int count);
+
+  /// No description provided for @reportNoteLooksPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'That looks like a phone number. We will remove it.'**
+  String get reportNoteLooksPhone;
+
+  /// No description provided for @reportSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get reportSend;
+
+  /// No description provided for @reportCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get reportCancel;
+
+  /// No description provided for @reportDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you. We have your report.'**
+  String get reportDoneTitle;
+
+  /// No description provided for @reportDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We look at every report. We may not be able to tell you what we decide.'**
+  String get reportDoneBody;
+
+  /// No description provided for @reportBlockOfferPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Block this person too?'**
+  String get reportBlockOfferPerson;
+
+  /// No description provided for @reportBlockOfferEmployer.
+  ///
+  /// In en, this message translates to:
+  /// **'Block this employer too?'**
+  String get reportBlockOfferEmployer;
+
+  /// No description provided for @reportBlockOfferYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get reportBlockOfferYes;
+
+  /// No description provided for @reportBlockOfferNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get reportBlockOfferNo;
+
+  /// No description provided for @reportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get reportDone;
+
+  /// No description provided for @reportErrLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have sent many reports today. Try again tomorrow.'**
+  String get reportErrLimit;
+
+  /// No description provided for @reportContactLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get reportContactLink;
+
+  /// No description provided for @paidReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this'**
+  String get paidReport;
+
+  /// No description provided for @paidNotYetClosedReport.
+  ///
+  /// In en, this message translates to:
+  /// **'The call window has closed. If you are still not paid, you can report it.'**
+  String get paidNotYetClosedReport;
+
+  /// No description provided for @rateProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong? You can report a problem.'**
+  String get rateProblem;
+
+  /// No description provided for @rateProblemButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get rateProblemButton;
+
+  /// No description provided for @blockMenuPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Block this person'**
+  String get blockMenuPerson;
+
+  /// No description provided for @blockMenuEmployer.
+  ///
+  /// In en, this message translates to:
+  /// **'Block this employer'**
+  String get blockMenuEmployer;
+
+  /// No description provided for @blockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}?'**
+  String blockTitle(String name);
+
+  /// No description provided for @blockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You will not see each other\'s jobs, applications or profile.'**
+  String get blockBody;
+
+  /// No description provided for @blockBody2.
+  ///
+  /// In en, this message translates to:
+  /// **'Any application between you is cancelled, and phone numbers stop working between you.'**
+  String get blockBody2;
+
+  /// No description provided for @blockBodySilent.
+  ///
+  /// In en, this message translates to:
+  /// **'They will not be told that you blocked them.'**
+  String get blockBodySilent;
+
+  /// No description provided for @blockWorkerSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'You can leave this booking without it counting against you.'**
+  String get blockWorkerSafety;
+
+  /// No description provided for @blockOwesLine.
+  ///
+  /// In en, this message translates to:
+  /// **'You have booked this worker. Blocking works like removing them, so the same cost applies.'**
+  String get blockOwesLine;
+
+  /// No description provided for @blockConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get blockConfirm;
+
+  /// No description provided for @blockCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get blockCancel;
+
+  /// No description provided for @blockDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is blocked. You can undo this in Settings.'**
+  String blockDone(String name);
+
+  /// No description provided for @blockErrLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have blocked as many people as we allow. Unblock someone first.'**
+  String get blockErrLimit;
+
+  /// No description provided for @blockErr.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not block right now. Try again.'**
+  String get blockErr;
+
+  /// No description provided for @blockCostLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the cost'**
+  String get blockCostLoading;
+
+  /// No description provided for @blockCostFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not check the cost. Try again.'**
+  String get blockCostFailed;
+
+  /// No description provided for @blockListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked people'**
+  String get blockListTitle;
+
+  /// No description provided for @blockListEmployers.
+  ///
+  /// In en, this message translates to:
+  /// **'Employers'**
+  String get blockListEmployers;
+
+  /// No description provided for @blockListWorkers.
+  ///
+  /// In en, this message translates to:
+  /// **'Workers'**
+  String get blockListWorkers;
+
+  /// No description provided for @blockListRoleEmployer.
+  ///
+  /// In en, this message translates to:
+  /// **'Employer'**
+  String get blockListRoleEmployer;
+
+  /// No description provided for @blockListRoleWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Worker'**
+  String get blockListRoleWorker;
+
+  /// No description provided for @blockListOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked {date}'**
+  String blockListOn(String date);
+
+  /// No description provided for @blockListUnblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get blockListUnblock;
+
+  /// No description provided for @blockListUnblockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock {name}?'**
+  String blockListUnblockTitle(String name);
+
+  /// No description provided for @blockListUnblockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You will see each other\'s jobs again. Applications we cancelled stay cancelled.'**
+  String get blockListUnblockBody;
+
+  /// No description provided for @blockListEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not blocked anyone.'**
+  String get blockListEmptyTitle;
+
+  /// No description provided for @blockListEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If someone bothers you, open their job or profile and tap the three dots.'**
+  String get blockListEmptyBody;
+
+  /// No description provided for @blockListLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this list. Try again.'**
+  String get blockListLoadFailed;
+
+  /// No description provided for @blockListSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {role}, {when}. Unblock button.'**
+  String blockListSpoken(String name, String role, String when);
+
+  /// No description provided for @meBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked people'**
+  String get meBlocked;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

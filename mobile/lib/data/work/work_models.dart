@@ -248,7 +248,11 @@ class MyApplication {
     this.rateUntil,
     this.disputeState,
     this.canDispute = false,
+    this.employerId,
   });
+
+  /// The employer's account id when the server sends one (`employer_id`).
+  final String? employerId;
 
   /// Slice 6: the worker's own paid answer (null unless the slot was Came and completed).
   final PaidState? paidState;
@@ -374,6 +378,7 @@ class MyApplication {
       rateUntil: _time(j['rate_until']),
       disputeState: DisputeState.parse(j['dispute_state']),
       canDispute: j['can_dispute'] == true,
+      employerId: j['employer_id'] is String ? j['employer_id'] as String : null,
     );
   }
 
@@ -422,6 +427,7 @@ class MyApplication {
         rateUntil: rateUntil,
         disputeState: disputeState ?? this.disputeState,
         canDispute: canDispute ?? this.canDispute,
+        employerId: employerId,
       );
 
   /// The saved copy: the same allow-list, nothing more.
@@ -547,7 +553,11 @@ class ApplicantRow {
     this.canRate = false,
     this.rateUntil,
     this.disputed = false,
+    this.workerId,
   });
+
+  /// The worker's account id when the server sends one (`worker_id`); never a phone.
+  final String? workerId;
 
   /// Slice 6: the employer rated this worker; may still rate; until when (server time).
   final bool rated;
@@ -617,6 +627,7 @@ class ApplicantRow {
       canRate: j['can_rate'] == true,
       rateUntil: _time(j['rate_until']),
       disputed: j['disputed'] == true,
+      workerId: j['worker_id'] is String ? j['worker_id'] as String : null,
     );
   }
 }

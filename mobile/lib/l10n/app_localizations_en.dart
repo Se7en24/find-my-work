@@ -5117,4 +5117,205 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reliabOlder => 'Older events count less after 90 days.';
+
+  @override
+  String get reportMenuJob => 'Report this job';
+
+  @override
+  String get reportMenuEmployer => 'Report this employer';
+
+  @override
+  String get reportMenuPerson => 'Report this person';
+
+  @override
+  String reportMoreOptions(String title) {
+    return 'More options for $title';
+  }
+
+  @override
+  String get reportTitleJob => 'Report this job';
+
+  @override
+  String get reportTitlePerson => 'Report this person';
+
+  @override
+  String get reportHelp => 'Pick the closest reason.';
+
+  @override
+  String get reportReasonScam => 'Looks like a scam';
+
+  @override
+  String get reportReasonFee => 'Asked for money';
+
+  @override
+  String get reportReasonInappropriate => 'Not appropriate';
+
+  @override
+  String get reportReasonUnderagePerson => 'Someone looks under 18';
+
+  @override
+  String get reportReasonUnderageJob => 'Asks for someone under 18';
+
+  @override
+  String get reportReasonUnpaid => 'Did not pay';
+
+  @override
+  String get reportReasonOther => 'Something else';
+
+  @override
+  String get reportNoteLabel => 'Anything to add? (optional)';
+
+  @override
+  String get reportNoteHint => 'Please leave out phone numbers. We remove them.';
+
+  @override
+  String reportNoteCount(int count) {
+    return '$count of 300';
+  }
+
+  @override
+  String get reportNoteLooksPhone => 'That looks like a phone number. We will remove it.';
+
+  @override
+  String get reportSend => 'Send report';
+
+  @override
+  String get reportCancel => 'Cancel';
+
+  @override
+  String get reportDoneTitle => 'Thank you. We have your report.';
+
+  @override
+  String get reportDoneBody => 'We look at every report. We may not be able to tell you what we decide.';
+
+  @override
+  String get reportBlockOfferPerson => 'Block this person too?';
+
+  @override
+  String get reportBlockOfferEmployer => 'Block this employer too?';
+
+  @override
+  String get reportBlockOfferYes => 'Block';
+
+  @override
+  String get reportBlockOfferNo => 'Not now';
+
+  @override
+  String get reportDone => 'Done';
+
+  @override
+  String get reportErrLimit => 'You have sent many reports today. Try again tomorrow.';
+
+  @override
+  String get reportContactLink => 'Report a problem';
+
+  @override
+  String get paidReport => 'Report this';
+
+  @override
+  String get paidNotYetClosedReport => 'The call window has closed. If you are still not paid, you can report it.';
+
+  @override
+  String get rateProblem => 'Something went wrong? You can report a problem.';
+
+  @override
+  String get rateProblemButton => 'Report';
+
+  @override
+  String get blockMenuPerson => 'Block this person';
+
+  @override
+  String get blockMenuEmployer => 'Block this employer';
+
+  @override
+  String blockTitle(String name) {
+    return 'Block $name?';
+  }
+
+  @override
+  String get blockBody => 'You will not see each other\'s jobs, applications or profile.';
+
+  @override
+  String get blockBody2 => 'Any application between you is cancelled, and phone numbers stop working between you.';
+
+  @override
+  String get blockBodySilent => 'They will not be told that you blocked them.';
+
+  @override
+  String get blockWorkerSafety => 'You can leave this booking without it counting against you.';
+
+  @override
+  String get blockOwesLine =>
+      'You have booked this worker. Blocking works like removing them, so the same cost applies.';
+
+  @override
+  String get blockConfirm => 'Block';
+
+  @override
+  String get blockCancel => 'Cancel';
+
+  @override
+  String blockDone(String name) {
+    return '$name is blocked. You can undo this in Settings.';
+  }
+
+  @override
+  String get blockErrLimit => 'You have blocked as many people as we allow. Unblock someone first.';
+
+  @override
+  String get blockErr => 'We could not block right now. Try again.';
+
+  @override
+  String get blockCostLoading => 'Checking the cost';
+
+  @override
+  String get blockCostFailed => 'We could not check the cost. Try again.';
+
+  @override
+  String get blockListTitle => 'Blocked people';
+
+  @override
+  String get blockListEmployers => 'Employers';
+
+  @override
+  String get blockListWorkers => 'Workers';
+
+  @override
+  String get blockListRoleEmployer => 'Employer';
+
+  @override
+  String get blockListRoleWorker => 'Worker';
+
+  @override
+  String blockListOn(String date) {
+    return 'Blocked $date';
+  }
+
+  @override
+  String get blockListUnblock => 'Unblock';
+
+  @override
+  String blockListUnblockTitle(String name) {
+    return 'Unblock $name?';
+  }
+
+  @override
+  String get blockListUnblockBody => 'You will see each other\'s jobs again. Applications we cancelled stay cancelled.';
+
+  @override
+  String get blockListEmptyTitle => 'You have not blocked anyone.';
+
+  @override
+  String get blockListEmptyBody => 'If someone bothers you, open their job or profile and tap the three dots.';
+
+  @override
+  String get blockListLoadFailed => 'Could not load this list. Try again.';
+
+  @override
+  String blockListSpoken(String name, String role, String when) {
+    return '$name, $role, $when. Unblock button.';
+  }
+
+  @override
+  String get meBlocked => 'Blocked people';
 }

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/safety_providers.dart';
 import '../../app/work_providers.dart';
+import '../../data/safety/safety_api.dart';
+import '../safety/safety_menu.dart';
 import '../../core/tokens.dart';
 import '../../core/typography.dart';
 import '../../data/identity/api_error.dart';
@@ -28,7 +31,11 @@ class RatingSheet extends ConsumerStatefulWidget {
     required this.until,
     required this.forWorker,
     this.progress,
+    this.reportJobId,
   });
+
+  /// The worker's rating of an employer: the job the Report line (1 or 2 stars) reports. Null hides the line.
+  final String? reportJobId;
 
   final String applicationId;
 
@@ -126,6 +133,21 @@ class _RatingSheetState extends ConsumerState<RatingSheet> {
           StarPicker(value: _stars, onChanged: _busy || blocked ? null : (v) => setState(() => _stars = v)),
           const SizedBox(height: FmwSpacing.s1),
           Text(_stars == 0 ? l.rateChoose : l.rateValue(_stars, starWord(l, _stars)), style: FmwType.secondaryStrong),
+          if (_stars > 0 && _stars <= 2 && !blocked && widget.reportJobId != null && ref.watch(reportsOnProvider)) ...[
+            const SizedBox(height: FmwSpacing.s3),
+            Text(l.rateProblem, style: FmwType.body),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FmwButton(
+                label: l.rateProblemButton,
+                kind: FmwButtonKind.text,
+                expand: false,
+                onPressed: _busy
+                    ? null
+                    : () => runReportFlow(context, ref, target: ReportTarget.job, targetId: widget.reportJobId!, forWorker: true),
+              ),
+            ),
+          ],
           if (_stars >= 4 && !blocked) ...[
             const SizedBox(height: FmwSpacing.s3),
             Text(l.rateTagsTitle, style: FmwType.secondaryStrong),
@@ -162,6 +184,7 @@ Future<RatingResult?> showRatingSheet(
   required DateTime until,
   required bool forWorker,
   ({int n, int total})? progress,
+  String? reportJobId,
 }) => showWorkSheet<RatingResult>(
   context,
   dismissible: false,
@@ -172,5 +195,6 @@ Future<RatingResult?> showRatingSheet(
     until: until,
     forWorker: forWorker,
     progress: progress,
+    reportJobId: reportJobId,
   ),
 );

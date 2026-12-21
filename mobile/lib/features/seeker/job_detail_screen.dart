@@ -13,8 +13,10 @@ import '../../core/format.dart';
 import '../../core/icons.dart';
 import '../../core/labels.dart';
 import '../../core/tokens.dart';
+import '../../data/work/work_models.dart' show AppStatus;
 import '../../widgets/fmw_ink_well.dart';
 import '../reliability/reliability_parts.dart';
+import '../safety/safety_menu.dart';
 import '../../core/typography.dart';
 import '../../data/feed/feed_models.dart';
 import '../../data/identity/api_error.dart';
@@ -98,7 +100,21 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                FmwTopBar.title(title: '', onBack: _back),
+                FmwTopBar.title(
+                  title: '',
+                  onBack: _back,
+                  trailing: [
+                    if (job != null)
+                      JobSafetyMenu(
+                        jobId: widget.jobId,
+                        title: job.title,
+                        employerName: job.employerLabel,
+                        employerId: loaded?.employerId,
+                        hasBooking: loaded?.mine?.status == AppStatus.accepted,
+                        onBlocked: _back,
+                      ),
+                  ],
+                ),
                 Expanded(
                   child: unavailable
                       ? StatusBlock(
