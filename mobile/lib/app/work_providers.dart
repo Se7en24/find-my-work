@@ -836,3 +836,23 @@ class CompensationController extends Notifier<CompensationState> {
 }
 
 final compensationProvider = NotifierProvider<CompensationController, CompensationState>(CompensationController.new);
+
+// ---------------------------------------------------------------------------
+// Slice 6 round 2: the worker's standing (S16, the banners, the blocked cards)
+// ---------------------------------------------------------------------------
+
+/// `get_my_standing`. Worker space only: asked for from the worker screens, refreshed with the
+/// shell's minute and on open of My reliability. A failure leaves the banner away (silent, UX 8).
+final standingProvider = FutureProvider<Standing>((ref) {
+  ref.watch(sessionProvider.select((s) => s.me?.userId));
+  return ref.watch(workApiProvider).standing();
+}, retry: _noRetry);
+
+/// The reliability banner is closed for this session only (UX 5.2).
+class ReliabilityBannerClosed extends Notifier<bool> {
+  @override
+  bool build() => false;
+  void close() => state = true;
+}
+
+final reliabilityBannerClosedProvider = NotifierProvider<ReliabilityBannerClosed, bool>(ReliabilityBannerClosed.new);

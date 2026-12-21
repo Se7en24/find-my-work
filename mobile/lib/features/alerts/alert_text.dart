@@ -197,8 +197,22 @@ AlertText composeAlert(AppLocalizations l, AlertEntry a, AlertInfo i, {required 
       return a.kind == 'upheld'
           ? t(l.notifDisputeUpheldTitle, i.job != null ? l.notifDisputeUpheldBody(job) : l.notifOpenBody, FmwIcons.check)
           : t(l.notifDisputeRejectedTitle, i.job != null ? l.notifDisputeRejectedBody(job) : l.notifOpenBody, FmwIcons.info);
-    case AlertType.applicationsPaused ||
-        AlertType.savedSearchMatch ||
+    case AlertType.reliabilityStep:
+      return switch (a.kind) {
+        'low' => t(l.notifReliabLowTitle, l.notifReliabLowBody, FmwIcons.warning),
+        'limited' => t(l.notifReliabLimitedTitle, l.notifReliabLimitedBody, FmwIcons.warning),
+        'good' => t(l.notifReliabGoodTitle, l.notifReliabGoodBody, FmwIcons.check),
+        'back' => t(l.notifReliabBackTitle, l.notifReliabBackBody, FmwIcons.check),
+        _ => t(l.notifUpdateTitle, l.notifOpenBody, FmwIcons.info),
+      };
+    case AlertType.applicationsPaused:
+      final until = DateTime.tryParse(a.str('until') ?? '');
+      return t(
+        l.notifAppsPausedTitle,
+        until == null ? l.notifOpenBody : l.notifAppsPausedBody(FmwFormat.date(FmwFormat.ist(until))),
+        FmwIcons.warning,
+      );
+    case AlertType.savedSearchMatch ||
         AlertType.jobEdited ||
         AlertType.jobEditReconfirm ||
         AlertType.unknown:

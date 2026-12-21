@@ -61,6 +61,10 @@ AlertTarget alertTarget(AlertEntry a, {String? Function(String recordId)? record
       return const AlertTarget(Routes.myJobs, tab: true, myJobsChip: MyBucket.closed);
     case AlertType.sameDayRescue:
       return const AlertTarget(Routes.jobs, tab: true);
+    case AlertType.reliabilityStep:
+      return a.kind == 'back' ? const AlertTarget(Routes.jobs, tab: true) : const AlertTarget(Routes.myReliability);
+    case AlertType.applicationsPaused:
+      return const AlertTarget(Routes.myReliability);
     case AlertType.compensationOwed || AlertType.compensationPaidPrompt || AlertType.compensationReceived:
       final rec = a.recordId;
       final owner = rec == null ? null : recordApplication?.call(rec);

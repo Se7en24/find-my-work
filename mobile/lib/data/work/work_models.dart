@@ -1304,3 +1304,99 @@ class RatingsView {
     );
   }
 }
+
+// ---------------------------------------------------------------------------
+// Slice 6 round 2: the worker's standing (`get_my_standing`)
+// ---------------------------------------------------------------------------
+
+/// The five named steps. Never a number (D13, D32 #4).
+enum StandingStep {
+  newWorker,
+  good,
+  low,
+  limited,
+  paused;
+
+  static StandingStep? parse(Object? s) => switch (s) {
+    'new' => newWorker,
+    'good' => good,
+    'low' => low,
+    'limited' => limited,
+    'paused' => paused,
+    _ => null,
+  };
+}
+
+/// A recent No-show the worker may still dispute (up to three).
+@immutable
+class DisputableSlot {
+  const DisputableSlot({required this.applicationId, required this.jobTitle});
+  final String applicationId;
+  final String jobTitle;
+}
+
+/// `get_my_standing`: the step, the limits as yes or no, the rating, the plain lists. No score, no count, no threshold.
+@immutable
+class Standing {
+  const Standing({
+    required this.step,
+    this.pausedUntil,
+    this.oneActiveBooking = false,
+    this.minNoticeHours,
+    this.applicationsPaused = false,
+    this.ratingAvg,
+    this.ratingCount = 0,
+    this.helps = const [],
+    this.hurts = const [],
+    this.noEffect = const [],
+    this.disputable = const [],
+  });
+
+  final StandingStep step;
+  final DateTime? pausedUntil;
+  final bool oneActiveBooking;
+
+  /// 24 while limited, else null.
+  final int? minNoticeHours;
+  final bool applicationsPaused;
+  final double? ratingAvg;
+  final int ratingCount;
+
+  /// Fixed codes (see the screen for the words). Unknown codes are dropped.
+  final List<String> helps;
+  final List<String> hurts;
+  final List<String> noEffect;
+  final List<DisputableSlot> disputable;
+
+  /// Only a step that has an effect on the worker shows a banner.
+  bool get hasBanner => step == StandingStep.low || step == StandingStep.limited || step == StandingStep.paused;
+
+  static const Standing unknown = Standing(step: StandingStep.good);
+
+  static Standing? fromJson(Object? raw) {
+    if (raw is! Map || raw['ok'] != true) return null;
+    final step = StandingStep.parse(raw['step']);
+    if (step == null) return null;
+    final limits = _map(raw['limits']);
+    final rating = _map(raw['rating']);
+    final explain = _map(raw['explain']);
+    List<String> codes(Object? v) => [for (final c in v is List ? v : const []) if (c is String) c];
+    return Standing(
+      step: step,
+      pausedUntil: _time(raw['paused_until']),
+      oneActiveBooking: limits['one_active_booking'] == true,
+      minNoticeHours: _int(limits['min_notice_hours']),
+      applicationsPaused: limits['applications_paused'] == true,
+      ratingAvg: (rating['avg'] as num?)?.toDouble(),
+      ratingCount: _int(rating['count']) ?? 0,
+      helps: codes(explain['helps']),
+      hurts: codes(explain['hurts']),
+      noEffect: codes(explain['no_effect']),
+      disputable: [
+        for (final d in raw['disputable'] is List ? raw['disputable'] as List : const [])
+          if (d is Map && d['application_id'] is String)
+            DisputableSlot(applicationId: d['application_id'] as String, jobTitle: (d['job_title'] as String?) ?? ''),
+      ].take(3).toList(),
+    );
+  }
+}

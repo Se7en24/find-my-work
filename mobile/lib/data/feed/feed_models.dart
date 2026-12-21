@@ -85,7 +85,12 @@ class FeedJob {
     this.ratingCount = 0,
     this.rescueRank = 1,
     this.sortDistM,
+    this.blockedReason,
   });
+
+  /// The code `apply_to_job` would answer for this worker (RESTRICTED_ONE_BOOKING,
+  /// RESTRICTED_SHORT_NOTICE, APPLICATIONS_PAUSED), or null. A server word, never worked out here.
+  final String? blockedReason;
 
   final String id;
   final String title;
@@ -167,6 +172,7 @@ class FeedJob {
       ratingCount: _int(j['employer_rating_count']) ?? 0,
       istDay: day,
       rescueRank: _int(j['rescue_rank']) == 0 ? 0 : 1,
+      blockedReason: BlockedReason.known(j['blocked_reason']),
       sortDistM: _int(j['sort_dist_m']),
     );
   }
@@ -217,7 +223,11 @@ class JobDetail {
     this.applicationsOpen = true,
     this.mine,
     this.employerCancelsLate = false,
+    this.lateReason,
   });
+
+  /// Why the employer shows "Cancels late": late cancels, unsettled pay or both (null when the flag is off).
+  final LateReason? lateReason;
 
   /// The feed-shaped part (title, pay, time, place text, label, rating).
   final FeedJob job;
@@ -274,6 +284,7 @@ class JobDetail {
       applicationsOpen: j['applications_open'] == true,
       mine: OwnApplication.fromJson(j['my_application']),
       employerCancelsLate: j['employer_cancels_late'] == true,
+      lateReason: LateReason.parse(j['employer_late_reason']),
     );
   }
 }
@@ -466,5 +477,29 @@ class FeedQuery {
     'p_limit': limit,
     'p_beyond_m': ?beyondM,
     ...?cursor?.toParams(),
+  };
+}
+
+/// The three reasons the server may give for blocking an application (slice 6 round 2).
+abstract final class BlockedReason {
+  static const oneBooking = 'RESTRICTED_ONE_BOOKING';
+  static const shortNotice = 'RESTRICTED_SHORT_NOTICE';
+  static const paused = 'APPLICATIONS_PAUSED';
+
+  /// The code when it is one of the three, else null (a word this build does not know never blocks anything).
+  static String? known(Object? v) => v == oneBooking || v == shortNotice || v == paused ? v as String : null;
+}
+
+/// `employer_late_reason` of `get_job`.
+enum LateReason {
+  lateCancels,
+  unsettledPay,
+  both;
+
+  static LateReason? parse(Object? s) => switch (s) {
+    'late_cancels' => lateCancels,
+    'unsettled_pay' => unsettledPay,
+    'both' => both,
+    _ => null,
   };
 }

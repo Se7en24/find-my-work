@@ -37,6 +37,7 @@ import '../features/onboarding/legal_text_screen.dart';
 import '../features/onboarding/onboarding_profile_screen.dart';
 import '../features/onboarding/role_screen.dart';
 import '../features/ratings/ratings_screen.dart';
+import '../features/reliability/reliability_screen.dart';
 import '../features/seeker/alerts_screen.dart';
 import '../features/seeker/booking_screen.dart';
 import '../features/seeker/job_detail_screen.dart';
@@ -59,6 +60,7 @@ abstract final class Routes {
   static const me = '/me';
   static const alertSettings = '/settings/alerts';
   static const myRatings = '/my-ratings';
+  static const myReliability = '/my-reliability';
   // Employer
   static const posts = '/posts';
   static const post = '/post';
@@ -249,6 +251,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => SecureScreen(child: ApplicantsScreen(jobId: state.pathParameters['id']!)),
       ),
       GoRoute(path: Routes.myRatings, builder: (_, _) => const RatingsScreen()),
+      GoRoute(path: Routes.myReliability, builder: (_, _) => const ReliabilityScreen()),
       GoRoute(
         path: Routes.alertSettings,
         builder: (_, _) => const AlertSettingsScreen(),

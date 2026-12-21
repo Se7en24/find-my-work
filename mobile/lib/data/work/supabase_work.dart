@@ -109,6 +109,9 @@ class SupabaseWork implements WorkApi {
   }
 
   @override
+  Future<Standing> standing() async => _need(Standing.fromJson(await _rpc('get_my_standing', {})));
+
+  @override
   Future<Contact> contact(String applicationId) async =>
       _need(Contact.fromJson(await _rpc('get_contact', {'p_application_id': applicationId})));
 

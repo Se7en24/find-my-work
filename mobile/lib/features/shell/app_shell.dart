@@ -74,6 +74,8 @@ class AppShell extends ConsumerWidget {
             // The bell count and the phone's alert setting follow the same minute and the return to the app.
             unawaited(ref.read(unreadProvider.notifier).refresh());
             unawaited(ref.read(pushProvider.notifier).refreshPermission());
+            // The worker's step (banner, greyed cards) follows the same minute; only the worker space has one.
+            if (mode == AppMode.seeker) ref.invalidate(standingProvider);
             await ref.read(compensationProvider.notifier).refresh();
           },
           isOffline: () => ref.read(compensationProvider).offline,

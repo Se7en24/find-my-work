@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/feed_providers.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
+import '../../app/work_providers.dart';
 import '../../core/tokens.dart';
 import '../../core/typography.dart';
 import '../../data/feed/feed_models.dart';
@@ -14,6 +15,7 @@ import '../../widgets/fmw_button.dart';
 import '../../widgets/fmw_snackbar.dart';
 import '../../widgets/status_pill.dart';
 import '../work/work_common.dart';
+import '../reliability/reliability_parts.dart';
 import 'apply_sheet.dart';
 
 /// The K05 sticky bar (UX 2.19.2): the line above the button and one button.
@@ -52,11 +54,25 @@ class ApplyBar extends ConsumerWidget {
         builder: (_) => ApplySheet(job: job, backup: job.isStandby),
       );
 
-      Widget applyButton({String? offReason}) => FmwButton(
-        label: job.isStandby && offReason == null ? l.workerJobApplyBackup : l.workerJobApply,
-        disabledReason: offReason,
-        onPressed: offReason == null ? apply : null,
-      );
+      // The server's word for a worker whose standing blocks this job (one booking, under 24 hours, paused).
+      final blocked = job.blockedReason;
+      final until = ref.watch(standingProvider).value?.pausedUntil;
+      Widget applyButton({String? offReason}) {
+        if (blocked != null && offReason == null) {
+          return FmwButton(
+            label: blocked == BlockedReason.paused
+                ? (until == null ? l.reliabPausedButtonNoDate : l.reliabPausedButton(pauseDate(until)))
+                : (job.isStandby ? l.workerJobApplyBackup : l.workerJobApply),
+            kind: blocked == BlockedReason.paused ? FmwButtonKind.secondary : FmwButtonKind.primary,
+            onPressed: () => showBlockedSheet(context, blocked, until: until),
+          );
+        }
+        return FmwButton(
+          label: job.isStandby && offReason == null ? l.workerJobApplyBackup : l.workerJobApply,
+          disabledReason: offReason,
+          onPressed: offReason == null ? apply : null,
+        );
+      }
 
       // A job that is over comes first: there is nothing left to do.
       if (mine != null && status != AppStatus.withdrawn && (cancelled || started)) {

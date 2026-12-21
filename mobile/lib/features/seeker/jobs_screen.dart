@@ -8,6 +8,7 @@ import '../../app/feed_providers.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../app/session.dart';
+import '../../app/work_providers.dart';
 import '../../core/app_config.dart';
 import '../../core/icons.dart';
 import '../../core/labels.dart';
@@ -26,6 +27,8 @@ import '../../widgets/job_card.dart';
 import '../../widgets/job_text.dart';
 import '../../widgets/screen_frame.dart';
 import '../alerts/rescue_strip.dart';
+import '../reliability/reliability_banner.dart';
+import '../reliability/reliability_parts.dart';
 import 'feed/feed_parts.dart';
 import 'filter_sheet.dart';
 
@@ -142,6 +145,7 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
               onAction: controller.refresh,
             ),
           if (state.backOnline) FeedBanner(message: l.commonBackOnline),
+          const ReliabilityBanner(),
           const RescueStrip(),
           const SizedBox(height: FmwSpacing.s2),
         ],
@@ -336,6 +340,9 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
           child: JobCard(
             job: item.job!,
             now: now,
+            greyedReason: item.job!.blockedReason == null
+                ? null
+                : blockedLine(l, item.job!.blockedReason!, until: ref.watch(standingProvider).value?.pausedUntil),
             onTap: () => context.push(Routes.jobDetailPath(item.job!.id), extra: item.job),
           ),
         );

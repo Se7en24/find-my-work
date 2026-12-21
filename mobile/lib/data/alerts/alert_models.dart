@@ -56,6 +56,7 @@ enum AlertType {
   hiringResumed('hiring_resumed'),
   employerWaiting('employer_waiting'),
   disputeResolved('dispute_resolved'),
+  reliabilityStep('reliability_step'),
   unknown('');
 
   const AlertType(this.wire);

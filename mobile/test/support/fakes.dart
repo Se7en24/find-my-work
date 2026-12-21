@@ -403,6 +403,7 @@ FeedJob testFeedJob({
   int ratingCount = 0,
   int rescueRank = 1,
   int sortDist = 1200,
+  String? blockedReason,
 }) {
   final start = feedAt(startHours);
   return FeedJob(
@@ -413,6 +414,7 @@ FeedJob testFeedJob({
     payInr: pay,
     startAt: start,
     endAt: start.add(Duration(minutes: (lengthHours * 60).round())),
+    blockedReason: blockedReason,
     listingState: state,
     spotsLeft: spots,
     backupSpotsLeft: backups,

@@ -4881,4 +4881,240 @@ class AppLocalizationsEn extends AppLocalizations {
   String rateCardDoneNoDate(String place) {
     return 'You rated $place.';
   }
+
+  @override
+  String get reliabLowBanner =>
+      'Your reliability is low. Employers can see a Low reliability tag. Go to jobs you accept to improve it.';
+
+  @override
+  String get reliabLimitedBanner =>
+      'Limited for now. You can have 1 active booking, and cannot take jobs starting within 24 hours.';
+
+  @override
+  String reliabPausedBanner(String date) {
+    return 'Applications are paused until $date. You can still look at jobs and go to jobs you have already booked.';
+  }
+
+  @override
+  String get reliabBannerDetails => 'See details';
+
+  @override
+  String get reliabBannerClose => 'Hide for now';
+
+  @override
+  String get reliabTitle => 'My reliability';
+
+  @override
+  String get reliabStepNew => 'New';
+
+  @override
+  String get reliabStepGood => 'Good';
+
+  @override
+  String get reliabStepLow => 'Low';
+
+  @override
+  String get reliabStepLimited => 'Limited';
+
+  @override
+  String get reliabStepPaused => 'Paused';
+
+  @override
+  String reliabMeterHere(String step) {
+    return '$step, you are here';
+  }
+
+  @override
+  String get reliabMeterLabel => 'Steps';
+
+  @override
+  String reliabWhere(String step) {
+    return 'Where you stand: $step';
+  }
+
+  @override
+  String get reliabNameNew => 'New';
+
+  @override
+  String get reliabNameGood => 'Good standing';
+
+  @override
+  String get reliabNameLow => 'Low';
+
+  @override
+  String get reliabNameLimited => 'Limited';
+
+  @override
+  String get reliabNamePaused => 'Paused';
+
+  @override
+  String get reliabNewBody => 'Complete a few jobs to build your reliability.';
+
+  @override
+  String get reliabGoodBody => 'You are in good standing. Keep going to jobs you accept.';
+
+  @override
+  String get reliabLowBody => 'Employers can see a Low reliability tag. Going to jobs you accept raises it over time.';
+
+  @override
+  String get reliabLimitedBody => 'For now you can have 1 active booking, and not jobs starting within 24 hours.';
+
+  @override
+  String reliabPausedBody(String date) {
+    return 'You cannot apply until $date. Your booked jobs stay.';
+  }
+
+  @override
+  String get reliabRecover => 'Each job you attend helps. Older events count less after 90 days.';
+
+  @override
+  String reliabRatingLine(String avg, int count) {
+    return 'Your rating: $avg ($count)';
+  }
+
+  @override
+  String get reliabNoRating => 'Your rating: none yet';
+
+  @override
+  String get reliabHelpsTitle => 'What helps';
+
+  @override
+  String get reliabHurtsTitle => 'What hurts';
+
+  @override
+  String get reliabNoEffectTitle => 'No effect';
+
+  @override
+  String get reliabHelpAttend => 'Go to jobs you accept';
+
+  @override
+  String get reliabHelpCancelEarly => 'Cancel early (24 hours or more before)';
+
+  @override
+  String get reliabHelpStillComing => 'Answer \"Still coming?\" and \"Yes, I am coming\"';
+
+  @override
+  String get reliabHurtNoShow => 'Not turning up';
+
+  @override
+  String get reliabHurtCancelLate => 'Cancelling under 24 hours before';
+
+  @override
+  String get reliabHurtCancelEarly => 'Cancelling early (a little)';
+
+  @override
+  String get reliabNoEffFirstCancel => 'Your first cancel in 30 days';
+
+  @override
+  String get reliabNoEffEmployerCancel => 'The employer cancelling or removing you';
+
+  @override
+  String get reliabNoEffStandby => 'Being moved to standby';
+
+  @override
+  String get reliabNoEffUnusedStandby => 'Standby you did not use';
+
+  @override
+  String get reliabNoEffDeclined => 'Declining a changed job';
+
+  @override
+  String get reliabNoEffDisputed => 'A no-show you are disputing';
+
+  @override
+  String get reliabDisputeTitle => 'I was marked no-show by mistake';
+
+  @override
+  String get reliabError => 'We could not load this. Try again.';
+
+  @override
+  String get reliabCardLimit1 => 'You have 1 booking already. Limited for now.';
+
+  @override
+  String get reliabCardLimit24 => 'Starts within 24 hours. Not open to you right now.';
+
+  @override
+  String get reliabCardPaused => 'Applications are paused for now.';
+
+  @override
+  String get reliabApplySheetTitle => 'Not open to you right now';
+
+  @override
+  String get reliabApplyPausedTitle => 'Applications are paused';
+
+  @override
+  String reliabPausedButton(String date) {
+    return 'Applications paused until $date';
+  }
+
+  @override
+  String get reliabPausedButtonNoDate => 'Applications are paused';
+
+  @override
+  String reliabPausedSheetBody(String date) {
+    return 'You cannot apply until $date. You can still look at jobs and go to jobs you have already booked.';
+  }
+
+  @override
+  String get reliabPausedSheetBodyNoDate =>
+      'You cannot apply for now. You can still look at jobs and go to jobs you have already booked.';
+
+  @override
+  String get reliabSeeMine => 'See my reliability';
+
+  @override
+  String get cancelsLateTitle => 'Cancels late';
+
+  @override
+  String get cancelsLateBody =>
+      'This employer has cancelled jobs close to the start time recently. If that happens to you, you may be owed money. See the job rules.';
+
+  @override
+  String get cancelsLateBodyPay =>
+      'This employer has not yet paid money owed to workers after a cancelled job. See the job rules.';
+
+  @override
+  String get cancelsLateBodyBoth =>
+      'This employer has cancelled jobs close to the start time recently and has not yet paid money owed to workers. If that happens to you, you may be owed money. See the job rules.';
+
+  @override
+  String get cancelsLateOpen => 'What does Cancels late mean?';
+
+  @override
+  String get notifReliabLowTitle => 'Your reliability is low';
+
+  @override
+  String get notifReliabLowBody => 'Employers can see a Low reliability tag. Tap to see how to improve.';
+
+  @override
+  String get notifReliabLimitedTitle => 'Your bookings are limited';
+
+  @override
+  String get notifReliabLimitedBody => 'You can have 1 active booking for now. Tap to see why.';
+
+  @override
+  String get notifReliabGoodTitle => 'Your reliability is back to normal';
+
+  @override
+  String get notifReliabGoodBody => 'Tap to see where you stand.';
+
+  @override
+  String get notifReliabBackTitle => 'You can apply again';
+
+  @override
+  String get notifReliabBackBody => 'Your pause has ended. Tap to see where you stand.';
+
+  @override
+  String get notifAppsPausedTitle => 'Applications are paused';
+
+  @override
+  String notifAppsPausedBody(String date) {
+    return 'You can apply again on $date.';
+  }
+
+  @override
+  String get reliabPausedBodyNoDateBanner =>
+      'Applications are paused for now. You can still look at jobs and go to jobs you have already booked.';
+
+  @override
+  String get reliabOlder => 'Older events count less after 90 days.';
 }

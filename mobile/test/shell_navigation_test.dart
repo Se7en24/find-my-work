@@ -117,7 +117,7 @@ void main() {
   });
 
   testWidgets('debug gallery is reachable from Me', (tester) async {
-    await pumpApp(tester);
+    await pumpApp(tester, size: const Size(360, 1200)); // the Me list has more rows now
     await tester.tap(find.text('Me'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Component gallery (debug)'));

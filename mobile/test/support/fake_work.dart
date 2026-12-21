@@ -417,6 +417,16 @@ class FakeWorkApi implements WorkApi {
     _patch(applicationId, (a) => a.withSlice6(disputeState: DisputeState.open, canDispute: false));
   }
 
+  Standing standingValue = const Standing(step: StandingStep.good);
+  ApiError? standingError;
+
+  @override
+  Future<Standing> standing() async {
+    calls.add('standing');
+    if (standingError != null) throw standingError!;
+    return standingValue;
+  }
+
   ApiError? remindError;
   DateTime remindNext = feedAt(2);
 

@@ -39,6 +39,9 @@ abstract interface class WorkApi {
   /// `dispute_attendance`: once per slot, a fixed reason code or none.
   Future<void> disputeAttendance(String applicationId, DisputeReason? reason);
 
+  /// `get_my_standing`: the worker's own step and what it means (worker space only).
+  Future<Standing> standing();
+
   /// `get_contact`. Call ONLY from a Call or WhatsApp tap: each call writes an audit row.
   Future<Contact> contact(String applicationId);
 

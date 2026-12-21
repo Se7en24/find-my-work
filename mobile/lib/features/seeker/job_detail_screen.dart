@@ -13,6 +13,8 @@ import '../../core/format.dart';
 import '../../core/icons.dart';
 import '../../core/labels.dart';
 import '../../core/tokens.dart';
+import '../../widgets/fmw_ink_well.dart';
+import '../reliability/reliability_parts.dart';
 import '../../core/typography.dart';
 import '../../data/feed/feed_models.dart';
 import '../../data/identity/api_error.dart';
@@ -220,7 +222,20 @@ class _Body extends ConsumerWidget {
           StatusPill(status: PillStatus.fresh, label: l.statusNew),
         // The band word only, never a count, a date or a job (UX 2.20.10).
         if (detail?.employerCancelsLate == true)
-          StatusPill(status: PillStatus.lowReliability, label: l.pillCancelsLate),
+          Semantics(
+            button: true,
+            label: '${l.pillCancelsLate}. ${l.cancelsLateOpen}',
+            excludeSemantics: true,
+            onTap: () => showCancelsLateSheet(context, detail?.lateReason),
+            child: FmwInkWell(
+              onTap: () => showCancelsLateSheet(context, detail?.lateReason),
+              radius: FmwRadii.pill,
+              builder: (context, _) => ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: FmwSizes.tapTarget),
+                child: Center(child: StatusPill(status: PillStatus.lowReliability, label: l.pillCancelsLate)),
+              ),
+            ),
+          ),
       ],
     );
 

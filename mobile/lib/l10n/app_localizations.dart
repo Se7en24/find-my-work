@@ -8346,6 +8346,432 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You rated {place}.'**
   String rateCardDoneNoDate(String place);
+
+  /// No description provided for @reliabLowBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reliability is low. Employers can see a Low reliability tag. Go to jobs you accept to improve it.'**
+  String get reliabLowBanner;
+
+  /// No description provided for @reliabLimitedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Limited for now. You can have 1 active booking, and cannot take jobs starting within 24 hours.'**
+  String get reliabLimitedBanner;
+
+  /// No description provided for @reliabPausedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications are paused until {date}. You can still look at jobs and go to jobs you have already booked.'**
+  String reliabPausedBanner(String date);
+
+  /// No description provided for @reliabBannerDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'See details'**
+  String get reliabBannerDetails;
+
+  /// No description provided for @reliabBannerClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide for now'**
+  String get reliabBannerClose;
+
+  /// No description provided for @reliabTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My reliability'**
+  String get reliabTitle;
+
+  /// No description provided for @reliabStepNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get reliabStepNew;
+
+  /// No description provided for @reliabStepGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get reliabStepGood;
+
+  /// No description provided for @reliabStepLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get reliabStepLow;
+
+  /// No description provided for @reliabStepLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Limited'**
+  String get reliabStepLimited;
+
+  /// No description provided for @reliabStepPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get reliabStepPaused;
+
+  /// No description provided for @reliabMeterHere.
+  ///
+  /// In en, this message translates to:
+  /// **'{step}, you are here'**
+  String reliabMeterHere(String step);
+
+  /// No description provided for @reliabMeterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get reliabMeterLabel;
+
+  /// No description provided for @reliabWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where you stand: {step}'**
+  String reliabWhere(String step);
+
+  /// No description provided for @reliabNameNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get reliabNameNew;
+
+  /// No description provided for @reliabNameGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good standing'**
+  String get reliabNameGood;
+
+  /// No description provided for @reliabNameLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get reliabNameLow;
+
+  /// No description provided for @reliabNameLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Limited'**
+  String get reliabNameLimited;
+
+  /// No description provided for @reliabNamePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get reliabNamePaused;
+
+  /// No description provided for @reliabNewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete a few jobs to build your reliability.'**
+  String get reliabNewBody;
+
+  /// No description provided for @reliabGoodBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You are in good standing. Keep going to jobs you accept.'**
+  String get reliabGoodBody;
+
+  /// No description provided for @reliabLowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Employers can see a Low reliability tag. Going to jobs you accept raises it over time.'**
+  String get reliabLowBody;
+
+  /// No description provided for @reliabLimitedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For now you can have 1 active booking, and not jobs starting within 24 hours.'**
+  String get reliabLimitedBody;
+
+  /// No description provided for @reliabPausedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot apply until {date}. Your booked jobs stay.'**
+  String reliabPausedBody(String date);
+
+  /// No description provided for @reliabRecover.
+  ///
+  /// In en, this message translates to:
+  /// **'Each job you attend helps. Older events count less after 90 days.'**
+  String get reliabRecover;
+
+  /// No description provided for @reliabRatingLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating: {avg} ({count})'**
+  String reliabRatingLine(String avg, int count);
+
+  /// No description provided for @reliabNoRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating: none yet'**
+  String get reliabNoRating;
+
+  /// No description provided for @reliabHelpsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What helps'**
+  String get reliabHelpsTitle;
+
+  /// No description provided for @reliabHurtsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What hurts'**
+  String get reliabHurtsTitle;
+
+  /// No description provided for @reliabNoEffectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No effect'**
+  String get reliabNoEffectTitle;
+
+  /// No description provided for @reliabHelpAttend.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to jobs you accept'**
+  String get reliabHelpAttend;
+
+  /// No description provided for @reliabHelpCancelEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel early (24 hours or more before)'**
+  String get reliabHelpCancelEarly;
+
+  /// No description provided for @reliabHelpStillComing.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer \"Still coming?\" and \"Yes, I am coming\"'**
+  String get reliabHelpStillComing;
+
+  /// No description provided for @reliabHurtNoShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not turning up'**
+  String get reliabHurtNoShow;
+
+  /// No description provided for @reliabHurtCancelLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling under 24 hours before'**
+  String get reliabHurtCancelLate;
+
+  /// No description provided for @reliabHurtCancelEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling early (a little)'**
+  String get reliabHurtCancelEarly;
+
+  /// No description provided for @reliabNoEffFirstCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first cancel in 30 days'**
+  String get reliabNoEffFirstCancel;
+
+  /// No description provided for @reliabNoEffEmployerCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'The employer cancelling or removing you'**
+  String get reliabNoEffEmployerCancel;
+
+  /// No description provided for @reliabNoEffStandby.
+  ///
+  /// In en, this message translates to:
+  /// **'Being moved to standby'**
+  String get reliabNoEffStandby;
+
+  /// No description provided for @reliabNoEffUnusedStandby.
+  ///
+  /// In en, this message translates to:
+  /// **'Standby you did not use'**
+  String get reliabNoEffUnusedStandby;
+
+  /// No description provided for @reliabNoEffDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declining a changed job'**
+  String get reliabNoEffDeclined;
+
+  /// No description provided for @reliabNoEffDisputed.
+  ///
+  /// In en, this message translates to:
+  /// **'A no-show you are disputing'**
+  String get reliabNoEffDisputed;
+
+  /// No description provided for @reliabDisputeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'I was marked no-show by mistake'**
+  String get reliabDisputeTitle;
+
+  /// No description provided for @reliabError.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not load this. Try again.'**
+  String get reliabError;
+
+  /// No description provided for @reliabCardLimit1.
+  ///
+  /// In en, this message translates to:
+  /// **'You have 1 booking already. Limited for now.'**
+  String get reliabCardLimit1;
+
+  /// No description provided for @reliabCardLimit24.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts within 24 hours. Not open to you right now.'**
+  String get reliabCardLimit24;
+
+  /// No description provided for @reliabCardPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications are paused for now.'**
+  String get reliabCardPaused;
+
+  /// No description provided for @reliabApplySheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not open to you right now'**
+  String get reliabApplySheetTitle;
+
+  /// No description provided for @reliabApplyPausedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications are paused'**
+  String get reliabApplyPausedTitle;
+
+  /// No description provided for @reliabPausedButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications paused until {date}'**
+  String reliabPausedButton(String date);
+
+  /// No description provided for @reliabPausedButtonNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications are paused'**
+  String get reliabPausedButtonNoDate;
+
+  /// No description provided for @reliabPausedSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot apply until {date}. You can still look at jobs and go to jobs you have already booked.'**
+  String reliabPausedSheetBody(String date);
+
+  /// No description provided for @reliabPausedSheetBodyNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot apply for now. You can still look at jobs and go to jobs you have already booked.'**
+  String get reliabPausedSheetBodyNoDate;
+
+  /// No description provided for @reliabSeeMine.
+  ///
+  /// In en, this message translates to:
+  /// **'See my reliability'**
+  String get reliabSeeMine;
+
+  /// No description provided for @cancelsLateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancels late'**
+  String get cancelsLateTitle;
+
+  /// No description provided for @cancelsLateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This employer has cancelled jobs close to the start time recently. If that happens to you, you may be owed money. See the job rules.'**
+  String get cancelsLateBody;
+
+  /// No description provided for @cancelsLateBodyPay.
+  ///
+  /// In en, this message translates to:
+  /// **'This employer has not yet paid money owed to workers after a cancelled job. See the job rules.'**
+  String get cancelsLateBodyPay;
+
+  /// No description provided for @cancelsLateBodyBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'This employer has cancelled jobs close to the start time recently and has not yet paid money owed to workers. If that happens to you, you may be owed money. See the job rules.'**
+  String get cancelsLateBodyBoth;
+
+  /// No description provided for @cancelsLateOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'What does Cancels late mean?'**
+  String get cancelsLateOpen;
+
+  /// No description provided for @notifReliabLowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reliability is low'**
+  String get notifReliabLowTitle;
+
+  /// No description provided for @notifReliabLowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Employers can see a Low reliability tag. Tap to see how to improve.'**
+  String get notifReliabLowBody;
+
+  /// No description provided for @notifReliabLimitedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bookings are limited'**
+  String get notifReliabLimitedTitle;
+
+  /// No description provided for @notifReliabLimitedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can have 1 active booking for now. Tap to see why.'**
+  String get notifReliabLimitedBody;
+
+  /// No description provided for @notifReliabGoodTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reliability is back to normal'**
+  String get notifReliabGoodTitle;
+
+  /// No description provided for @notifReliabGoodBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to see where you stand.'**
+  String get notifReliabGoodBody;
+
+  /// No description provided for @notifReliabBackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You can apply again'**
+  String get notifReliabBackTitle;
+
+  /// No description provided for @notifReliabBackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pause has ended. Tap to see where you stand.'**
+  String get notifReliabBackBody;
+
+  /// No description provided for @notifAppsPausedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications are paused'**
+  String get notifAppsPausedTitle;
+
+  /// No description provided for @notifAppsPausedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can apply again on {date}.'**
+  String notifAppsPausedBody(String date);
+
+  /// No description provided for @reliabPausedBodyNoDateBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications are paused for now. You can still look at jobs and go to jobs you have already booked.'**
+  String get reliabPausedBodyNoDateBanner;
+
+  /// No description provided for @reliabOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Older events count less after 90 days.'**
+  String get reliabOlder;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

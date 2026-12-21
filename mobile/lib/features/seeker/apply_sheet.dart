@@ -23,6 +23,7 @@ import '../../widgets/fmw_sheet.dart';
 import '../../widgets/job_text.dart';
 import '../../widgets/status_banner.dart';
 import '../alerts/alert_sheets.dart';
+import '../reliability/reliability_parts.dart';
 import '../work/work_common.dart';
 
 String noteLabel(AppLocalizations l, ApplyNote n) => switch (n) {
@@ -132,6 +133,20 @@ class _ApplySheetState extends ConsumerState<ApplySheet> {
           // Reloading the detail gives the one "no longer available" screen.
           ref.invalidate(jobDetailProvider(widget.job.id));
           Navigator.of(context).pop();
+        case ApiErrorCode.restrictedOneBooking || ApiErrorCode.restrictedShortNotice || ApiErrorCode.applicationsPaused:
+          // The standing changed under the worker (or the cards were stale): the plain explanation, never a raw error.
+          final reason = switch (e.code) {
+            ApiErrorCode.restrictedOneBooking => BlockedReason.oneBooking,
+            ApiErrorCode.restrictedShortNotice => BlockedReason.shortNotice,
+            _ => BlockedReason.paused,
+          };
+          final until = pauseFromHint(e.hint);
+          final root = Navigator.of(context, rootNavigator: true);
+          ref.invalidate(jobDetailProvider(widget.job.id));
+          ref.invalidate(standingProvider);
+          Navigator.of(context).pop();
+          // ignore: use_build_context_synchronously
+          unawaited(showBlockedSheet(root.context, reason, until: until));
         case ApiErrorCode.seekerProfileRequired:
           final router = GoRouter.of(context);
           Navigator.of(context).pop();

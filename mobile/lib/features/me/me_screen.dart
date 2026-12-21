@@ -24,6 +24,7 @@ import '../../widgets/fmw_top_bar.dart';
 import '../../widgets/leave_dialog.dart';
 import '../../widgets/screen_frame.dart';
 import '../employer/approval/approval_text.dart';
+import '../reliability/reliability_banner.dart';
 
 /// Me tab, shared by both spaces, on real data (get_me). It holds the one
 /// switch control of the app (D19), the profile summary and Log out. In debug
@@ -104,6 +105,7 @@ class MeScreen extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(FmwSizes.screenMargin, FmwSpacing.s2, FmwSizes.screenMargin, FmwSpacing.s6),
         children: [
+          if (seeker) const ReliabilityBanner(margin: EdgeInsets.only(bottom: FmwSpacing.s3)),
           Row(
             children: [
               const FmwMark(size: 56),
@@ -167,6 +169,10 @@ class MeScreen extends ConsumerWidget {
                     note: cancelsLate ? l.compRecordLine : null,
                     onTap: () => context.push(Routes.owed),
                   ),
+                  const _Rule(),
+                ],
+                if (seeker) ...[
+                  _Row(icon: FmwIcons.safety, title: l.reliabTitle, onTap: () => context.push(Routes.myReliability)),
                   const _Rule(),
                 ],
                 _Row(icon: FmwIcons.star, title: l.meRatings, onTap: () => context.push(Routes.myRatings)),

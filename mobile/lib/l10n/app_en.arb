@@ -3804,5 +3804,135 @@
         "type": "String"
       }
     }
-  }
+  },
+  "reliabLowBanner": "Your reliability is low. Employers can see a Low reliability tag. Go to jobs you accept to improve it.",
+  "reliabLimitedBanner": "Limited for now. You can have 1 active booking, and cannot take jobs starting within 24 hours.",
+  "reliabPausedBanner": "Applications are paused until {date}. You can still look at jobs and go to jobs you have already booked.",
+  "@reliabPausedBanner": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reliabBannerDetails": "See details",
+  "reliabBannerClose": "Hide for now",
+  "reliabTitle": "My reliability",
+  "reliabStepNew": "New",
+  "reliabStepGood": "Good",
+  "reliabStepLow": "Low",
+  "reliabStepLimited": "Limited",
+  "reliabStepPaused": "Paused",
+  "reliabMeterHere": "{step}, you are here",
+  "@reliabMeterHere": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "reliabMeterLabel": "Steps",
+  "reliabWhere": "Where you stand: {step}",
+  "@reliabWhere": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "reliabNameNew": "New",
+  "reliabNameGood": "Good standing",
+  "reliabNameLow": "Low",
+  "reliabNameLimited": "Limited",
+  "reliabNamePaused": "Paused",
+  "reliabNewBody": "Complete a few jobs to build your reliability.",
+  "reliabGoodBody": "You are in good standing. Keep going to jobs you accept.",
+  "reliabLowBody": "Employers can see a Low reliability tag. Going to jobs you accept raises it over time.",
+  "reliabLimitedBody": "For now you can have 1 active booking, and not jobs starting within 24 hours.",
+  "reliabPausedBody": "You cannot apply until {date}. Your booked jobs stay.",
+  "@reliabPausedBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reliabRecover": "Each job you attend helps. Older events count less after 90 days.",
+  "reliabRatingLine": "Your rating: {avg} ({count})",
+  "@reliabRatingLine": {
+    "placeholders": {
+      "avg": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reliabNoRating": "Your rating: none yet",
+  "reliabHelpsTitle": "What helps",
+  "reliabHurtsTitle": "What hurts",
+  "reliabNoEffectTitle": "No effect",
+  "reliabHelpAttend": "Go to jobs you accept",
+  "reliabHelpCancelEarly": "Cancel early (24 hours or more before)",
+  "reliabHelpStillComing": "Answer \"Still coming?\" and \"Yes, I am coming\"",
+  "reliabHurtNoShow": "Not turning up",
+  "reliabHurtCancelLate": "Cancelling under 24 hours before",
+  "reliabHurtCancelEarly": "Cancelling early (a little)",
+  "reliabNoEffFirstCancel": "Your first cancel in 30 days",
+  "reliabNoEffEmployerCancel": "The employer cancelling or removing you",
+  "reliabNoEffStandby": "Being moved to standby",
+  "reliabNoEffUnusedStandby": "Standby you did not use",
+  "reliabNoEffDeclined": "Declining a changed job",
+  "reliabNoEffDisputed": "A no-show you are disputing",
+  "reliabDisputeTitle": "I was marked no-show by mistake",
+  "reliabError": "We could not load this. Try again.",
+  "reliabCardLimit1": "You have 1 booking already. Limited for now.",
+  "reliabCardLimit24": "Starts within 24 hours. Not open to you right now.",
+  "reliabCardPaused": "Applications are paused for now.",
+  "reliabApplySheetTitle": "Not open to you right now",
+  "reliabApplyPausedTitle": "Applications are paused",
+  "reliabPausedButton": "Applications paused until {date}",
+  "@reliabPausedButton": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reliabPausedButtonNoDate": "Applications are paused",
+  "reliabPausedSheetBody": "You cannot apply until {date}. You can still look at jobs and go to jobs you have already booked.",
+  "@reliabPausedSheetBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reliabPausedSheetBodyNoDate": "You cannot apply for now. You can still look at jobs and go to jobs you have already booked.",
+  "reliabSeeMine": "See my reliability",
+  "cancelsLateTitle": "Cancels late",
+  "cancelsLateBody": "This employer has cancelled jobs close to the start time recently. If that happens to you, you may be owed money. See the job rules.",
+  "cancelsLateBodyPay": "This employer has not yet paid money owed to workers after a cancelled job. See the job rules.",
+  "cancelsLateBodyBoth": "This employer has cancelled jobs close to the start time recently and has not yet paid money owed to workers. If that happens to you, you may be owed money. See the job rules.",
+  "cancelsLateOpen": "What does Cancels late mean?",
+  "notifReliabLowTitle": "Your reliability is low",
+  "notifReliabLowBody": "Employers can see a Low reliability tag. Tap to see how to improve.",
+  "notifReliabLimitedTitle": "Your bookings are limited",
+  "notifReliabLimitedBody": "You can have 1 active booking for now. Tap to see why.",
+  "notifReliabGoodTitle": "Your reliability is back to normal",
+  "notifReliabGoodBody": "Tap to see where you stand.",
+  "notifReliabBackTitle": "You can apply again",
+  "notifReliabBackBody": "Your pause has ended. Tap to see where you stand.",
+  "notifAppsPausedTitle": "Applications are paused",
+  "notifAppsPausedBody": "You can apply again on {date}.",
+  "@notifAppsPausedBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reliabPausedBodyNoDateBanner": "Applications are paused for now. You can still look at jobs and go to jobs you have already booked.",
+  "reliabOlder": "Older events count less after 90 days."
 }
