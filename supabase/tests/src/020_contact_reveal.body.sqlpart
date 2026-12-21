@@ -62,9 +62,9 @@ rollback to savepoint sp_un;
 savepoint sp_bl;
 select pg_temp.x(format($q$insert into public.blocks(blocker_id, blocked_id) values (%L, %L)$q$, pg_temp.g('s1'), pg_temp.g('et')));
 select pg_temp.as_user(pg_temp.g('et'));
-select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT404', 'NOT_FOUND', 'T7: block (worker blocks employer) hides the number from the employer');
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT403', 'NOT_ACCEPTED', 'T7: block (worker blocks employer) hides the number from the employer (answered like an ended application, S7-02)');
 select pg_temp.as_user(pg_temp.g('s1'));
-select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT404', 'NOT_FOUND', 'T7: block hides the number from the blocker too');
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT403', 'NOT_ACCEPTED', 'T7: block hides the number from the blocker too (the same answer)');
 rollback to savepoint sp_bl;
 
 savepoint sp_hold;
@@ -116,7 +116,7 @@ savepoint sp_comp_block;
 select pg_temp.at((select start_at - interval '5 hours' from public.jobs where id = pg_temp.g('jT')));
 select pg_temp.as_user(pg_temp.g('et')); select public.cancel_job(pg_temp.g('jT'), 'no_longer_needed');
 select pg_temp.x(format($q$insert into public.blocks(blocker_id, blocked_id) values (%L, %L)$q$, pg_temp.g('et'), pg_temp.g('s1')));
-select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT404', 'NOT_FOUND', 'D17b: a block overrides the compensation exception');
+select lives_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'D17b / D33 #9: a block does not close the compensation contact while the money is unsettled');
 rollback to savepoint sp_comp_block;
 
 -- ---- new employer: "Yes, I am coming" gate (C-02, 2.4 c) ----

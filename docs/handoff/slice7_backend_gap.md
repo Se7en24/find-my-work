@@ -209,3 +209,8 @@ Deferred and not counted: export_my_data (about 1), 24-month blanking, public we
 13. **"Download my data" (`export_my_data`).** It is on the S7 function list but also on the deferred list. Default: defer; ask the lawyer whether it is needed at launch.
 14. **Demo login for store reviewers.** Default: two fixed test numbers (one worker, one employer already approved, with sample jobs), created by a script, hosted only on the review project, removed from production before launch.
 15. **Security pass timing and who.** Default: run it twice (after round 1 backend and at the end), by the Application Security Engineer agent (not the author), plus your spot check of five items I list for you; you accept or fix every finding.
+
+
+## Update 2026-12-21 (D33 #9, security review S7-01 to S7-06)
+
+Section 5.1 and question 6 are amended: a block is instant and silent, but an employer blocking a confirmed worker pays the normal D15 tier (incident, compensation, rescue); a worker blocking an employer leaves without penalty and the booking ends for good (no re-apply after an unblock). Money prompts, alerts and the contact number stay available while compensation is unsettled. Section 4 (auto-hold) is amended: the weekly cap counts only holds an admin dismissed, a hold expires after 24 hours onto the Founder list, and a report is released only when no counted report is left open. Section 5.2: the blocked party gets the answers of an ordinarily ended application (NOT_ACCEPTED, JOB_NOT_OPEN, the job shown as cancelled). See docs/SLICE0_LOG.md, Slice 7 round 1 fixes.

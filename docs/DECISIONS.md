@@ -130,6 +130,7 @@ Plans: docs/handoff/slice7_backend_gap.md and slice7_ux.md. Round 1 = report, bl
 6. Under 18: reports go top of queue, never automatic; confirmed = ban and hide, photos removed, rest erased after 7 days unless restored; keyed phone fingerprint and audit line kept.
 7. Terms/privacy placeholders with "Draft text. Not final." strip on test builds and a CI check failing release builds with draft text. Safety help line (112, 181, 1098, 1930) from config; founder must verify numbers before pilot. Two fixed demo reviewer accounts (worker, approved employer) on the review project only.
 8. Security pass twice (after round 1 backend and at the end) by Application Security Engineer agent plus founder spot check of five listed items.
+9. Amends item 3 (2026-12-21, after security finding S7-01: a free block is a free cancel). Employer blocks a worker with a confirmed booking: normal D15 tier compensation applies; the block itself stays instant and silent. Worker blocks an employer: no penalty, booking ends for good (no unblock-and-reapply). Money prompts, alerts and contact number stay available until compensation is settled.
 
 ## D11: Attendance never marked (decided 2026-11-21)
 Remind the employer at job end + 24h and again at +48h. If still unmarked at +72h, the job auto-completes with no reliability effect and no ratings.

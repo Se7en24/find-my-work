@@ -90,7 +90,7 @@ const signIn = (phone) => http('POST', '/auth/v1/token?grant_type=password', { b
     check(r.status === 404 && JSON.stringify(r.body) === JSON.stringify(miss.body), 'a blocked employer job answers exactly like a job that does not exist', r.body);
     r = await rpc('get_contact', W1.token, { p_application_id: a1 });
     const miss2 = await rpc('get_contact', W1.token, { p_application_id: crypto.randomUUID() });
-    check(r.status === miss2.status && JSON.stringify(r.body) === JSON.stringify(miss2.body), 'contact: the same answer as a missing application', r.body);
+    check(isErr(r, 403, 'NOT_ACCEPTED') && miss2.status === 404, 'contact: the answer of an ended application (NOT_ACCEPTED), not NOT_FOUND', r.body);
     r = await X('list_blocks', await rpc('list_blocks', W1.token, {}));
     check(keysOf(r.body) === 'items,ok' && r.body.items.length === 1 && keysOf(r.body.items[0]) === 'blocked_at,name,role,user_id' && r.body.items[0].role === 'employer', 'list_blocks', r.body);
     r = await rpc('list_notifications', E.token, { p_limit: 50 });
@@ -99,6 +99,23 @@ const signIn = (phone) => http('POST', '/auth/v1/token?grant_type=password', { b
     check(r.status === 200 && r.body.changed === true, 'unblock');
     r = await rpc('get_job', W1.token, { p_job_id: j2 });
     check(r.status === 200, 'the job is visible again');
+
+    console.log('\n[an employer blocking a confirmed worker pays the normal tier]');
+    const j3 = (await rpc('post_job', E.token, { p_job: { title: 'Safety soon', description: 'Help in the shop.', category_slug: 'shop_assistant', pay_type: 'per_day', pay_min_inr: 800,
+      start_at: iso(5 * H), end_at: iso(9 * H), site_kind: 'business_premises', needed_count: 1, backup_count: 0, use_profile_place: true }, p_client_request_id: crypto.randomUUID() })).body.job_id;
+    r = await rpc('apply_to_job', S.token, { p_job_id: j3 }); const a3 = r.body.application_id;
+    r = await rpc('decide_application', E.token, { p_application_id: a3, p_decision: 'accept' });
+    check(r.status === 200 && r.body.outcome === 'confirmed', 'fixture: S confirmed on a job that starts in 5 hours', r.body);
+    r = await X('block S', await rpc('block_user', E.token, { p_user_id: S.id }));
+    check(r.status === 200 && r.body.changed === true && r.body.cancelled === 1, 'the employer blocks S: instant', r.body);
+    r = await X('comp S', await rpc('my_compensation', S.token, {}));
+    check(r.status === 200 && r.body.worker.items.some((i) => i.application_id === a3 && i.amount_inr > 0 && i.state === 'owed'), 'S is owed the normal compensation', r.body.worker && r.body.worker.items);
+    r = await rpc('get_contact', S.token, { p_application_id: a3 });
+    check(r.status === 200 && r.body.via === 'compensation', 'S keeps the employer number while the money is unsettled', r.body);
+    r = await rpc('list_notifications', S.token, { p_limit: 50 });
+    check(r.body.items.some((i) => i.type === 'job_cancelled' && i.amount_inr > 0) && !r.text.toLowerCase().includes('block'), 'S sees the ordinary cancel with the amount, never the word block');
+    r = await http('GET', '/rest/v1/reports?select=status', { token: W1.token });
+    check(r.status === 401 || r.status === 403 || (r.body && r.body.code === '42501'), 'a reporter cannot read the status of a report', r.status);
 
     console.log('\n[ban, sign-in, restore, suspend]');
     const before = await signIn(PH.W2);
@@ -129,7 +146,7 @@ const signIn = (phone) => http('POST', '/auth/v1/token?grant_type=password', { b
     r = await rpc('admin_user_action', admin.token, { p_user_id: mod.id, p_action: 'ban', p_reason_code: 'abuse' });
     check(isErr(r, 409, 'INVALID_STATE', 'admin'), 'never on an admin: 409', r);
     r = await rpc('admin_user_action', admin.token, { p_user_id: E.id, p_action: 'ban', p_reason_code: 'scam' });
-    check(r.status === 200 && r.body.cancelled_jobs === 2, 'banning the employer ends their two jobs', r.body);
+    check(r.status === 200 && r.body.cancelled_jobs === 3, 'banning the employer ends their three future jobs', r.body);
     r = await rpc('nearby_jobs', S.token, { p_radius_m: 50000, p_limit: 50 });
     check(r.status === 200 && !r.body.some((x) => x.title.startsWith('Safety')), 'their jobs are out of the feed');
 

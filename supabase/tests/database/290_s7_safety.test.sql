@@ -202,6 +202,7 @@ select is(pg_temp.q(format($q$select reason::text || '/' || counts_toward_hold::
 select is(pg_temp.q(format($q$select reason::text from public.reports where target_job_id = %L and reporter_id = %L$q$, pg_temp.g('J1'), pg_temp.g('w2'))), 'harassment', 'inappropriate is stored as harassment');
 select is(pg_temp.rep('w1', 'user', 'e', 'fee_asked'), 'ok', 'a person: a worker reports the employer');
 select is(pg_temp.q(format($q$select reason::text || '/' || counts_toward_hold::text from public.reports where target_user_id = %L and reporter_id = %L$q$, pg_temp.g('e'), pg_temp.g('w1'))), 'scam_or_fee/false', 'fee_asked is scam_or_fee; a person report never counts toward a hold');
+select is(pg_temp.rep('w2', 'user', 'e', 'underage'), 'ok', 'a worker reports the employer as under 18 (a person report: top of the queue)');
 select is(pg_temp.rep('w5', 'user', 'e', 'scam'), 'ok', 'a stranger reporting that person: the same ok ...');
 select is((select count(*)::int from public.reports where target_user_id = pg_temp.g('e') and reporter_id = pg_temp.g('w5')), 0, '... and nothing stored');
 select is(pg_temp.rep('e', 'user', 'w1', 'unpaid'), 'ok', 'an employer reports a worker');
@@ -249,14 +250,24 @@ select app_private.cron_confirm_requests();
 select is(pg_temp.nk('confirm:' || pg_temp.ap('H1', 'w1'), 'type::text'), 'confirm_attendance', 'and still gets the "Still coming?" prompt');
 select pg_temp.at_clear();
 select is(pg_temp.cj('e', format('public.list_applicants(%L::uuid, null, 50)', pg_temp.g('H1'))) -> 'job' ->> 'status', 'filled', 'the employer sees the job and its applicants as before');
--- the cap: two a week, then the founder list
+-- the cap counts only holds an admin dismissed (S7-06): standing holds do not use it up
 select pg_temp.pj('H2', 'e', 10, array['w1', 'w2', 'w3']);
 select pg_temp.r('w1', 'job', 'H2', 'scam'); select pg_temp.r('w2', 'job', 'H2', 'scam'); select pg_temp.r('w3', 'job', 'H2', 'scam');
-select is(pg_temp.jobof('H2'), 'true,false,clear', 'the second hold of the week');
+select is(pg_temp.jobof('H2'), 'true,false,clear', 'a second hold of the week');
 select pg_temp.pj('H3', 'e', 11, array['w1', 'w2', 'w3']);
 select pg_temp.r('w1', 'job', 'H3', 'scam'); select pg_temp.r('w2', 'job', 'H3', 'scam'); select pg_temp.r('w3', 'job', 'H3', 'scam');
-select is(pg_temp.jobof('H3'), 'false,true,clear', 'the third in a week: no hold, the founder list instead');
-select is((select count(*)::int from app_private.audit_log where action = 'report_founder_ping' and target_id = pg_temp.g('H3')::text), 1, 'one audit line');
+select is(pg_temp.jobof('H3'), 'true,false,clear', 'a third: holds that stand do not count against the cap');
+create function pg_temp.dismiss_all(p_jk text) returns void language plpgsql as $$
+declare i uuid;
+begin for i in select id from public.reports where target_job_id = pg_temp.g(p_jk) and status = 'open' order by id loop perform pg_temp.aj('mod', format('public.admin_resolve_report(%L::uuid, ''dismissed'')', i)); end loop; end $$;
+grant execute on function pg_temp.dismiss_all(text) to public;
+select pg_temp.dismiss_all('H1'); select pg_temp.dismiss_all('H2');
+select is(pg_temp.jobof('H1') || '|' || pg_temp.jobof('H2'), 'false,false,clear|false,false,clear', 'two holds dismissed as false alarms (released)');
+select pg_temp.put('x1', pg_temp.mk_seeker(18081)::text); select pg_temp.put('x2', pg_temp.mk_seeker(18082)::text); select pg_temp.put('x3', pg_temp.mk_seeker(18083)::text);
+select pg_temp.pj('H5', 'e', 14, array['x1', 'x2', 'x3']);
+select pg_temp.r('x1', 'job', 'H5', 'scam'); select pg_temp.r('x2', 'job', 'H5', 'scam'); select pg_temp.r('x3', 'job', 'H5', 'scam');
+select is(pg_temp.jobof('H5'), 'false,true,clear', 'now two false alarms this week: no hold, the founder list instead');
+select is((select count(*)::int from app_private.audit_log where action = 'report_founder_ping' and target_id = pg_temp.g('H5')::text), 1, 'one audit line');
 -- an established employer is never held
 select pg_temp.x(format($q$update public.employer_profiles set jobs_completed = 5 where user_id = %L$q$, pg_temp.g('f')));
 select pg_temp.pj('H4', 'f', 12, array['w1', 'w2', 'w3']);
@@ -287,8 +298,12 @@ select is(pg_temp.st('B1', 'w5'), 'accepted', 'the standby worker moved up');
 select is(pg_temp.nk('blk:unread', 'id::text') is null, true, 'the unread alert about that employer''s job is gone');
 select is(pg_temp.nk('wd:' || pg_temp.ap('B1', 'w4'), 'type::text'), 'application_withdrawn', 'the employer gets the ordinary "a worker cancelled"');
 select is(pg_temp.cj('w4', format('public.block_user(%L::uuid)', pg_temp.g('g'))), '{"ok": true, "changed": false, "cancelled": 0}'::jsonb, 'blocking again changes nothing');
-select is(pg_temp.ce('w4', format('public.get_contact(%L::uuid)', pg_temp.ap('B1', 'w4'))), pg_temp.ce('w4', 'public.get_contact(gen_random_uuid())'), 'contact is closed, with the same answer as a missing application');
-select is(pg_temp.ce('w4', format('public.get_job(%L::uuid)', pg_temp.g('B2'))), pg_temp.ce('w4', 'public.get_job(gen_random_uuid())'), 'the blocked employer''s jobs answer like a job that does not exist');
+select is(pg_temp.ce('w4', format('public.get_contact(%L::uuid)', pg_temp.ap('B1', 'w4'))), 'ok', 'while the money owed to the worker is unsettled, the contact stays open both ways (D33 #9)');
+select pg_temp.x(format($q$update public.compensation_records set status = 'received', settled_at = now() where worker_id = %L$q$, pg_temp.g('w4')));
+select is(pg_temp.ce('w4', format('public.get_contact(%L::uuid)', pg_temp.ap('B1', 'w4'))), 'PT403|NOT_ACCEPTED|', 'once it is settled the contact closes, like any ended application');
+select is(pg_temp.ce('w4', format('public.get_job(%L::uuid)', pg_temp.g('B2'))), pg_temp.ce('w4', 'public.get_job(gen_random_uuid())'), 'a job of the blocked employer that the worker never applied to answers like a job that does not exist');
+select is(pg_temp.cj('w4', format('public.get_job(%L::uuid)', pg_temp.g('B1'))) ->> 'job_status', 'cancelled', 'the job the blocked worker applied to reads as cancelled (S7-02)');
+select is(pg_temp.ce('w4', format('public.apply_to_job(%L::uuid)', pg_temp.g('B1'))), 'PT409|JOB_NOT_OPEN|', 'and applying to it answers as for a cancelled job');
 select is(pg_temp.feed_has('w4', 'B2'), false, 'and are not in the feed');
 -- employer blocks a worker
 select is(pg_temp.cj('g', format('public.block_user(%L::uuid)', pg_temp.g('w6'))) ->> 'cancelled', '1', 'the employer blocks a waiting applicant');
@@ -319,14 +334,14 @@ create temp table oracle(fn text primary key, who text, base text, call text);
 grant all on oracle to public;
 -- base random: the blocked party must get what a stranger gets for a random id; base control: what a party gets when the same kind of application ended the ordinary way (cancelled by the employer / withdrawn by the worker)
 insert into oracle values
-  ('apply_to_job', 'blocked_w', 'random', 'public.apply_to_job({J})'), ('get_job', 'blocked_w', 'random', 'public.get_job({J})'), ('get_contact', 'blocked_w', 'random', 'public.get_contact({A})'),
+  ('apply_to_job', 'blocked_w', 'control', 'public.apply_to_job({J})'), ('get_job', 'blocked_w', 'control', 'public.get_job({J})'), ('get_contact', 'blocked_w', 'control', 'public.get_contact({A})'),
   ('get_job_location', 'blocked_w', 'random', 'public.get_job_location({A})'), ('report_content', 'blocked_w', 'random', 'public.report_content(''job'', {J}, ''other'')'),
   ('withdraw_application', 'blocked_w', 'control', 'public.withdraw_application({A})'), ('confirm_attendance', 'blocked_w', 'control', 'public.confirm_attendance({A})'),
   ('confirm_paid', 'blocked_w', 'control', 'public.confirm_paid({A})'), ('paid_not_yet', 'blocked_w', 'control', 'public.paid_not_yet({A})'), ('dispute_attendance', 'blocked_w', 'control', 'public.dispute_attendance({A})'),
   ('submit_rating', 'blocked_w', 'control', 'public.submit_rating({A}, 5)'), ('get_cancel_preview', 'blocked_w', 'control', 'public.get_cancel_preview({A})'),
   ('decide_application', 'blocked_e', 'control', 'public.decide_application({A}, ''accept'')'), ('unaccept_worker', 'blocked_e', 'control', 'public.unaccept_worker({A}, ''other'')'),
   ('mark_attendance', 'blocked_e', 'control', 'public.mark_attendance({A}, true)'), ('remind_worker', 'blocked_e', 'control', 'public.remind_worker({A})'), ('get_remove_preview', 'blocked_e', 'control', 'public.get_remove_preview({A})'),
-  ('get_contact_e', 'blocked_e', 'random', 'public.get_contact({A})');
+  ('get_contact_e', 'blocked_e', 'control', 'public.get_contact({A})');
 select pg_temp.put('ox', pg_temp.mk_seeker(18051)::text);   -- worker blocked by employer o
 select pg_temp.put('oc', pg_temp.mk_seeker(18054)::text);   -- control worker: same employer, the job was cancelled the ordinary way
 select pg_temp.put('oy', pg_temp.mk_seeker(18052)::text);   -- worker who blocks employer p
@@ -383,20 +398,22 @@ select is(pg_temp.aj('mod', 'public.admin_list_reports(5, null, ''open'', ''ping
 select is(jsonb_array_length(pg_temp.aj('mod', 'public.admin_list_reports(2)') -> 'items'), 2, 'paging');
 select is((pg_temp.aj('mod', 'public.admin_list_reports(2)') ->> 'next_cursor') is not null, true, 'with a cursor');
 select is(pg_temp.ae('mod', 'public.admin_list_reports(10, ''x'')'), 'PT422|INVALID_CURSOR|cursor', 'bad cursor');
-select pg_temp.put('rp', (select id::text from public.reports where target_job_id = pg_temp.g('H1') and reporter_id = pg_temp.g('w1')));
+select pg_temp.put('rp', (select id::text from public.reports where target_job_id = pg_temp.g('H3') and reporter_id = pg_temp.g('w1')));
 select is(pg_temp.ae('mod', format('public.admin_resolve_report(%L::uuid, ''dismissed'')', pg_temp.gt('rp')), 400), 'PT403|REAUTH_REQUIRED|reauth', 'a decision needs a fresh second factor');
 select is(pg_temp.ce('w1', format('public.admin_resolve_report(%L::uuid, ''dismissed'')', pg_temp.gt('rp'))), 'PT403|FORBIDDEN|', 'a user cannot decide');
 select is(pg_temp.ae('mod', format('public.admin_resolve_report(%L::uuid, ''maybe'')', pg_temp.gt('rp'))), 'PT422|INVALID_OUTCOME|', 'bad outcome');
 select is(pg_temp.ae('mod', format('public.admin_resolve_report(%L::uuid, ''dismissed'', ''x'')', pg_temp.gt('rp'))), 'PT422|INVALID_NOTE|', 'bad note code');
 select is(pg_temp.ae('mod', 'public.admin_resolve_report(gen_random_uuid(), ''dismissed'')'), 'PT404|NOT_FOUND|', 'unknown report');
-select is(pg_temp.aj('mod', format('public.admin_resolve_report(%L::uuid, ''dismissed'', ''not_a_violation'')', pg_temp.gt('rp'))) ->> 'hold_released', 'true', 'dismissing a report of a held job with fewer than 3 left releases the hold');
-select is(pg_temp.jobof('H1'), 'false,false,clear', 'the job is back in the feed');
-select is(pg_temp.feed_has('w6', 'H1'), true, '... visible again');
+select is(pg_temp.aj('mod', format('public.admin_resolve_report(%L::uuid, ''dismissed'', ''not_a_violation'')', pg_temp.gt('rp'))) ->> 'hold_released', 'false', 'dismissing ONE of the three reports does not release the hold (S7-03)');
+select is(pg_temp.jobof('H3'), 'true,false,clear', 'the job stays held');
+select pg_temp.dismiss_all('H3');
+select is(pg_temp.jobof('H3'), 'false,false,clear', 'when no counted report is left open the hold is released');
+select is(pg_temp.feed_has('w6', 'H3'), true, '... and the job is visible again');
 select is(pg_temp.nk('rep:' || pg_temp.gt('rp'), 'push::text || ''/'' || (payload ->> ''kind'')'), 'skipped/reviewed', 'the reporter gets a row "we looked at it", never a push and never the outcome');
 select is(pg_temp.aj('mod', format('public.admin_resolve_report(%L::uuid, ''dismissed'')', pg_temp.gt('rp'))) ->> 'changed', 'false', 'the same decision again changes nothing');
 select is(pg_temp.ae('mod', format('public.admin_resolve_report(%L::uuid, ''actioned'')', pg_temp.gt('rp'))), 'PT409|INVALID_STATE|', 'the other one is refused');
-select is((select count(*)::int from app_private.audit_log where action = 'resolve_report'), 1, 'audited');
-select is((select count(*)::int from public.reports r where r.target_job_id = pg_temp.g('H1') and r.counts_toward_hold and r.status = 'open' and r.created_at > (select report_hold_released_at from public.jobs where id = pg_temp.g('H1'))), 0, 'after the release only newer reports count');
+select is((select count(*)::int from app_private.audit_log where action = 'resolve_report' and target_id = pg_temp.gt('rp')), 1, 'audited');
+select is((select count(*)::int from public.reports r where r.target_job_id = pg_temp.g('H3') and r.counts_toward_hold and r.status = 'open' and r.created_at > (select report_hold_released_at from public.jobs where id = pg_temp.g('H3'))), 0, 'after the release only newer reports count');
 
 -- ================= ban, suspend, restore =================
 select pg_temp.put('bn', pg_temp.mk_employer(18071)::text); select pg_temp.put('bw', pg_temp.mk_seeker(18072)::text);
@@ -451,6 +468,78 @@ select pg_temp.aj('adm', format('public.admin_user_action(%L::uuid, ''suspend'',
 select is(pg_temp.aj('adm', format('public.admin_user_action(%L::uuid, ''unsuspend'')', pg_temp.g('w9'))) ->> 'changed', 'true', 'unsuspend');
 select is(pg_temp.ce('w9', 'public.get_my_standing()'), 'ok', 'works again');
 select is(pg_temp.ae('adm', format('public.admin_user_action(%L::uuid, ''suspend'', ''abuse'', 5)', pg_temp.g('bn'))) is not null, true, 'fixture');
+
+-- ================= S7-01: an employer's block of a confirmed worker pays the normal tier =================
+select pg_temp.put('m', pg_temp.mk_employer(18091)::text); select pg_temp.put('mw', pg_temp.mk_seeker(18092)::text); select pg_temp.put('mv', pg_temp.mk_seeker(18093)::text);
+select pg_temp.x($q$delete from app_private.rate_events where action = 'post_job'$q$);
+select pg_temp.post('m', 'M1', pg_temp.job_json(now() + interval '20 days', 4, 2, 1, 800, 'business_premises', 9.5950, 76.5300, 'T290 M1')); select pg_temp.as_su();
+select pg_temp.apply('mw', 'M1'); select pg_temp.as_su(); select pg_temp.decide('m', 'M1', 'mw', 'accept'); select pg_temp.as_su();
+select pg_temp.apply('mv', 'M1'); select pg_temp.as_su(); select pg_temp.decide('m', 'M1', 'mv', 'accept'); select pg_temp.as_su();
+select pg_temp.at((select start_at - interval '5 hours' from public.jobs where id = pg_temp.g('M1')));
+select app_private.enqueue_notification(pg_temp.g('mw'), 'application_received', jsonb_build_object('job_id', pg_temp.g('M1')), 'm:chat');
+select app_private.enqueue_notification(pg_temp.g('mw'), 'compensation_paid_prompt', jsonb_build_object('job_id', pg_temp.g('M1')), 'm:money');
+select is(pg_temp.cj('m', format('public.block_user(%L::uuid)', pg_temp.g('mw'))), '{"ok": true, "changed": true, "cancelled": 1}'::jsonb, 'the employer blocks a confirmed worker 5 hours before the start: instant');
+select is(pg_temp.q(format($q$select tier::text || '/' || amount_inr::text || '/' || status::text from public.compensation_records where application_id = %L$q$, pg_temp.ap('M1', 'mw'))), '2/200/owed', 'the normal tier 2 compensation is owed');
+select is(pg_temp.q(format($q$select kind || '/' || tier from app_private.employer_incidents where application_id = %L$q$, pg_temp.ap('M1', 'mw'))), 'unaccept/2', 'and the employer''s incident is recorded');
+select is(pg_temp.nk('jc:' || pg_temp.ap('M1', 'mw'), 'payload::text'), '{"tier": 2, "job_id": "' || pg_temp.g('M1') || '", "under_review": false, "compensation_inr": 200}', 'the worker gets the ordinary cancel notice with the amount');
+select is(pg_temp.nk('rescue:' || pg_temp.g('mw') || ':' || pg_temp.g('M1'), 'type::text'), 'same_day_rescue', 'and the same-day rescue line');
+select is(pg_temp.nk('m:money', 'id::text') is not null and pg_temp.nk('m:chat', 'id::text') is null, true, 'chatter alerts about that job are removed, the money alert stays');
+select is(pg_temp.ce('mw', format('public.get_contact(%L::uuid)', pg_temp.ap('M1', 'mw'))), 'ok', 'the worker keeps the employer''s number while the money is unsettled');
+select is(pg_temp.ce('m', format('public.get_contact(%L::uuid)', pg_temp.ap('M1', 'mw'))), 'ok', 'and the employer the worker''s');
+select is(pg_temp.cj('m', format('public.employer_mark_compensation_paid(%L::uuid)', (select id from public.compensation_records where worker_id = pg_temp.g('mw')))) is not null, true, 'the employer can still mark it paid');
+select is(pg_temp.cj('mw', format('public.confirm_compensation_received(%L::uuid)', (select id from public.compensation_records where worker_id = pg_temp.g('mw')))) is not null, true, 'and the worker confirm it');
+select is(pg_temp.q(format($q$select (select count(*) from public.compensation_records where worker_id = %L)::text || '/' || (select count(*) from app_private.reliability_events where user_id = %L)$q$, pg_temp.g('mw'), pg_temp.g('mw'))), '1/0', 'one record, no reliability event for the worker');
+-- the worker blocking the employer: no penalty, and the booking ends for good
+select is(pg_temp.cj('mv', format('public.block_user(%L::uuid)', pg_temp.g('m'))) ->> 'cancelled', '1', 'a worker blocks the employer with a confirmed booking');
+select is(pg_temp.q(format($q$select status::text || ',' || coalesce(cancel_kind::text, '-') || ',' || decision_reason from public.applications where id = %L$q$, pg_temp.ap('M1', 'mv'))), 'withdrawn,-,worker_blocked', 'withdrawn, no cancel kind, marked worker_blocked');
+select is((select count(*)::int from app_private.reliability_events where user_id = pg_temp.g('mv')) + (select count(*)::int from public.compensation_records where worker_id = pg_temp.g('mv')), 0, 'no penalty and no money');
+select pg_temp.cj('mv', format('public.unblock_user(%L::uuid)', pg_temp.g('m')));
+select pg_temp.at_clear();
+select is(pg_temp.ce('mv', format('public.apply_to_job(%L::uuid)', pg_temp.g('M1'))), 'PT409|ALREADY_WITHDRAWN|', 'after an unblock the same job cannot be applied to again');
+
+-- ================= S7-04, S7-05: ban edges =================
+select pg_temp.put('sj', pg_temp.mk_employer(18095)::text); select pg_temp.put('sw', pg_temp.mk_seeker(18096)::text);
+select pg_temp.pj('S1', 'sj', 22, array['sw']);
+select pg_temp.at((select start_at + interval '1 hour' from public.jobs where id = pg_temp.g('S1')));
+select is(pg_temp.aj('adm', format('public.admin_user_action(%L::uuid, ''ban'', ''scam'')', pg_temp.g('sj'))) ->> 'cancelled_jobs', '0', 'a job that already started is not cancelled by a ban (S7-04)');
+select is(pg_temp.q(format($q$select status::text from public.applications where id = %L$q$, pg_temp.ap('S1', 'sw'))), 'accepted', 'its worker keeps the booking for attendance and money');
+select pg_temp.at_clear();
+select is(pg_temp.q(format($q$select (banned_until < 'infinity' and banned_until > now() + interval '90 years')::text from auth.users where id = %L$q$, pg_temp.g('sj'))), 'true', 'the Auth ban is a far date, not infinity');
+select pg_temp.x(format($q$update public.profiles set account_status = 'pending_deletion', deletion_requested_at = now() where id = %L$q$, pg_temp.g('sw')));
+select is(pg_temp.aj('adm', format('public.admin_user_action(%L::uuid, ''ban'', ''scam'')', pg_temp.g('sw'))) ->> 'changed', 'true', 'a person in the deletion grace can still be banned');
+select is(pg_temp.q(format($q$select count(*)::text from app_private.identity_flags where kind = 'ban' and phone_hmac = app_private.phone_hmac('+' || ltrim((select phone from auth.users where id = %L), '+'))$q$, pg_temp.g('sw'))), '1', 'and the phone is flagged');
+select pg_temp.put('ra', pg_temp.mk_seeker(18097)::text);
+select pg_temp.x(format($q$insert into app_private.identity_flags(phone_hmac, kind) values (app_private.phone_hmac('+' || ltrim((select phone from auth.users where id = %L), '+')), 'ban')$q$, pg_temp.g('ra')));
+select pg_temp.aj('adm', format('public.admin_user_action(%L::uuid, ''restore'')', pg_temp.g('ra')));
+select is(pg_temp.q(format($q$select count(*)::text from app_private.identity_flags where kind = 'ban' and phone_hmac = app_private.phone_hmac('+' || ltrim((select phone from auth.users where id = %L), '+'))$q$, pg_temp.g('ra'))), '1', 'restore on a person who is not banned leaves a ban flag alone');
+select pg_temp.x($q$insert into app_private.identity_flags(phone_hmac, kind) values (app_private.phone_hmac('+919999918098'), 'ban')$q$);
+select pg_temp.put('rb', pg_temp.mk_seeker(18098)::text);
+select is(pg_temp.q(format($q$select p.account_status::text || ',' || (u.banned_until is not null)::text from public.profiles p join auth.users u on u.id = p.id where p.id = %L$q$, pg_temp.g('rb'))), 'banned,true', 'a returning banned phone: a banned profile and the Auth ban');
+-- a banned person reads nothing from the tables at once
+select app_private.enqueue_notification(pg_temp.g('sj'), 'job_published', jsonb_build_object('job_id', pg_temp.g('S1')), 'tb:1');
+select pg_temp.as_user(pg_temp.g('sj'));
+select is((select count(*)::int from public.notifications) + (select count(*)::int from public.jobs), 0, 'a banned person''s direct reads of notifications and jobs return nothing');
+select pg_temp.as_su();
+
+-- ================= S7-06, S7-07: hold expiry, keyed references, scrub =================
+select pg_temp.pj('E1', 'g', 23, array['x1', 'x2', 'x3']);
+select pg_temp.r('x1', 'job', 'E1', 'scam'); select pg_temp.r('x2', 'job', 'E1', 'scam'); select pg_temp.r('x3', 'job', 'E1', 'scam');
+select is(pg_temp.jobof('E1'), 'true,false,clear', 'fixture: held');
+select pg_temp.x(format($q$update public.jobs set report_held_at = now() - interval '25 hours' where id = %L$q$, pg_temp.g('E1')));
+select app_private.cron_report_hold_expiry();
+select is(pg_temp.jobof('E1'), 'false,true,clear', 'a hold nobody looked at expires after 24 hours and goes on the founder list');
+select is((select count(*)::int from app_private.audit_log where action = 'report_hold_expired' and target_id = pg_temp.g('E1')::text), 1, 'with an audit line');
+select is(pg_temp.feed_has('w6', 'E1'), true, 'and the job is visible again');
+select pg_temp.as_user(pg_temp.g('w1'));
+select is(pg_temp.err('select status from public.reports') like '42501%', true, 'a reporter cannot read the status of their own report');
+select pg_temp.as_su();
+select is(pg_temp.q($$select app_private.report_ref('00000000-0000-4000-8000-000000000001')$$) = pg_temp.q($$select app_private.report_ref('00000000-0000-4000-8000-000000000001')$$) and pg_temp.q($$select app_private.report_ref('00000000-0000-4000-8000-000000000001')$$) !~ 'r[0-9a-f]{8}.+', true, 'the reporter reference is stable');
+select is(pg_temp.q($$select app_private.report_ref('00000000-0000-4000-8000-000000000001') = 'r' || substr(md5('00000000-0000-4000-8000-000000000001' || ':ref'), 1, 8)$$), 'false', 'and no longer the unsalted hash of the id');
+select is(app_private.scrub_report_text('call ൯൮൭൬൫൪൩൨൧൦ now'), 'call now', 'Malayalam digits are removed too');
+select is(app_private.scrub_report_text('mail me@x.in or pay name@upi please'), 'mail or pay please', 'e-mail and UPI handles are removed');
+select is(char_length(app_private.scrub_report_text(repeat('abc ', 5000))) <= 300, true, 'a huge note is cut');
+select is(pg_temp.q(format($q$select payload ->> 'event' from public.notifications where dedupe_key = 'rep:' || %L$q$, pg_temp.gt('rp'))), 'seeker', 'the report outcome row carries its space');
+select is(pg_temp.q($$select count(*)::text from public.notifications where type = 'report_outcome' and space = 'seeker'$$) <> '0', true, 'and is filed in that space');
 
 -- ================= access and catalogue =================
 select pg_temp.as_anon();
