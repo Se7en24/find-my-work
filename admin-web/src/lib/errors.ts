@@ -4,11 +4,11 @@ import { T } from './copy';
 export type ApiCode =
   | 'FORBIDDEN' | 'NOT_FOUND' | 'INVALID_STATE' | 'INVALID_REASON' | 'INVALID_NOTE' | 'INVALID_PAYLOAD' | 'INVALID_SLUG' | 'INVALID_LABEL'
   | 'INVALID_SORT' | 'INVALID_PURPOSE' | 'INVALID_LIMIT' | 'INVALID_CURSOR' | 'RATE_LIMITED' | 'JOB_STARTED' | 'REAUTH_REQUIRED'
-  | 'VERSION_CONFLICT' | 'STALE_DETAILS' | 'UNAUTHENTICATED' | 'NETWORK' | 'UNKNOWN';
+  | 'VERSION_CONFLICT' | 'STALE_DETAILS' | 'INVALID_DAYS' | 'INVALID_ACTION' | 'INVALID_OUTCOME' | 'UNAUTHENTICATED' | 'NETWORK' | 'UNKNOWN';
 
 const KNOWN: ReadonlySet<string> = new Set<ApiCode>([
   'FORBIDDEN', 'NOT_FOUND', 'INVALID_STATE', 'INVALID_REASON', 'INVALID_NOTE', 'INVALID_PAYLOAD', 'INVALID_SLUG', 'INVALID_LABEL', 'INVALID_SORT',
-  'INVALID_PURPOSE', 'INVALID_LIMIT', 'INVALID_CURSOR', 'RATE_LIMITED', 'JOB_STARTED', 'REAUTH_REQUIRED', 'VERSION_CONFLICT', 'STALE_DETAILS',
+  'INVALID_PURPOSE', 'INVALID_LIMIT', 'INVALID_CURSOR', 'RATE_LIMITED', 'JOB_STARTED', 'REAUTH_REQUIRED', 'VERSION_CONFLICT', 'STALE_DETAILS', 'INVALID_DAYS', 'INVALID_ACTION', 'INVALID_OUTCOME',
 ]);
 
 export interface RawError { message?: string; code?: string; status?: number; name?: string; hint?: string }
@@ -27,6 +27,7 @@ export function mapError(e: RawError | null | undefined): { code: ApiCode; detai
   if (!e) return { code: 'UNKNOWN', detail: 'EMPTY' };
   const msg = (e.message ?? '').trim();
   // one server hint changes what the page says: it is compared with a fixed value, never shown
+  if (msg === 'INVALID_STATE' && e.hint === 'admin') return { code: 'INVALID_STATE', detail: 'admin' };
   if (msg === 'INVALID_STATE' && e.hint === EMPLOYER_NOT_APPROVED) return { code: 'INVALID_STATE', detail: EMPLOYER_NOT_APPROVED };
   if (KNOWN.has(msg)) return { code: msg as ApiCode, detail: msg };
   const status = e.status ?? 0;

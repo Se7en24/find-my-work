@@ -16,6 +16,9 @@ import { startChipInfo, matchCodes } from '../src/screens/held.ts';
 import { detailPhrases, filterRows, targetText } from '../src/screens/audit.ts';
 import { amountText } from '../src/screens/compensation.ts';
 import { disputeOutcomeLabel, disputeReasonLabel } from '../src/lib/copy.ts';
+import { reportNoteLabel, reportOutcomeLabel, reportReasonLabel } from '../src/lib/copy.ts';
+import { targetText as reportTarget } from '../src/screens/reports.ts';
+import { validDays } from '../src/screens/userActions.ts';
 import { dueState } from '../src/screens/employers.ts';
 import { revealPurpose } from '../src/screens/employerReview.ts';
 import { REJECT_REASONS, PAUSE_REASONS, FOLLOW_UP_REASONS, employerSees, reasonLabel, stateLabel, typeLabel } from '../src/lib/copy.ts';
@@ -315,10 +318,13 @@ describe('compensation screen logic (slice 5a)', () => {
     const sql = readdirSync(dir).map((f) => readFileSync(join(dir, f), 'utf8')).join('\n');
     // every insert statement names the action just before the target type
     const inserts = [...sql.matchAll(/insert into app_private\.audit_log\([^;]*;/g)].map((m) => m[0]).join('\n');
-    const written = new Set([...inserts.matchAll(/'([a-z_]+)',\s*'(?:job|user|category|cancel_reason|incident|application)'/g)].map((m) => m[1]!));
-    for (const a of ['resolve_cancel_review', 'create_category', 'cancel_job', 'counter_mismatch', 'approve_job', 'verify_employer', 'dispute_attendance', 'view_employer_review', 'approve_employer', 'call_attempt', 'resolve_dispute']) expect([...written]).toContain(a);
+    const written = new Set([...inserts.matchAll(/'([a-z_]+)',\s*'(?:job|user|category|cancel_reason|incident|application|report)'/g)].map((m) => m[1]!));
+    for (const a of ['resolve_cancel_review', 'create_category', 'cancel_job', 'counter_mismatch', 'approve_job', 'verify_employer', 'dispute_attendance', 'view_employer_review', 'approve_employer', 'call_attempt', 'resolve_dispute', 'resolve_report', 'report_release', 'report_auto_hold', 'report_founder_ping', 'report_hold_expired']) expect([...written]).toContain(a);
     // these two are chosen by a CASE in the insert, so the pattern above cannot see them
     for (const a of ['pause_hiring', 'unpause_hiring']) { expect(sql).toContain(`'${a}'`); expect(AUDIT_ACTIONS[a], a).toBeTruthy(); }
+    // the user actions are named 'user_' plus the action
+    expect(sql).toContain("'user_' || p_action");
+    for (const a of ['ban', 'restore', 'suspend', 'unsuspend']) expect(AUDIT_ACTIONS['user_' + a], a).toBeTruthy();
     for (const a of written) expect(AUDIT_ACTIONS[a], a).toBeTruthy();
   });
   it('words the new audit details and targets', () => {
@@ -398,5 +404,37 @@ describe('disputes (slice 6)', () => {
   it('routes to the disputes page', () => {
     expect(parseHash('#/disputes').page).toBe('disputes');
     expect(hashFor('disputes')).toBe('#/disputes');
+  });
+});
+
+describe('reports and user actions (slice 7)', () => {
+  it('words report reasons, outcomes and note codes and never prints an unknown code', () => {
+    expect(['scam_or_fee', 'harassment', 'underage', 'no_show_or_nonpayment', 'other'].map(reportReasonLabel)).toEqual(['Scam or fee asked', 'Inappropriate or unsafe', 'Under 18', 'Not paid or no-show', 'Other']);
+    expect([reportReasonLabel('x 9876543210'), reportReasonLabel(null)]).toEqual(['Other', 'Other']);
+    expect([reportOutcomeLabel('actioned'), reportOutcomeLabel('dismissed'), reportNoteLabel('not_a_violation'), reportNoteLabel(null)]).toEqual(['Acted on', 'Dismissed', 'Not a violation', 'No reason']);
+    expect(reportTarget({ target_type: 'job', target_label: 'Cook 98765 43210' })).toBe('Job: Cook (number hidden)');
+    expect(reportTarget({ target_type: 'user', target_label: 'Shop' })).toBe('Person: Shop');
+  });
+  it('checks the days of a suspension like the server', () => {
+    expect(['1', '30', ' 7 '].map(validDays)).toEqual([1, 30, 7]);
+    expect(['0', '31', '', 'x', '1.5', '-3', '100'].map(validDays)).toEqual([null, null, null, null, null, null, null]);
+  });
+  it('words the audit details of the new actions', () => {
+    expect(detailPhrases({ outcome: 'dismissed', reason: 'underage', note: 'not_a_violation' }, 'resolve_report')).toEqual(['Reason: Under 18', 'Decision: dismissed', 'Why: Not a violation']);
+    expect(detailPhrases({ outcome: 'actioned', reason: 'scam_or_fee', note: 'none' }, 'resolve_report')).toEqual(['Reason: Scam or fee asked', 'Decision: acted on']);
+    expect(detailPhrases({ reason: 'fee_asked', days: 7 }, 'user_suspend')).toEqual(['Reason: Asked for a fee', '7 days']);
+    expect(detailPhrases({ reason: 'scam' }, 'user_ban')).toEqual(['Reason: Scam']);
+    expect(detailPhrases({ days: 'x 9876543210' }, 'user_suspend')).toEqual([]);
+    expect(['resolve_report', 'report_release', 'report_auto_hold', 'report_founder_ping', 'user_ban', 'user_restore', 'user_suspend', 'user_unsuspend'].map((a) => AUDIT_ACTIONS[a])).not.toContain(undefined);
+    expect(targetText('report', '0b6f2a10-1111-4222-8333-444455556666')).toBe('report ...6666');
+  });
+  it('maps the admin hint to its own answer and routes the pages', () => {
+    expect(mapError({ message: 'INVALID_STATE', hint: 'admin', status: 409 })).toEqual({ code: 'INVALID_STATE', detail: 'admin' });
+    expect(mapError({ message: 'INVALID_DAYS', status: 422 }).code).toBe('INVALID_DAYS');
+    const id = '10000000-0000-4000-8000-000000000003';
+    expect(parseHash('#/reports').page).toBe('reports');
+    expect(parseHash(`#/user-actions/${id}`)).toEqual({ page: 'useractions', id });
+    expect(hashFor('useractions', id)).toBe(`#/user-actions/${id}`);
+    expect(hashFor('useractions')).toBe('#/user-actions');
   });
 });

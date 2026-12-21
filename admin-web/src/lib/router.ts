@@ -13,6 +13,8 @@ const TABLE: Array<{ re: RegExp; page: Page }> = [
   { re: /^\/cancel-reasons\/?$/, page: 'cancels' },
   { re: /^\/compensation\/?$/, page: 'compensation' },
   { re: /^\/disputes\/?$/, page: 'disputes' },
+  { re: /^\/reports\/?$/, page: 'reports' },
+  { re: /^\/user-actions(?:\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}))?\/?$/i, page: 'useractions' },
 ];
 
 export function parseHash(hash: string): Route {
@@ -34,6 +36,8 @@ export function hashFor(page: Page, id: string | null = null): string {
     case 'cancels': return '#/cancel-reasons';
     case 'compensation': return '#/compensation';
     case 'disputes': return '#/disputes';
+    case 'reports': return '#/reports';
+    case 'useractions': return id ? `#/user-actions/${id}` : '#/user-actions';
     default: return '#/';
   }
 }

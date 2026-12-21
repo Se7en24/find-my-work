@@ -299,6 +299,33 @@ export async function listMarkingAnomalies(): Promise<AnomalyItem[]> {
   return r.items ?? [];
 }
 
+export type ReportFilter = 'underage' | 'ping' | 'held';
+export type ReportOutcome = 'actioned' | 'dismissed';
+export interface ReportItem {
+  report_id: string; target_type: 'job' | 'user'; target_id: string; target_label: string | null; employer_name: string | null; job_status: string | null;
+  reason: string; underage: boolean; counted: boolean; open_reports_on_target: number; counted_reporters: number; reporter_ref: string; details: string | null;
+  created_at: string; age_hours: number; status: string; outcome: string | null; resolved_at: string | null; resolution_code: string | null;
+  job_held_by_reports: boolean; founder_ping: boolean;
+}
+export interface ReportPage { items: ReportItem[]; nextCursor: string | null; openCount: number; underageOpen: number; pingCount: number }
+export type UserAction = 'ban' | 'restore' | 'suspend' | 'unsuspend';
+export interface UserActionResult { ok: boolean; changed: boolean; suspended_until: string | null; cancelled_jobs: number; released_applications: number }
+
+/** Moderator or admin. Open: Under 18 first, then oldest. The reporter is a masked reference only. No phone numbers. The cursor is opaque. */
+export async function listReports(limit: number, cursor: string | null, status: 'open' | 'resolved', filter: ReportFilter | null): Promise<ReportPage> {
+  const r = await call<{ items: ReportItem[]; next_cursor: string | null; open_count: number; underage_open: number; ping_count: number }>(
+    'admin_list_reports', { p_limit: limit, p_cursor: cursor, p_status: status, p_filter: filter });
+  return { items: r.items ?? [], nextCursor: r.next_cursor ?? null, openCount: r.open_count ?? 0, underageOpen: r.underage_open ?? 0, pingCount: r.ping_count ?? 0 };
+}
+/** Moderator or admin, fresh code, audited. Dismissing can release a hold the reports put on a job. */
+export async function resolveReport(id: string, outcome: ReportOutcome, noteCode: string | null): Promise<{ ok: boolean; changed?: boolean; hold_released?: boolean }> {
+  return call('admin_resolve_report', { p_report_id: id, p_outcome: outcome, p_note_code: noteCode });
+}
+/** Admin role only, fresh code, audited. Never on an admin or on yourself. */
+export async function userAction(userId: string, action: UserAction, reason: string | null, days: number | null): Promise<UserActionResult> {
+  return call<UserActionResult>('admin_user_action', { p_user_id: userId, p_action: action, p_reason_code: reason, p_days: days });
+}
+
 // ---------- not wired on this site yet (HANDOFF.md); never invented ----------
 export async function getMetrics(): Promise<MetricRow[] | NotAvailable> { return { available: false }; }
 export async function reorderCategories(_slugs: string[]): Promise<NotAvailable> { return { available: false }; }

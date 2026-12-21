@@ -1,7 +1,7 @@
 // Keyboard shortcuts for queue work (UX 6.1). Pure: the caller passes what the event and focus look like, so it is unit tested.
 // Letter shortcuts never fire with a modifier, inside a text field or a dialog (except 1 to 6 in a dialog), and can be turned off (WCAG 2.1.4).
 
-export type Page = 'dashboard' | 'employers' | 'held' | 'categories' | 'audit' | 'metrics' | 'cancels' | 'compensation' | 'disputes' | 'other';
+export type Page = 'dashboard' | 'employers' | 'held' | 'categories' | 'audit' | 'metrics' | 'cancels' | 'compensation' | 'disputes' | 'reports' | 'useractions' | 'other';
 
 export type KeyAction =
   | { type: 'move'; dir: 1 | -1 }

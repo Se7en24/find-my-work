@@ -1,6 +1,6 @@
 // Audit log viewer (SA-90, SA-91): read only, newest first, cursor paging, codes only. Only allow-listed detail keys are rendered.
 import { listAudit, type AuditItem } from '../api';
-import { T, AUDIT_ACTIONS, auditTargetLabel, reasonLabel, stateLabel } from '../lib/copy';
+import { T, AUDIT_ACTIONS, auditTargetLabel, reasonLabel, reportNoteLabel, stateLabel } from '../lib/copy';
 import { clear, el, chip } from '../lib/dom';
 import { actionMessage } from '../lib/errors';
 import { formatIst, istDayKey, shortId } from '../lib/format';
@@ -24,9 +24,12 @@ export function detailPhrases(d: Record<string, unknown> | null, action = ''): s
   if (typeof d.created === 'boolean') out.push(T.auditDetailCreated(d.created));
   if (typeof d.active === 'boolean') out.push(T.auditDetailActive(d.active));
   if (d.note_present === true) out.push(T.auditDetailNote);
-  if (action === 'resolve_dispute') { if (d.outcome === 'upheld' || d.outcome === 'rejected') out.push(T.auditDetailOutcomeDispute(d.outcome === 'upheld')); }
+  if (action === 'resolve_report') { if (d.outcome === 'actioned' || d.outcome === 'dismissed') out.push(T.auditDetailReportOutcome(d.outcome === 'actioned')); }
+  else if (action === 'resolve_dispute') { if (d.outcome === 'upheld' || d.outcome === 'rejected') out.push(T.auditDetailOutcomeDispute(d.outcome === 'upheld')); }
   else if (d.outcome === 'upheld' || d.outcome === 'waived') out.push(T.auditDetailOutcome(d.outcome === 'upheld'));
   if (d.emergency_claimed === true) out.push(T.auditDetailEmergency);
+  if (typeof d.note === 'string' && CODE.test(d.note) && d.note !== 'none') out.push(T.auditDetailNoteCode(reportNoteLabel(d.note)));
+  if (typeof d.days === 'number' && Number.isInteger(d.days) && d.days > 0 && d.days <= 30) out.push(T.auditDetailDays(d.days));
   if (d.kind === 'new' || d.kind === 'change') out.push(T.auditDetailKind(d.kind === 'change'));
   if (typeof d.state === 'string' && CODE.test(d.state)) out.push(T.auditDetailState(stateLabel(d.state)));
   return out;
@@ -113,7 +116,9 @@ export function mountAudit(ctx: Ctx, meId: string): () => void {
           el('td', { text: r.actor_id === meId ? T.auditYou : r.actor_id ? r.actor_id.slice(0, 6) : r.actor_kind }),
           el('td', {}, AUDIT_ACTIONS[r.action] ?? r.action, sensitive ? el('span', { class: 'sub' }, chip('warning', T.auditSensitive)) : null),
           // an admin action on a user is always about an employer, so it links to their approval page
-          el('td', {}, r.actor_kind === 'admin' && r.target_type === 'user' && r.target_id && UUID.test(r.target_id)
+          el('td', {}, r.actor_kind === 'admin' && r.target_type === 'user' && r.target_id && UUID.test(r.target_id) && r.action.startsWith('user_')
+            ? el('a', { text: targetText(r.target_type, r.target_id), attrs: { href: hashFor('useractions', r.target_id), 'aria-label': T.auditOpenUser(shortId(r.target_id)) } })
+            : r.actor_kind === 'admin' && r.target_type === 'user' && r.target_id && UUID.test(r.target_id)
             ? el('a', { text: targetText(r.target_type, r.target_id), attrs: { href: hashFor('employers', r.target_id), 'aria-label': T.auditOpenEmployer(shortId(r.target_id)) } })
             : targetText(r.target_type, r.target_id)),
           el('td', { text: detailPhrases(r.details, r.action).join('. ') }));

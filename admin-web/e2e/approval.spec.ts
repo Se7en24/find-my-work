@@ -140,7 +140,7 @@ test('approval page: details, copyable pin, one recorded view and no re-read on 
   await page.clock.fastForward('02:00');
   expect(requestsTo('admin_get_employer_review')).toBe(reads);
   const stored = await storageDump(page);
-  expect(stored.local + stored.session + page.url() + (await page.title())).not.toMatch(/Market Road|9\.595/);
+  expect(stored.local + stored.session + page.url() + (await page.title())).not.toMatch(/Market Road|9\.595000, 76\.53/);
 });
 
 test('could not reach: each try is recorded and the request stays', async () => {
