@@ -2,7 +2,12 @@
 
 **Find My Work (FMW)**: free hyperlocal micro-job app, Kottayam pilot. Flutter (Android first) + Supabase (local Docker). Decisions: docs/DECISIONS.md (D1 to D22). Commands: docs/COMMANDS.md. Private repo: github.com/Se7en24/find-my-work.
 
-## STATE 2026-12-20 (newest)
+## STATE 2026-12-21 (newest)
+- **Slice 6 round 2 and slice 7 round 1 done and verified by the main session, local (D32, D33 incl. item 9):** 6r2 app edb8304; 7r1 backend 8c49245 plus security fixes 95abaee (pgTAP 28/3144); 7r1 admin 68d4f42 (clean-database Playwright 71/71, 69 unit); 7r2 backend 153ec54 (delete account + purge + registry gate, under-18, party ids, safety help line, reviewer seed script; pgTAP 29/3254, API 931, concurrency clean, gates clean); 7r1 app f18a0e6 (analyze clean, 1140 tests, manifest PASS, 23 screenshots docs/screens/slice7/).
+- **Next:** 7r2 app screens (delete account, safety help line, terms rows, under-18 copy), add worker_id to my_compensation for the E15 report link, soften block sheet line about phone numbers, final security pass (Application Security Engineer), then slice 8 (admin metrics, backup drill; not yet planned). Reviewer seed script not run anywhere. Safety help numbers unverified (founder must check).
+- Pushed to GitHub up to 6e627e3; later commits local.
+
+## STATE 2026-12-20 (older)
 - **Slice 6 round 1 (D32) complete and verified by the main session, local:** backend 51e93b7 (26 pgTAP suites / 2874, API 827, concurrency incl. T8, gates), admin disputes f1fbecf (clean-database Playwright 64/64, 65 unit), app (analyze clean, 1032 tests, release manifest PASS, 28 screenshots docs/screens/slice6/, note docs/handoff/slice6_mobile_builder.md). Paid record, ratings, disputes + admin resolve, Your ratings, Alerts rows.
 - **Round 2 not started (needs founder go-ahead):** reliability steps screen (get_my_standing), apply limits and blocked_reason, "Cancels late" for unsettled compensation, backup credit, employer paid band, pending_ratings use.
 - Known gaps: other side's stars only in "Your ratings"; rating 1-of-2 run and offline copy not seen on emulator; no TalkBack walk; dispute-resolved alert is row only (one-line change to push).
