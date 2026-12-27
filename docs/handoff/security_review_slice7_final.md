@@ -144,3 +144,16 @@ Use test phones and the local or review setup, never real users.
 - No dependency vulnerability scan (`npm audit`, Dart packages) and no scan of the GitHub repository settings.
 - Database backups and restore (including replaying the deletion ledger) were not tested.
 - Legal compliance wording (DPDP, Play policy) needs a lawyer.
+
+## Status of the low findings (2026-12-28)
+
+| Finding | Status |
+|---|---|
+| L-1 | Fixed earlier |
+| L-2 | Fixed (D36 #1): dated record, employer history carried, no extension on a repeat deletion |
+| L-3 | Fixed (D36 #2): area centre only; registry periods enforced by apply_retention |
+| L-4 | Partly (D36 #3): uploads refused while photos are off, removal fails loudly. Storage API removal still needed before photos are switched on |
+| L-5 | Fixed (D36 #4): password blocked on phone-only accounts, checked through the real Auth API |
+| L-6 | Fixed: website/delete-account/ and admin Delete on request (needs a team email before launch) |
+| L-7 | Fixed (D36 #8): seen marks and alert settings cleared at log out; token encryption not added (needs a package) |
+| L-8 | S7-07a, S7-06d, S7-08a, S7-08h fixed; S7-08b and the block_user rate-limit rollback accepted (D36 #8) |

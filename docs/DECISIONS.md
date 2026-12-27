@@ -161,3 +161,14 @@ Plan: docs/SLICE8_PLAN.md.
 2. Number harvest warning: 15 or more different workers' numbers opened in 30 days and fewer than a third attended. Warning only. Numbers opened for jobs that have not ended yet are not judged.
 3. M9 stays "no data".
 4. No second admin in this slice.
+
+## D36: The remaining low security findings, fixed at the defaults (2026-12-28)
+Source: docs/handoff/security_review_slice7_final.md L-2 to L-8. Migration 20261229000100_low_fixes.sql.
+1. After a deletion, the kept reliability record holds each event's date and lasts 24 months from the newest event. A returning number gets the events back with their dates, and an employer's late cancels come back too. Deleting again never makes the record longer.
+2. A deleted employer's jobs keep only the area centre, never the exact shop point. Kept rows go when the purge registry says: consents 12 months after the erasure; ratings, settled money records and resolved reports 24 months. Money still owed and open reports stay.
+3. Photos cannot be uploaded while they are switched off. Removing photos fails loudly. Before photos are switched on, removal must go through the Storage API (it does not yet).
+4. A phone-only account cannot add a password. Admin email accounts are not affected.
+5. The "job is being checked" notice reaches the employer 10 to 60 minutes after an automatic hold, not at the moment of the third report.
+6. Three credible reporters across one employer's different jobs within 7 days put the job on the founder list (no hold).
+7. A block moves backups up only after it has handled every application of the pair. Report counts on the admin list can use an index.
+8. Accepted as they are: a ban of a very large employer is slow but bounded; a refused block_user call rolls its rate-limit count back (ids cannot be guessed); the login token on the phone is stored without extra encryption (app backup is off; adding encryption needs a new package, founder to approve). If an account is deleted from another phone, the files on this phone go at its next log out.

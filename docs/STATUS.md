@@ -5,7 +5,8 @@
 ## STATE 2026-12-27, slice 8 (newest)
 - **Slice 8 built locally (D35, docs/SLICE8_PLAN.md), the last numbered slice:** metrics page, watch lists (unsettled compensation, number harvest warning), deletion replay after a restore, drill on the final schema (docs/BACKUP_RESTORE.md).
 - **Account deletion web page built (L-6):** website/delete-account/, admin "Delete on request", release check scripts/ci/check_site_ready.js (fails until a team email is set and the wording is final).
-- **Open:** scheduled off-site export of the deletion list at hosting time; slice 5b-2 (Firebase push); low findings L-2, L-3, L-4, L-5, L-7, L-8; founder to-dos below.
+- **Low security findings fixed (D36):** L-2 to L-5, L-7 and L-8 (migration 20261229000100_low_fixes.sql, pgTAP suite 350, app log-out cleanup). Accepted limits are listed in D36 item 8.
+- **Open:** scheduled off-site export of the deletion list at hosting time; slice 5b-2 (Firebase push); Storage API photo removal before photos are switched on; founder to-dos below.
 - PR 1 (slices 2 to 7) is open and not merged; slice 8 is not pushed.
 
 ## STATE 2026-12-27 (older)
