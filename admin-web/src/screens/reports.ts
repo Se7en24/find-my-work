@@ -1,8 +1,8 @@
 // Reports (slice 7, D33): what people reported from the app. Moderators and admins read the queue and decide a report (dismiss or act);
 // banning or suspending a person is a separate admin-only page. Under 18 comes first. The reporter is a masked reference and no phone
 // number is shown. A dismissal can lift the hold the reports put on a job, so the dialog says so.
-import { listReports, resolveReport, type ReportFilter, type ReportItem, type ReportOutcome } from '../api';
-import { T, REPORT_NOTE_CODES, reportNoteLabel, reportOutcomeLabel, reportReasonLabel } from '../lib/copy';
+import { listReports, removeJob, resolveReport, setHiringPause, type ReportFilter, type ReportItem, type ReportOutcome } from '../api';
+import { T, PAUSE_REASONS, REMOVE_REASONS, REPORT_NOTE_CODES, reportNoteLabel, reportOutcomeLabel, reportReasonLabel } from '../lib/copy';
 import { clear, el, chip, icon } from '../lib/dom';
 import { actionMessage } from '../lib/errors';
 import { formatIst, relative } from '../lib/format';
@@ -80,7 +80,8 @@ export function mountReports(ctx: Ctx): () => void {
   }
 
   function flags(it: ReportItem): Array<HTMLElement> {
-    return [it.underage ? chip('danger', T.repUnder18) : null, it.job_held_by_reports ? chip('warning', T.repHeld, 'lock') : null, it.founder_ping ? chip('info', T.repPing) : null]
+    return [it.underage ? chip('danger', T.repUnder18) : null, it.job_held_by_reports ? chip('warning', T.repHeld, 'lock') : null, it.founder_ping ? chip('info', T.repPing) : null,
+      it.job_removed ? chip('danger', T.repJobRemoved) : it.job_actioned ? chip('warning', T.repJobActioned, 'lock') : null, it.hiring_paused ? chip('warning', T.repHiringPaused, 'lock') : null]
       .filter((x): x is HTMLSpanElement => x !== null);
   }
 
@@ -135,6 +136,9 @@ export function mountReports(ctx: Ctx): () => void {
         const flagRow = flags(it);
         b.append(...(flagRow.length ? [el('p', {}, ...flagRow)] : []), facts(it),
           el('div', { class: 'dialog-actions' }, button(T.close, () => h.close(), { kind: 'secondary' }),
+            it.target_type === 'job' && it.job_removable ? button(T.repRemoveJob, () => { h.close(); openRemove(it); }, { kind: 'danger', id: 'rep-remove-job' }) : null,
+            it.target_type === 'job' && it.employer_id && it.hiring_paused === false ? button(T.repPauseHiring, () => { h.close(); openPause(it); }, { kind: 'secondary', id: 'rep-pause' }) : null,
+            admin && it.target_type === 'job' && it.employer_id ? button(T.repUserActions, () => { h.close(); ctx.navigate('useractions', it.employer_id as string); }, { kind: 'secondary', id: 'rep-user-actions' }) : null,
             admin && it.target_type === 'user' ? button(T.repUserActions, () => { h.close(); ctx.navigate('useractions', it.target_id); }, { kind: 'secondary', id: 'rep-user-actions' }) : null,
             open ? button(T.repAct, () => { h.close(); openDecide(it, 'actioned'); }, { kind: 'secondary', id: 'rep-act' }) : null,
             open ? button(T.repDismiss, () => { h.close(); openDecide(it, 'dismissed'); }, { kind: 'primary', id: 'rep-dismiss' }) : null));
@@ -170,12 +174,73 @@ export function mountReports(ctx: Ctx): () => void {
         return;
       }
       h.close();
-      ctx.announce(r.value.changed === false ? T.repAlready : r.value.hold_released ? T.repDismissReleased : act ? T.repActDone : T.repDismissDone);
+      ctx.announce(r.value.changed === false ? T.repAlready : r.value.hold_released ? T.repDismissReleased : act ? (r.value.job_kept_hidden ? T.repActDoneHidden : T.repActDone) : T.repDismissDone);
       const i = items.findIndex((x) => x.report_id === it.report_id);
       if (i >= 0) { items.splice(i, 1); counts = { ...counts, open: Math.max(0, counts.open - 1), under: it.underage ? Math.max(0, counts.under - 1) : counts.under }; }
       draw();
       (body.querySelector<HTMLElement>('tbody tr button') ?? head.h1).focus();
       if (!extraPages) void load();
+    }
+  }
+
+  /** Remove the reported job (fresh code). The report stays open: deciding it is a separate step. */
+  function openRemove(it: ReportItem): void {
+    const reason = el('select', { class: 'input', attrs: { id: 'rep-remove-reason' } }, el('option', { text: '', attrs: { value: '' } }), ...REMOVE_REASONS.map((x) => el('option', { text: x.label, attrs: { value: x.code } })));
+    const rf = field(T.repRemoveReason, reason);
+    reason.addEventListener('change', () => { rf.error.textContent = ''; });
+    const msg = el('p', { class: 'field-error', attrs: { role: 'alert' } });
+    setNotice('');
+    openDialog({
+      title: T.repRemoveTitle,
+      build(b, h) {
+        b.append(el('p', {}, el('span', { class: 'strong', text: targetText(it) }), el('span', { class: 'sub', text: redactPhoneRuns(it.employer_name ?? '') })), el('p', { text: T.repRemoveEffect }), rf.root, msg,
+          el('div', { class: 'dialog-actions' }, button(T.cancel, () => h.close(), { kind: 'secondary' }), button(T.repRemoveConfirm, () => void submit(h), { kind: 'danger', id: 'rep-remove-confirm' })));
+      },
+      focus: () => reason,
+    });
+    async function submit(h: DialogHandle): Promise<void> {
+      if (!reason.value) { rf.error.textContent = T.removeReasonNeeded; return; }
+      msg.textContent = '';
+      h.setBusy(true);
+      const r = await ctx.guard(() => removeJob(it.target_id, reason.value), { consequential: true });
+      if (disposed) return;
+      if (!r.ok) {
+        h.setBusy(false);
+        const c = r.error.apiCode;
+        if (c === 'INVALID_STATE' || c === 'NOT_FOUND') { h.close(); setNotice(T.repRemoveGone); void load(); return; }
+        msg.textContent = actionMessage(c, r.error.detail);
+        return;
+      }
+      h.close();
+      ctx.announce(r.value.changed === false ? T.repRemoveAlready : T.repRemoveDone);
+      void load(true);
+    }
+  }
+
+  function openPause(it: ReportItem): void {
+    const reason = el('select', { class: 'input', attrs: { id: 'rep-pause-reason' } }, el('option', { text: '', attrs: { value: '' } }), ...PAUSE_REASONS.map((x) => el('option', { text: x.label, attrs: { value: x.code } })));
+    const rf = field(T.pauseReason, reason);
+    reason.addEventListener('change', () => { rf.error.textContent = ''; });
+    const msg = el('p', { class: 'field-error', attrs: { role: 'alert' } });
+    setNotice('');
+    openDialog({
+      title: T.repPauseTitle,
+      build(b, h) {
+        b.append(el('p', {}, el('span', { class: 'strong', text: redactPhoneRuns(it.employer_name ?? '') })), el('p', { text: T.pauseBody }), rf.root, msg,
+          el('div', { class: 'dialog-actions' }, button(T.cancel, () => h.close(), { kind: 'secondary' }), button(T.repPauseConfirm, () => void submit(h), { kind: 'danger', id: 'rep-pause-confirm' })));
+      },
+      focus: () => reason,
+    });
+    async function submit(h: DialogHandle): Promise<void> {
+      if (!reason.value) { rf.error.textContent = T.removeReasonNeeded; return; }
+      msg.textContent = '';
+      h.setBusy(true);
+      const r = await ctx.guard(() => setHiringPause(it.employer_id as string, true, reason.value, null), { consequential: true });
+      if (disposed) return;
+      if (!r.ok) { h.setBusy(false); msg.textContent = actionMessage(r.error.apiCode, r.error.detail); return; }
+      h.close();
+      ctx.announce(r.value.changed === false ? T.pauseAlready : T.repPauseDone);
+      void load(true);
     }
   }
 

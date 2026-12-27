@@ -1,7 +1,10 @@
 # Admin web: status (v1 slice plus the cancel reasons screen)
 
-Re-run: `npm run typecheck`, `npm test` (69 vitest tests), `npm run build`, `npm run test:e2e` (71 Playwright tests, about 18 minutes, needs the local stack and Docker on PATH).
+Re-run: `npm run typecheck`, `npm test` (71 vitest tests), `npm run build`, `npm run test:e2e` (74 Playwright tests, about 18 minutes, needs the local stack and Docker on PATH).
 See `README.md` for run, create-admin, test and security notes.
+
+Added 2026-12-27, D34 (not committed): job report detail gets Remove job, Pause hiring, Open user actions; Act says the job stays hidden; Mark as under 18 on the user actions page; Deletions page; labels for `report_job_kept_hidden`, `purge_user`, `purge_failed`, `request_account_deletion`, `cancel_account_deletion`, `flag_minor`. Screenshots `docs/screens/admin-d34/` (`e2e/d34.spec.ts`).
+- BACKEND BUG found: `admin_remove_job` fails with PT409 (INVALID_APPLICATION_TRANSITION pending -> job_cancelled) when the job has a PENDING application. The page shows "That did not work. Code: PT409". Fix in the function (use `rejected` for pending, as `cancel_job` does) before real use of Remove job on a reported job.
 
 Added 2026-12-21, reports and user actions (slice 7 round 1; not committed):
 - Reports page (`#/reports`), user actions page (`#/user-actions[/id]`, admin only), dashboard tile from the list counts, audit labels and filters for `resolve_report`, `report_release`, `report_auto_hold`, `report_founder_ping`, `user_ban|restore|suspend|unsuspend`.

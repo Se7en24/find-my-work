@@ -15,6 +15,7 @@ import { mountCancels } from './screens/cancels';
 import { mountCategories } from './screens/categories';
 import { mountCompensation } from './screens/compensation';
 import { mountDashboard } from './screens/dashboard';
+import { mountDeletions } from './screens/deletions';
 import { mountReports } from './screens/reports';
 import { mountUserActions } from './screens/userActions';
 import { mountDisputes } from './screens/disputes';
@@ -24,7 +25,7 @@ import { mountHeld } from './screens/held';
 import { mountMetrics } from './screens/metrics';
 import { announce, button, closeAllDialogs, closeTopDialog, dialogOpen, mountLive, openDialog, setDialogOpenHook, type Counts, type Ctx, type GuardResult } from './ui/common';
 
-const TITLES: Record<Page, string> = { dashboard: T.navDashboard, employers: T.navEmployers, held: T.navHeld, categories: T.navCategories, audit: T.navAudit, metrics: T.navMetrics, cancels: T.navCancels, compensation: T.navCompensation, disputes: T.navDisputes, reports: T.navReports2, useractions: T.navUserActions, other: T.appName };
+const TITLES: Record<Page, string> = { dashboard: T.navDashboard, employers: T.navEmployers, held: T.navHeld, categories: T.navCategories, audit: T.navAudit, metrics: T.navMetrics, cancels: T.navCancels, compensation: T.navCompensation, disputes: T.navDisputes, reports: T.navReports2, useractions: T.navUserActions, deletions: T.navDeletions, other: T.appName };
 
 export function start(root: HTMLElement): void {
   const problem = configProblem();
@@ -236,7 +237,7 @@ export function start(root: HTMLElement): void {
     railChips = { employers: chipE, held: chipH };
     const list = el('ul', { class: 'nav-list' }, item('dashboard', T.navDashboard), item('employers', T.navEmployers, chipE), item('held', T.navHeld, chipH));
     if (role === 'admin') { list.append(item('cancels', T.navCancels), item('compensation', T.navCompensation), item('categories', T.navCategories), item('audit', T.navAudit)); }
-    list.append(item('disputes', T.navDisputes), item('reports', T.navReports2));
+    list.append(item('disputes', T.navDisputes), item('reports', T.navReports2), item('deletions', T.navDeletions));
     if (role === 'admin') list.append(item('useractions', T.navUserActions));
     list.append(item('metrics', T.navMetrics));
     const later = el('ul', { class: 'nav-list nav-later' },
@@ -304,6 +305,7 @@ export function start(root: HTMLElement): void {
       case 'compensation': unmount = mountCompensation(ctx); break;
       case 'disputes': unmount = mountDisputes(ctx); break;
       case 'reports': unmount = mountReports(ctx); break;
+      case 'deletions': unmount = mountDeletions(ctx); break;
       case 'useractions': unmount = mountUserActions(ctx, route.id, meId); break;
       default: unmount = mountDashboard(ctx);
     }

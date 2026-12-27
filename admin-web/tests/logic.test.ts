@@ -319,7 +319,7 @@ describe('compensation screen logic (slice 5a)', () => {
     // every insert statement names the action just before the target type
     const inserts = [...sql.matchAll(/insert into app_private\.audit_log\([^;]*;/g)].map((m) => m[0]).join('\n');
     const written = new Set([...inserts.matchAll(/'([a-z_]+)',\s*'(?:job|user|category|cancel_reason|incident|application|report)'/g)].map((m) => m[1]!));
-    for (const a of ['resolve_cancel_review', 'create_category', 'cancel_job', 'counter_mismatch', 'approve_job', 'verify_employer', 'dispute_attendance', 'view_employer_review', 'approve_employer', 'call_attempt', 'resolve_dispute', 'resolve_report', 'report_release', 'report_auto_hold', 'report_founder_ping', 'report_hold_expired']) expect([...written]).toContain(a);
+    for (const a of ['resolve_cancel_review', 'create_category', 'cancel_job', 'counter_mismatch', 'approve_job', 'verify_employer', 'dispute_attendance', 'view_employer_review', 'approve_employer', 'call_attempt', 'resolve_dispute', 'resolve_report', 'report_release', 'report_auto_hold', 'report_founder_ping', 'report_hold_expired', 'report_job_kept_hidden', 'purge_user', 'purge_failed', 'request_account_deletion', 'cancel_account_deletion']) expect([...written]).toContain(a);
     // these two are chosen by a CASE in the insert, so the pattern above cannot see them
     for (const a of ['pause_hiring', 'unpause_hiring']) { expect(sql).toContain(`'${a}'`); expect(AUDIT_ACTIONS[a], a).toBeTruthy(); }
     // the user actions are named 'user_' plus the action
@@ -436,5 +436,18 @@ describe('reports and user actions (slice 7)', () => {
     expect(parseHash(`#/user-actions/${id}`)).toEqual({ page: 'useractions', id });
     expect(hashFor('useractions', id)).toBe(`#/user-actions/${id}`);
     expect(hashFor('useractions')).toBe('#/user-actions');
+  });
+});
+
+describe('D34 admin pages', () => {
+  it('words the new audit codes and routes the deletions page', () => {
+    for (const a of ['report_job_kept_hidden', 'purge_user', 'purge_failed', 'request_account_deletion', 'cancel_account_deletion', 'flag_minor']) expect(AUDIT_ACTIONS[a], a).toBeTruthy();
+    expect(parseHash('#/deletions').page).toBe('deletions');
+    expect(hashFor('deletions')).toBe('#/deletions');
+  });
+  it('says the reported job stays hidden when a job report is acted on', () => {
+    expect(T.repActEffect).toContain('stays hidden for good');
+    expect(T.repActDoneHidden).toBe('Closed as acted on. The job stays hidden.');
+    expect(T.uaMinorEffect).toContain('does not start the erasure');
   });
 });

@@ -116,7 +116,7 @@ export function mountAudit(ctx: Ctx, meId: string): () => void {
           el('td', { text: r.actor_id === meId ? T.auditYou : r.actor_id ? r.actor_id.slice(0, 6) : r.actor_kind }),
           el('td', {}, AUDIT_ACTIONS[r.action] ?? r.action, sensitive ? el('span', { class: 'sub' }, chip('warning', T.auditSensitive)) : null),
           // an admin action on a user is always about an employer, so it links to their approval page
-          el('td', {}, r.actor_kind === 'admin' && r.target_type === 'user' && r.target_id && UUID.test(r.target_id) && r.action.startsWith('user_')
+          el('td', {}, r.actor_kind === 'admin' && r.target_type === 'user' && r.target_id && UUID.test(r.target_id) && (r.action.startsWith('user_') || r.action === 'flag_minor')
             ? el('a', { text: targetText(r.target_type, r.target_id), attrs: { href: hashFor('useractions', r.target_id), 'aria-label': T.auditOpenUser(shortId(r.target_id)) } })
             : r.actor_kind === 'admin' && r.target_type === 'user' && r.target_id && UUID.test(r.target_id)
             ? el('a', { text: targetText(r.target_type, r.target_id), attrs: { href: hashFor('employers', r.target_id), 'aria-label': T.auditOpenEmployer(shortId(r.target_id)) } })

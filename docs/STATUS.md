@@ -2,7 +2,13 @@
 
 **Find My Work (FMW)**: free hyperlocal micro-job app, Kottayam pilot. Flutter (Android first) + Supabase (local Docker). Decisions: docs/DECISIONS.md (D1 to D22). Commands: docs/COMMANDS.md. Private repo: github.com/Se7en24/find-my-work.
 
-## STATE 2026-12-21 (newest)
+## STATE 2026-12-27 (newest)
+- **Slice 7 complete locally, including fixes from the final security review (D34):** round 2 app 788d8e5; review docs/handoff/security_review_slice7_final.md; fixes 513c58a, 65bf48a, 9eb0830 plus the admin screens. Verified by the main session: pgTAP 31/3364, API and concurrency clean, gates clean, app 1191 tests, admin clean-database Playwright 74/74 and 71 unit.
+- **Founder to do:** create release signing key (docs/RELEASE_SIGNING.md); check help numbers 112/181/1098/1930; final legal text; hosting settings in D34 item 10; team phone number; read new wording.
+- **Open:** low findings L-2 to L-8 (L-6 web deletion page needed before Play launch); E15 report link needs worker_id on my_compensation; slice 8 (admin metrics, backup drill, not planned); slice 5b-2 (Firebase).
+- Pushed to GitHub up to e5b2ac9; later commits local.
+
+## STATE 2026-12-21 (older)
 - **Slice 6 round 2 and slice 7 round 1 done and verified by the main session, local (D32, D33 incl. item 9):** 6r2 app edb8304; 7r1 backend 8c49245 plus security fixes 95abaee (pgTAP 28/3144); 7r1 admin 68d4f42 (clean-database Playwright 71/71, 69 unit); 7r2 backend 153ec54 (delete account + purge + registry gate, under-18, party ids, safety help line, reviewer seed script; pgTAP 29/3254, API 931, concurrency clean, gates clean); 7r1 app f18a0e6 (analyze clean, 1140 tests, manifest PASS, 23 screenshots docs/screens/slice7/).
 - **Next:** 7r2 app screens (delete account, safety help line, terms rows, under-18 copy), add worker_id to my_compensation for the E15 report link, soften block sheet line about phone numbers, final security pass (Application Security Engineer), then slice 8 (admin metrics, backup drill; not yet planned). Reviewer seed script not run anywhere. Safety help numbers unverified (founder must check).
 - Pushed to GitHub up to 6e627e3; later commits local.

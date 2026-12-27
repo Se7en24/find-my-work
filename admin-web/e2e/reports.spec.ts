@@ -166,7 +166,7 @@ test('act: closes the report and says nothing else happens by itself; failures a
   await openReport(rep.other);
   await page.getByRole('button', { name: 'Act', exact: true }).click();
   await page.getByRole('button', { name: 'Yes, act' }).click();
-  await expect(page.locator('#live-status')).toHaveText('Closed as acted on.');
+  await expect(page.locator('#live-status')).toHaveText('Closed as acted on. The job stays hidden.');
   expect(await reportStatus(rep.other)).toMatchObject({ outcome: 'actioned' });
   await page.getByLabel('Show decided').check();
   await expect(byId(rep.scam)).toContainText('Dismissed');

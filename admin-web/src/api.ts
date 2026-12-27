@@ -306,6 +306,8 @@ export interface ReportItem {
   reason: string; underage: boolean; counted: boolean; open_reports_on_target: number; counted_reporters: number; reporter_ref: string; details: string | null;
   created_at: string; age_hours: number; status: string; outcome: string | null; resolved_at: string | null; resolution_code: string | null;
   job_held_by_reports: boolean; founder_ping: boolean;
+  /** D34: for a job report only. */
+  employer_id: string | null; hiring_paused: boolean | null; job_removed: boolean; job_removable: boolean; job_actioned: boolean;
 }
 export interface ReportPage { items: ReportItem[]; nextCursor: string | null; openCount: number; underageOpen: number; pingCount: number }
 export type UserAction = 'ban' | 'restore' | 'suspend' | 'unsuspend';
@@ -318,12 +320,24 @@ export async function listReports(limit: number, cursor: string | null, status: 
   return { items: r.items ?? [], nextCursor: r.next_cursor ?? null, openCount: r.open_count ?? 0, underageOpen: r.underage_open ?? 0, pingCount: r.ping_count ?? 0 };
 }
 /** Moderator or admin, fresh code, audited. Dismissing can release a hold the reports put on a job. */
-export async function resolveReport(id: string, outcome: ReportOutcome, noteCode: string | null): Promise<{ ok: boolean; changed?: boolean; hold_released?: boolean }> {
+export async function resolveReport(id: string, outcome: ReportOutcome, noteCode: string | null): Promise<{ ok: boolean; changed?: boolean; hold_released?: boolean; job_kept_hidden?: boolean }> {
   return call('admin_resolve_report', { p_report_id: id, p_outcome: outcome, p_note_code: noteCode });
 }
 /** Admin role only, fresh code, audited. Never on an admin or on yourself. */
 export async function userAction(userId: string, action: UserAction, reason: string | null, days: number | null): Promise<UserActionResult> {
   return call<UserActionResult>('admin_user_action', { p_user_id: userId, p_action: action, p_reason_code: reason, p_days: days });
+}
+
+export interface DeletionItem { user_id: string; ref: string; kind: 'user' | 'minor'; status: string; requested_at: string | null; purge_at: string | null; held_reason: 'compensation' | 'reports' | null; failed: boolean }
+export interface DeletionPage { items: DeletionItem[]; failedCount: number; heldCount: number }
+/** Moderator or admin. No name and no phone: a masked reference only. */
+export async function listDeletions(limit = 100): Promise<DeletionPage> {
+  const r = await call<{ items: DeletionItem[]; failed_count: number; held_count: number }>('admin_list_deletions', { p_limit: limit });
+  return { items: r.items ?? [], failedCount: r.failed_count ?? 0, heldCount: r.held_count ?? 0 };
+}
+/** Admin role only, fresh code. Starts the 7 day erasure; a ban with reason under_18 does not. */
+export async function flagMinor(userId: string, note: string | null): Promise<{ ok: boolean; changed: boolean; purge_at: string | null; cancelled_jobs: number; released_applications: number }> {
+  return call('admin_flag_minor', { p_user_id: userId, p_note: note });
 }
 
 // ---------- not wired on this site yet (HANDOFF.md); never invented ----------
