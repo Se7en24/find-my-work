@@ -84,6 +84,9 @@ class FileMyJobsCache implements MyJobsCache {
 abstract interface class SeenFlags {
   Future<bool> seen(String userId, String key);
   Future<void> mark(String userId, String key);
+
+  /// Forgets every mark (log out, account closed: security review L-7).
+  Future<void> clear();
 }
 
 class MemorySeenFlags implements SeenFlags {
@@ -94,6 +97,9 @@ class MemorySeenFlags implements SeenFlags {
 
   @override
   Future<void> mark(String userId, String key) async => _set.add('$userId|$key');
+
+  @override
+  Future<void> clear() async => _set.clear();
 }
 
 class FileSeenFlags implements SeenFlags {
@@ -118,6 +124,13 @@ class FileSeenFlags implements SeenFlags {
       final all = await _load()..add('$userId|$key');
       await _file.parent.create(recursive: true);
       await _file.writeAsString(all.join('\n'));
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> clear() async {
+    try {
+      if (await _file.exists()) await _file.delete();
     } catch (_) {}
   }
 }

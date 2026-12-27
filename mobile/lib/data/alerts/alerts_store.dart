@@ -105,6 +105,9 @@ class FileAlertsCache implements AlertsCache {
 abstract interface class AlertPrefs {
   Future<Object?> get(String userId, String key);
   Future<void> set(String userId, String key, Object? value);
+
+  /// Forgets every setting (log out, account closed: security review L-7).
+  Future<void> clear();
 }
 
 class MemoryAlertPrefs implements AlertPrefs {
@@ -119,6 +122,9 @@ class MemoryAlertPrefs implements AlertPrefs {
       _data['$userId|$key'] = value;
     }
   }
+
+  @override
+  Future<void> clear() async => _data.clear();
 }
 
 class FileAlertPrefs implements AlertPrefs {
@@ -149,6 +155,13 @@ class FileAlertPrefs implements AlertPrefs {
       }
       await _file.parent.create(recursive: true);
       await _file.writeAsString(jsonEncode(all));
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> clear() async {
+    try {
+      if (await _file.exists()) await _file.delete();
     } catch (_) {}
   }
 }

@@ -169,6 +169,8 @@ class SessionController extends Notifier<SessionState> {
     unawaited(ref.read(myJobsCacheProvider).clear());
     unawaited(ref.read(alertsCacheProvider).clear());
     unawaited(ref.read(postDraftStoreProvider).clear());
+    unawaited(ref.read(seenFlagsProvider).clear());          // L-7: the seen marks and alert settings go too (ids and words only, but they belong to this person)
+    unawaited(ref.read(alertPrefsProvider).clear());
   }
 
   /// Instant switch to a space that already exists (S1-31). The UI changes at

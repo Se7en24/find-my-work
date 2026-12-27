@@ -745,6 +745,19 @@ void main() {
       expect(api.unregistered, ['fake-token-0001-for-tests']);
     });
 
+    testWidgets('log out also forgets the seen marks and alert settings on this phone (L-7)', (t) async {
+      final api = FakeAlertsApi();
+      final c = await openAlerts(t, api);
+      final prefs = c.read(alertPrefsProvider);
+      final seen = c.read(seenFlagsProvider);
+      await prefs.set('u1', 'show_details', true);
+      await seen.mark('u1', 'some_job');
+      await c.read(sessionProvider.notifier).logout();
+      await t.pumpAndSettle();
+      expect(await prefs.get('u1', 'show_details'), isNull);
+      expect(await seen.seen('u1', 'some_job'), isFalse);
+    });
+
     testWidgets('a reader gets one polite announcement for a new alert while the tab is open', (t) async {
       final api = FakeAlertsApi(items: [row('a', AlertType.applicationBackup, read: true)]);
       final c = await openAlerts(t, api);
