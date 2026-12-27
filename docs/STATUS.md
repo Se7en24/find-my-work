@@ -2,7 +2,12 @@
 
 **Find My Work (FMW)**: free hyperlocal micro-job app, Kottayam pilot. Flutter (Android first) + Supabase (local Docker). Decisions: docs/DECISIONS.md (D1 to D22). Commands: docs/COMMANDS.md. Private repo: github.com/Se7en24/find-my-work.
 
-## STATE 2026-12-27 (newest)
+## STATE 2026-12-27, slice 8 (newest)
+- **Slice 8 built locally (D35, docs/SLICE8_PLAN.md), the last numbered slice:** metrics page, watch lists (unsettled compensation, number harvest warning), deletion replay after a restore, drill on the final schema (docs/BACKUP_RESTORE.md).
+- **Open:** scheduled off-site export of the deletion list at hosting time; slice 5b-2 (Firebase push); web account deletion page (L-6); low findings L-2 to L-8; founder to-dos below.
+- PR 1 (slices 2 to 7) is open and not merged; slice 8 is not pushed.
+
+## STATE 2026-12-27 (older)
 - **Slice 7 complete locally, including fixes from the final security review (D34):** round 2 app 788d8e5; review docs/handoff/security_review_slice7_final.md; fixes 513c58a, 65bf48a, 9eb0830 plus the admin screens. Verified by the main session: pgTAP 31/3364, API and concurrency clean, gates clean, app 1191 tests, admin clean-database Playwright 74/74 and 71 unit.
 - **Founder to do:** create release signing key (docs/RELEASE_SIGNING.md); check help numbers 112/181/1098/1930; final legal text; hosting settings in D34 item 10; team phone number; read new wording.
 - **Open:** low findings L-2 to L-8 (L-6 web deletion page needed before Play launch); E15 report link needs worker_id on my_compensation; slice 8 (admin metrics, backup drill, not planned); slice 5b-2 (Firebase).

@@ -154,3 +154,10 @@ Source: docs/handoff/security_review_slice7_final.md. High and medium findings a
 8. Admin site gets "Mark as under 18" and a deletions list.
 9. Release checks (legal draft, manifest) run automatically; release signing uses a key kept outside git (founder creates and backs it up).
 10. Founder, at hosting time: SMS limits and spend alert, strong admin password, authenticator enrolled at account creation, no fixed test codes on production.
+
+## D35: Slice 8 approved at the defaults (2026-12-27)
+Plan: docs/SLICE8_PLAN.md.
+1. The founder's lists live on the admin site, not in Supabase Studio views.
+2. Number harvest warning: 15 or more different workers' numbers opened in 30 days and fewer than a third attended. Warning only. Numbers opened for jobs that have not ended yet are not judged.
+3. M9 stays "no data".
+4. No second admin in this slice.

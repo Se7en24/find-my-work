@@ -444,3 +444,12 @@ Help-line numbers (112, 181, 1098, 1930) live in `app_config.safety_help`; after
 Marking a job report `actioned` keeps the job hidden for ever (it is not released after 24 hours). To take the job down, call `admin_remove_job(job_id, 'scam_fee')`; to stop the employer, `admin_set_hiring_pause(employer_id, true)` or `admin_user_action(employer_id, 'ban', 'scam')`. The report list returns `employer_id` and the flags `job_actioned`, `job_removable`, `job_removed`, `hiring_paused` for that.
 A deletion that does not happen after seven days is held on purpose: `admin_list_deletions` shows `held_reason` `compensation` (the person still owes money; it runs once the compensation is received, waived or void) or `reports` (an open report on the person or their jobs; resolve it). `held_count` is the number of such accounts.
 Under 18: use `admin_flag_minor`, not a ban with reason `under_18` (a ban alone does not start the 7 day erasure). It also closes the open under-18 reports on that person.
+
+## 17. Metrics and watch lists (slice 8, D35)
+
+All three are admin role only and read only.
+
+- **Metrics:** M1 to M12 for all time, 28 days or 7 days. A rate appears only when there are enough cases; below that, read the counts and do not judge. "Download totals (CSV)" holds totals only.
+- **Watch lists, compensation not settled:** money still owed, or marked paid and not yet confirmed, oldest first.
+- **Watch lists, phone number warnings:** an employer opened 15 or more workers' numbers for jobs that ended in the last 30 days and fewer than a third of those workers attended. Attendance is the employer's own mark, so no warning does not prove good behaviour. It changes nothing by itself. Check "Attendance never marked" first: an employer who simply forgets to mark attendance also shows here. Then decide on account actions.
+- **Restoring a backup:** follow "Deleted accounts must stay deleted" in docs/BACKUP_RESTORE.md.
