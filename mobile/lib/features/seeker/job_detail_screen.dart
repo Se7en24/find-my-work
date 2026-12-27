@@ -110,7 +110,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
                         title: job.title,
                         employerName: job.employerLabel,
                         employerId: loaded?.employerId,
-                        hasBooking: loaded?.mine?.status == AppStatus.accepted,
+                        booking: loaded?.mine?.status == AppStatus.accepted ? WorkerBooking(applicationId: loaded!.mine!.id, startAt: job.startAt) : null,
                         onBlocked: _back,
                       ),
                   ],

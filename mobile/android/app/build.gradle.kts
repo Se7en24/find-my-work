@@ -1,8 +1,21 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Release signing (D34 #9). The key lives OUTSIDE git: android/key.properties (ignored by git) points at the
+// keystore file. See docs/RELEASE_SIGNING.md. No key is ever created or stored by the build.
+val keyProps = Properties()
+val keyPropsFile = rootProject.file("key.properties")
+if (keyPropsFile.exists()) keyPropsFile.inputStream().use { keyProps.load(it) }
+val releaseKeyReady = listOf("storeFile", "storePassword", "keyAlias", "keyPassword").all { !keyProps.getProperty(it).isNullOrBlank() }
+
+// scripts/release/build_release.ps1 sets fmwRequireReleaseKey=true (flutter build -P). With it a missing key stops the build. A plain
+// `flutter build apk --release` (local testing) may still fall back to the debug key, and says so loudly.
+val requireReleaseKey = (project.findProperty("fmwRequireReleaseKey") as String?) == "true"
 
 android {
     namespace = "com.findmywork.find_my_work"
@@ -29,11 +42,30 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (releaseKeyReady) {
+            create("release") {
+                storeFile = rootProject.file(keyProps.getProperty("storeFile"))
+                storePassword = keyProps.getProperty("storePassword")
+                keyAlias = keyProps.getProperty("keyAlias")
+                keyPassword = keyProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            if (releaseKeyReady) {
+                signingConfig = signingConfigs.getByName("release")
+            } else if (requireReleaseKey) {
+                throw GradleException(
+                    "Release signing key missing: create android/key.properties (see docs/RELEASE_SIGNING.md). " +
+                        "A release build for real users is never signed with the debug key.",
+                )
+            } else {
+                logger.warn("WARNING: no android/key.properties, so this release APK is signed with the DEBUG key. Local testing only; never hand it to anyone.")
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
     }
 }

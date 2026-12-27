@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/safety_providers.dart';
+import '../../app/session.dart' show clockProvider;
 import '../../app/work_providers.dart';
 import '../../core/icons.dart';
 import '../../core/tokens.dart';
@@ -16,9 +17,19 @@ import '../../widgets/fmw_sheet.dart';
 import '../../widgets/status_banner.dart';
 import '../work/work_common.dart';
 
+/// A worker's own booking with the employer being blocked.
+@immutable
+class WorkerBooking {
+  const WorkerBooking({required this.applicationId, required this.startAt});
+  final String applicationId;
+  final DateTime startAt;
+}
+
 /// "Block {name}?" (UX 3.2). Silent: the other person is told nothing and never sees the word.
 ///
-/// * A worker blocking an employer with a Confirmed booking leaves it with no penalty (D33 #9).
+/// * A worker blocking an employer with a Confirmed booking before it starts cancels it and gets the same early or
+///   late record as cancelling (D34 #2, amends D33 #9): [workerBooking] is that booking and its effect is shown
+///   BEFORE the button works. On a job that has started the booking stays as it is (D34 #1).
 /// * An employer blocking a worker with a Confirmed booking pays the same cost as removing them (D33 #9):
 ///   [costApplicationId] is that booking, its tier and amount come from the removal preview and are shown
 ///   BEFORE the button works.
@@ -27,15 +38,19 @@ class BlockSheet extends ConsumerStatefulWidget {
     super.key,
     required this.userId,
     required this.name,
-    this.workerHasBooking = false,
+    this.workerBooking,
     this.costApplicationId,
+    this.bookingStarted = false,
   });
 
   final String userId;
   final String name;
 
-  /// The worker has a Confirmed booking with this employer: the "leave without penalty" line.
-  final bool workerHasBooking;
+  /// The worker's own Confirmed booking with this employer, when there is one.
+  final WorkerBooking? workerBooking;
+
+  /// The employer's Confirmed booking has already started: the block is stored but the booking stays as it is.
+  final bool bookingStarted;
 
   /// The employer's Confirmed booking with this worker: the cost is read first.
   final String? costApplicationId;
@@ -46,6 +61,9 @@ class BlockSheet extends ConsumerStatefulWidget {
 
 class _BlockSheetState extends ConsumerState<BlockSheet> {
   RemovePreview? _cost;
+  WorkerBlockEffect? _effect;
+  bool _effectLoading = false;
+  bool _effectFailed = false;
   bool _costLoading = false;
   bool _costFailed = false;
   bool _busy = false;
@@ -53,10 +71,40 @@ class _BlockSheetState extends ConsumerState<BlockSheet> {
 
   bool get _needsCost => widget.costApplicationId != null;
 
+  bool get _workerStarted {
+    final b = widget.workerBooking;
+    return b != null && !b.startAt.isAfter(ref.read(clockProvider)());
+  }
+
+  /// A booking that has not started: its effect is read first.
+  bool get _needsEffect => widget.workerBooking != null && !_workerStarted;
+
   @override
   void initState() {
     super.initState();
     if (_needsCost) _loadCost();
+    if (_needsEffect) _loadEffect();
+  }
+
+  Future<void> _loadEffect() async {
+    setState(() {
+      _effectLoading = true;
+      _effectFailed = false;
+    });
+    try {
+      final e = await ref.read(workerBlockEffectProvider)(widget.workerBooking!.applicationId);
+      if (!mounted) return;
+      setState(() {
+        _effect = e;
+        _effectLoading = false;
+      });
+    } on ApiError {
+      if (!mounted) return;
+      setState(() {
+        _effectLoading = false;
+        _effectFailed = true;
+      });
+    }
   }
 
   Future<void> _loadCost() async {
@@ -120,19 +168,27 @@ class _BlockSheetState extends ConsumerState<BlockSheet> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final cost = _costLine(l);
-    final ready = !_needsCost || _cost != null;
+    final ready = (!_needsCost || _cost != null) && (!_needsEffect || _effect != null);
+    final effectLine = switch (_effect) {
+      WorkerBlockEffect.early => l.cancelBkEarly,
+      WorkerBlockEffect.late => l.cancelBkLate,
+      WorkerBlockEffect.free => l.cancelBkFree,
+      WorkerBlockEffect.none => l.blockWorkerNoRecord,
+      null => null,
+    };
     return FmwSheetBody(
       title: l.blockTitle(widget.name),
       actions: [
         if (_error != null) StatusBanner(message: _error!),
         if (_costFailed) FmwButton(label: l.commonRetry, kind: FmwButtonKind.secondary, onPressed: _loadCost),
+        if (_effectFailed) FmwButton(label: l.commonRetry, kind: FmwButtonKind.secondary, onPressed: _loadEffect),
         FmwButton(
           label: l.blockConfirm,
           serious: true,
           icon: FmwIcons.close,
           loading: _busy,
           onPressed: ready ? _block : null,
-          disabledReason: ready ? null : l.blockCostLoading,
+          disabledReason: ready ? null : (_needsEffect && _effect == null ? l.blockWorkerEffectLoading : l.blockCostLoading),
         ),
         FmwButton(label: l.blockCancel, kind: FmwButtonKind.text, onPressed: _busy ? null : () => Navigator.of(context).pop(false)),
       ],
@@ -144,9 +200,23 @@ class _BlockSheetState extends ConsumerState<BlockSheet> {
           Text(l.blockBody2, style: FmwType.body),
           const SizedBox(height: FmwSpacing.s2),
           Text(l.blockBodySilent, style: FmwType.body),
-          if (widget.workerHasBooking) ...[
+          if (widget.workerBooking != null) ...[
             const SizedBox(height: FmwSpacing.s3),
-            NoteRow(text: l.blockWorkerSafety, icon: FmwIcons.info, color: FmwColors.ink),
+            if (_workerStarted)
+              NoteRow(text: l.blockBookingStarted, icon: FmwIcons.info, color: FmwColors.ink)
+            else ...[
+              if (_effectLoading) Semantics(liveRegion: true, child: Text(l.blockWorkerEffectLoading, style: FmwType.secondary)),
+              if (_effectFailed) Semantics(liveRegion: true, child: Text(l.blockWorkerEffectFailed, style: FmwType.body)),
+              if (effectLine != null) ...[
+                Text(l.blockWorkerCancels, style: FmwType.bodyStrong),
+                const SizedBox(height: FmwSpacing.s1),
+                NoteRow(text: effectLine, icon: FmwIcons.warning, color: FmwColors.ink),
+              ],
+            ],
+          ],
+          if (widget.bookingStarted) ...[
+            const SizedBox(height: FmwSpacing.s3),
+            NoteRow(text: l.blockBookingStarted, icon: FmwIcons.info, color: FmwColors.ink),
           ],
           if (_needsCost) ...[
             const SizedBox(height: FmwSpacing.s3),
@@ -169,13 +239,20 @@ Future<bool> showBlockSheet(
   BuildContext context, {
   required String userId,
   required String name,
-  bool workerHasBooking = false,
+  WorkerBooking? workerBooking,
   String? costApplicationId,
+  bool bookingStarted = false,
 }) async {
   final done = await showWorkSheet<bool>(
     context,
     dismissible: false,
-    builder: (_) => BlockSheet(userId: userId, name: name, workerHasBooking: workerHasBooking, costApplicationId: costApplicationId),
+    builder: (_) => BlockSheet(
+      userId: userId,
+      name: name,
+      workerBooking: workerBooking,
+      costApplicationId: costApplicationId,
+      bookingStarted: bookingStarted,
+    ),
   );
   return done == true;
 }

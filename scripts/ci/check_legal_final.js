@@ -8,8 +8,9 @@
 // purpose, so the manifest check keeps reporting its own results while the text is still a draft.
 //
 // Usage: node scripts/ci/check_legal_final.js [path-to-app_en.arb]
+//        node scripts/ci/check_legal_final.js --warn [path]   (normal CI: a draft prints a GitHub warning, exit 0)
 //        node scripts/ci/check_legal_final.js --selftest
-// Exit code 0 = final text, 1 = draft or placeholder text found, 2 = file unreadable or key missing.
+// Exit code 0 = final text (or draft with --warn), 1 = draft or placeholder text found, 2 = file unreadable or key missing.
 'use strict';
 
 const fs = require('fs');
@@ -59,7 +60,8 @@ function selftest() {
 
 if (process.argv[2] === '--selftest') process.exit(selftest());
 
-const file = process.argv[2] || DEFAULT_ARB;
+const warnOnly = process.argv[2] === '--warn';
+const file = (warnOnly ? process.argv[3] : process.argv[2]) || DEFAULT_ARB;
 let arb;
 try {
   arb = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -69,5 +71,10 @@ try {
 }
 const r = check(arb);
 if (r.code === 0) console.log('PASS: the legal text is final');
-else for (const p of r.problems) console.error(`FAIL: ${p}`);
+else if (r.code === 1 && warnOnly) {
+  // Not a failure here: normal CI runs while the text is still a draft. The release run uses the strict mode.
+  for (const p of r.problems) console.log(`::warning title=Legal text is a draft::${p}`);
+  console.log('WARN: the legal text is not final. A release build would be refused.');
+  process.exit(0);
+} else for (const p of r.problems) console.error(`FAIL: ${p}`);
 process.exit(r.code);

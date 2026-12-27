@@ -3,7 +3,14 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
+  workflow_dispatch:
+    inputs:
+      release_checks:
+        description: 'Strict release checks (the legal text must be final)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -88,3 +95,43 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+
+  # Release safety checks (D34 #9). Signing is NOT done here: no key lives in CI. The founder builds the signed APK with
+  # scripts/release/build_release.ps1 (docs/RELEASE_SIGNING.md), which runs the same checks.
+  # Choice: on every push and pull request the legal guard's self-test runs and a draft only WARNS (the text is still a
+  # draft, so a strict check would fail every run); the manifest check always runs on a release build. On a version tag
+  # (v...) or a manual run with "release_checks" the legal check is strict and fails while the text is a draft.
+  release-checks:
+    name: release-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      STRICT: ${{ (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_checks)) && 'yes' || 'no' }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: '22'
+
+      - name: Legal check, self-test
+        run: node scripts/ci/check_legal_final.js --selftest
+
+      - name: Legal check (strict on a tag or a manual release run, a warning otherwise)
+        run: |
+          if [ "$STRICT" = "yes" ]; then node scripts/ci/check_legal_final.js; else node scripts/ci/check_legal_final.js --warn; fi
+
+      - uses: subosito/flutter-action@1508160852fb97248640997f7cfb38da241df0ba # v2.9.1
+        with:
+          channel: stable
+          flutter-version: '3.47.5'
+          cache: true
+
+      - name: Release build (test address, no key; only for the manifest check)
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter build apk --release --dart-define=SUPABASE_URL=https://example.invalid --dart-define=SUPABASE_PUBLISHABLE_KEY=release-check
+
+      - name: Release manifest check
+        run: node scripts/ci/check_release_manifest.js

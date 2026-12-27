@@ -9,6 +9,8 @@ import '../../data/safety/safety_api.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/fmw_snackbar.dart';
 import 'block_sheet.dart';
+
+export 'block_sheet.dart' show WorkerBooking;
 import 'report_sheet.dart';
 
 /// One entry of the "More options" menu.
@@ -85,12 +87,20 @@ Future<bool> runBlockFlow(
   WidgetRef ref, {
   required String userId,
   required String name,
-  bool workerHasBooking = false,
+  WorkerBooking? workerBooking,
   String? costApplicationId,
+  bool bookingStarted = false,
 }) async {
   final l = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
-  final done = await showBlockSheet(context, userId: userId, name: name, workerHasBooking: workerHasBooking, costApplicationId: costApplicationId);
+  final done = await showBlockSheet(
+    context,
+    userId: userId,
+    name: name,
+    workerBooking: workerBooking,
+    costApplicationId: costApplicationId,
+    bookingStarted: bookingStarted,
+  );
   if (!done) return false;
   refreshAfterBlock(ref);
   showFmwSnackOn(messenger, l.blockDone(name));
@@ -106,7 +116,7 @@ class JobSafetyMenu extends ConsumerWidget {
     required this.title,
     required this.employerName,
     this.employerId,
-    this.hasBooking = false,
+    this.booking,
     this.onBlocked,
   });
 
@@ -114,7 +124,8 @@ class JobSafetyMenu extends ConsumerWidget {
   final String title;
   final String employerName;
   final String? employerId;
-  final bool hasBooking;
+  /// The worker's own Confirmed booking with this employer (its effect is shown in the block sheet).
+  final WorkerBooking? booking;
 
   /// Called after the employer was blocked (the screen leaves; the job is gone for this person).
   final VoidCallback? onBlocked;
@@ -128,7 +139,7 @@ class JobSafetyMenu extends ConsumerWidget {
     final offer = emp != null && f.blocks ? BlockOffer(userId: emp, name: name, isEmployer: true) : null;
 
     Future<void> block() async {
-      final ok = await runBlockFlow(context, ref, userId: emp!, name: name, workerHasBooking: hasBooking);
+      final ok = await runBlockFlow(context, ref, userId: emp!, name: name, workerBooking: booking);
       if (ok) onBlocked?.call();
     }
 
@@ -140,7 +151,7 @@ class JobSafetyMenu extends ConsumerWidget {
       forWorker: true,
       blockOffer: offer,
       onBlockAsked: (_, _) async {
-        final ok = await runBlockFlow(context, ref, userId: emp!, name: name, workerHasBooking: hasBooking);
+        final ok = await runBlockFlow(context, ref, userId: emp!, name: name, workerBooking: booking);
         if (ok) onBlocked?.call();
       },
     );
@@ -159,11 +170,14 @@ class JobSafetyMenu extends ConsumerWidget {
 /// The menu on an applicant or confirmed worker (employer side): Report this person, Block this person. Needs
 /// the worker's id. A Confirmed booking shows its cost in the block sheet before the button works.
 class PersonSafetyMenu extends ConsumerWidget {
-  const PersonSafetyMenu({super.key, required this.userId, required this.name, this.costApplicationId, this.onBlocked});
+  const PersonSafetyMenu({super.key, required this.userId, required this.name, this.costApplicationId, this.bookingStarted = false, this.onBlocked});
 
   final String? userId;
   final String name;
   final String? costApplicationId;
+
+  /// The Confirmed booking with this person is on a job that has started: nothing changes for it.
+  final bool bookingStarted;
   final VoidCallback? onBlocked;
 
   @override
@@ -175,7 +189,7 @@ class PersonSafetyMenu extends ConsumerWidget {
     final offer = f.blocks ? BlockOffer(userId: id, name: name, isEmployer: false) : null;
 
     Future<void> block() async {
-      final ok = await runBlockFlow(context, ref, userId: id, name: name, costApplicationId: costApplicationId);
+      final ok = await runBlockFlow(context, ref, userId: id, name: name, costApplicationId: costApplicationId, bookingStarted: bookingStarted);
       if (ok) onBlocked?.call();
     }
 
@@ -193,7 +207,7 @@ class PersonSafetyMenu extends ConsumerWidget {
               forWorker: false,
               blockOffer: offer,
               onBlockAsked: (_, _) async {
-                final ok = await runBlockFlow(context, ref, userId: id, name: name, costApplicationId: costApplicationId);
+                final ok = await runBlockFlow(context, ref, userId: id, name: name, costApplicationId: costApplicationId, bookingStarted: bookingStarted);
                 if (ok) onBlocked?.call();
               },
             ),

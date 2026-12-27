@@ -5232,13 +5232,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get blockBody => 'You will not see each other\'s jobs, applications or profile.';
 
   @override
-  String get blockBody2 => 'Any application between you is cancelled, and phone numbers stop working between you.';
+  String get blockBody2 =>
+      'Any application between you is cancelled. Phone numbers stop working between you, once any money owed is settled.';
 
   @override
   String get blockBodySilent => 'They will not be told that you blocked them.';
 
   @override
-  String get blockWorkerSafety => 'You can leave this booking without it counting against you.';
+  String get blockWorkerCancels => 'This also cancels your booking. It counts the same as cancelling it yourself.';
+
+  @override
+  String get blockWorkerNoRecord => 'Nothing is recorded against you for this booking.';
+
+  @override
+  String get blockBookingStarted => 'This job has already started. The booking stays as it is.';
+
+  @override
+  String get blockWorkerEffectLoading => 'Checking your booking';
+
+  @override
+  String get blockWorkerEffectFailed => 'We could not check what this does to your booking. Try again.';
 
   @override
   String get blockOwesLine =>

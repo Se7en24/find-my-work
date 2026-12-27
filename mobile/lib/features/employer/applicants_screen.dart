@@ -228,10 +228,17 @@ class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
 
   /// The three dots of one person (D33 #1): Report and Block, never a swipe. A Confirmed worker shows the
   /// cost of blocking (same as removing) in the sheet before the button works (D33 #9).
+  /// D34 #1: on a job that has started a block changes nothing for the booking.
+  bool get _started {
+    final start = ref.read(applicantsProvider(widget.jobId)).job?.startAt;
+    return start != null && !start.isAfter(ref.read(clockProvider)());
+  }
+
   Widget _menu(ApplicantRow r, {bool booked = false}) => PersonSafetyMenu(
     userId: r.workerId,
     name: r.displayName,
-    costApplicationId: booked && r.status == AppStatus.accepted ? r.applicationId : null,
+    costApplicationId: booked && !_started && r.status == AppStatus.accepted ? r.applicationId : null,
+    bookingStarted: booked && _started && r.status == AppStatus.accepted,
     onBlocked: () => unawaited(_controller.refresh(own: true)),
   );
 

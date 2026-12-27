@@ -249,7 +249,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                           title: app.title,
                           employerName: app.employerName,
                           employerId: app.employerId,
-                          hasBooking: app.bucket == MyBucket.confirmed,
+                          booking: app.bucket == MyBucket.confirmed ? WorkerBooking(applicationId: app.id, startAt: app.startAt) : null,
                           onBlocked: _back,
                         ),
                     ],

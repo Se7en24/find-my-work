@@ -256,7 +256,7 @@ void main() {
       await openBlock(t, FakeSafetyApi());
       expect(find.text('Block Raju Motors?'), findsOneWidget);
       expect(find.text('You will not see each other\'s jobs, applications or profile.'), findsOneWidget);
-      expect(find.text('Any application between you is cancelled, and phone numbers stop working between you.'), findsOneWidget);
+      expect(find.text('Any application between you is cancelled. Phone numbers stop working between you, once any money owed is settled.'), findsOneWidget);
       expect(find.text('They will not be told that you blocked them.'), findsOneWidget);
       expect(t.widget<FmwButton>(sheetBtn('Block')).serious, isTrue);
     });
@@ -285,28 +285,61 @@ void main() {
       });
     }
 
-    testWidgets('a worker with a Confirmed booking is told she may leave without a penalty', (t) async {
-      final d = detail();
-      final feed = FakeFeedApi(jobs: testFeedJobs(3))
-        ..details[d.job.id] = JobDetail(
-          job: d.job,
-          description: '',
-          requirements: '',
-          neededCount: 2,
-          backupCount: 1,
-          jobStatus: 'open',
-          applicationsOpen: false,
-          employerId: 'emp-1',
-          mine: const OwnApplication(id: 'a1', status: AppStatus.accepted),
-        );
-      final work = FakeWorkApi(apps: [testApp(id: 'a1', jobId: 'job-1', bucket: MyBucket.confirmed)]);
+    /// A worker with a Confirmed booking opens the block sheet on the job screen (K05).
+    Future<FakeWorkApi> openBooked(WidgetTester t, {required CancelPreview preview, double startHours = 30, ApiError? previewError}) async {
+      final job = testFeedJob(id: 'job-1', title: 'Wedding waiter', startHours: startHours);
+      final d = JobDetail(
+        job: job,
+        description: '',
+        requirements: '',
+        neededCount: 2,
+        backupCount: 1,
+        jobStatus: 'open',
+        applicationsOpen: false,
+        employerId: 'emp-1',
+        mine: const OwnApplication(id: 'a1', status: AppStatus.accepted),
+      );
+      final feed = FakeFeedApi(jobs: testFeedJobs(3))..details[job.id] = d;
+      final work = FakeWorkApi(apps: [testApp(id: 'a1', jobId: 'job-1', bucket: MyBucket.confirmed)])
+        ..preview = preview
+        ..previewError = previewError;
       final c = await pumpWork(t, feed: feed, work: work, backend: backend(), size: const Size(360, 1800));
-      c.read(routerProvider).push(Routes.jobDetailPath('job-1'), extra: d.job);
+      c.read(routerProvider).push(Routes.jobDetailPath('job-1'), extra: job);
       await t.pumpAndSettle();
       await openMenu(t);
       await t.tap(find.text('Block this employer'));
       await t.pumpAndSettle();
-      expect(find.text('You can leave this booking without it counting against you.'), findsOneWidget);
+      return work;
+    }
+
+    for (final (kind, words) in [
+      ('early', 'More than 24 hours away. This is an early cancel. Your reliability drops a little.'),
+      ('late', 'Less than 24 hours away. This is a late cancel. Your reliability drops more. The employer may not find someone in time.'),
+      ('free', 'You were confirmed a short while ago. You can cancel now without affecting your reliability.'),
+    ]) {
+      testWidgets('D34 #2: a booking not yet started shows the $kind cancel effect before Block works', (t) async {
+        final work = await openBooked(t, preview: CancelPreview(kind: kind));
+        expect(work.calls, contains('cancelPreview'));
+        expect(find.text('This also cancels your booking. It counts the same as cancelling it yourself.'), findsOneWidget);
+        expect(find.text(words), findsOneWidget);
+        expect(find.textContaining('without it counting against you'), findsNothing, reason: 'the old promise is gone');
+        expect(t.widget<FmwButton>(sheetBtn('Block')).onPressed, isNotNull);
+      });
+    }
+
+    testWidgets('D34 #2: Block stays off until the effect is known; a failed check offers Retry', (t) async {
+      await openBooked(t, preview: const CancelPreview(kind: 'early'), previewError: const ApiError(ApiErrorCode.network));
+      expect(find.text('We could not check what this does to your booking. Try again.'), findsOneWidget);
+      expect(t.widget<FmwButton>(sheetBtn('Block')).onPressed, isNull);
+      expect(sheetBtn('Retry'), findsOneWidget);
+    });
+
+    testWidgets('D34 #1: a job that has started keeps the booking as it is, and says so', (t) async {
+      final work = await openBooked(t, preview: const CancelPreview(kind: 'late'), startHours: -2);
+      expect(find.text('This job has already started. The booking stays as it is.'), findsOneWidget);
+      expect(work.calls, isNot(contains('cancelPreview')));
+      expect(find.text('This also cancels your booking. It counts the same as cancelling it yourself.'), findsNothing);
+      expect(t.widget<FmwButton>(sheetBtn('Block')).onPressed, isNotNull);
     });
 
     testWidgets('at 200 percent the sheet scrolls and the Block button stays full width', (t) async {
@@ -353,7 +386,7 @@ void main() {
       await t.tap(find.text('Block this person'));
       await t.pumpAndSettle();
       expect(find.text('Block Anu M.?'), findsOneWidget);
-      expect(find.textContaining('owe'), findsNothing);
+      expect(find.textContaining('You may owe'), findsNothing);
       await t.tap(sheetBtn('Block'));
       await t.pumpAndSettle();
       expect(safety.blockedIds, ['w-2']);
@@ -386,6 +419,34 @@ void main() {
       expect(find.text('You have booked this worker. Blocking works like removing them, so the same cost applies.'), findsOneWidget);
       expect(find.textContaining('Rs 200'), findsOneWidget);
       expect(find.textContaining('Rs 300'), findsOneWidget);
+      expect(t.widget<FmwButton>(sheetBtn('Block')).onPressed, isNotNull);
+      await t.tap(sheetBtn('Block'));
+      await t.pumpAndSettle();
+      expect(safety.blockedIds, ['w-1']);
+    });
+
+    testWidgets('D34 #1: on a job that has started the sheet shows no cost, says the booking stays, and blocks', (t) async {
+      final safety = FakeSafetyApi();
+      final work = hiringWork();
+      work.job = ApplicantJob(
+        jobId: 'p1',
+        title: 'Wedding waiter',
+        startAt: feedAt(-3),
+        endAt: feedAt(3),
+        neededCount: 3,
+        confirmedCount: 1,
+        backupCount: 1,
+        backupFilled: 0,
+      );
+      await openList(t, work, safety);
+      await t.tap(find.byType(FmwFilterChip).at(1));
+      await t.pumpAndSettle();
+      await menuOf(t, 0);
+      await t.tap(find.text('Block this person'));
+      await t.pumpAndSettle();
+      expect(find.text('This job has already started. The booking stays as it is.'), findsOneWidget);
+      expect(find.textContaining('You may owe'), findsNothing);
+      expect(work.calls, isNot(contains('removePreview')));
       expect(t.widget<FmwButton>(sheetBtn('Block')).onPressed, isNotNull);
       await t.tap(sheetBtn('Block'));
       await t.pumpAndSettle();

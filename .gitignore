@@ -21,3 +21,11 @@ node_modules/
 
 # Local database dumps (may contain personal data)
 backups/
+
+# Release signing key (D34 #9): never in git
+mobile/android/key.properties
+key.properties
+*.p12
+
+# Gradle build output
+mobile/android/build/

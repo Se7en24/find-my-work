@@ -8992,7 +8992,7 @@ abstract class AppLocalizations {
   /// No description provided for @blockBody2.
   ///
   /// In en, this message translates to:
-  /// **'Any application between you is cancelled, and phone numbers stop working between you.'**
+  /// **'Any application between you is cancelled. Phone numbers stop working between you, once any money owed is settled.'**
   String get blockBody2;
 
   /// No description provided for @blockBodySilent.
@@ -9001,11 +9001,35 @@ abstract class AppLocalizations {
   /// **'They will not be told that you blocked them.'**
   String get blockBodySilent;
 
-  /// No description provided for @blockWorkerSafety.
+  /// No description provided for @blockWorkerCancels.
   ///
   /// In en, this message translates to:
-  /// **'You can leave this booking without it counting against you.'**
-  String get blockWorkerSafety;
+  /// **'This also cancels your booking. It counts the same as cancelling it yourself.'**
+  String get blockWorkerCancels;
+
+  /// No description provided for @blockWorkerNoRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is recorded against you for this booking.'**
+  String get blockWorkerNoRecord;
+
+  /// No description provided for @blockBookingStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'This job has already started. The booking stays as it is.'**
+  String get blockBookingStarted;
+
+  /// No description provided for @blockWorkerEffectLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your booking'**
+  String get blockWorkerEffectLoading;
+
+  /// No description provided for @blockWorkerEffectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not check what this does to your booking. Try again.'**
+  String get blockWorkerEffectFailed;
 
   /// No description provided for @blockOwesLine.
   ///
