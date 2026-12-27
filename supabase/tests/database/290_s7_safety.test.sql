@@ -383,14 +383,14 @@ select is((select string_agg(p.proname, ',' order by p.proname) from pg_proc p j
             where n.nspname = 'public' and has_function_privilege('authenticated', p.oid, 'execute') and p.proname not like 'admin\_%'
               and p.proargnames && array['p_job_id', 'p_application_id', 'p_user_id', 'p_record_id', 'p_target_id', 'p_employer_id', 'p_incident_id', 'p_report_id', 'p_compensation_id']
               and p.proname <> all (array(select fn from oracle) || array['unblock_user', 'block_user', 'list_applicants', 'get_job_cancel_preview', 'cancel_job', 'complete_job', 'rescue_jobs', 'employer_mark_compensation_paid', 'confirm_compensation_received', 'waive_compensation',
-                                                                       'unregister_device', 'register_device', 'get_ratings', 'get_my_hiring_details'])), null,
+                                                                       'unregister_device', 'register_device', 'get_ratings', 'get_my_hiring_details', 'get_block_preview'])), null,
           'every catalogue function that takes an id is in the oracle list or the reviewed list (a new one fails here)');
 
 -- ================= admin: the queue, a decision, the hold released =================
 select is(pg_temp.ce('w1', 'public.admin_list_reports()'), 'PT403|FORBIDDEN|', 'a user cannot read the queue');
 select is(pg_temp.keys(pg_temp.aj('mod', 'public.admin_list_reports()')), 'items,next_cursor,ok,open_count,ping_count,underage_open', 'queue keys');
 select is(pg_temp.aj('mod', 'public.admin_list_reports()') -> 'items' -> 0 ->> 'reason', 'underage', 'Under 18 first');
-select is(pg_temp.keys(pg_temp.aj('mod', 'public.admin_list_reports()') -> 'items' -> 0), 'age_hours,counted,counted_reporters,created_at,details,employer_name,founder_ping,job_held_by_reports,job_status,open_reports_on_target,outcome,reason,report_id,reporter_ref,resolution_code,resolved_at,status,target_id,target_label,target_type,underage', 'item keys');
+select is(pg_temp.keys(pg_temp.aj('mod', 'public.admin_list_reports()') -> 'items' -> 0), 'age_hours,counted,counted_reporters,created_at,details,employer_id,employer_name,founder_ping,hiring_paused,job_actioned,job_held_by_reports,job_removable,job_removed,job_status,open_reports_on_target,outcome,reason,report_id,reporter_ref,resolution_code,resolved_at,status,target_id,target_label,target_type,underage', 'item keys');
 select is((select count(*)::int from jsonb_array_elements(pg_temp.aj('mod', 'public.admin_list_reports(100)') -> 'items') i where i ->> 'reporter_ref' !~ '^r[0-9a-f]{8}$' or i ? 'reporter_id'), 0, 'reporters appear as a masked reference only');
 select is(pg_temp.aj('mod', 'public.admin_list_reports(100)')::text ~* '9199999', false, 'and no phone is in the list');
 select is(pg_temp.aj('mod', 'public.admin_list_reports(5, null, ''open'', ''held'')') -> 'items' -> 0 ->> 'job_held_by_reports', 'true', 'filter: held by reports');
@@ -491,8 +491,8 @@ select is(pg_temp.cj('mw', format('public.confirm_compensation_received(%L::uuid
 select is(pg_temp.q(format($q$select (select count(*) from public.compensation_records where worker_id = %L)::text || '/' || (select count(*) from app_private.reliability_events where user_id = %L)$q$, pg_temp.g('mw'), pg_temp.g('mw'))), '1/0', 'one record, no reliability event for the worker');
 -- the worker blocking the employer: no penalty, and the booking ends for good
 select is(pg_temp.cj('mv', format('public.block_user(%L::uuid)', pg_temp.g('m'))) ->> 'cancelled', '1', 'a worker blocks the employer with a confirmed booking');
-select is(pg_temp.q(format($q$select status::text || ',' || coalesce(cancel_kind::text, '-') || ',' || decision_reason from public.applications where id = %L$q$, pg_temp.ap('M1', 'mv'))), 'withdrawn,-,worker_blocked', 'withdrawn, no cancel kind, marked worker_blocked');
-select is((select count(*)::int from app_private.reliability_events where user_id = pg_temp.g('mv')) + (select count(*)::int from public.compensation_records where worker_id = pg_temp.g('mv')), 0, 'no penalty and no money');
+select is(pg_temp.q(format($q$select status::text || ',' || coalesce(cancel_kind::text, '-') || ',' || decision_reason from public.applications where id = %L$q$, pg_temp.ap('M1', 'mv'))), 'withdrawn,late,worker_blocked', 'D34 #2: withdrawn, marked late like withdraw_application, worker_blocked');
+select is((select count(*)::int from app_private.reliability_events where user_id = pg_temp.g('mv')) + (select count(*)::int from public.compensation_records where worker_id = pg_temp.g('mv')), 1, 'D34 #2: one late-cancel event for the worker and no money');
 select pg_temp.cj('mv', format('public.unblock_user(%L::uuid)', pg_temp.g('m')));
 select pg_temp.at_clear();
 select is(pg_temp.ce('mv', format('public.apply_to_job(%L::uuid)', pg_temp.g('M1'))), 'PT409|ALREADY_WITHDRAWN|', 'after an unblock the same job cannot be applied to again');

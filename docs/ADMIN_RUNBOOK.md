@@ -439,3 +439,8 @@ Inside the 7 days a restore cancels the erasure and lifts both flags: `select pu
 Run the purge by hand (service role, local or after a failure): `select app_private.run_account_purge();`
 Demo reviewer accounts (review project only): set `insert into app_private.app_config(key, value) values ('runtime', '{"env":"review"}');` once, add the two test phone numbers `919999900101` and `919999900102` with a fixed code in Auth settings, then run `scripts/review/seed_reviewer.sql` with psql (see the header of the file). It refuses on any other project.
 Help-line numbers (112, 181, 1098, 1930) live in `app_config.safety_help`; after the founder checks them: `update app_private.app_config set value = jsonb_set(value, '{verified}', 'true') where key = 'safety_help';`
+
+## 16. After a confirmed bad job report, held purges (D34)
+Marking a job report `actioned` keeps the job hidden for ever (it is not released after 24 hours). To take the job down, call `admin_remove_job(job_id, 'scam_fee')`; to stop the employer, `admin_set_hiring_pause(employer_id, true)` or `admin_user_action(employer_id, 'ban', 'scam')`. The report list returns `employer_id` and the flags `job_actioned`, `job_removable`, `job_removed`, `hiring_paused` for that.
+A deletion that does not happen after seven days is held on purpose: `admin_list_deletions` shows `held_reason` `compensation` (the person still owes money; it runs once the compensation is received, waived or void) or `reports` (an open report on the person or their jobs; resolve it). `held_count` is the number of such accounts.
+Under 18: use `admin_flag_minor`, not a ban with reason `under_18` (a ban alone does not start the 7 day erasure). It also closes the open under-18 reports on that person.

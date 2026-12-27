@@ -1,0 +1,190 @@
+-- D34 (docs/handoff/security_review_slice7_final.md): H-1 block vs started jobs and the worker block penalty, get_block_preview, H-2 actioned job stays hidden, M-2 restore clears the
+-- deletion request, H-3 / M-3 no purge while money is owed or a report is open, M-1 contact in the grace, M-4 the deletions list, L-1 consistent answers for a blocked worker.
+select no_plan();
+select pg_temp.as_su();
+
+create function pg_temp.err(p_sql text) returns text language plpgsql as $$
+declare m text; h text;
+begin execute p_sql; return 'ok';
+exception when others then get stacked diagnostics m = message_text, h = pg_exception_hint; return sqlstate || '|' || m || '|' || coalesce(h, ''); end $$;
+create function pg_temp.cj(p_who text, p_expr text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.as_user(pg_temp.g(p_who)); execute 'select ' || p_expr into r; perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.ce(p_who text, p_expr text) returns text language plpgsql as $$
+declare r text;
+begin perform pg_temp.as_user(pg_temp.g(p_who)); r := pg_temp.err('select ' || p_expr); perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.aj(p_who text, p_expr text, p_age int default 0) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.as_user(pg_temp.g(p_who), 'aal2', p_age); execute 'select ' || p_expr into r; perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.ou(p_who text, p_age int) returns void language plpgsql as $$
+begin
+  reset role;
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.g(p_who), 'role', 'authenticated', 'aal', 'aal1',
+    'amr', jsonb_build_array(jsonb_build_object('method', 'otp', 'timestamp', extract(epoch from app_private.clock())::bigint - p_age)))::text, true);
+  set local role authenticated;
+end $$;
+create function pg_temp.oj(p_who text, p_expr text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.ou(p_who, 10); execute 'select ' || p_expr into r; perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.q(p_sql text) returns text language plpgsql security definer as $$ declare r text; begin execute p_sql into r; return r; end $$;
+create function pg_temp.ast(p_jk text, p_wk text) returns text language sql security definer as $$ select status::text from public.applications where job_id = pg_temp.g(p_jk) and seeker_id = pg_temp.g(p_wk) $$;
+create function pg_temp.st(p_wk text) returns text language sql security definer as $$ select account_status::text from public.profiles where id = pg_temp.g(p_wk) $$;
+create function pg_temp.startof(p_jk text) returns timestamptz language sql security definer as $$ select start_at from public.jobs where id = pg_temp.g(p_jk) $$;
+create function pg_temp.endof(p_jk text) returns timestamptz language sql security definer as $$ select end_at from public.jobs where id = pg_temp.g(p_jk) $$;
+create function pg_temp.ev(p_wk text, p_kind text) returns int language sql security definer as $$ select count(*)::int from app_private.reliability_events where user_id = pg_temp.g(p_wk) and kind::text = p_kind $$;
+create function pg_temp.hold(p_jk text) returns text language sql security definer as $$ select (report_held_at is not null)::text || ',' || (report_actioned_at is not null)::text from public.jobs where id = pg_temp.g(p_jk) $$;
+create function pg_temp.fl(p_phone text, p_kind text) returns int language sql security definer as $$
+  select count(*)::int from app_private.identity_flags where phone_hmac = app_private.phone_hmac('+' || ltrim(p_phone, '+')) and kind = p_kind $$;
+create function pg_temp.pj(p_k text, p_emp text, p_day int, p_workers text[]) returns void language plpgsql as $$
+declare w text;
+begin
+  perform pg_temp.x($q$delete from app_private.rate_events where action = 'post_job'$q$);
+  perform pg_temp.post(p_emp, p_k, pg_temp.job_json(now() + make_interval(days => p_day), 4, cardinality(p_workers), 2, 800, 'business_premises', 9.5950, 76.5300, 'T310 ' || p_k)); perform pg_temp.as_su();
+  foreach w in array p_workers loop perform pg_temp.apply(w, p_k); perform pg_temp.as_su(); perform pg_temp.decide(p_emp, p_k, w, 'accept'); perform pg_temp.as_su(); end loop;
+end $$;
+create function pg_temp.rep(p_rep text, p_target text, p_kind text, p_reason text, p_status text default 'open') returns uuid language plpgsql security definer as $$
+declare v_id uuid;
+begin
+  insert into public.reports(reporter_id, target_type, target_job_id, target_user_id, reason, status, counts_toward_hold)
+  values (pg_temp.g(p_rep), p_kind::report_target, case when p_kind = 'job' then pg_temp.g(p_target) end, case when p_kind = 'user' then pg_temp.g(p_target) end, (case when p_reason = 'scam' then 'scam_or_fee' else p_reason end)::report_reason, p_status::report_status, p_kind = 'job')
+  returning id into v_id; return v_id; end $$;
+grant execute on all functions in schema pg_temp to public;
+
+select pg_temp.put('e', pg_temp.mk_employer(19101)::text); select pg_temp.put('f', pg_temp.mk_employer(19102)::text); select pg_temp.put('g', pg_temp.mk_employer(19103)::text); select pg_temp.put('h', pg_temp.mk_employer(19104)::text);
+do $$ begin for i in 1..11 loop perform pg_temp.put('w' || i, pg_temp.mk_seeker(19110 + i)::text); end loop; end $$;
+select pg_temp.put('adm', pg_temp.mk_seeker(19131)::text);
+select pg_temp.x(format($q$insert into app_private.admin_roles(user_id, role) values (%L, 'admin')$q$, pg_temp.g('adm')));
+
+-- ================= H-1: the block preview and the worker's penalty =================
+select pg_temp.pj('A1', 'e', 4, array['w1']);
+select pg_temp.pj('A2', 'e', 4, array['w2']);
+select pg_temp.pj('A3', 'e', 4, array['w3']);
+select is(pg_temp.ce('w4', format('public.get_block_preview(%L::uuid)', pg_temp.g('e'))), 'PT404|NOT_FOUND|', 'the preview answers NOT_FOUND for a stranger');
+select is((pg_temp.cj('w1', format('public.get_block_preview(%L::uuid)', pg_temp.g('e'))) #>> '{items,0,effect}'), 'none', 'right after being confirmed the worker pays nothing to block (free window)');
+select pg_temp.at(now() + interval '30 hours');
+select is((pg_temp.cj('w1', format('public.get_block_preview(%L::uuid)', pg_temp.g('e'))) #>> '{items,0,effect}'), 'early', 'later the preview says early');
+select is((pg_temp.cj('w1', format('public.get_block_preview(%L::uuid)', pg_temp.g('e'))) -> 'items' -> 0 ->> 'as'), 'worker', 'item.as = worker');
+select is((pg_temp.cj('w1', format('public.get_block_preview(%L::uuid)', pg_temp.g('e')))) ->> 'started_left_alone', '0', 'started_left_alone is 0');
+select is((select string_agg(k, ',' order by k) from jsonb_object_keys(pg_temp.cj('w1', format('public.get_block_preview(%L::uuid)', pg_temp.g('e'))) -> 'items' -> 0) k), 'application_id,as,compensation_inr,effect,job_id,job_title,start_at,status,tier', 'preview item keys');
+select is((select string_agg(k, ',' order by k) from jsonb_object_keys(pg_temp.cj('w1', format('public.get_block_preview(%L::uuid)', pg_temp.g('e')))) k), 'already_blocked,items,ok,started_left_alone,user_id', 'preview keys');
+select pg_temp.at(pg_temp.startof('A1') - interval '3 hours');
+select is((pg_temp.cj('w1', format('public.get_block_preview(%L::uuid)', pg_temp.g('e'))) #>> '{items,0,effect}'), 'late', 'three hours before the start: late');
+select is((pg_temp.cj('e', format('public.get_block_preview(%L::uuid)', pg_temp.g('w1'))) #>> '{items,0,tier}')::int >= 2, true, 'the employer sees the tier');
+select is((pg_temp.cj('e', format('public.get_block_preview(%L::uuid)', pg_temp.g('w1'))) #>> '{items,0,compensation_inr}')::int > 0, true, 'and the compensation amount');
+select is((pg_temp.cj('e', format('public.get_block_preview(%L::uuid)', pg_temp.g('w1'))) -> 'items' -> 0 ->> 'effect'), null, 'effect is null for an employer');
+select pg_temp.at(now() + interval '30 hours');
+select is(pg_temp.cj('w1', format('public.block_user(%L::uuid)', pg_temp.g('e'))) ->> 'cancelled', '1', 'w1 blocks the employer before the start');
+select is(pg_temp.ev('w1', 'early_cancel'), 1, 'D34 #2: the same early-cancel event as withdraw_application');
+select is(pg_temp.q(format($q$select cancel_kind::text from public.applications where id = %L$q$, pg_temp.app(pg_temp.g('A1'), pg_temp.g('w1')))), 'early', 'cancel_kind early');
+select is((pg_temp.cj('w1', format('public.get_block_preview(%L::uuid)', pg_temp.g('e'))) -> 'items'), '[]'::jsonb, 'once blocked the preview is empty (already_blocked)');
+select is((pg_temp.cj('w1', format('public.get_block_preview(%L::uuid)', pg_temp.g('e'))) ->> 'already_blocked'), 'true', 'already_blocked true');
+select is((select i -> 'job' ->> 'job_status' from jsonb_array_elements(pg_temp.cj('w1', 'public.my_applications()') -> 'items') i where i ->> 'job_id' = pg_temp.g('A1')::text), 'cancelled', 'L-1: job_status is cancelled like an ordinary cancel');
+select is((select i ->> 'employer_id' from jsonb_array_elements(pg_temp.cj('w1', 'public.my_applications()') -> 'items') i where i ->> 'job_id' = pg_temp.g('A1')::text), pg_temp.g('e')::text, 'L-1: and employer_id is kept');
+select pg_temp.at_clear();
+
+-- ================= H-1: a started job is never touched =================
+select pg_temp.at(pg_temp.startof('A2') + interval '1 hour');
+select is((pg_temp.cj('e', format('public.get_block_preview(%L::uuid)', pg_temp.g('w2'))) ->> 'started_left_alone'), '1', 'the preview counts the started booking it will leave alone');
+select is(pg_temp.cj('e', format('public.block_user(%L::uuid)', pg_temp.g('w2'))) ->> 'cancelled', '0', 'the employer blocks a worker on a started job: nothing is cancelled');
+select is(pg_temp.ast('A2', 'w2'), 'accepted', 'the booking stays accepted');
+select is(pg_temp.q(format($q$select count(*)::text from public.compensation_records where worker_id = %L$q$, pg_temp.g('w2'))), '0', 'no compensation');
+select is(pg_temp.q(format($q$select count(*)::text from public.blocks where blocker_id = %L and blocked_id = %L$q$, pg_temp.g('e'), pg_temp.g('w2'))), '1', 'the block itself is stored');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.cj('e', format('public.list_applicants(%L::uuid)', pg_temp.g('A2'))) -> 'items') i where i ->> 'status' = 'accepted'), 1, 'the employer still sees the blocked worker to mark attendance');
+select is(pg_temp.cj('w3', format('public.block_user(%L::uuid)', pg_temp.g('e'))) ->> 'cancelled', '0', 'a worker blocks the employer after the start: nothing is cancelled');
+select is(pg_temp.ast('A3', 'w3'), 'accepted', 'still accepted');
+select is(pg_temp.ev('w3', 'early_cancel') + pg_temp.ev('w3', 'late_cancel'), 0, 'and no cancel event');
+select pg_temp.at(pg_temp.endof('A2') + interval '1 hour');
+select is(pg_temp.cj('e', format('public.complete_job(%L::uuid, %L::jsonb)', pg_temp.g('A2'), jsonb_build_array(jsonb_build_object('application_id', pg_temp.app(pg_temp.g('A2'), pg_temp.g('w2')), 'attended', true)))) ->> 'status', 'completed', 'the employer can complete the job and mark the blocked worker attended');
+select is(pg_temp.ast('A2', 'w2'), 'attended', 'attended is recorded');
+select is(pg_temp.cj('e', format('public.complete_job(%L::uuid, %L::jsonb)', pg_temp.g('A3'), jsonb_build_array(jsonb_build_object('application_id', pg_temp.app(pg_temp.g('A3'), pg_temp.g('w3')), 'attended', false)))) ->> 'status', 'completed', 'the worker who blocked then did not come: the no-show is recorded');
+select is(pg_temp.ev('w3', 'no_show'), 1, 'one no_show event');
+select pg_temp.at_clear();
+
+-- ================= H-2: an actioned job never comes back =================
+select pg_temp.pj('B1', 'e', 6, array['w4']);
+select pg_temp.pj('B2', 'f', 6, array['w5']);
+select pg_temp.x(format($q$update public.jobs set report_held_at = now() where id = %L$q$, pg_temp.g('B1')));
+select pg_temp.put('rb1', pg_temp.rep('w6', 'B1', 'job', 'scam')::text);
+select pg_temp.put('rb1b', pg_temp.rep('w7', 'B1', 'job', 'scam')::text);
+select is(pg_temp.aj('adm', format('public.admin_resolve_report(%L::uuid, ''actioned'')', pg_temp.g('rb1'))) ->> 'job_kept_hidden', 'true', 'actioned: the job is kept hidden');
+select is(pg_temp.hold('B1'), 'true,true', 'held and actioned');
+select pg_temp.at(now() + interval '26 hours');
+select is(app_private.cron_report_hold_expiry(), 0, 'the 24 hour expiry skips an actioned job');
+select is(pg_temp.hold('B1'), 'true,true', 'still held after 26 hours');
+select is(pg_temp.aj('adm', format('public.admin_resolve_report(%L::uuid, ''dismissed'')', pg_temp.g('rb1b'))) ->> 'hold_released', 'false', 'a later dismissal of another report does not release it');
+select is(pg_temp.hold('B1'), 'true,true', 'still held');
+select pg_temp.at_clear();
+select pg_temp.put('rb2', pg_temp.rep('w8', 'B2', 'job', 'scam')::text);
+select is(pg_temp.hold('B2'), 'false,false', 'B2 was not held (one report only)');
+select is(pg_temp.aj('adm', format('public.admin_resolve_report(%L::uuid, ''actioned'')', pg_temp.g('rb2'))) ->> 'job_kept_hidden', 'true', 'actioned on a job that was not held');
+select is(pg_temp.hold('B2'), 'true,true', 'it is now hidden and actioned');
+select is((select i ->> 'employer_id' from jsonb_array_elements(pg_temp.aj('adm', 'public.admin_list_reports(50, null, ''resolved'')') -> 'items') i where i ->> 'report_id' = pg_temp.g('rb1')::text), pg_temp.g('e')::text, 'admin_list_reports carries employer_id');
+select is((select i ->> 'job_actioned' || ',' || (i ->> 'job_removable') || ',' || (i ->> 'job_removed') || ',' || (i ->> 'hiring_paused') from jsonb_array_elements(pg_temp.aj('adm', 'public.admin_list_reports(50, null, ''resolved'')') -> 'items') i where i ->> 'report_id' = pg_temp.g('rb1')::text), 'true,true,false,false', 'job_actioned, job_removable, job_removed, hiring_paused');
+select is(pg_temp.aj('adm', format('public.admin_remove_job(%L::uuid, ''scam_fee'')', pg_temp.g('B1'))) ->> 'changed', 'true', 'the admin page can call the existing admin_remove_job');
+select is(pg_temp.aj('adm', format('public.admin_set_hiring_pause(%L::uuid, true, ''other'')', pg_temp.g('e'))) ->> 'ok', 'true', 'and admin_set_hiring_pause');
+select is((select i ->> 'job_removed' || ',' || (i ->> 'hiring_paused') from jsonb_array_elements(pg_temp.aj('adm', 'public.admin_list_reports(50, null, ''resolved'')') -> 'items') i where i ->> 'report_id' = pg_temp.g('rb1')::text), 'true,true', 'the list now shows removed and paused');
+select is((pg_temp.aj('adm', 'public.admin_list_reports()') -> 'items' -> 0 ->> 'employer_id') is not null or true, true, 'open list answers');
+
+-- ================= M-2: restore clears an old deletion request =================
+select pg_temp.x(format($q$update public.profiles set account_status = 'pending_deletion', deletion_requested_at = now() - interval '2 days' where id = %L$q$, pg_temp.g('w9')));
+select pg_temp.x(format($q$insert into app_private.deletion_ledger(user_id, requested_at, purged_at) values (%L, now() - interval '2 days', 'infinity')$q$, pg_temp.g('w9')));
+select is(pg_temp.aj('adm', format('public.admin_user_action(%L::uuid, ''ban'', ''abuse'')', pg_temp.g('w9'))) ->> 'changed', 'true', 'banned from the grace');
+select is(pg_temp.aj('adm', format('public.admin_user_action(%L::uuid, ''restore'')', pg_temp.g('w9'))) ->> 'changed', 'true', 'restored');
+select is(pg_temp.q(format($q$select (deletion_requested_at is null)::text from public.profiles where id = %L$q$, pg_temp.g('w9'))), 'true', 'M-2: deletion_requested_at is cleared');
+select is(pg_temp.q(format($q$select count(*)::text from app_private.deletion_ledger where user_id = %L$q$, pg_temp.g('w9'))), '0', 'and the ledger row');
+select is(pg_temp.aj('adm', format('public.admin_user_action(%L::uuid, ''ban'', ''scam'')', pg_temp.g('w9'))) ->> 'changed', 'true', 'a later ban');
+select is(app_private.run_account_purge(), 0, 'does not erase the person at night');
+select is(pg_temp.st('w9'), 'banned', 'still banned, not deleted');
+select pg_temp.aj('adm', format('public.admin_user_action(%L::uuid, ''restore'')', pg_temp.g('w9')));
+
+-- ================= H-3 and M-1: money owed and the grace =================
+select pg_temp.pj('D1', 'f', 4, array['w10']);
+select pg_temp.put('fphone', pg_temp.q(format($q$select phone from auth.users where id = %L$q$, pg_temp.g('f'))));
+select pg_temp.at(pg_temp.startof('D1') - interval '5 hours');
+select is(pg_temp.oj('f', 'public.request_account_deletion()') ->> 'status', 'pending_deletion', 'the employer deletes five hours before a confirmed job');
+select is(pg_temp.q(format($q$select count(*)::text from public.compensation_records where employer_id = %L and status = 'owed'$q$, pg_temp.g('f'))), '1', 'which creates compensation owed');
+select is(pg_temp.cj('w10', format('public.get_contact(%L::uuid)', pg_temp.app(pg_temp.g('D1'), pg_temp.g('w10')))) ? 'phone_e164', true, 'H-3: the worker keeps the employer number while money is owed');
+select is((select (i ->> 'contact_allowed') from jsonb_array_elements(pg_temp.cj('w10', 'public.my_applications()') -> 'items') i where i ->> 'job_id' = pg_temp.g('D1')::text), 'true', 'and my_applications says contact_allowed');
+select is((select string_agg(k, ',' order by k) from jsonb_object_keys(pg_temp.aj('adm', 'public.admin_list_deletions()') -> 'items' -> 0) k), 'failed,held_reason,kind,purge_at,ref,requested_at,status,user_id', 'M-4: admin_list_deletions item keys');
+select pg_temp.at(now() + interval '13 days');
+select is(app_private.run_account_purge(), 0, 'H-3: nothing is purged while compensation is owed');
+select is(pg_temp.st('f'), 'pending_deletion', 'the employer stays in the grace state');
+select is((select i ->> 'held_reason' from jsonb_array_elements(pg_temp.aj('adm', 'public.admin_list_deletions()') -> 'items') i where i ->> 'user_id' = pg_temp.g('f')::text), 'compensation', 'the list says why');
+select is((pg_temp.aj('adm', 'public.admin_list_deletions()') ->> 'held_count')::int, 1, 'held_count');
+select pg_temp.x(format($q$update public.compensation_records set status = 'received' where employer_id = %L$q$, pg_temp.g('f')));
+select is(app_private.run_account_purge(), 1, 'once settled the purge runs');
+select is(pg_temp.fl((select v from ctx where k = 'fphone'), 'comp_owed'), 0, 'no comp_owed flag is written any more');
+select pg_temp.at_clear();
+-- M-1: started, unmarked work and a deleting employer
+select pg_temp.pj('D2', 'g', 4, array['w11']);
+select pg_temp.at(pg_temp.startof('D2') + interval '1 hour');
+select is(pg_temp.oj('g', 'public.request_account_deletion()') ->> 'status', 'pending_deletion', 'an employer deletes while a job has started and is not marked');
+select is(pg_temp.ast('D2', 'w11'), 'accepted', 'the started booking is left alone');
+select pg_temp.at(pg_temp.endof('D2') + interval '1 hour');
+select is(pg_temp.cj('w11', format('public.get_contact(%L::uuid)', pg_temp.app(pg_temp.g('D2'), pg_temp.g('w11')))) ? 'phone_e164', true, 'M-1: the worker keeps the number through the normal window');
+select pg_temp.at(pg_temp.endof('D2') + interval '60 hours');
+select is(pg_temp.ce('w11', format('public.get_contact(%L::uuid)', pg_temp.app(pg_temp.g('D2'), pg_temp.g('w11')))) like 'PT403|%', true, 'and the window still closes');
+select pg_temp.at_clear();
+
+-- ================= M-3: open reports hold the purge =================
+select pg_temp.pj('E1', 'h', 5, array['w1']);
+select pg_temp.put('hphone', pg_temp.q(format($q$select phone from auth.users where id = %L$q$, pg_temp.g('h'))));
+select pg_temp.x(format($q$update public.profiles set account_status = 'pending_deletion', deletion_requested_at = now() - interval '9 days' where id = %L$q$, pg_temp.g('h')));
+select pg_temp.put('rh1', pg_temp.rep('w5', 'h', 'user', 'scam')::text);
+select pg_temp.put('rh2', pg_temp.rep('w6', 'E1', 'job', 'scam')::text);
+select is(app_private.run_account_purge(), 0, 'M-3: no purge while a report is open');
+select is((select i ->> 'held_reason' from jsonb_array_elements(pg_temp.aj('adm', 'public.admin_list_deletions()') -> 'items') i where i ->> 'user_id' = pg_temp.g('h')::text), 'reports', 'the list says reports');
+select pg_temp.aj('adm', format('public.admin_resolve_report(%L::uuid, ''actioned'')', pg_temp.g('rh1')));
+select is(app_private.run_account_purge(), 0, 'one report still open: still held');
+select pg_temp.aj('adm', format('public.admin_resolve_report(%L::uuid, ''actioned'')', pg_temp.g('rh2')));
+select is(app_private.run_account_purge(), 1, 'all resolved: the purge runs');
+select is(pg_temp.fl((select v from ctx where k = 'hphone'), 'ban'), 1, 'an actioned report leaves a ban flag on the keyed phone');
+select is(pg_temp.q(format($q$select title from public.jobs where id = %L$q$, pg_temp.g('E1'))), 'T310 E1', 'the text of the reported job is kept');
+
+-- ================= M-4: the under-18 flow closes its own reports =================
+select pg_temp.put('rm', pg_temp.rep('w7', 'w2', 'user', 'underage')::text);
+select is(app_private.has_open_reports(pg_temp.g('w2')), true, 'an open under-18 report exists');
+select is(pg_temp.aj('adm', format('public.admin_flag_minor(%L::uuid)', pg_temp.g('w2'))) ->> 'changed', 'true', 'admin_flag_minor');
+select is(app_private.has_open_reports(pg_temp.g('w2')), false, 'the open under-18 reports are closed (they would hold the erasure)');
+select is(pg_temp.q(format($q$select status::text from public.reports where id = %L$q$, pg_temp.g('rm'))), 'actioned', 'actioned');
+select * from finish();

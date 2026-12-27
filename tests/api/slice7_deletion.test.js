@@ -67,10 +67,16 @@ async function otpSignIn(phone) {
     check(r.status === 404, 'list_applicants for a job that is not yours: 404 and no id', r.status);
     r = await rpc('report_content', W.token, { p_target_type: 'user', p_target_id: E.id, p_reason: 'other' });
     check(r.status === 200 && r.body.ok === true, 'the id works with report_content');
+    r = await rpc('get_block_preview', E.token, { p_user_id: W.id });
+    check(r.status === 200 && r.body.items.length === 1 && r.body.items[0].as === 'employer' && typeof r.body.items[0].tier === 'number' && r.body.already_blocked === false, 'get_block_preview (employer): the booking, tier and compensation before the confirm', r.body);
+    r = await rpc('get_block_preview', W.token, { p_user_id: E.id });
+    check(r.status === 200 && r.body.items[0].as === 'worker' && ['none', 'early', 'late'].includes(r.body.items[0].effect), 'get_block_preview (worker): effect none, early or late', r.body);
+    r = await rpc('get_block_preview', S.token, { p_user_id: E.id });
+    check(isErr(r, 404, 'NOT_FOUND'), 'get_block_preview for a stranger: 404 NOT_FOUND', r);
     r = await rpc('block_user', E.token, { p_user_id: W.id });
     check(r.status === 200 && r.body.changed === true, 'the id works with block_user');
     r = await rpc('get_job', W.token, { p_job_id: job });
-    check(r.body.employer_id === null || r.status !== 200, 'after a block the blocked worker gets no id');
+    check(r.status === 200 && r.body.employer_id === E.id && r.body.job_status === 'cancelled' || r.status === 404, 'after a block the blocked worker is answered like any ended application (L-1)', r.body);
     r = await rpc('list_applicants', E.token, { p_job_id: job });
     check(!r.text.includes(W.id), 'and the blocker no longer lists them');
     await rpc('unblock_user', E.token, { p_user_id: W.id });

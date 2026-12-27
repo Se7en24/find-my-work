@@ -340,8 +340,8 @@ select is(pg_temp.cj('w2', format('public.report_content(''user'', %L::uuid, ''o
 select is(pg_temp.q(format($q$select count(*)::text from public.reports where reporter_id = %L and target_user_id = %L$q$, pg_temp.g('w2'), pg_temp.g('e'))), '1', 'and it stored a report on that person');
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('nearby_jobs', 'find_rescue_jobs', 'saved_search_matches') and pg_get_function_result(p.oid) ~ '(employer_id|worker_id|seeker_id)'), 0, 'no feed list returns a person id');
 select is(pg_temp.cj('e', 'public.block_user(' || quote_literal(pg_temp.g('w2')) || '::uuid)') ->> 'ok', 'true', 'the id is accepted by block_user');
-select is(pg_temp.cj('w2', format('public.get_job(%L::uuid)', pg_temp.g('J1'))) -> 'employer_id', 'null'::jsonb, 'a blocked worker gets no id (get_job)');
-select is((select (i -> 'employer_id')::text from jsonb_array_elements(pg_temp.cj('w2', 'public.my_applications()') -> 'items') i where i ->> 'job_id' = pg_temp.g('J1')::text), 'null', 'a blocked worker gets no id (my_applications)');
+select is(pg_temp.cj('w2', format('public.get_job(%L::uuid)', pg_temp.g('J1'))) ->> 'employer_id', pg_temp.g('e')::text, 'L-1: a blocked worker still gets the id, like any ended application (get_job)');
+select is((select (i ->> 'employer_id') from jsonb_array_elements(pg_temp.cj('w2', 'public.my_applications()') -> 'items') i where i ->> 'job_id' = pg_temp.g('J1')::text), pg_temp.g('e')::text, 'L-1: and in my_applications');
 select is((pg_temp.cj('e', format('public.list_applicants(%L::uuid)', pg_temp.g('J1')))::text like '%' || pg_temp.g('w2')::text || '%'), false, 'the blocker never sees the blocked worker id again in the applicants list');
 select is((pg_temp.cj('w3', 'public.my_applications()')::text like '%' || pg_temp.g('f')::text || '%'), false, 'no stranger id is ever in a response');
 

@@ -183,6 +183,10 @@
       "seeker": "scanned",
       "why": "S5a: answer keys asserted and the bodies scanned in tests/api/slice5a_lifecycle.test.js"
     },
+    "get_block_preview": {
+      "seeker": "scanned",
+      "why": "D34: what blocking this person would do to my own bookings with them; NOT_FOUND for anyone I share no application with (tests/api/slice7_deletion.test.js)"
+    },
     "get_cancel_preview": {
       "seeker": "scanned",
       "why": "S4: scanned (own application only)"
