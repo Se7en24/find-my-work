@@ -1,0 +1,119 @@
+-- Slice 8 (D35): unpaid list, number harvest warning, restore replay.
+select no_plan();
+select pg_temp.as_su();
+
+create function pg_temp.aj(p_who text, p_expr text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.as_user(pg_temp.g(p_who), 'aal2'); execute 'select ' || p_expr into r; perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.ae(p_who text, p_expr text, p_aal text default 'aal2') returns text language plpgsql as $$
+declare r text := 'ok';
+begin perform pg_temp.as_user(pg_temp.g(p_who), p_aal); begin execute 'select ' || p_expr; exception when others then r := sqlstate; end; perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.q(p_sql text) returns text language plpgsql security definer as $$ declare r text; begin execute p_sql into r; return r; end $$;
+grant execute on all functions in schema pg_temp to public;
+
+-- clean slate for the two lists (the seed has its own rows)
+delete from app_private.contact_reveals; update public.compensation_records set status = 'received' where status in ('owed', 'employer_marked_paid');
+
+select pg_temp.put('e', pg_temp.mk_employer(33001)::text);
+do $$ begin for i in 1..18 loop perform pg_temp.put('w' || i, pg_temp.mk_seeker(33010 + i)::text); end loop; end $$;
+select pg_temp.put('adm', pg_temp.mk_seeker(33090)::text);
+insert into app_private.admin_roles(user_id, role) values (pg_temp.g('adm'), 'admin');
+
+select pg_temp.post('e', 'J', pg_temp.job_json(now() + interval '2 days', 4, 2)); select pg_temp.as_su();
+do $$ begin for i in 1..16 loop perform pg_temp.apply('w' || i, 'J'); perform pg_temp.as_su(); end loop; end $$;
+
+-- ---------- admin only ----------
+select is(pg_temp.ae('w1', 'public.admin_list_unpaid()'), 'PT403', 'unpaid list: refused to a user');
+select is(pg_temp.ae('w1', 'public.admin_list_reveal_warnings()'), 'PT403', 'warnings: refused to a user');
+select is(pg_temp.ae('adm', 'public.admin_list_unpaid()', 'aal1'), 'PT403', 'unpaid list: needs the second factor');
+select is(pg_temp.ae('adm', 'public.admin_list_reveal_warnings()', 'aal1'), 'PT403', 'warnings: needs the second factor');
+select is(pg_temp.ae('adm', 'public.admin_list_unpaid(0)'), 'PT422', 'limit is validated');
+select ok(not has_function_privilege('authenticated', 'app_private.restore_replay(jsonb)', 'execute') and not has_function_privilege('authenticated', 'app_private.restore_export()', 'execute'), 'export and replay are not callable by the app');
+
+-- ---------- unpaid ----------
+select is(pg_temp.aj('adm', 'public.admin_list_unpaid()') ->> 'total_records', '0', 'nothing owed');
+insert into public.compensation_records(job_id, application_id, employer_id, worker_id, tier, amount_inr, status, created_at)
+  select a.job_id, a.id, pg_temp.g('e'), a.seeker_id, 2, 200, case a.seeker_id when pg_temp.g('w1') then 'owed' when pg_temp.g('w2') then 'employer_marked_paid' else 'received' end::comp_status, now() - interval '5 days'
+    from public.applications a where a.job_id = pg_temp.g('J') and a.seeker_id in (pg_temp.g('w1'), pg_temp.g('w2'), pg_temp.g('w3'));
+select is(pg_temp.aj('adm', 'public.admin_list_unpaid()') ->> 'total_records', '2', 'owed and marked paid count; received does not');
+select is(pg_temp.aj('adm', 'public.admin_list_unpaid()') ->> 'total_inr', '400', 'total');
+select is(pg_temp.aj('adm', 'public.admin_list_unpaid()') ->> 'employers', '1', 'one employer');
+select is(pg_temp.aj('adm', 'public.admin_list_unpaid()') #>> '{items,0,days_waiting}', '5', 'days waiting');
+select ok(pg_temp.aj('adm', 'public.admin_list_unpaid()')::text !~ '9199999', 'no phone number in the unpaid list');
+
+-- ---------- number harvest warning ----------
+create function pg_temp.open_numbers(p_from int, p_to int) returns void language plpgsql as $$
+begin
+  for i in p_from..p_to loop
+    insert into app_private.contact_reveals(viewer_id, subject_id, application_id) values (pg_temp.g('e'), pg_temp.g('w' || i), pg_temp.app(pg_temp.g('J'), pg_temp.g('w' || i)));
+  end loop;
+end $$;
+create function pg_temp.warned() returns text language sql as $$ select jsonb_array_length(pg_temp.aj('adm', 'public.admin_list_reveal_warnings()') -> 'items')::text $$;
+select pg_temp.open_numbers(1, 14);
+select pg_temp.at(now() + interval '3 days');
+select is(pg_temp.warned(), '0', '14 numbers: below the minimum');
+select pg_temp.open_numbers(15, 15);
+select pg_temp.open_numbers(1, 3);                                    -- opening again does not count twice
+select is(pg_temp.warned(), '1', '15 numbers, nobody attended: warned');
+select is(pg_temp.aj('adm', 'public.admin_list_reveal_warnings()') #>> '{items,0,opened}', '15', 'distinct numbers');
+select ok(pg_temp.aj('adm', 'public.admin_list_reveal_warnings()')::text !~ '9199999', 'no phone number in the warnings');
+select pg_temp.at_clear();
+select is(pg_temp.warned(), '0', 'the job has not ended yet: not judged');
+select pg_temp.at(now() + interval '3 days');
+alter table public.applications disable trigger user;                  -- attendance is set directly: the transitions are covered elsewhere
+update public.applications set status = 'attended', accepted_period = (select tstzrange(j.start_at, j.end_at) from public.jobs j where j.id = applications.job_id) where job_id = pg_temp.g('J') and seeker_id in (select pg_temp.g('w' || i) from generate_series(1, 4) i);
+select is(pg_temp.warned(), '1', '4 of 15 attended: under a third');
+update public.applications set status = 'attended', accepted_period = (select tstzrange(j.start_at, j.end_at) from public.jobs j where j.id = applications.job_id) where job_id = pg_temp.g('J') and seeker_id = pg_temp.g('w5');
+select is(pg_temp.warned(), '0', '5 of 15 attended: a third, no warning');
+select pg_temp.at(now() + interval '40 days');
+select is(pg_temp.warned(), '0', 'jobs that ended more than 30 days ago are not counted');
+update app_private.contact_reveals set created_at = now() - interval '50 days';
+select pg_temp.at(now() + interval '3 days');
+update public.applications set status = 'accepted' where job_id = pg_temp.g('J') and status = 'attended';
+select is(pg_temp.warned(), '1', 'a number opened long before the job still counts: posting far ahead does not avoid it');
+select pg_temp.at_clear();
+
+-- ---------- restore replay ----------
+-- "the backup": w17 is active (erased later, with an open report and money owed here), w18 is active (asked later), w15 is waiting for erasure (cancelled later),
+-- w14 is active (banned as under 18 later), w13 is waiting (erased later, but the erasure will fail).
+select pg_temp.put('w17phone', pg_temp.q(format($q$select phone from auth.users where id = %L$q$, pg_temp.g('w17'))));
+insert into public.reports(reporter_id, target_type, target_user_id, reason) values (pg_temp.g('w16'), 'user', pg_temp.g('w17'), 'other');
+update public.profiles set account_status = 'pending_deletion', deletion_requested_at = now() - interval '9 days' where id = pg_temp.g('w15');
+insert into app_private.deletion_ledger(user_id, requested_at, purged_at) values (pg_temp.g('w15'), now() - interval '9 days', 'infinity');
+select pg_temp.put('list', jsonb_build_object('exported_at', now(),
+  'ledger', jsonb_build_array(
+     jsonb_build_object('user_id', pg_temp.g('w17'), 'requested_at', now() - interval '9 days', 'purged', true),
+     jsonb_build_object('user_id', pg_temp.g('w18'), 'requested_at', now() - interval '1 day', 'purged', false),
+     jsonb_build_object('user_id', gen_random_uuid(), 'requested_at', now() - interval '9 days', 'purged', true)),
+  'accounts', jsonb_build_array(
+     jsonb_build_object('user_id', pg_temp.g('w18'), 'status', 'pending_deletion', 'requested_at', now() - interval '1 day'),
+     jsonb_build_object('user_id', pg_temp.g('w14'), 'status', 'banned', 'minor_purge_at', now() + interval '5 days')),
+  'flags', jsonb_build_array(jsonb_build_object('phone_hmac', app_private.phone_hmac('+919000000001'), 'kind', 'ban', 'carry', '{}'::jsonb, 'pepper_v', 1, 'created_at', now(), 'expires_at', null)))::text);
+select pg_temp.put('res', app_private.restore_replay(pg_temp.gt('list')::jsonb)::text);
+select is(pg_temp.gt('res')::jsonb - 'exported_at', '{"purged": 1, "pending": 1, "kept": 1, "banned": 1, "flags": 1, "not_found": 1, "failed": 0, "failed_ids": []}'::jsonb, 'replay result');
+create function pg_temp.acct(p text) returns text language sql security definer as $$ select account_status::text || '|' || (deletion_requested_at is null)::text || '|' || (minor_purge_at is null)::text from public.profiles where id = pg_temp.g(p) $$;
+select is(pg_temp.acct('w17'), 'deleted|false|true', 'the erased account is erased again, even with a report that was open in the backup');
+select is(pg_temp.q(format($q$select count(*)::text from auth.users where id = %L$q$, pg_temp.g('w17'))), '0', 'its sign-in and phone are gone');
+select is(pg_temp.q(format($q$select status::text from public.reports where target_user_id = %L$q$, pg_temp.g('w17'))), 'open', 'the report is not rewritten');
+select is(pg_temp.acct('w15'), 'active|true|true', 'a deletion cancelled since the backup is stopped, not carried out');
+select is(pg_temp.acct('w14'), 'banned|true|false', 'an under 18 ban made since the backup comes back with its erasure date');
+select is(pg_temp.acct('w18'), 'pending_deletion|false|true', 'a request still in the grace is back in the grace');
+select is(pg_temp.q(format($q$select (purged_at = 'infinity')::text from app_private.deletion_ledger where user_id = %L$q$, pg_temp.g('w18'))), 'true', 'and still on the list');
+select is((select count(*)::int from app_private.deletion_ledger), (select count(*)::int from jsonb_array_elements(app_private.restore_export() -> 'ledger')), 'the export carries the whole list, including accounts the backup never had');
+select ok(app_private.restore_export() -> 'accounts' @> jsonb_build_array(jsonb_build_object('user_id', pg_temp.g('w14'), 'status', 'banned')), 'the export carries account states');
+select is((app_private.restore_replay(pg_temp.gt('list')::jsonb) ->> 'purged'), '0', 'running it twice erases nothing more');
+-- a failing erasure leaves the account locked and is named
+alter table public.notifications add constraint s8_block check (false) not valid;
+create function pg_temp.boom() returns trigger language plpgsql as $$ begin raise exception 'boom'; end $$;
+create trigger s8_boom before delete on public.seeker_profiles for each row when (old.user_id is not null) execute function pg_temp.boom();
+select pg_temp.put('res2', app_private.restore_replay(jsonb_build_object('flags', '[]'::jsonb, 'accounts', '[]'::jsonb,
+  'ledger', jsonb_build_array(jsonb_build_object('user_id', pg_temp.g('w13'), 'requested_at', now() - interval '9 days', 'purged', true))))::text);
+select is(pg_temp.gt('res2')::jsonb ->> 'failed_ids', jsonb_build_array(pg_temp.g('w13'))::text, 'a failed account is named');
+select is(pg_temp.acct('w13'), 'pending_deletion|false|true', 'and stays locked');
+drop trigger s8_boom on public.seeker_profiles;
+alter table public.notifications drop constraint s8_block;
+select throws_ok($$ select app_private.restore_replay('{}'::jsonb) $$, 'PT422', null, 'a wrong file is refused');
+
+alter table public.applications enable trigger user;
+select * from finish();
+rollback;
