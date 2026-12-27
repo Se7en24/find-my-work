@@ -12,6 +12,7 @@ import '../data/identity/api_error.dart';
 import '../data/identity/models.dart';
 import '../data/identity/repositories.dart';
 import '../data/work/local_stores.dart';
+import 'account_providers.dart';
 import 'alerts_providers.dart';
 
 // ---------------------------------------------------------------------------
@@ -66,7 +67,7 @@ enum SessionPhase {
 
 @immutable
 class SessionState {
-  const SessionState({required this.phase, this.me, this.loginEnded = false, this.error, this.under18 = false});
+  const SessionState({required this.phase, this.me, this.loginEnded = false, this.error, this.under18 = false, this.closedUntil});
 
   final SessionPhase phase;
   final Me? me;
@@ -77,6 +78,9 @@ class SessionState {
 
   /// Set when the server refused the date of birth during this session.
   final bool under18;
+
+  /// Set for a moment after the person deleted the account: signed out, and the closing screen shows this date.
+  final DateTime? closedUntil;
 
   static const SessionState signedOut = SessionState(phase: SessionPhase.signedOut);
 }
@@ -139,8 +143,26 @@ class SessionController extends Notifier<SessionState> {
     unawaited(done);
   }
 
-  void _endLogin({required bool loginEnded}) {
-    state = SessionState(phase: SessionPhase.signedOut, loginEnded: loginEnded);
+  /// The server closed the account (request_account_deletion) and ended every login. The phone forgets everything at
+  /// once and the closing screen shows [purgeAt]; [acknowledgeClosed] then leaves it.
+  void deletionRequested(DateTime purgeAt) {
+    final done = _auth.signOut();
+    _endLogin(loginEnded: false, closedUntil: purgeAt);
+    unawaited(done);
+  }
+
+  void acknowledgeClosed() {
+    if (state.closedUntil != null) state = SessionState.signedOut;
+  }
+
+  /// "Keep my account" in the grace period: the server reopens it, then the state is read again.
+  Future<void> keepAccount() async {
+    await ref.read(accountApiProvider).cancelDeletion();
+    await refresh();
+  }
+
+  void _endLogin({required bool loginEnded, DateTime? closedUntil}) {
+    state = SessionState(phase: SessionPhase.signedOut, loginEnded: loginEnded, closedUntil: closedUntil);
     ref.read(onboardingDraftProvider.notifier).clear();
     ref.invalidate(loginFlowProvider);
     unawaited(ref.read(feedCacheProvider).clear());

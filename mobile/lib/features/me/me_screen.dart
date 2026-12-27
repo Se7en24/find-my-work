@@ -180,7 +180,7 @@ class MeScreen extends ConsumerWidget {
                 const _Rule(),
                 _Row(icon: FmwIcons.me, title: l.meProfile, onTap: later),
                 const _Rule(),
-                _Row(icon: FmwIcons.safety, title: l.meSafety, onTap: later),
+                _Row(icon: FmwIcons.safety, title: l.meSafety, onTap: () => context.push(Routes.safety)),
                 const _Rule(),
                 _Row(icon: FmwIcons.help, title: l.meHelp, onTap: later),
                 const _Rule(),
@@ -189,6 +189,12 @@ class MeScreen extends ConsumerWidget {
                   const _Rule(),
                 ],
                 _Row(icon: FmwIcons.settings, title: l.meSettings, onTap: () => context.push(Routes.alertSettings)),
+                const _Rule(),
+                _Row(icon: FmwIcons.help, title: l.legalTermsTitle, onTap: () => context.push(Routes.legalTerms)),
+                const _Rule(),
+                _Row(icon: FmwIcons.lock, title: l.legalPrivacyTitle, onTap: () => context.push(Routes.legalPrivacy)),
+                const _Rule(),
+                _Row(icon: FmwIcons.warning, title: l.delRow, danger: true, onTap: () => context.push(Routes.deleteAccount)),
                 if (kDebugMode) ...[
                   const _Rule(),
                   _Row(icon: FmwIcons.gallery, title: l.meGallery, onTap: () => context.push(Routes.gallery)),
@@ -206,11 +212,12 @@ class MeScreen extends ConsumerWidget {
 
 /// Settings row (5.15): flat, 56 dp minimum, 24 dp leading icon in ink2.
 class _Row extends StatelessWidget {
-  const _Row({required this.icon, required this.title, required this.onTap, this.subtitle, this.note});
+  const _Row({required this.icon, required this.title, required this.onTap, this.subtitle, this.note, this.danger = false});
   final IconData icon;
   final String title;
   final String? subtitle;
   final String? note;
+  final bool danger;
   final VoidCallback onTap;
 
   @override
@@ -230,13 +237,13 @@ class _Row extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: FmwSpacing.s4, vertical: FmwSpacing.s2),
             child: Row(
               children: [
-                Icon(icon, size: FmwSizes.icon, color: FmwColors.ink2),
+                Icon(icon, size: FmwSizes.icon, color: danger ? FmwColors.danger : FmwColors.ink2),
                 const SizedBox(width: FmwSpacing.s4),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: FmwType.body),
+                      Text(title, style: danger ? FmwType.body.copyWith(color: FmwColors.danger) : FmwType.body),
                       if (subtitle != null) Text(subtitle!, style: FmwType.secondaryStrong),
                       if (note != null) Text(note!, style: FmwType.secondary),
                     ],

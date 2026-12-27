@@ -8,6 +8,8 @@ import '../data/feed/feed_models.dart';
 import '../data/identity/models.dart';
 import '../features/alerts/alert_settings_screen.dart';
 import '../features/alerts/alert_target.dart' show AlertSheet;
+import '../features/account/account_closed_screens.dart';
+import '../features/account/delete_account_screen.dart';
 import '../features/auth/blocked_screen.dart';
 import '../features/auth/code_screen.dart';
 import '../features/auth/load_error_screen.dart';
@@ -38,6 +40,7 @@ import '../features/onboarding/onboarding_profile_screen.dart';
 import '../features/onboarding/role_screen.dart';
 import '../features/ratings/ratings_screen.dart';
 import '../features/safety/blocked_screen.dart';
+import '../features/safety/safety_screen.dart';
 import '../features/reliability/reliability_screen.dart';
 import '../features/seeker/alerts_screen.dart';
 import '../features/seeker/booking_screen.dart';
@@ -87,6 +90,10 @@ abstract final class Routes {
   static const profile = '/onboarding/profile';
   static const under18 = '/under-18';
   static const blocked = '/blocked';
+  static const accountClosing = '/account-closing';
+  static const accountClosed = '/account-closed';
+  static const deleteAccount = '/settings/delete';
+  static const safety = '/settings/safety';
   static const loadError = '/load-error';
   static const area = '/area';
   static const pin = '/pin';
@@ -135,7 +142,7 @@ abstract final class Routes {
       _seekerPaths.contains(path) || path.startsWith('/jobs/') || path.startsWith('/booking/');
   static const _signedOutPaths = {welcome, phone, code};
   static const _onboardingPaths = {dob, role, profile, area, pin, legalTerms, legalPrivacy};
-  static const _preHomePaths = {splash, welcome, phone, code, consent, dob, role, profile, under18, blocked, loadError};
+  static const _preHomePaths = {splash, welcome, phone, code, consent, dob, role, profile, under18, blocked, loadError, accountClosing, accountClosed};
 
   static String homeFor(AppMode m) => m == AppMode.seeker ? seekerHome : employerHome;
 
@@ -148,6 +155,7 @@ abstract final class Routes {
       case SessionPhase.restoring:
         return path == splash ? null : splash;
       case SessionPhase.signedOut:
+        if (s.closedUntil != null) return path == accountClosed ? null : accountClosed;
         return _signedOutPaths.contains(path) ? null : welcome;
       case SessionPhase.loadFailed:
         return path == loadError ? null : loadError;
@@ -157,6 +165,7 @@ abstract final class Routes {
         if (s.under18) return path == under18 ? null : under18;
         switch (me.nextStep) {
           case NextStep.blocked:
+            if (me.isClosing) return path == accountClosing ? null : accountClosing;
             return path == blocked ? null : blocked;
           case NextStep.ageBlocked:
             return path == under18 ? null : under18;
@@ -225,6 +234,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: Routes.under18, builder: (_, _) => const Under18Screen()),
       GoRoute(path: Routes.blocked, builder: (_, _) => const BlockedScreen()),
+      GoRoute(path: Routes.accountClosing, builder: (_, _) => const AccountClosingScreen()),
+      GoRoute(path: Routes.accountClosed, builder: (_, _) => const AccountClosedScreen()),
+      GoRoute(
+        path: Routes.deleteAccount,
+        builder: (_, _) => const SecureScreen(child: DeleteAccountScreen()),
+      ),
+      GoRoute(path: Routes.safety, builder: (_, _) => const SafetyScreen()),
       GoRoute(path: Routes.loadError, builder: (_, _) => const LoadErrorScreen()),
       GoRoute(
         path: Routes.area,

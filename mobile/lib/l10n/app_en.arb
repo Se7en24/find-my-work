@@ -467,7 +467,6 @@
   "consentDeclinedBack": "Go back and read",
   "legalTermsTitle": "Terms of use",
   "legalPrivacyTitle": "Privacy notice",
-  "legalPlaceholderNote": "Placeholder text for testing. The final text is written with a lawyer before real users join.",
   "legalTermsText": "{appName} is a service that helps people find day work and helps employers find workers.\n\nWe are not the employer. You and the employer agree the work and settle the pay between you.\n\nYou must be 18 or older. Do not share false details. Do not ask for money to give work.\n\nWe may stop an account that breaks these rules.",
   "@legalTermsText": {
     "placeholders": {
@@ -4051,5 +4050,224 @@
       }
     }
   },
-  "meBlocked": "Blocked people"
+  "meBlocked": "Blocked people",
+  "legalDraftStrip": "Draft text. Not final.",
+  "legalTextStatus": "draft",
+  "safetyHelpTitle": "If you are in danger",
+  "safetyHelpEmergency": "Call {number} now. It is free and works on every phone.",
+  "@safetyHelpEmergency": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyHelpWomen": "Women's helpline {number}.",
+  "@safetyHelpWomen": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyHelpChild": "Child helpline {number}.",
+  "@safetyHelpChild": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyHelpCyber": "Cyber fraud, money lost online: {number}.",
+  "@safetyHelpCyber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyHelpCall": "Call {number}",
+  "@safetyHelpCall": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyHelpCallSpoken": "Call {number}, button, opens the phone app",
+  "@safetyHelpCallSpoken": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyHelpNote": "We are not an emergency service. We cannot send help to you.",
+  "safetyHelpUnchecked": "Test build only. These numbers have not been checked yet.",
+  "safetyHelpNoDial": "Could not open the phone app. The number is {number}.",
+  "@safetyHelpNoDial": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyTipsTitle": "Stay safe",
+  "safetyTipPublic": "Meet in a public place the first time.",
+  "safetyTipFee": "Never pay money to get a job.",
+  "safetyTipOtp": "Do not share your OTP code with anyone.",
+  "safetyTipTell": "Tell someone where you are going.",
+  "reportNeedHelp": "Need help right now?",
+  "delRow": "Delete account",
+  "delTitle": "Delete your account",
+  "delIntro": "Your account will close right away. Your details are deleted after 7 days. You can change your mind during those 7 days.",
+  "delGoneHeading": "What is deleted",
+  "delGoneBody": "Your name, area, skills, business details and phone number. Your applications and jobs that are not finished.",
+  "delStaysHeading": "What stays",
+  "delStaysRatings": "Ratings you gave and got stay, with your name removed.",
+  "delStaysHash": "A short record that your number was used, so the number cannot start again with a clean history.",
+  "delStaysOwed": "Money owed for a late cancel stays on record until it is settled.",
+  "delPrivacyLink": "Read the Privacy notice",
+  "delContinue": "Continue",
+  "delKeep": "Keep my account",
+  "delActiveTitle": "{count, plural, =1{You have 1 active job.} other{You have {count} active jobs.}}",
+  "@delActiveTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "delActiveWorkerEarly": "Cancelled. Counts as an early cancel.",
+  "delActiveWorkerLate": "Cancelled. Counts as a late cancel.",
+  "delActiveWorkerWithdrawn": "Withdrawn.",
+  "delActiveEmployerFree": "No cost.",
+  "delActiveEmployerLogged": "Logged on your record.",
+  "delActiveEmployerOwes25": "You owe each worker 25 percent of the day's pay, up to Rs {cap}.",
+  "@delActiveEmployerOwes25": {
+    "placeholders": {
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "delActiveEmployerOwes50": "You owe each worker 50 percent of the day's pay, up to Rs {cap}.",
+  "@delActiveEmployerOwes50": {
+    "placeholders": {
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "delActiveEmployerTotal": "You would owe about Rs {amount}.",
+  "@delActiveEmployerTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "delActiveLateNote": "The employer may not find someone in time.",
+  "delFinishFirst": "Finish or cancel my jobs first",
+  "delOwedBlock": "You owe money to workers. Settle it first, then you can delete your account.",
+  "delOwedSee": "See what I owe",
+  "delOtpTitle": "Confirm it is you",
+  "delOtpBody": "We sent a code to the number ending {last}. Enter it to continue.",
+  "@delOtpBody": {
+    "placeholders": {
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "delOtpResend": "Send a new code",
+  "delOtpResendIn": "Send a new code in {seconds} s",
+  "@delOtpResendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "delStep": "Step {n} of 3",
+  "@delStep": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "delStepSpoken": "Step {n} of 3, {name}",
+  "@delStepSpoken": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "delErrCode": "That code is not right. Try again.",
+  "delErrExpired": "That code has expired. Send a new one.",
+  "delErrLocked": "Too many tries. Wait 10 minutes and try again.",
+  "delErrChanged": "Your jobs changed. Check them and try again.",
+  "delConfirmTitle": "Delete my account?",
+  "delConfirmBody": "This closes your account now and deletes your details on {date}.",
+  "@delConfirmBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "delConfirmButton": "Delete my account",
+  "delClosedTitle": "Your account is closed.",
+  "delClosedBody": "Your details will be deleted on {date}. To change your mind, log in with your number before then.",
+  "@delClosedBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "delGraceTitle": "Your account is closing.",
+  "delGraceBody": "It will be deleted on {date}.",
+  "@delGraceBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "delGraceKeep": "Keep my account",
+  "delGraceLogout": "Log out",
+  "delGraceNote": "Jobs and applications we cancelled stay cancelled.",
+  "delGraceKept": "Welcome back. Your account is open again.",
+  "contactPartyUnavailable": "{name} cannot be reached right now. Try again later.",
+  "@contactPartyUnavailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifPartyOffTitle": "Employer cannot be reached",
+  "notifPartyOffBody": "You cannot call or message about {job} for now. We will tell you when that changes.",
+  "@notifPartyOffBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifPartyOnTitle": "Employer can be reached again",
+  "notifPartyOnBody": "You can call or message about {job} again.",
+  "@notifPartyOnBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  }
 }

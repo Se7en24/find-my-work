@@ -152,6 +152,12 @@ AlertText composeAlert(AppLocalizations l, AlertEntry a, AlertInfo i, {required 
       if (a.str('event') == 'job_approved') {
         return t(l.notifJobUpTitle, i.job != null ? l.notifJobUpBody(job) : l.notifOpenBody, FmwIcons.check);
       }
+      if (a.str('event') == 'employer_unavailable') {
+        return t(l.notifPartyOffTitle, i.job != null ? l.notifPartyOffBody(job) : l.notifOpenBody, FmwIcons.info);
+      }
+      if (a.str('event') == 'employer_available') {
+        return t(l.notifPartyOnTitle, i.job != null ? l.notifPartyOnBody(job) : l.notifOpenBody, FmwIcons.info);
+      }
       return t(l.notifUpdateTitle, l.notifOpenBody, FmwIcons.info);
     case AlertType.jobRemoved:
       return t(l.notifJobRemovedTitle, i.job != null ? l.notifJobRemovedBody(job) : l.notifOpenBody, FmwIcons.warning);

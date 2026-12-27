@@ -9,6 +9,7 @@ import 'app/alerts_providers.dart';
 import 'app/app.dart';
 import 'app/employer_providers.dart';
 import 'app/feed_providers.dart';
+import 'app/account_providers.dart';
 import 'app/safety_providers.dart';
 import 'app/session.dart';
 import 'app/work_providers.dart';
@@ -22,6 +23,7 @@ import 'data/employer/supabase_employer_jobs.dart';
 import 'data/feed/feed_cache.dart';
 import 'data/feed/supabase_feed.dart';
 import 'data/identity/supabase_backend.dart';
+import 'data/account/supabase_account.dart';
 import 'data/safety/supabase_safety.dart';
 import 'data/work/local_stores.dart';
 import 'data/work/supabase_work.dart';
@@ -77,6 +79,7 @@ Future<void> main() async {
         seenFlagsProvider.overrideWithValue(FileSeenFlags(File('${Directory.systemTemp.path}/fmw_seen.txt'))),
         alertsApiProvider.overrideWithValue(SupabaseAlerts(Supabase.instance.client)),
         safetyApiProvider.overrideWithValue(SupabaseSafety(Supabase.instance.client)),
+        accountApiProvider.overrideWithValue(SupabaseAccount(Supabase.instance.client)),
         // The last page of Alerts: ids, type words and times only; cleared at log out.
         alertsCacheProvider.overrideWithValue(FileAlertsCache(File('${Directory.systemTemp.path}/fmw_alerts_cache.json'))),
         alertPrefsProvider.overrideWithValue(FileAlertPrefs(File('${Directory.systemTemp.path}/fmw_alert_prefs.json'))),

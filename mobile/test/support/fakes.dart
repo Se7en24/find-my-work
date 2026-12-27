@@ -22,8 +22,10 @@ Me testMe({
   bool onboarded = true,
   bool canUse = true,
   EmployerSummary? employer,
+  String accountStatus = 'active',
 }) => Me(
   userId: 'u1',
+  accountStatus: accountStatus,
   nextStep: next,
   canUseApp: canUse,
   displayName: onboarded ? testName : 'New user',
@@ -193,6 +195,18 @@ class FakeBackend implements AuthRepository, IdentityApi {
     approval: approvalConfig,
     reportsOn: safetyOn,
     blocksOn: safetyOn,
+    safetyHelp: safetyHelp,
+  );
+
+  /// `safety_help` of the public config (the help line numbers and whether the founder checked them).
+  SafetyHelp safetyHelp = const SafetyHelp(
+    verified: true,
+    lines: [
+      HelpLine(code: 'emergency', number: '112'),
+      HelpLine(code: 'women', number: '181'),
+      HelpLine(code: 'child', number: '1098'),
+      HelpLine(code: 'cyber', number: '1930'),
+    ],
   );
 
   ApprovalConfig approvalConfig = const ApprovalConfig();

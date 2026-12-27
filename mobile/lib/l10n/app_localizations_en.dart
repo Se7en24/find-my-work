@@ -716,10 +716,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get legalPrivacyTitle => 'Privacy notice';
 
   @override
-  String get legalPlaceholderNote =>
-      'Placeholder text for testing. The final text is written with a lawyer before real users join.';
-
-  @override
   String legalTermsText(String appName) {
     return '$appName is a service that helps people find day work and helps employers find workers.\n\nWe are not the employer. You and the employer agree the work and settle the pay between you.\n\nYou must be 18 or older. Do not share false details. Do not ask for money to give work.\n\nWe may stop an account that breaks these rules.';
   }
@@ -5318,4 +5314,262 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get meBlocked => 'Blocked people';
+
+  @override
+  String get legalDraftStrip => 'Draft text. Not final.';
+
+  @override
+  String get legalTextStatus => 'draft';
+
+  @override
+  String get safetyHelpTitle => 'If you are in danger';
+
+  @override
+  String safetyHelpEmergency(String number) {
+    return 'Call $number now. It is free and works on every phone.';
+  }
+
+  @override
+  String safetyHelpWomen(String number) {
+    return 'Women\'s helpline $number.';
+  }
+
+  @override
+  String safetyHelpChild(String number) {
+    return 'Child helpline $number.';
+  }
+
+  @override
+  String safetyHelpCyber(String number) {
+    return 'Cyber fraud, money lost online: $number.';
+  }
+
+  @override
+  String safetyHelpCall(String number) {
+    return 'Call $number';
+  }
+
+  @override
+  String safetyHelpCallSpoken(String number) {
+    return 'Call $number, button, opens the phone app';
+  }
+
+  @override
+  String get safetyHelpNote => 'We are not an emergency service. We cannot send help to you.';
+
+  @override
+  String get safetyHelpUnchecked => 'Test build only. These numbers have not been checked yet.';
+
+  @override
+  String safetyHelpNoDial(String number) {
+    return 'Could not open the phone app. The number is $number.';
+  }
+
+  @override
+  String get safetyTipsTitle => 'Stay safe';
+
+  @override
+  String get safetyTipPublic => 'Meet in a public place the first time.';
+
+  @override
+  String get safetyTipFee => 'Never pay money to get a job.';
+
+  @override
+  String get safetyTipOtp => 'Do not share your OTP code with anyone.';
+
+  @override
+  String get safetyTipTell => 'Tell someone where you are going.';
+
+  @override
+  String get reportNeedHelp => 'Need help right now?';
+
+  @override
+  String get delRow => 'Delete account';
+
+  @override
+  String get delTitle => 'Delete your account';
+
+  @override
+  String get delIntro =>
+      'Your account will close right away. Your details are deleted after 7 days. You can change your mind during those 7 days.';
+
+  @override
+  String get delGoneHeading => 'What is deleted';
+
+  @override
+  String get delGoneBody =>
+      'Your name, area, skills, business details and phone number. Your applications and jobs that are not finished.';
+
+  @override
+  String get delStaysHeading => 'What stays';
+
+  @override
+  String get delStaysRatings => 'Ratings you gave and got stay, with your name removed.';
+
+  @override
+  String get delStaysHash =>
+      'A short record that your number was used, so the number cannot start again with a clean history.';
+
+  @override
+  String get delStaysOwed => 'Money owed for a late cancel stays on record until it is settled.';
+
+  @override
+  String get delPrivacyLink => 'Read the Privacy notice';
+
+  @override
+  String get delContinue => 'Continue';
+
+  @override
+  String get delKeep => 'Keep my account';
+
+  @override
+  String delActiveTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You have $count active jobs.',
+      one: 'You have 1 active job.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get delActiveWorkerEarly => 'Cancelled. Counts as an early cancel.';
+
+  @override
+  String get delActiveWorkerLate => 'Cancelled. Counts as a late cancel.';
+
+  @override
+  String get delActiveWorkerWithdrawn => 'Withdrawn.';
+
+  @override
+  String get delActiveEmployerFree => 'No cost.';
+
+  @override
+  String get delActiveEmployerLogged => 'Logged on your record.';
+
+  @override
+  String delActiveEmployerOwes25(int cap) {
+    return 'You owe each worker 25 percent of the day\'s pay, up to Rs $cap.';
+  }
+
+  @override
+  String delActiveEmployerOwes50(int cap) {
+    return 'You owe each worker 50 percent of the day\'s pay, up to Rs $cap.';
+  }
+
+  @override
+  String delActiveEmployerTotal(int amount) {
+    return 'You would owe about Rs $amount.';
+  }
+
+  @override
+  String get delActiveLateNote => 'The employer may not find someone in time.';
+
+  @override
+  String get delFinishFirst => 'Finish or cancel my jobs first';
+
+  @override
+  String get delOwedBlock => 'You owe money to workers. Settle it first, then you can delete your account.';
+
+  @override
+  String get delOwedSee => 'See what I owe';
+
+  @override
+  String get delOtpTitle => 'Confirm it is you';
+
+  @override
+  String delOtpBody(String last) {
+    return 'We sent a code to the number ending $last. Enter it to continue.';
+  }
+
+  @override
+  String get delOtpResend => 'Send a new code';
+
+  @override
+  String delOtpResendIn(int seconds) {
+    return 'Send a new code in $seconds s';
+  }
+
+  @override
+  String delStep(int n) {
+    return 'Step $n of 3';
+  }
+
+  @override
+  String delStepSpoken(int n, String name) {
+    return 'Step $n of 3, $name';
+  }
+
+  @override
+  String get delErrCode => 'That code is not right. Try again.';
+
+  @override
+  String get delErrExpired => 'That code has expired. Send a new one.';
+
+  @override
+  String get delErrLocked => 'Too many tries. Wait 10 minutes and try again.';
+
+  @override
+  String get delErrChanged => 'Your jobs changed. Check them and try again.';
+
+  @override
+  String get delConfirmTitle => 'Delete my account?';
+
+  @override
+  String delConfirmBody(String date) {
+    return 'This closes your account now and deletes your details on $date.';
+  }
+
+  @override
+  String get delConfirmButton => 'Delete my account';
+
+  @override
+  String get delClosedTitle => 'Your account is closed.';
+
+  @override
+  String delClosedBody(String date) {
+    return 'Your details will be deleted on $date. To change your mind, log in with your number before then.';
+  }
+
+  @override
+  String get delGraceTitle => 'Your account is closing.';
+
+  @override
+  String delGraceBody(String date) {
+    return 'It will be deleted on $date.';
+  }
+
+  @override
+  String get delGraceKeep => 'Keep my account';
+
+  @override
+  String get delGraceLogout => 'Log out';
+
+  @override
+  String get delGraceNote => 'Jobs and applications we cancelled stay cancelled.';
+
+  @override
+  String get delGraceKept => 'Welcome back. Your account is open again.';
+
+  @override
+  String contactPartyUnavailable(String name) {
+    return '$name cannot be reached right now. Try again later.';
+  }
+
+  @override
+  String get notifPartyOffTitle => 'Employer cannot be reached';
+
+  @override
+  String notifPartyOffBody(String job) {
+    return 'You cannot call or message about $job for now. We will tell you when that changes.';
+  }
+
+  @override
+  String get notifPartyOnTitle => 'Employer can be reached again';
+
+  @override
+  String notifPartyOnBody(String job) {
+    return 'You can call or message about $job again.';
+  }
 }

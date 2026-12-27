@@ -153,9 +153,14 @@ class Me {
     this.termsToAccept,
     this.termsVersion = '',
     this.privacyVersion = '',
+    this.accountStatus = 'active',
   });
 
   final String userId;
+
+  /// `account_status` of get_me. `pending_deletion` is the 7 day grace period (the only state with a screen of its own).
+  final String accountStatus;
+  bool get isClosing => accountStatus == 'pending_deletion';
   final NextStep nextStep;
   final bool canUseApp;
   final String displayName;
@@ -187,6 +192,7 @@ class Me {
     termsToAccept: termsToAccept,
     termsVersion: termsVersion,
     privacyVersion: privacyVersion,
+    accountStatus: accountStatus,
   );
 
   factory Me.fromJson(Map<String, dynamic> j) {
@@ -196,6 +202,7 @@ class Me {
     final t = (j['terms_to_accept'] as Map?)?.cast<String, dynamic>();
     return Me(
       userId: j['user_id'] as String? ?? '',
+      accountStatus: j['account_status'] as String? ?? 'active',
       nextStep: NextStep.parse(j['next_step'] as String?),
       canUseApp: j['can_use_app'] as bool? ?? false,
       displayName: j['display_name'] as String? ?? '',
@@ -327,7 +334,15 @@ class PublicConfig {
     this.approval = const ApprovalConfig(),
     this.reportsOn = false,
     this.blocksOn = false,
+    this.safetyHelp = const SafetyHelp(),
+    this.cancelCapInr = 300,
   });
+
+  /// `limits.cancel_tiers.cap_inr`: the most one worker is owed for a late cancel (the same number the cancel flow uses).
+  final int cancelCapInr;
+
+  /// `safety_help`: the four help line numbers and whether the founder has checked them.
+  final SafetyHelp safetyHelp;
 
   /// `features.reports` and `features.blocks` (slice 7): the Report and Block menus show only when the server says so.
   final bool reportsOn;
@@ -360,7 +375,41 @@ class PublicConfig {
       approval: ApprovalConfig.fromJson(j['approval']),
       reportsOn: (j['features'] as Map?)?['reports'] == true,
       blocksOn: (j['features'] as Map?)?['blocks'] == true,
+      safetyHelp: SafetyHelp.fromJson(j['safety_help']),
+      cancelCapInr: (((limits['cancel_tiers'] as Map?)?['cap_inr']) as num?)?.toInt() ?? 300,
     );
+  }
+}
+
+/// One help line of `get_public_config().safety_help`. [code] is `emergency`, `women`, `child` or `cyber`.
+@immutable
+class HelpLine {
+  const HelpLine({required this.code, required this.number});
+  final String code;
+  final String number;
+}
+
+/// The help line numbers. They come from config so they can change without a release. [verified] is false until the
+/// founder has checked every number (D33 #7); a release build shows nothing while it is false.
+@immutable
+class SafetyHelp {
+  const SafetyHelp({this.verified = false, this.lines = const []});
+  final bool verified;
+  final List<HelpLine> lines;
+
+  factory SafetyHelp.fromJson(Object? raw) {
+    if (raw is! Map) return const SafetyHelp();
+    final lines = <HelpLine>[];
+    for (final r in (raw['lines'] as List? ?? const [])) {
+      if (r is! Map) continue;
+      final code = r['code'];
+      final number = r['number'];
+      // Digits only: the number is typed into the dialler, so nothing else may get through.
+      if (code is String && number is String && RegExp(r'^[0-9]{3,5}$').hasMatch(number)) {
+        lines.add(HelpLine(code: code, number: number));
+      }
+    }
+    return SafetyHelp(verified: raw['verified'] == true, lines: lines);
   }
 }
 

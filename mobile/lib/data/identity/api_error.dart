@@ -65,6 +65,10 @@ enum ApiErrorCode {
   tooManyDisputes,
   blockLimit,
 
+  // Deleting the account and a suspended other side (slice 7 round 2)
+  reauthRequired,
+  partyUnavailable,
+
   // The worker feed and job detail (slice 3)
   jobNotFound,
   seekerProfileRequired,
@@ -164,6 +168,8 @@ enum ApiErrorCode {
     'INVALID_TAG' => invalidTag,
     'TOO_MANY_DISPUTES' => tooManyDisputes,
     'BLOCK_LIMIT' => blockLimit,
+    'REAUTH_REQUIRED' => reauthRequired,
+    'PARTY_UNAVAILABLE' => partyUnavailable,
     'JOB_NOT_FOUND' => jobNotFound,
     'SEEKER_PROFILE_REQUIRED' => seekerProfileRequired,
     'AREA_REQUIRED' => areaRequired,

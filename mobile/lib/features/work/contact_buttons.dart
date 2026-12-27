@@ -99,6 +99,8 @@ class _ContactButtonsState extends ConsumerState<ContactButtons> {
         _message = switch (e.code) {
           ApiErrorCode.network => l.contactOffline,
           ApiErrorCode.rateLimited => l.errRateLimited,
+          // The other side is paused for now (not a ban): no refresh, nothing is wrong with this booking.
+          ApiErrorCode.partyUnavailable => l.contactPartyUnavailable(widget.name),
           _ => denied ? l.contactDenied : l.contactLoadError,
         };
       });

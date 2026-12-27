@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:go_router/go_router.dart';
+
+import '../../app/router.dart';
 import '../../app/safety_providers.dart';
 import '../../core/icons.dart';
 import '../../core/tokens.dart';
@@ -136,6 +139,16 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(l.reportDoneBody, style: FmwType.body),
+              if (ref.watch(safetyHelpVisibleProvider))
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FmwButton(
+                    label: l.reportNeedHelp,
+                    kind: FmwButtonKind.text,
+                    expand: false,
+                    onPressed: () => context.push(Routes.safety),
+                  ),
+                ),
               if (offer != null) ...[
                 const SizedBox(height: FmwSpacing.s3),
                 Text(offer.isEmployer ? l.reportBlockOfferEmployer : l.reportBlockOfferPerson, style: FmwType.bodyStrong),

@@ -1345,12 +1345,6 @@ abstract class AppLocalizations {
   /// **'Privacy notice'**
   String get legalPrivacyTitle;
 
-  /// No description provided for @legalPlaceholderNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Placeholder text for testing. The final text is written with a lawyer before real users join.'**
-  String get legalPlaceholderNote;
-
   /// No description provided for @legalTermsText.
   ///
   /// In en, this message translates to:
@@ -9144,6 +9138,420 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Blocked people'**
   String get meBlocked;
+
+  /// No description provided for @legalDraftStrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft text. Not final.'**
+  String get legalDraftStrip;
+
+  /// No description provided for @legalTextStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'draft'**
+  String get legalTextStatus;
+
+  /// No description provided for @safetyHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'If you are in danger'**
+  String get safetyHelpTitle;
+
+  /// No description provided for @safetyHelpEmergency.
+  ///
+  /// In en, this message translates to:
+  /// **'Call {number} now. It is free and works on every phone.'**
+  String safetyHelpEmergency(String number);
+
+  /// No description provided for @safetyHelpWomen.
+  ///
+  /// In en, this message translates to:
+  /// **'Women\'s helpline {number}.'**
+  String safetyHelpWomen(String number);
+
+  /// No description provided for @safetyHelpChild.
+  ///
+  /// In en, this message translates to:
+  /// **'Child helpline {number}.'**
+  String safetyHelpChild(String number);
+
+  /// No description provided for @safetyHelpCyber.
+  ///
+  /// In en, this message translates to:
+  /// **'Cyber fraud, money lost online: {number}.'**
+  String safetyHelpCyber(String number);
+
+  /// No description provided for @safetyHelpCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call {number}'**
+  String safetyHelpCall(String number);
+
+  /// No description provided for @safetyHelpCallSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Call {number}, button, opens the phone app'**
+  String safetyHelpCallSpoken(String number);
+
+  /// No description provided for @safetyHelpNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We are not an emergency service. We cannot send help to you.'**
+  String get safetyHelpNote;
+
+  /// No description provided for @safetyHelpUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Test build only. These numbers have not been checked yet.'**
+  String get safetyHelpUnchecked;
+
+  /// No description provided for @safetyHelpNoDial.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the phone app. The number is {number}.'**
+  String safetyHelpNoDial(String number);
+
+  /// No description provided for @safetyTipsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay safe'**
+  String get safetyTipsTitle;
+
+  /// No description provided for @safetyTipPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Meet in a public place the first time.'**
+  String get safetyTipPublic;
+
+  /// No description provided for @safetyTipFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Never pay money to get a job.'**
+  String get safetyTipFee;
+
+  /// No description provided for @safetyTipOtp.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not share your OTP code with anyone.'**
+  String get safetyTipOtp;
+
+  /// No description provided for @safetyTipTell.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell someone where you are going.'**
+  String get safetyTipTell;
+
+  /// No description provided for @reportNeedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Need help right now?'**
+  String get reportNeedHelp;
+
+  /// No description provided for @delRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get delRow;
+
+  /// No description provided for @delTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account'**
+  String get delTitle;
+
+  /// No description provided for @delIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account will close right away. Your details are deleted after 7 days. You can change your mind during those 7 days.'**
+  String get delIntro;
+
+  /// No description provided for @delGoneHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'What is deleted'**
+  String get delGoneHeading;
+
+  /// No description provided for @delGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name, area, skills, business details and phone number. Your applications and jobs that are not finished.'**
+  String get delGoneBody;
+
+  /// No description provided for @delStaysHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'What stays'**
+  String get delStaysHeading;
+
+  /// No description provided for @delStaysRatings.
+  ///
+  /// In en, this message translates to:
+  /// **'Ratings you gave and got stay, with your name removed.'**
+  String get delStaysRatings;
+
+  /// No description provided for @delStaysHash.
+  ///
+  /// In en, this message translates to:
+  /// **'A short record that your number was used, so the number cannot start again with a clean history.'**
+  String get delStaysHash;
+
+  /// No description provided for @delStaysOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Money owed for a late cancel stays on record until it is settled.'**
+  String get delStaysOwed;
+
+  /// No description provided for @delPrivacyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the Privacy notice'**
+  String get delPrivacyLink;
+
+  /// No description provided for @delContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get delContinue;
+
+  /// No description provided for @delKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my account'**
+  String get delKeep;
+
+  /// No description provided for @delActiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You have 1 active job.} other{You have {count} active jobs.}}'**
+  String delActiveTitle(int count);
+
+  /// No description provided for @delActiveWorkerEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled. Counts as an early cancel.'**
+  String get delActiveWorkerEarly;
+
+  /// No description provided for @delActiveWorkerLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled. Counts as a late cancel.'**
+  String get delActiveWorkerLate;
+
+  /// No description provided for @delActiveWorkerWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn.'**
+  String get delActiveWorkerWithdrawn;
+
+  /// No description provided for @delActiveEmployerFree.
+  ///
+  /// In en, this message translates to:
+  /// **'No cost.'**
+  String get delActiveEmployerFree;
+
+  /// No description provided for @delActiveEmployerLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged on your record.'**
+  String get delActiveEmployerLogged;
+
+  /// No description provided for @delActiveEmployerOwes25.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe each worker 25 percent of the day\'s pay, up to Rs {cap}.'**
+  String delActiveEmployerOwes25(int cap);
+
+  /// No description provided for @delActiveEmployerOwes50.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe each worker 50 percent of the day\'s pay, up to Rs {cap}.'**
+  String delActiveEmployerOwes50(int cap);
+
+  /// No description provided for @delActiveEmployerTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'You would owe about Rs {amount}.'**
+  String delActiveEmployerTotal(int amount);
+
+  /// No description provided for @delActiveLateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The employer may not find someone in time.'**
+  String get delActiveLateNote;
+
+  /// No description provided for @delFinishFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish or cancel my jobs first'**
+  String get delFinishFirst;
+
+  /// No description provided for @delOwedBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'You owe money to workers. Settle it first, then you can delete your account.'**
+  String get delOwedBlock;
+
+  /// No description provided for @delOwedSee.
+  ///
+  /// In en, this message translates to:
+  /// **'See what I owe'**
+  String get delOwedSee;
+
+  /// No description provided for @delOtpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it is you'**
+  String get delOtpTitle;
+
+  /// No description provided for @delOtpBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a code to the number ending {last}. Enter it to continue.'**
+  String delOtpBody(String last);
+
+  /// No description provided for @delOtpResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a new code'**
+  String get delOtpResend;
+
+  /// No description provided for @delOtpResendIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a new code in {seconds} s'**
+  String delOtpResendIn(int seconds);
+
+  /// No description provided for @delStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {n} of 3'**
+  String delStep(int n);
+
+  /// No description provided for @delStepSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {n} of 3, {name}'**
+  String delStepSpoken(int n, String name);
+
+  /// No description provided for @delErrCode.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is not right. Try again.'**
+  String get delErrCode;
+
+  /// No description provided for @delErrExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'That code has expired. Send a new one.'**
+  String get delErrExpired;
+
+  /// No description provided for @delErrLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Wait 10 minutes and try again.'**
+  String get delErrLocked;
+
+  /// No description provided for @delErrChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your jobs changed. Check them and try again.'**
+  String get delErrChanged;
+
+  /// No description provided for @delConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete my account?'**
+  String get delConfirmTitle;
+
+  /// No description provided for @delConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This closes your account now and deletes your details on {date}.'**
+  String delConfirmBody(String date);
+
+  /// No description provided for @delConfirmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete my account'**
+  String get delConfirmButton;
+
+  /// No description provided for @delClosedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is closed.'**
+  String get delClosedTitle;
+
+  /// No description provided for @delClosedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your details will be deleted on {date}. To change your mind, log in with your number before then.'**
+  String delClosedBody(String date);
+
+  /// No description provided for @delGraceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is closing.'**
+  String get delGraceTitle;
+
+  /// No description provided for @delGraceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It will be deleted on {date}.'**
+  String delGraceBody(String date);
+
+  /// No description provided for @delGraceKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my account'**
+  String get delGraceKeep;
+
+  /// No description provided for @delGraceLogout.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get delGraceLogout;
+
+  /// No description provided for @delGraceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Jobs and applications we cancelled stay cancelled.'**
+  String get delGraceNote;
+
+  /// No description provided for @delGraceKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back. Your account is open again.'**
+  String get delGraceKept;
+
+  /// No description provided for @contactPartyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} cannot be reached right now. Try again later.'**
+  String contactPartyUnavailable(String name);
+
+  /// No description provided for @notifPartyOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Employer cannot be reached'**
+  String get notifPartyOffTitle;
+
+  /// No description provided for @notifPartyOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot call or message about {job} for now. We will tell you when that changes.'**
+  String notifPartyOffBody(String job);
+
+  /// No description provided for @notifPartyOnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Employer can be reached again'**
+  String get notifPartyOnTitle;
+
+  /// No description provided for @notifPartyOnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can call or message about {job} again.'**
+  String notifPartyOnBody(String job);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
