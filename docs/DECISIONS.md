@@ -141,3 +141,16 @@ Seekers must be able to judge distance, so they see an approximate area, not the
 ## Still open (defaults apply unless changed)
 - Reliability score consequences and un-accepting a confirmed worker: proposal pending founder approval (see conversation 2026-11-21).
 See the founder-decision list in BACKLOG.md. Defaults: fixed pay only, no employer invites, Indian DLT-compliant SMS provider, phone-only employer verification, 10 km default radius.
+
+## D34: Fixes from the final security review, approved at the defaults (2026-12-27)
+Source: docs/handoff/security_review_slice7_final.md. High and medium findings are fixed before pilot; low ones can wait (except a web account-deletion page before Play launch).
+1. A block never changes an application on a job that has started (start_at <= now); the block is still stored.
+2. A worker who blocks before the start gets the same early/late reliability event as cancelling. Amends D33 item 9 ("worker blocks: no penalty"). The app must show this before confirming.
+3. A job confirmed bad (report "actioned") never returns to the feed; admin can remove the job, pause hiring and open user actions from a job report.
+4. An account is not purged while it owes compensation; the worker keeps the phone number while the employer is pending deletion and money is owed.
+5. Employer deletion after finished, unmarked work keeps the workers' contact through the normal 48 hour window.
+6. Admin restore clears the old deletion request.
+7. Accounts with open reports are not purged.
+8. Admin site gets "Mark as under 18" and a deletions list.
+9. Release checks (legal draft, manifest) run automatically; release signing uses a key kept outside git (founder creates and backs it up).
+10. Founder, at hosting time: SMS limits and spend alert, strong admin password, authenticator enrolled at account creation, no fixed test codes on production.
