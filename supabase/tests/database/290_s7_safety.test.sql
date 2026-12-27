@@ -233,7 +233,7 @@ select is(pg_temp.rep('w1', 'job', 'H1', 'scam') || pg_temp.rep('w2', 'job', 'H1
 select is(pg_temp.jobof('H1'), 'false,false,clear', 'two do not hold it');
 select is(pg_temp.rep('w3', 'job', 'H1', 'scam'), 'ok', 'the third');
 select is(pg_temp.jobof('H1'), 'true,false,clear', 'held by reports; the normal moderation status is untouched (clear)');
-select is(pg_temp.nk('rhold:' || pg_temp.g('H1') || ':' || extract(epoch from now())::bigint, 'type::text'), 'job_held', 'the employer gets the neutral "being checked" alert');
+select is(pg_temp.nk('rhold:' || pg_temp.g('H1') || ':' || extract(epoch from now())::bigint, 'type::text'), null, 'no alert at the moment of the third report: it follows 10 to 60 minutes later (S7-07a, suite 350)');
 select is((select count(*)::int from public.nearby_jobs(p_radius_m => 50000) f where f.job_id = pg_temp.g('H1')), 0, 'sanity: no caller yet');
 create function pg_temp.feed_has(p_who text, p_jk text) returns boolean language plpgsql as $$
 declare r boolean;

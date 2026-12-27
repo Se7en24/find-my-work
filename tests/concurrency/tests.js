@@ -214,7 +214,12 @@ async function t9(ctx, rnd) {
   const notes = (await ctx.adm.query("select count(*)::int n from public.notifications where user_id = $1 and type = 'job_held' and payload ->> 'job_id' = $2", [emp, job])).rows[0].n;
   if (n !== 4) v.push('T9: ' + n + ' reports stored, expected 4');
   if (!j.held) v.push('T9: the job was not held');
-  if (holds !== 1 || notes !== 1) v.push('T9: ' + holds + ' hold audit lines and ' + notes + ' alerts, expected one of each');
+  if (holds !== 1 || notes !== 0) v.push('T9: ' + holds + ' hold audit lines and ' + notes + ' alerts at once, expected one hold and no alert yet (S7-07a: it follows 10 to 60 minutes later)');
+  // the delayed notice: two ticks racing after the delay still send exactly one
+  await ctx.adm.query("update public.jobs set report_held_at = report_held_at - interval '2 hours' where id = $1", [job]);
+  await Promise.all([ctx.pool.at(0), ctx.pool.at(1)].map((c) => c.query('select app_private.cron_report_hold_notices()').catch((e) => v.push('T9 notice tick: ' + e.message))));
+  const later = (await ctx.adm.query("select count(*)::int n from public.notifications where user_id = $1 and type = 'job_held' and payload ->> 'job_id' = $2", [emp, job])).rows[0].n;
+  if (later !== 1) v.push('T9: ' + later + ' delayed alerts, expected exactly one');
   // block against accept on the same pair
   const job2 = await L.createJob(ctx.adm, { employer: emp, needed: 2, backup: 1 });
   const apps2 = await L.seedPending(ctx.adm, job2, seekers.slice(0, 3));
