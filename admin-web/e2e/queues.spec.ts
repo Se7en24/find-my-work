@@ -348,7 +348,7 @@ test('audit log: rows appear with codes only, reveals are marked, filters work (
   }
 });
 
-test('dashboard shows the server counts for today; metrics say honestly what is not available yet', async () => {
+test('dashboard shows the server counts for today; metrics show server totals without made-up rates', async () => {
   await page.getByRole('link', { name: 'Dashboard' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Today' })).toContainText('Jobs posted');
@@ -356,7 +356,9 @@ test('dashboard shows the server counts for today; metrics say honestly what is 
   await expect(page.getByRole('region', { name: 'Waiting for you' })).toContainText('Employers to approve');
   await page.getByRole('link', { name: 'Metrics' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Metrics' })).toBeVisible();
-  await expect(page.locator('main')).toContainText('Not available yet');
+  await expect(page.locator('li[data-metric]')).toHaveCount(12);
+  await expect(page.locator('li[data-metric="M9"] .big')).toHaveText('No data');
+  await expect(page.locator('li[data-metric="M1"]')).toContainText('Needs 30.');
   expect(await page.locator('main').innerText()).not.toMatch(/\b0%/);
 });
 

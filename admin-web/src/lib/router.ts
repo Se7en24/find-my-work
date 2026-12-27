@@ -15,6 +15,7 @@ const TABLE: Array<{ re: RegExp; page: Page }> = [
   { re: /^\/disputes\/?$/, page: 'disputes' },
   { re: /^\/reports\/?$/, page: 'reports' },
   { re: /^\/deletions\/?$/, page: 'deletions' },
+  { re: /^\/watch\/?$/, page: 'watch' },
   { re: /^\/user-actions(?:\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}))?\/?$/i, page: 'useractions' },
 ];
 
@@ -39,6 +40,7 @@ export function hashFor(page: Page, id: string | null = null): string {
     case 'disputes': return '#/disputes';
     case 'reports': return '#/reports';
     case 'deletions': return '#/deletions';
+    case 'watch': return '#/watch';
     case 'useractions': return id ? `#/user-actions/${id}` : '#/user-actions';
     default: return '#/';
   }

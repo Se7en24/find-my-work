@@ -97,7 +97,16 @@ export interface CompensationIssueItem {
 export interface CompensationIssuePage { items: CompensationIssueItem[]; nextCursor: string | null; reviewsWaiting: number }
 export type ReviewOutcome = 'upheld' | 'waived';
 export interface ResolveReviewResult { ok: boolean; changed?: boolean; records?: number }
-export interface MetricRow { id: string; value: number | null; numerator: number | null; denominator: number | null; sampleSize: number }
+export interface MetricRow {
+  id: string; name: string; unit: 'ratio' | 'hours' | 'count' | 'per_job'; value: number | null; numerator: number | null; denominator: number | null;
+  sample_size: number; min_sample: number; decision_grade: boolean; available: boolean; attendance_dependent: boolean; informational: boolean;
+  gated_by: string | null; detail: { zero_application_share?: number | null; jobs_without_applicant?: number; weeks?: { week_start: string; seeker: number; employer: number; total: number }[] };
+}
+export type MetricPeriod = 'all' | '28d' | '7d';
+export interface UnpaidItem { id: string; employer_ref: string; employer_name: string | null; job_title: string | null; worker_name: string | null; amount_inr: number; status: 'owed' | 'employer_marked_paid'; created_at: string; days_waiting: number }
+export interface UnpaidList { items: UnpaidItem[]; total_records: number; total_inr: number; employers: number }
+export interface RevealWarning { employer_id: string; employer_ref: string; employer_name: string | null; opened: number; judged: number; attended: number; unmarked: number }
+export interface RevealWarnings { items: RevealWarning[]; window_days: number; min_numbers: number }
 
 // ---------- generic RPC ----------
 async function call<T>(name: string, args?: Record<string, unknown>): Promise<T> {
@@ -340,6 +349,16 @@ export async function flagMinor(userId: string, note: string | null): Promise<{ 
   return call('admin_flag_minor', { p_user_id: userId, p_note: note });
 }
 
+// ---------- slice 8: totals and founder lists, admin role only, read only, no phone numbers ----------
+export async function getMetrics(period: MetricPeriod): Promise<{ items: MetricRow[]; as_of: string }> {
+  return call<{ items: MetricRow[]; as_of: string }>('admin_metrics', { p_period: period });
+}
+export async function listUnpaid(limit = 200): Promise<UnpaidList> {
+  return call<UnpaidList>('admin_list_unpaid', { p_limit: limit });
+}
+export async function listRevealWarnings(): Promise<RevealWarnings> {
+  return call<RevealWarnings>('admin_list_reveal_warnings');
+}
+
 // ---------- not wired on this site yet (HANDOFF.md); never invented ----------
-export async function getMetrics(): Promise<MetricRow[] | NotAvailable> { return { available: false }; }
 export async function reorderCategories(_slugs: string[]): Promise<NotAvailable> { return { available: false }; }
