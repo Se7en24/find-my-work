@@ -18,7 +18,7 @@ import { amountText } from '../src/screens/compensation.ts';
 import { disputeOutcomeLabel, disputeReasonLabel } from '../src/lib/copy.ts';
 import { reportNoteLabel, reportOutcomeLabel, reportReasonLabel } from '../src/lib/copy.ts';
 import { targetText as reportTarget } from '../src/screens/reports.ts';
-import { validDays } from '../src/screens/userActions.ts';
+import { validDays, validPhone } from '../src/screens/userActions.ts';
 import { dueState } from '../src/screens/employers.ts';
 import { revealPurpose } from '../src/screens/employerReview.ts';
 import { REJECT_REASONS, PAUSE_REASONS, FOLLOW_UP_REASONS, employerSees, reasonLabel, stateLabel, typeLabel } from '../src/lib/copy.ts';
@@ -417,6 +417,8 @@ describe('reports and user actions (slice 7)', () => {
   });
   it('checks the days of a suspension like the server', () => {
     expect(['1', '30', ' 7 '].map(validDays)).toEqual([1, 30, 7]);
+    expect(['9876543210', '+91 98765 43210', '919876543210', '(+91) 98765-43210'].map(validPhone)).toEqual(Array(4).fill('919876543210'));
+    expect(['12345', '5876543210', '+1 2025550123', '98765432100'].map(validPhone)).toEqual([null, null, null, null]);
     expect(['0', '31', '', 'x', '1.5', '-3', '100'].map(validDays)).toEqual([null, null, null, null, null, null, null]);
   });
   it('words the audit details of the new actions', () => {

@@ -453,3 +453,13 @@ All three are admin role only and read only.
 - **Watch lists, compensation not settled:** money still owed, or marked paid and not yet confirmed, oldest first.
 - **Watch lists, phone number warnings:** an employer opened 15 or more workers' numbers for jobs that ended in the last 30 days and fewer than a third of those workers attended. Attendance is the employer's own mark, so no warning does not prove good behaviour. It changes nothing by itself. Check "Attendance never marked" first: an employer who simply forgets to mark attendance also shows here. Then decide on account actions.
 - **Restoring a backup:** follow "Deleted accounts must stay deleted" in docs/BACKUP_RESTORE.md.
+
+## 18. Someone asks by email to delete their account (security review L-6)
+
+The public page website/delete-account/ tells people who cannot use the app to write in with the number of the account.
+
+1. Do not act on the email alone. Call or message that number yourself and check that its owner asked. Never ask them for a code or a password.
+2. Start within 7 days of confirming. On the admin site: User actions, Delete on request. Type the number, tick the box, confirm with your code.
+3. Reply to the email with the erasure date the page shows. Then delete the email; it holds the number.
+4. "Must be settled first" means the employer still owes a worker money: tell them, and try again once it is settled.
+5. A request for an account that is banned or has an open report is still taken; the erasure waits as the Deletions page explains.

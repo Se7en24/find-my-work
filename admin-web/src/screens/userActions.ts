@@ -1,7 +1,7 @@
 // User actions (slice 7, D33 #4): ban, restore, suspend 1 to 30 days, lift a suspension. Admin role only, fresh code, audited. The server
 // refuses an admin account and yourself. There is no user lookup on the server, so the page is opened from a report about a person or by
 // pasting the ID; each dialog states what the action does before it is confirmed.
-import { flagMinor, userAction, type UserAction } from '../api';
+import { flagMinor, requestDeletion, userAction, type UserAction } from '../api';
 import { T, USER_ACTION_REASONS } from '../lib/copy';
 import { clear, el, icon } from '../lib/dom';
 import { actionMessage } from '../lib/errors';
@@ -13,6 +13,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function validDays(v: string): number | null {
   return /^[0-9]{1,2}$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 30 ? Number(v) : null;
+}
+
+/** Digits of an Indian mobile number (10 digits, or 91 / +91 in front), or null. The server checks again. */
+export function validPhone(v: string): string | null {
+  const d = v.replace(/[\s()+-]/g, '');
+  const n = /^[6-9][0-9]{9}$/.test(d) ? `91${d}` : d;
+  return /^91[6-9][0-9]{9}$/.test(n) ? n : null;
 }
 
 export function mountUserActions(ctx: Ctx, routeId: string | null, meId: string): () => void {
@@ -34,6 +41,55 @@ export function mountUserActions(ctx: Ctx, routeId: string | null, meId: string)
     button(T.uaMinor, () => openMinor(), { kind: 'danger', id: 'ua-minor' }));
   body.append(el('p', { class: 'hint', text: T.uaIntro }), el('div', { class: 'panel' }, idField.root, buttons), problem, result,
     el('p', {}, button(T.uaBackToReports, () => ctx.navigate('reports'), { kind: 'link' })));
+  body.append(deletionPanel());
+
+  /** A deletion asked for outside the app. The number is typed, sent once and cleared; it is never shown back. */
+  function deletionPanel(): HTMLElement {
+    const phone = textInput({ maxlength: 16, inputmode: 'tel', autocomplete: 'off' });
+    const pf = field(T.udPhone, phone, T.udPhoneHint);
+    const ok = el('input', { attrs: { type: 'checkbox', id: 'ud-confirmed' } }) as HTMLInputElement;
+    const okErr = el('p', { class: 'field-error', attrs: { role: 'alert' } });
+    const out = el('div', { class: 'strip strip-info', attrs: { hidden: true, role: 'status', id: 'ud-result' } });
+    const bad = el('div', { class: 'strip strip-danger', attrs: { hidden: true, role: 'alert', id: 'ud-problem' } });
+    phone.addEventListener('input', () => { pf.error.textContent = ''; });
+    ok.addEventListener('change', () => { okErr.textContent = ''; });
+    const start = (): void => {
+      show(out, ''); show(bad, '');
+      const digits = validPhone(phone.value);
+      if (!digits) { pf.error.textContent = T.udPhoneBad; return; }
+      if (!ok.checked) { okErr.textContent = T.udConfirmedNeeded; return; }
+      const msg = el('p', { class: 'field-error', attrs: { role: 'alert' } });
+      openDialog({
+        title: T.udDialogTitle,
+        build(b, h) {
+          b.append(el('p', { text: T.udDialogBody }), msg, el('div', { class: 'dialog-actions' },
+            button(T.cancel, () => h.close(), { kind: 'secondary' }), button(T.udConfirm, () => void submit(h), { kind: 'danger', id: 'ud-confirm' })));
+        },
+      });
+      async function submit(h: DialogHandle): Promise<void> {
+        msg.textContent = '';
+        h.setBusy(true);
+        const r = await ctx.guard(() => requestDeletion(digits as string), { consequential: true });
+        if (disposed) return;
+        if (!r.ok) {
+          h.setBusy(false);
+          const c = r.error.apiCode;
+          msg.textContent = c === 'NOT_FOUND' ? T.udNotFound : c === 'COMPENSATION_OWED' ? T.udOwed : c === 'INVALID_STATE' && r.error.detail === 'admin' ? T.uaNotAllowed : actionMessage(c, r.error.detail);
+          return;
+        }
+        h.close();
+        phone.value = ''; ok.checked = false;
+        const v = r.value;
+        const when = v.purge_at ? formatIst(v.purge_at) : '';
+        const text = v.changed ? T.udDone(v.ref, when) : T.udAlready(v.ref, when);
+        show(out, text);
+        ctx.announce(text);
+      }
+    };
+    return el('section', { class: 'panel', attrs: { 'aria-labelledby': 'ud-h' } }, el('h2', { id: 'ud-h', text: T.udTitle }), el('p', { class: 'hint', text: T.udIntro }), pf.root,
+      el('p', {}, el('label', { attrs: { for: 'ud-confirmed' } }, ok, ' ', T.udConfirmed)), okErr,
+      button(T.udStart, start, { kind: 'danger', id: 'ud-start' }), bad, out);
+  }
 
   function target(): string | null {
     const id = input.value.trim().toLowerCase();

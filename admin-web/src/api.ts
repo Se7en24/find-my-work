@@ -344,6 +344,11 @@ export async function listDeletions(limit = 100): Promise<DeletionPage> {
   const r = await call<{ items: DeletionItem[]; failed_count: number; held_count: number }>('admin_list_deletions', { p_limit: limit });
   return { items: r.items ?? [], failedCount: r.failed_count ?? 0, heldCount: r.held_count ?? 0 };
 }
+export interface DeletionRequestResult { ok: boolean; changed: boolean; ref: string; status: string; purge_at: string | null; cancelled_jobs?: number; ended_applications?: number }
+/** Admin role only, fresh code, audited without the number. For a request made outside the app, after the owner of the number was confirmed. */
+export async function requestDeletion(phone: string): Promise<DeletionRequestResult> {
+  return call<DeletionRequestResult>('admin_request_deletion', { p_phone: phone, p_confirmed: true });
+}
 /** Admin role only, fresh code. Starts the 7 day erasure; a ban with reason under_18 does not. */
 export async function flagMinor(userId: string, note: string | null): Promise<{ ok: boolean; changed: boolean; purge_at: string | null; cancelled_jobs: number; released_applications: number }> {
   return call('admin_flag_minor', { p_user_id: userId, p_note: note });

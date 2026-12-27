@@ -1,0 +1,64 @@
+-- Deletion asked for outside the app (L-6): admin_request_deletion.
+select no_plan();
+select pg_temp.as_su();
+create function pg_temp.ae(p_who text, p_expr text, p_age int default 0) returns text language plpgsql as $$
+declare r text := 'ok'; m text; h text;
+begin perform pg_temp.as_user(pg_temp.g(p_who), 'aal2', p_age);
+  begin execute 'select ' || p_expr; exception when others then get stacked diagnostics m = message_text, h = pg_exception_hint; r := sqlstate || '|' || m || '|' || coalesce(h, ''); end;
+  perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.aj(p_who text, p_expr text) returns jsonb language plpgsql as $$
+declare r jsonb; begin perform pg_temp.as_user(pg_temp.g(p_who), 'aal2'); execute 'select ' || p_expr into r; perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.q(p_sql text) returns text language plpgsql security definer as $$ declare r text; begin execute p_sql into r; return r; end $$;
+create function pg_temp.st(p text) returns text language sql security definer as $$ select account_status::text || '|' || (deletion_requested_at is not null)::text from public.profiles where id = pg_temp.g(p) $$;
+grant execute on all functions in schema pg_temp to public;
+
+select pg_temp.put('e', pg_temp.mk_employer(34001)::text);
+select pg_temp.put('w1', pg_temp.mk_seeker(34011)::text); select pg_temp.put('w2', pg_temp.mk_seeker(34012)::text); select pg_temp.put('w3', pg_temp.mk_seeker(34013)::text);
+select pg_temp.put('adm', pg_temp.mk_seeker(34090)::text); select pg_temp.put('mod', pg_temp.mk_seeker(34091)::text);
+insert into app_private.admin_roles(user_id, role) values (pg_temp.g('adm'), 'admin'), (pg_temp.g('mod'), 'moderator');
+-- numbers are 9199999 + 5 digits (mk_seeker)
+create function pg_temp.req(p_phone text, p_who text default 'adm') returns text language sql as $$ select pg_temp.ae(p_who, format('public.admin_request_deletion(%L, true)', p_phone)) $$;
+
+select is(pg_temp.ae('w1', $$public.admin_request_deletion('919999934012', true)$$), 'PT403|FORBIDDEN|', 'a user cannot');
+select is(pg_temp.req('919999934012', 'mod'), 'PT403|FORBIDDEN|', 'a moderator cannot');
+select is(pg_temp.ae('adm', $$public.admin_request_deletion('919999934012', true)$$, 900), 'PT403|REAUTH_REQUIRED|reauth', 'needs a fresh code');
+select is(pg_temp.ae('adm', $$public.admin_request_deletion('919999934012', false)$$), 'PT422|INVALID_PAYLOAD|confirmed', 'the founder must say the owner was confirmed');
+select is(pg_temp.req('12345'), 'PT422|INVALID_PAYLOAD|phone', 'a wrong number format is refused');
+select is(pg_temp.req('919999900000'), 'PT404|NOT_FOUND|', 'an unknown number is not found');
+select is(pg_temp.req('919999934090'), 'PT409|INVALID_STATE|admin', 'never an admin');
+
+-- a worker with a booking: the same as their own request
+select pg_temp.post('e', 'J', pg_temp.job_json(now() + interval '3 days', 4, 1)); select pg_temp.as_su();
+select pg_temp.apply('w1', 'J'); select pg_temp.as_su(); select pg_temp.decide('e', 'J', 'w1', 'accept'); select pg_temp.as_su();
+select pg_temp.put('r1', pg_temp.aj('adm', $$public.admin_request_deletion('+91 99999 34011', true)$$)::text);
+select is(pg_temp.gt('r1')::jsonb ->> 'status', 'pending_deletion', 'spaces and + are accepted; the account waits for erasure');
+select is(pg_temp.gt('r1')::jsonb ->> 'ended_applications', '1', 'its booking is ended');
+select ok(pg_temp.gt('r1')::text !~ '9999934011' and pg_temp.gt('r1')::text !~ 'Test 34011', 'the answer has no number and no name');
+select is(pg_temp.st('w1'), 'pending_deletion|true', 'status');
+select is(pg_temp.q(format($q$select (purged_at = 'infinity')::text from app_private.deletion_ledger where user_id = %L$q$, pg_temp.g('w1'))), 'true', 'on the deletion list');
+select is(pg_temp.q(format($q$select count(*)::text from app_private.audit_log where action = 'request_deletion_for_user' and target_id = %L and details::text !~ '99999'$q$, pg_temp.g('w1'))), '1', 'one audit line, no number in it');
+select is(pg_temp.aj('adm', $$public.admin_request_deletion('9999934011', true)$$) ->> 'changed', 'false', 'asking again changes nothing (10 digits work too)');
+select pg_temp.at(now() + interval '8 days');
+select is(app_private.run_account_purge() >= 1, true, 'the nightly purge erases it after 7 days');
+select is(pg_temp.st('w1'), 'deleted|true', 'erased');
+select pg_temp.at_clear();
+
+-- a banned person stays banned and is erased
+update public.profiles set account_status = 'banned' where id = pg_temp.g('w2');
+select is(pg_temp.aj('adm', $$public.admin_request_deletion('919999934012', true)$$) ->> 'status', 'banned', 'a banned account stays banned');
+select is(pg_temp.st('w2'), 'banned|true', 'with an erasure date');
+select pg_temp.at(now() + interval '8 days');
+select is((select app_private.run_account_purge() >= 0), true, 'purge runs');
+select is(pg_temp.st('w2'), 'deleted|true', 'and is erased');
+select pg_temp.at_clear();
+
+-- money owed holds it, as in the app
+select pg_temp.post('e', 'K', pg_temp.job_json(now() + interval '4 days', 4, 1)); select pg_temp.as_su();
+select pg_temp.apply('w3', 'K'); select pg_temp.as_su(); select pg_temp.decide('e', 'K', 'w3', 'accept'); select pg_temp.as_su();
+insert into public.compensation_records(job_id, application_id, employer_id, worker_id, tier, amount_inr, status)
+  select a.job_id, a.id, pg_temp.g('e'), a.seeker_id, 2, 200, 'owed' from public.applications a where a.job_id = pg_temp.g('K');
+select is(pg_temp.req('919999934001'), 'PT409|COMPENSATION_OWED|', 'an employer who owes money is told to settle first');
+select is(pg_temp.st('e'), 'active|false', 'and nothing changed');
+select is((select status from app_private.rpc_catalogue where name = 'admin_request_deletion'), 'written', 'catalogue');
+select * from finish();
+rollback;

@@ -36,6 +36,7 @@
       "employer": "exempt",
       "why": "S7 round 2: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 300)"
     },
+    "admin_request_deletion": { "employer": "exempt", "why": "L-6: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 340)" },
     "admin_list_unpaid": { "employer": "exempt", "why": "S8: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 330)" },
     "admin_list_reveal_warnings": { "employer": "exempt", "why": "S8: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 330)" },
     "admin_list_deletions": {

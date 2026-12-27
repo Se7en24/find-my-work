@@ -4,7 +4,8 @@
 
 ## STATE 2026-12-27, slice 8 (newest)
 - **Slice 8 built locally (D35, docs/SLICE8_PLAN.md), the last numbered slice:** metrics page, watch lists (unsettled compensation, number harvest warning), deletion replay after a restore, drill on the final schema (docs/BACKUP_RESTORE.md).
-- **Open:** scheduled off-site export of the deletion list at hosting time; slice 5b-2 (Firebase push); web account deletion page (L-6); low findings L-2 to L-8; founder to-dos below.
+- **Account deletion web page built (L-6):** website/delete-account/, admin "Delete on request", release check scripts/ci/check_site_ready.js (fails until a team email is set and the wording is final).
+- **Open:** scheduled off-site export of the deletion list at hosting time; slice 5b-2 (Firebase push); low findings L-2, L-3, L-4, L-5, L-7, L-8; founder to-dos below.
 - PR 1 (slices 2 to 7) is open and not merged; slice 8 is not pushed.
 
 ## STATE 2026-12-27 (older)

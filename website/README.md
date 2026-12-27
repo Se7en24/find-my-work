@@ -5,6 +5,11 @@ Below 900px it is "The Ticket" (the job post prints, flips, tears, gets stamped 
 The app is not launched: no download buttons, no claims about users, ratings, earnings or safety, and all
 jobs and people shown are examples.
 
+## Pages
+
+- `index.html`: the main page.
+- `delete-account/index.html`: how to delete an account (Google Play needs this link). No script. The request address and the draft note come from `src/config.ts` (`DELETION_EMAIL`, `DELETION_TEXT_FINAL`); `scripts/ci/check_site_ready.js` fails a release until both are set.
+
 ## Run
 
 ```
