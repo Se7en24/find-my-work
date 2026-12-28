@@ -29,3 +29,11 @@ key.properties
 
 # Gradle build output
 mobile/android/build/
+
+# launch video: downloaded tool and rendered output
+launch-video/vendor/
+launch-video/out/
+launch-video/.venv/
+launch-video/audio/*.mp3
+launch-video/audio/*.wav
+launch-video/work/
