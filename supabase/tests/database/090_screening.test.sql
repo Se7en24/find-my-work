@@ -4,15 +4,23 @@
 begin;
 set local client_min_messages = error;
 create extension if not exists pgtap with schema extensions;
+-- D30: the suites up to 210 describe the rules WITHOUT the approval gate (the supported rollback position); suite 220 switches it on. Rolled back with everything else.
+update app_private.app_config set value = value || '{"required": false}' where key = 'approval';
+update app_private.app_config set value = value || '{"first_job_review": true}' where key = 'jobs';
 
 create temp table ctx(k text primary key, v text);
 grant all on ctx to public;
 
 -- identity switching (call these as `select pg_temp.as_user(...)`)
-create function pg_temp.as_user(u uuid, p_aal text default 'aal1') returns void language plpgsql as $$
+-- p_totp_age: seconds since the second factor was verified (aal2 sessions carry the amr entry GoTrue writes); null = an aal2 claim with no amr at all
+create function pg_temp.as_user(u uuid, p_aal text default 'aal1', p_totp_age integer default 0) returns void language plpgsql as $$
+declare v_now bigint;
 begin
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated', 'aal', p_aal)::text, true);
+  v_now := extract(epoch from app_private.clock())::bigint;
+  perform set_config('request.jwt.claims', (json_build_object('sub', u, 'role', 'authenticated', 'aal', p_aal)::jsonb
+    || case when p_aal = 'aal2' and p_totp_age is not null then jsonb_build_object('amr', jsonb_build_array(
+         jsonb_build_object('method', 'password', 'timestamp', v_now - p_totp_age - 5), jsonb_build_object('method', 'totp', 'timestamp', v_now - p_totp_age))) else '{}'::jsonb end)::text, true);
   set local role authenticated;
 end $$;
 create function pg_temp.as_anon() returns void language plpgsql as $$
@@ -77,7 +85,8 @@ create function pg_temp.job_json(p_start timestamptz, p_hours numeric default 8,
 language sql immutable as $$
   select jsonb_strip_nulls(jsonb_build_object('title', p_title, 'description', 'Helper description for a test job.', 'category_slug', 'catering_waiter', 'pay_type', 'per_day',
     'pay_min_inr', p_pay, 'pay_max_inr', p_pay, 'start_at', p_start, 'end_at', p_start + make_interval(secs => (p_hours * 3600)::int), 'lat', p_lat, 'lng', p_lng,
-    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup)) $$;
+    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup,
+    'address_hint', case when p_kind = 'private_or_home' then 'Behind the temple gate' end))   -- S2: a private place needs a landmark (INVALID_ADDRESS) $$;
 
 -- action wrappers: impersonate the actor (keys are ctx keys), act, leave the role in place
 create function pg_temp.post(p_emp text, p_jk text, p_payload jsonb) returns jsonb language plpgsql as $$
@@ -119,7 +128,7 @@ grant execute on function pg_temp.sqlstate_of(text) to public;
 
 -- (i) T-SCR screening fixtures: the phone regex must not match dates or short digit groups; Indian mobile shapes (incl. Malayalam and full-width digits, zero-width characters) are held;
 -- money-up-front phrases are blocked; severity arithmetic; profile text is rejected rather than held (M-08, M-11).
-select plan(62);
+select plan(63);
 select pg_temp.as_su();
 
 -- clear fixtures (T-SCR from ARCHITECTURE section 9, plus date and money shapes)
@@ -176,11 +185,12 @@ select pg_temp.put('e', pg_temp.mk_employer(901, 'restaurant', 9.5950, 76.5300, 
 select pg_temp.put('s1', pg_temp.mk_seeker(902)::text);
 select is(pg_temp.post('e', 'jBlk', pg_temp.job_json(now() + interval '3 days', 8, 2, 0, 800, 'business_premises', 9.595, 76.53, 'Waiter job') || '{"description":"Pay a registration fee to start"}') ->> 'code', 'POLICY', 'post_job: a blocked text returns code POLICY');
 select is(pg_temp.sv(format($q$select count(*)::text from public.jobs where employer_id = %L$q$, pg_temp.g('e'))), '0', 'post_job: a blocked text writes no job row');
-select is(pg_temp.sv(format($q$select count(*)::text from app_private.rate_events where user_id = %L and action = 'post_job'$q$, pg_temp.g('e'))), '1', 'M-03: the blocked attempt still costs a rate event (probing is not free)');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.rate_events where user_id = %L and action = 'post_job'$q$, pg_temp.g('e'))), '0', 'UX Q44: a text-blocked attempt does not use one of the new employer day posts');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.rate_events where user_id = %L and action = 'post_job_blocked'$q$, pg_temp.g('e'))), '1', 'M-03: the blocked attempt is still counted on its own abuse limit (probing is not free)');
 select is(pg_temp.post('e', 'jHold', pg_temp.job_json(now() + interval '3 days', 8, 2, 0, 800, 'business_premises', 9.595, 76.53, 'Waiter job') || '{"description":"Call 98765 43210 for details"}') ->> 'moderation', 'held', 'post_job: a phone number in the description holds the job');
 select is(pg_temp.sv(format($q$select decision from app_private.job_screening where job_id = %L$q$, pg_temp.g('jHold'))), 'hold', 'post_job: the screening decision is stored');
 select is(pg_temp.sv(format($q$select count(*)::text from public.notifications where user_id = %L and type = 'job_held'$q$, pg_temp.g('e'))), '1', 'post_job: the employer is told the job is held');
 select is(pg_temp.post('e', 'jClear', pg_temp.job_json(now() + interval '3 days', 8, 2, 0, 800, 'business_premises', 9.595, 76.53, 'Waiter job') || '{"description":"Starts 23-11-2026, Rs 800 per day, 9 to 5"}') ->> 'moderation', 'clear', 'post_job: the T-SCR clear fixture posts clear for a verified employer');
 select is(pg_temp.apply('s1', 'jClear', 'call me on 98765 43210') ->> 'code', 'MESSAGE_REJECTED', 'apply_to_job: a phone number in the message is rejected');
-select is(pg_temp.apply('s1', 'jClear', 'I can start at 9, 2 years experience') ->> 'ok', 'true', 'apply_to_job: a clean message is accepted');
+select is(pg_temp.apply('s1', 'jClear', 'have_experience') ->> 'ok', 'true', 'apply_to_job: a fixed note code is accepted (S4: no free text)');
 rollback;

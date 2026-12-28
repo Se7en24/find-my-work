@@ -4,15 +4,23 @@
 begin;
 set local client_min_messages = error;
 create extension if not exists pgtap with schema extensions;
+-- D30: the suites up to 210 describe the rules WITHOUT the approval gate (the supported rollback position); suite 220 switches it on. Rolled back with everything else.
+update app_private.app_config set value = value || '{"required": false}' where key = 'approval';
+update app_private.app_config set value = value || '{"first_job_review": true}' where key = 'jobs';
 
 create temp table ctx(k text primary key, v text);
 grant all on ctx to public;
 
 -- identity switching (call these as `select pg_temp.as_user(...)`)
-create function pg_temp.as_user(u uuid, p_aal text default 'aal1') returns void language plpgsql as $$
+-- p_totp_age: seconds since the second factor was verified (aal2 sessions carry the amr entry GoTrue writes); null = an aal2 claim with no amr at all
+create function pg_temp.as_user(u uuid, p_aal text default 'aal1', p_totp_age integer default 0) returns void language plpgsql as $$
+declare v_now bigint;
 begin
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated', 'aal', p_aal)::text, true);
+  v_now := extract(epoch from app_private.clock())::bigint;
+  perform set_config('request.jwt.claims', (json_build_object('sub', u, 'role', 'authenticated', 'aal', p_aal)::jsonb
+    || case when p_aal = 'aal2' and p_totp_age is not null then jsonb_build_object('amr', jsonb_build_array(
+         jsonb_build_object('method', 'password', 'timestamp', v_now - p_totp_age - 5), jsonb_build_object('method', 'totp', 'timestamp', v_now - p_totp_age))) else '{}'::jsonb end)::text, true);
   set local role authenticated;
 end $$;
 create function pg_temp.as_anon() returns void language plpgsql as $$
@@ -77,7 +85,8 @@ create function pg_temp.job_json(p_start timestamptz, p_hours numeric default 8,
 language sql immutable as $$
   select jsonb_strip_nulls(jsonb_build_object('title', p_title, 'description', 'Helper description for a test job.', 'category_slug', 'catering_waiter', 'pay_type', 'per_day',
     'pay_min_inr', p_pay, 'pay_max_inr', p_pay, 'start_at', p_start, 'end_at', p_start + make_interval(secs => (p_hours * 3600)::int), 'lat', p_lat, 'lng', p_lng,
-    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup)) $$;
+    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup,
+    'address_hint', case when p_kind = 'private_or_home' then 'Behind the temple gate' end))   -- S2: a private place needs a landmark (INVALID_ADDRESS) $$;
 
 -- action wrappers: impersonate the actor (keys are ctx keys), act, leave the role in place
 create function pg_temp.post(p_emp text, p_jk text, p_payload jsonb) returns jsonb language plpgsql as $$
@@ -181,9 +190,9 @@ rollback to savepoint sp_un;
 savepoint sp_bl;
 select pg_temp.x(format($q$insert into public.blocks(blocker_id, blocked_id) values (%L, %L)$q$, pg_temp.g('s1'), pg_temp.g('et')));
 select pg_temp.as_user(pg_temp.g('et'));
-select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT404', 'NOT_FOUND', 'T7: block (worker blocks employer) hides the number from the employer');
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT403', 'NOT_ACCEPTED', 'T7: block (worker blocks employer) hides the number from the employer (answered like an ended application, S7-02)');
 select pg_temp.as_user(pg_temp.g('s1'));
-select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT404', 'NOT_FOUND', 'T7: block hides the number from the blocker too');
+select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT403', 'NOT_ACCEPTED', 'T7: block hides the number from the blocker too (the same answer)');
 rollback to savepoint sp_bl;
 
 savepoint sp_hold;
@@ -211,7 +220,7 @@ savepoint sp_comp;
 select pg_temp.at((select start_at - interval '5 hours' from public.jobs where id = pg_temp.g('jT')));
 select pg_temp.as_user(pg_temp.g('et'));
 select is(public.cancel_job(pg_temp.g('jT'), 'no_longer_needed') ->> 'tier', '2', 'D17b: cancel 5 h before start is tier 2');
-select pg_temp.put('cr1', (select id::text from public.compensation_records where application_id = pg_temp.g('a1')));
+select pg_temp.put('cr1', pg_temp.sv(format($q$select id::text from public.compensation_records where application_id = %L$q$, pg_temp.g('a1'))));
 select is(public.get_contact(pg_temp.g('a1')) ->> 'via', 'compensation', 'D17b: employer keeps the worker number via the compensation exception (trusted: no confirmation gate)');
 select pg_temp.as_user(pg_temp.g('s1'));
 select is(public.get_contact(pg_temp.g('a1')) ->> 'via', 'compensation', 'D17b: worker keeps the employer number via the compensation exception');
@@ -220,10 +229,10 @@ select is(pg_temp.sv(format($q$select count(*)::text from app_private.contact_re
 select pg_temp.as_user(pg_temp.g('s4'));
 select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a4')), 'PT403', 'NOT_ACCEPTED', 'D17b: a backup gets no compensation contact');
 -- day 7 boundary measured from the record created_at (a now() column, not clock)
-select pg_temp.at((select created_at + interval '6 days 23 hours 59 minutes 59 seconds' from public.compensation_records where id = pg_temp.g('cr1')));
+select pg_temp.at(pg_temp.sv(format($q$select (created_at + interval '6 days 23 hours 59 minutes 59 seconds')::text from public.compensation_records where id = %L$q$, pg_temp.g('cr1')))::timestamptz);
 select pg_temp.as_user(pg_temp.g('s1'));
 select is(public.get_contact(pg_temp.g('a1')) ->> 'via', 'compensation', 'D17b: still allowed at created_at + 6d23h59m59s');
-select pg_temp.at((select created_at + interval '7 days 1 second' from public.compensation_records where id = pg_temp.g('cr1')));
+select pg_temp.at(pg_temp.sv(format($q$select (created_at + interval '7 days 1 second')::text from public.compensation_records where id = %L$q$, pg_temp.g('cr1')))::timestamptz);
 select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT403', 'NOT_ACCEPTED', 'D17b: denied after 7 days');
 select pg_temp.at_clear();
 -- settlement ends it early
@@ -235,7 +244,7 @@ savepoint sp_comp_block;
 select pg_temp.at((select start_at - interval '5 hours' from public.jobs where id = pg_temp.g('jT')));
 select pg_temp.as_user(pg_temp.g('et')); select public.cancel_job(pg_temp.g('jT'), 'no_longer_needed');
 select pg_temp.x(format($q$insert into public.blocks(blocker_id, blocked_id) values (%L, %L)$q$, pg_temp.g('et'), pg_temp.g('s1')));
-select throws_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'PT404', 'NOT_FOUND', 'D17b: a block overrides the compensation exception');
+select lives_ok(format($$select public.get_contact(%L)$$, pg_temp.g('a1')), 'D17b / D33 #9: a block does not close the compensation contact while the money is unsettled');
 rollback to savepoint sp_comp_block;
 
 -- ---- new employer: "Yes, I am coming" gate (C-02, 2.4 c) ----

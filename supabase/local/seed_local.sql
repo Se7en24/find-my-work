@@ -150,6 +150,7 @@ begin
            (e2, 'Hotel Aanandam', 'restaurant', kott, v_e2_exact, 'exact', 0);
   insert into app_private.employer_trust(user_id) values (e1) on conflict do nothing;      -- 'new': first_job_cleared_at stays NULL (N-02)
   perform app_private.set_employer_verified(e2, true, null);
+  update app_private.employer_approval set state = 'approved', decided_at = now() where user_id = e1;      -- D30: approved by phone, still tier 'new' (not met in person)
   insert into app_private.admin_roles(user_id, role) values (adm, 'admin');
 
   -- jobs (inserted directly; moderation and counters set to the states the tests need)

@@ -4,15 +4,23 @@
 begin;
 set local client_min_messages = error;
 create extension if not exists pgtap with schema extensions;
+-- D30: the suites up to 210 describe the rules WITHOUT the approval gate (the supported rollback position); suite 220 switches it on. Rolled back with everything else.
+update app_private.app_config set value = value || '{"required": false}' where key = 'approval';
+update app_private.app_config set value = value || '{"first_job_review": true}' where key = 'jobs';
 
 create temp table ctx(k text primary key, v text);
 grant all on ctx to public;
 
 -- identity switching (call these as `select pg_temp.as_user(...)`)
-create function pg_temp.as_user(u uuid, p_aal text default 'aal1') returns void language plpgsql as $$
+-- p_totp_age: seconds since the second factor was verified (aal2 sessions carry the amr entry GoTrue writes); null = an aal2 claim with no amr at all
+create function pg_temp.as_user(u uuid, p_aal text default 'aal1', p_totp_age integer default 0) returns void language plpgsql as $$
+declare v_now bigint;
 begin
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated', 'aal', p_aal)::text, true);
+  v_now := extract(epoch from app_private.clock())::bigint;
+  perform set_config('request.jwt.claims', (json_build_object('sub', u, 'role', 'authenticated', 'aal', p_aal)::jsonb
+    || case when p_aal = 'aal2' and p_totp_age is not null then jsonb_build_object('amr', jsonb_build_array(
+         jsonb_build_object('method', 'password', 'timestamp', v_now - p_totp_age - 5), jsonb_build_object('method', 'totp', 'timestamp', v_now - p_totp_age))) else '{}'::jsonb end)::text, true);
   set local role authenticated;
 end $$;
 create function pg_temp.as_anon() returns void language plpgsql as $$
@@ -77,7 +85,8 @@ create function pg_temp.job_json(p_start timestamptz, p_hours numeric default 8,
 language sql immutable as $$
   select jsonb_strip_nulls(jsonb_build_object('title', p_title, 'description', 'Helper description for a test job.', 'category_slug', 'catering_waiter', 'pay_type', 'per_day',
     'pay_min_inr', p_pay, 'pay_max_inr', p_pay, 'start_at', p_start, 'end_at', p_start + make_interval(secs => (p_hours * 3600)::int), 'lat', p_lat, 'lng', p_lng,
-    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup)) $$;
+    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup,
+    'address_hint', case when p_kind = 'private_or_home' then 'Behind the temple gate' end))   -- S2: a private place needs a landmark (INVALID_ADDRESS) $$;
 
 -- action wrappers: impersonate the actor (keys are ctx keys), act, leave the role in place
 create function pg_temp.post(p_emp text, p_jk text, p_payload jsonb) returns jsonb language plpgsql as $$
@@ -170,10 +179,10 @@ select is(pg_temp.pagewalk(1), (select string_agg(title || ';', '' order by resc
 select is((select count(distinct sort_dist_m)::int from public.nearby_jobs(9.6000, 76.5000, 1500, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date) where location_exposure = 'exact'), 3, 'S3: sort_dist_m is returned for exact jobs (100 m steps: 100, 200, 300)');
 select ok((select bool_and(sort_dist_m % 100 = 0 and sort_dist_m is not null) from public.nearby_jobs(9.6000, 76.5000, 1500, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date)), 'S3: the cursor column is present and rounded to 100 m for approximate jobs too (the circle is never narrower than 100 m)');
 select is((select count(*)::int from public.nearby_jobs(9.6000, 76.5000, 1500, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date, null, null, null, 2)), 2, 'S3: the limit is honoured');
-select is((select count(*)::int from public.nearby_jobs(9.6000, 76.5000, 150, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date)),
-          (pg_temp.sv(format($q$select count(*)::text from public.jobs where id in (%L, %L, %L, %L) and st_dwithin(public_location, st_setsrid(st_makepoint(76.5, 9.6), 4326)::geography, 150)$q$, pg_temp.g('pj1'), pg_temp.g('pj2'), pg_temp.g('pj3'), pg_temp.g('pj4'))))::int, 'S3: the radius filter works (feed rows equal the jobs whose published point is within 150 m)');
+select is((select count(*)::int from public.nearby_jobs(9.6000, 76.5000, 500, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date, (pg_temp.gt('PD')::timestamptz at time zone 'Asia/Kolkata')::date)),
+          (pg_temp.sv(format($q$select count(*)::text from public.jobs where id in (%L, %L, %L, %L) and st_dwithin(public_location, st_setsrid(st_makepoint(76.5, 9.6), 4326)::geography, 500)$q$, pg_temp.g('pj1'), pg_temp.g('pj2'), pg_temp.g('pj3'), pg_temp.g('pj4'))))::int, 'S3: the radius filter works (feed rows equal the jobs whose published point is within 500 m)');
 select is((select count(*)::int from public.nearby_jobs(9.6000, 76.5000, 1500, null, null, array['delivery'])), 0, 'S3: the category filter works');
-select is((select count(*)::int from public.nearby_jobs(9.6000, 76.5000, 1500, null, null, null, 900)), 0, 'S3: the minimum pay filter works (max pay 500 < 900)');
+select is((select count(*)::int from public.nearby_jobs(9.6000, 76.5000, 1500, null, null, null, 900, 'per_day')), 0, 'S3: the minimum pay filter works (max pay 500 < 900)');
 
 -- =================== get_job_location (D12) ===================
 select pg_temp.as_su();
@@ -300,7 +309,7 @@ select is(pg_temp.sv(format($q$select rating_count::text from public.employer_pr
 select pg_temp.at((select completed_at + interval '7 days 1 minute' from public.jobs where id = pg_temp.g('rj')));
 select is(app_private.fold_visible_ratings() >= 1, true, 'D-9: fold_visible_ratings picks up a rating that became visible by time');
 select app_private.refresh_dirty();
-select is(pg_temp.sv(format($q$select rating_count::text || ':' || rating_avg::text from public.employer_profiles where user_id = %L$q$, pg_temp.g('X'))), '3:4.67', 'D-9: after the fold the storefront shows 3 ratings, average 4.67');
+select is(pg_temp.sv(format($q$select rating_count::text || ':' || rating_avg::text from public.employer_profiles where user_id = %L$q$, pg_temp.g('X'))), '3:4.70', 'D-9: after the fold the storefront shows 3 ratings, average 4.7 (one decimal, D32)');
 select is(pg_temp.sv(format($q$select jobs_completed::text from public.employer_profiles where user_id = %L$q$, pg_temp.g('X'))), '4', 'refresh_employer: jobs_completed counts the 4 completed jobs');
 select is(pg_temp.sv(format($q$select paid_eligible::text from public.reputation where user_id = %L and role = 'employer'$q$, pg_temp.g('X'))), '10', 'refresh_employer: paid_eligible counts attended applications (3+3+3+1)');
 select is(pg_temp.sv($q$select cancels_tier2_180d::text from public.reputation where user_id = '00000000-0000-4000-8000-000000000001' and role = 'employer'$q$), '1', 'refresh_employer: the seed tier-2 cancel is on employer 01 record');

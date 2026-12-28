@@ -3,9 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/hiring.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
+import '../../app/safety_providers.dart';
 import '../../app/session.dart';
+import '../../app/work_providers.dart';
 import '../../core/icons.dart';
 import '../../core/labels.dart';
 import '../../core/mode.dart';
@@ -21,6 +24,8 @@ import '../../widgets/fmw_snackbar.dart';
 import '../../widgets/fmw_top_bar.dart';
 import '../../widgets/leave_dialog.dart';
 import '../../widgets/screen_frame.dart';
+import '../employer/approval/approval_text.dart';
+import '../reliability/reliability_banner.dart';
 
 /// Me tab, shared by both spaces, on real data (get_me). It holds the one
 /// switch control of the app (D19), the profile summary and Log out. In debug
@@ -37,6 +42,9 @@ class MeScreen extends ConsumerWidget {
     final seeker = mode == AppMode.seeker;
     final other = mode.other;
     final otherReady = me?.hasSpace(other) ?? false;
+    final money = ref.watch(compensationProvider).employer;
+    final owedTotal = money?.open.fold<int>(0, (a, i) => a + (i.amountInr ?? 0)) ?? 0;
+    final cancelsLate = money?.cancelsLate ?? false;
 
     void later() => showFmwSnack(context, l.snackLater);
 
@@ -98,6 +106,7 @@ class MeScreen extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(FmwSizes.screenMargin, FmwSpacing.s2, FmwSizes.screenMargin, FmwSpacing.s6),
         children: [
+          if (seeker) const ReliabilityBanner(margin: EdgeInsets.only(bottom: FmwSpacing.s3)),
           Row(
             children: [
               const FmwMark(size: 56),
@@ -146,13 +155,46 @@ class MeScreen extends ConsumerWidget {
             decoration: BoxDecoration(color: FmwColors.sage, borderRadius: BorderRadius.circular(FmwRadii.md)),
             child: Column(
               children: [
+                if (!seeker && me?.employer != null) ...[
+                  _Row(
+                    icon: FmwIcons.me,
+                    title: l.hiringDetailsTitle,
+                    subtitle: hiringStatusWord(l, ref.watch(hiringGateProvider)),
+                    onTap: () => context.push(Routes.hiringDetails),
+                  ),
+                  const _Rule(),
+                  _Row(
+                    icon: FmwIcons.rupee,
+                    title: l.compMeTitle,
+                    subtitle: owedTotal > 0 ? l.cardOwe(owedTotal) : null,
+                    note: cancelsLate ? l.compRecordLine : null,
+                    onTap: () => context.push(Routes.owed),
+                  ),
+                  const _Rule(),
+                ],
+                if (seeker) ...[
+                  _Row(icon: FmwIcons.safety, title: l.reliabTitle, onTap: () => context.push(Routes.myReliability)),
+                  const _Rule(),
+                ],
+                _Row(icon: FmwIcons.star, title: l.meRatings, onTap: () => context.push(Routes.myRatings)),
+                const _Rule(),
                 _Row(icon: FmwIcons.me, title: l.meProfile, onTap: later),
                 const _Rule(),
-                _Row(icon: FmwIcons.safety, title: l.meSafety, onTap: later),
+                _Row(icon: FmwIcons.safety, title: l.meSafety, onTap: () => context.push(Routes.safety)),
                 const _Rule(),
                 _Row(icon: FmwIcons.help, title: l.meHelp, onTap: later),
                 const _Rule(),
-                _Row(icon: FmwIcons.settings, title: l.meSettings, onTap: later),
+                if (ref.watch(blocksOnProvider)) ...[
+                  _Row(icon: FmwIcons.lock, title: l.meBlocked, onTap: () => context.push(Routes.blockedPeople)),
+                  const _Rule(),
+                ],
+                _Row(icon: FmwIcons.settings, title: l.meSettings, onTap: () => context.push(Routes.alertSettings)),
+                const _Rule(),
+                _Row(icon: FmwIcons.help, title: l.legalTermsTitle, onTap: () => context.push(Routes.legalTerms)),
+                const _Rule(),
+                _Row(icon: FmwIcons.lock, title: l.legalPrivacyTitle, onTap: () => context.push(Routes.legalPrivacy)),
+                const _Rule(),
+                _Row(icon: FmwIcons.warning, title: l.delRow, danger: true, onTap: () => context.push(Routes.deleteAccount)),
                 if (kDebugMode) ...[
                   const _Rule(),
                   _Row(icon: FmwIcons.gallery, title: l.meGallery, onTap: () => context.push(Routes.gallery)),
@@ -170,16 +212,19 @@ class MeScreen extends ConsumerWidget {
 
 /// Settings row (5.15): flat, 56 dp minimum, 24 dp leading icon in ink2.
 class _Row extends StatelessWidget {
-  const _Row({required this.icon, required this.title, required this.onTap});
+  const _Row({required this.icon, required this.title, required this.onTap, this.subtitle, this.note, this.danger = false});
   final IconData icon;
   final String title;
+  final String? subtitle;
+  final String? note;
+  final bool danger;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: title,
+      label: [title, ?subtitle, ?note].join(', '),
       excludeSemantics: true,
       onTap: onTap,
       child: FmwInkWell(
@@ -192,9 +237,18 @@ class _Row extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: FmwSpacing.s4, vertical: FmwSpacing.s2),
             child: Row(
               children: [
-                Icon(icon, size: FmwSizes.icon, color: FmwColors.ink2),
+                Icon(icon, size: FmwSizes.icon, color: danger ? FmwColors.danger : FmwColors.ink2),
                 const SizedBox(width: FmwSpacing.s4),
-                Expanded(child: Text(title, style: FmwType.body)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: danger ? FmwType.body.copyWith(color: FmwColors.danger) : FmwType.body),
+                      if (subtitle != null) Text(subtitle!, style: FmwType.secondaryStrong),
+                      if (note != null) Text(note!, style: FmwType.secondary),
+                    ],
+                  ),
+                ),
                 const Icon(FmwIcons.chevronRight, size: FmwSizes.icon, color: FmwColors.ink2),
               ],
             ),

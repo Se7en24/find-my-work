@@ -65,10 +65,10 @@
       "day": {
         "type": "String"
       },
-      "to": {
+      "from": {
         "type": "String"
       },
-      "from": {
+      "to": {
         "type": "String"
       }
     }
@@ -86,7 +86,6 @@
   },
   "jobsHeader": "Work near you. Today.",
   "filterToday": "Today",
-  "filterThisWeek": "This week",
   "jobStartingSoon": "Starting soon",
   "jobDistanceKm": "{km} km",
   "@jobDistanceKm": {
@@ -134,27 +133,7 @@
       }
     }
   },
-  "snackDetailLater": "Job details come in a later slice.",
   "snackLater": "This screen is not built yet.",
-  "snackShellOnly": "This is the app shell. Nothing was posted.",
-  "snackAccepted": "{name} accepted (shell only).",
-  "@snackAccepted": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "snackRejected": "{name} rejected (shell only).",
-  "@snackRejected": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "emptyFeedTitle": "No jobs match",
-  "emptyFeedBody": "Try removing a filter.",
   "categoryCatering": "Catering",
   "categoryKitchen": "Kitchen helper",
   "categoryWorkshop": "Workshop",
@@ -190,14 +169,8 @@
     }
   },
   "statusReceived": "Received",
-  "emptyMyJobsTitle": "No jobs yet",
-  "emptyMyJobsBody": "Jobs you apply for will show up here.",
-  "emptyMyJobsAction": "Find jobs",
-  "emptyAlertsTitle": "Nothing new",
   "emptyAlertsBody": "We will tell you when something changes.",
-  "emptyEmployerAlertsTitle": "No alerts yet",
   "emptyEmployerAlertsBody": "You will see replies to your posts here.",
-  "alertNew": "New",
   "meYouAreFinding": "You are finding work",
   "meYouAreHiring": "You are hiring",
   "meSwitchToHiring": "Switch to hiring",
@@ -208,14 +181,6 @@
   "meSettings": "Settings",
   "meLogout": "Log out",
   "meGallery": "Component gallery (debug)",
-  "postsWaitingHeader": "Waiting for your reply: {title}",
-  "@postsWaitingHeader": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "postsConfirmedOf": "Confirmed {done} of {total}",
   "@postsConfirmedOf": {
     "placeholders": {
@@ -227,21 +192,11 @@
       }
     }
   },
-  "postsPendingCount": "{count} waiting",
-  "@postsPendingCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "applicantAccept": "Accept",
   "applicantReject": "Reject",
-  "applicantLocked": "Number opens when they say yes",
   "postTitle": "Post a job",
   "postWhatWork": "What work?",
   "postJobTitle": "Title",
-  "postJobTitleHint": "Waiter / server",
   "postWhen": "When",
   "postPay": "Pay",
   "postPayHintChip": "Rs {amount}",
@@ -266,7 +221,7 @@
       }
     }
   },
-  "postCapReached": "You have reached the limit of {total} people for new employers",
+  "postCapReached": "You have reached the limit of {total} people for new employers.",
   "@postCapReached": {
     "placeholders": {
       "total": {
@@ -274,9 +229,12 @@
       }
     }
   },
-  "postBackupsAutoNote": "Backups set to 0: new employers can book {total} people in total",
+  "postBackupsAutoNote": "Backups set to {n}: new employers can book {total} people in total.",
   "@postBackupsAutoNote": {
     "placeholders": {
+      "n": {
+        "type": "int"
+      },
       "total": {
         "type": "int"
       }
@@ -326,9 +284,6 @@
   "galleryChips": "Filter chips",
   "galleryStatusPills": "Status pills",
   "galleryJobCards": "Job cards",
-  "galleryGreyedReason": "Starts within 24 hours. Not open to you right now",
-  "galleryApplicantCard": "Applicant card",
-  "galleryAcceptDisabled": "Spots and backups are full",
   "galleryTextFields": "Text fields",
   "galleryHint": "Placeholder hint",
   "galleryHelper": "Helper text",
@@ -347,7 +302,6 @@
   "gallerySheetAction": "Yes, cancel job",
   "galleryShowSnack": "Show snackbar",
   "gallerySnackMessage": "Arun K. accepted",
-  "galleryAlertRows": "Alert rows",
   "galleryEmptyState": "Empty state",
   "gallerySkeleton": "Skeleton loader",
   "galleryMark": "Mark",
@@ -360,7 +314,7 @@
   "commonServerError": "Something went wrong on our side. Your details are still here. Try again.",
   "commonSlow": "Taking longer than usual.",
   "configErrorTitle": "This build is missing its setup",
-  "configErrorBody": "The app needs the Supabase publishable key. Start it with --dart-define=SUPABASE_PUBLISHABLE_KEY=<key>. The key is never stored in the code.",
+  "configErrorBody": "The app needs the Supabase publishable key and, in a release build, a SUPABASE_URL that starts with https. Start it with --dart-define=SUPABASE_PUBLISHABLE_KEY=<key> and --dart-define=SUPABASE_URL=https://<project>.supabase.co. The key is never stored in the code.",
   "loadErrorTitle": "We could not open your account",
   "loadErrorOffline": "No internet. Connect and try again.",
   "loadErrorServer": "Something went wrong on our side. Try again.",
@@ -513,7 +467,6 @@
   "consentDeclinedBack": "Go back and read",
   "legalTermsTitle": "Terms of use",
   "legalPrivacyTitle": "Privacy notice",
-  "legalPlaceholderNote": "Placeholder text for testing. The final text is written with a lawyer before real users join.",
   "legalTermsText": "{appName} is a service that helps people find day work and helps employers find workers.\n\nWe are not the employer. You and the employer agree the work and settle the pay between you.\n\nYou must be 18 or older. Do not share false details. Do not ask for money to give work.\n\nWe may stop an account that breaks these rules.",
   "@legalTermsText": {
     "placeholders": {
@@ -796,6 +749,3527 @@
         "type": "String"
       },
       "type": {
+        "type": "String"
+      }
+    }
+  },
+  "postCategoryHelper": "Pick the closest kind of work. We fill in the rest.",
+  "postFilledFrom": "Filled in from {category}. Change anything.",
+  "@postFilledFrom": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "postCategoryErr": "Pick a kind of work.",
+  "postTitleHintCateringWaiter": "Waiter / server",
+  "postTitleHintKitchenHelper": "Kitchen helper",
+  "postTitleHintWorkshopAssistant": "Workshop assistant",
+  "postTitleHintAutomotiveHelper": "Vehicle workshop helper",
+  "postTitleHintShopAssistant": "Shop assistant",
+  "postTitleHintDelivery": "Delivery helper",
+  "postTitleHintEventStaff": "Event helper",
+  "postTitleHintLoadingUnloading": "Loading and unloading",
+  "postTitleHintFarmField": "Farm worker",
+  "postTitleHintCleaning": "Cleaning helper",
+  "postTitleHintOther": "Say the job in a few words",
+  "postTitleUseHint": "Use \"{title}\"",
+  "@postTitleUseHint": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "postDescDefaultCateringWaiter": "Help serve guests at an event.",
+  "postDescDefaultKitchenHelper": "Help in the kitchen with cutting and cleaning.",
+  "postDescDefaultWorkshopAssistant": "Help in the workshop.",
+  "postDescDefaultAutomotiveHelper": "Help with vehicle repair work.",
+  "postDescDefaultShopAssistant": "Help customers and keep the shop tidy.",
+  "postDescDefaultDelivery": "Deliver items in and near Kottayam.",
+  "postDescDefaultEventStaff": "Help set up and run an event.",
+  "postDescDefaultLoadingUnloading": "Load and unload goods.",
+  "postDescDefaultFarmField": "Help with work in the field.",
+  "postDescDefaultCleaning": "Clean the place and keep it tidy.",
+  "postTitleErrShort": "Enter a title with at least 3 letters.",
+  "postTitleErrLong": "That title is too long. Use up to 80 letters.",
+  "postDatePick": "Pick a date",
+  "postDateHelper": "You can post up to 60 days ahead.",
+  "postTodayLate": "Too late to post for today.",
+  "postStarts": "Starts",
+  "postEnds": "Ends",
+  "postStartSheet": "Start time",
+  "postEndSheet": "End time",
+  "postSlotSelected": "Selected",
+  "postSlotTooSoon": "Too soon",
+  "postSlotTomorrow": "{time} tomorrow",
+  "@postSlotTomorrow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "postSlotSemantics": "{time}",
+  "@postSlotSemantics": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "postSlotSemanticsSelected": "{time}, selected",
+  "@postSlotSemanticsSelected": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "postSlotSemanticsTooSoon": "{time}, too soon, not available",
+  "@postSlotSemanticsTooSoon": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "postLeadHelper": "New employers can post at least {lead} ahead.",
+  "@postLeadHelper": {
+    "placeholders": {
+      "lead": {
+        "type": "String"
+      }
+    }
+  },
+  "postLeadHelperTrusted": "You can post at least {lead} ahead.",
+  "@postLeadHelperTrusted": {
+    "placeholders": {
+      "lead": {
+        "type": "String"
+      }
+    }
+  },
+  "postEndsNextDay": "Ends tomorrow at {time}",
+  "@postEndsNextDay": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "postEndErr": "Pick an end time after the start time.",
+  "postStartErrSoon": "Start time is too soon. The earliest is {time}.",
+  "@postStartErrSoon": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "postUseEarliest": "Use {time}",
+  "@postUseEarliest": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "postStartErrFar": "That is too far ahead. Pick a date within 60 days.",
+  "postPayHelper": "One fixed amount. No ranges.",
+  "postPayTypeLabel": "Pay is",
+  "postPayDay": "per day",
+  "postPayHour": "per hour",
+  "postPayFixed": "for the whole job",
+  "postPayErrEmpty": "Enter the pay.",
+  "postPayErrMax": "That is too high. Enter up to Rs {max}.",
+  "@postPayErrMax": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "postPayWarnDay": "This is less than Rs {floor} a day. Workers may skip it. You can still post.",
+  "@postPayWarnDay": {
+    "placeholders": {
+      "floor": {
+        "type": "int"
+      }
+    }
+  },
+  "postPayWarnHour": "This is less than Rs {floor} an hour. Workers may skip it. You can still post.",
+  "@postPayWarnHour": {
+    "placeholders": {
+      "floor": {
+        "type": "int"
+      }
+    }
+  },
+  "postPayWarnFixed": "This is less than Rs {floor} for each hour of the job. Workers may skip it. You can still post.",
+  "@postPayWarnFixed": {
+    "placeholders": {
+      "floor": {
+        "type": "int"
+      }
+    }
+  },
+  "postPayWarnHigh": "Check the amount. It is higher than usual pay near Kottayam. You can still post.",
+  "postBackupsLowerFirst": "Lower backups first to add more workers.",
+  "postCountsAnnounce": "{needed, plural, =1{1 worker needed} other{{needed} workers needed}}. {backups, plural, =0{No backups} =1{1 backup} other{{backups} backups}}.",
+  "@postCountsAnnounce": {
+    "placeholders": {
+      "needed": {
+        "type": "int"
+      },
+      "backups": {
+        "type": "int"
+      }
+    }
+  },
+  "postWhere": "Where",
+  "postWhereSaved": "My saved place",
+  "postWhereOther": "Another place",
+  "postWhereNear": "Near {area}",
+  "@postWhereNear": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "postWhereChange": "Change place",
+  "postWherePick": "Choose the place on the map",
+  "postKindLabel": "What kind of place is it?",
+  "postKindBusiness": "A business or shop",
+  "postKindHome": "A home or private place",
+  "postKindErr": "Pick one.",
+  "postPlaceErr": "Choose the place on the map.",
+  "postExpoExact": "Workers see this place on the map before they apply.",
+  "postExpoFirst": "Your first job shows an area. After we check it, a business can show its exact place.",
+  "postExpoApprox": "Workers see only an area until you confirm them. Your exact address stays private.",
+  "postHintLabel": "Landmark or directions (optional)",
+  "postHintLabelRequired": "Landmark or directions",
+  "postHintHelper": "Only workers you confirm see this. We delete the exact place 7 days after the job.",
+  "postHintErrLong": "Use up to 200 letters.",
+  "postHintErrRequired": "Add a landmark or directions for a home or private place.",
+  "postSavedAddressNote": "We use the address saved in your hiring details.",
+  "postDetails": "Details and requirements",
+  "postDetailsSummary": "{count, plural, =0{No requirements} =1{1 requirement} other{{count} requirements}}",
+  "@postDetailsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "postDescLabel": "Details",
+  "postDescHelper": "Do not add phone numbers or links. Workers get your contact after you confirm them.",
+  "postDescErrLong": "That is too long. Use up to 2000 letters.",
+  "postReqLabel": "Good to know",
+  "postReqExperience": "Experience needed",
+  "postReqTransport": "Own transport",
+  "postReqNeat": "Neat clothes",
+  "postReqLift": "Can lift heavy things",
+  "postReqTools": "Own tools",
+  "postReqFood": "Food provided",
+  "postReqLate": "Can work late",
+  "postFixCount": "{count, plural, =1{Fix 1 thing to continue} other{Fix {count} things to continue}}",
+  "@postFixCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "postDraftBack": "Your draft is back.",
+  "postDraftStartOver": "Start over",
+  "postErrMarked": "Check this text.",
+  "previewTitle": "Check your job",
+  "previewIntro": "This is how workers see it.",
+  "previewAreaLine": "Area near {area}",
+  "@previewAreaLine": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "previewNearLine": "Near {area}",
+  "@previewNearLine": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "previewNeeded": "{count, plural, =1{1 worker needed} other{{count} workers needed}}",
+  "@previewNeeded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previewBackups": "{count, plural, =0{No backups} =1{1 backup} other{{count} backups}}",
+  "@previewBackups": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previewLandmarkNote": "Only confirmed workers see this.",
+  "previewNoteFirst": "Your first job is checked before workers see it. This usually takes less than a day.",
+  "previewNoteStillChecked": "Jobs from new employers are checked until your first job is cleared.",
+  "previewNoteComp": "Pay is settled directly with workers. If you cancel late, you may owe them compensation.",
+  "previewNoteNumberNew": "You see a worker's number after they tap \"Yes, I'm coming\".",
+  "previewNoteNumberTrusted": "You see a worker's number as soon as you confirm them.",
+  "previewStale": "The start time is now too soon.",
+  "previewChangeTime": "Change time",
+  "previewPost": "Post job",
+  "previewPosting": "Posting",
+  "previewEdit": "Edit",
+  "postedTitle": "Posted.",
+  "postedBody": "We will tell you when people apply.",
+  "postedSeePosts": "See my posts",
+  "postedAnother": "Post another job",
+  "postedSpoken": "Job posted.",
+  "heldTitle": "We are checking your job",
+  "heldBody": "We are checking this job before workers see it. Your job is saved.",
+  "heldUsually": "This usually takes less than a day. We will tell you when it is done.",
+  "heldNoRepost": "You do not need to post it again.",
+  "heldStartPasses": "If your start time passes first, you will need to post again.",
+  "heldSeePosts": "See my posts",
+  "heldBanner": "Under review. Workers cannot see this job yet.",
+  "postErrLead": "Start time is too soon. You can post at least {lead} ahead. The earliest is {time}.",
+  "@postErrLead": {
+    "placeholders": {
+      "lead": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "postErrHorizon": "That is too far ahead. Pick a date within 60 days.",
+  "postErrRate": "You have reached today's limit for new jobs. Try again tomorrow. Your job is saved here.",
+  "postErrActive": "You have {count} open jobs. Cancel one to post another.",
+  "@postErrActive": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "postErrPolicy": "We cannot post this job as written. Change the title or details and try again.",
+  "postErrNewSlots": "New employers can book {total} people in total. Lower the numbers.",
+  "@postErrNewSlots": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "postErrNewHours": "New employers can post jobs up to {hours} hours long. Shorten the time.",
+  "@postErrNewHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "postErrCounts": "Check the number of workers and backups.",
+  "postErrArea": "This place is outside Kottayam. Find My Work works in Kottayam for now. Choose another place.",
+  "postErrProfile": "Finish your hiring details first.",
+  "postErrProfileCta": "Set up hiring",
+  "postErrSlow": "We are not sure the job was sent. Tap Post job again. It will not post twice.",
+  "postErrField": "Check this and try again.",
+  "postErrSeeMyPosts": "See my posts",
+  "owedTitle": "You cannot post right now",
+  "owedBody": "{count, plural, =1{You owe Rs {total} to 1 worker for a job you cancelled late. You can post again when they say they received it.} other{You owe Rs {total} in total to {count} workers for jobs you cancelled late. You can post again when each one says they received it.}}",
+  "owedCta": "See who is owed",
+  "myPostsSegActive": "Active",
+  "myPostsSegFilled": "Filled",
+  "myPostsSegPast": "Past",
+  "myPostsSegSemantics": "Show posts",
+  "myPostsEmptyTitle": "Post your first job",
+  "myPostsEmptyBody": "It is free. It takes about a minute.",
+  "myPostsEmptyCta": "Post a job",
+  "myPostsEmptySeg": "Nothing here yet.",
+  "myPostsLoadError": "We could not load your posts. Retry.",
+  "myPostsUpdated": "Updated {time} ago",
+  "@myPostsUpdated": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "myPostsJustNow": "Updated just now",
+  "postStatusLive": "Live",
+  "postStatusHeld": "Under review",
+  "postStatusRemoved": "Not published",
+  "postStatusCancelled": "Cancelled",
+  "postStatusExpired": "Expired",
+  "postStatusFilled": "Filled",
+  "postStatusEnded": "Ended",
+  "postCardSemantics": "{title}, {status}, {when}, {counts}",
+  "@postCardSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      },
+      "counts": {
+        "type": "String"
+      }
+    }
+  },
+  "jobDetailTitle": "Your post",
+  "jobDetailNoEdit": "Need to change something? Cancel this job and post it again.",
+  "jobDetailPosted": "Posted {date}",
+  "@jobDetailPosted": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "jobDetailBackupsOf": "Backups {done} of {total}",
+  "@jobDetailBackupsOf": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "jobDetailAddressSaved": "Address saved. Workers see it only after you accept them.",
+  "jobDetailRemoved": "Not published. This post did not meet our posting rules.",
+  "jobDetailExpired": "This job has ended. Post it again if you still need workers.",
+  "jobDetailExpiredReview": "Expired before review. Post again.",
+  "jobDetailNotFound": "We could not find this job.",
+  "cancelButton": "Cancel job",
+  "cancelBody": "Workers will not see it any more. It costs you nothing because no one is confirmed.",
+  "cancelReasonLabel": "Why are you cancelling?",
+  "cancelReasonNone": "I do not need workers now",
+  "cancelReasonWeather": "Bad weather",
+  "cancelReasonVenue": "The place is not available",
+  "cancelReasonElsewhere": "I found someone else",
+  "cancelReasonEmergency": "Medical or family emergency",
+  "cancelReasonOther": "Another reason",
+  "cancelNeedReason": "Choose a reason to continue.",
+  "cancelKeep": "Keep the job",
+  "cancelDone": "Job cancelled.",
+  "cancelErrState": "This job cannot be cancelled now.",
+  "cancelErrNotFound": "We could not find this job.",
+  "feedAreaNear": "Near {area}",
+  "@feedAreaNear": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "feedAreaChange": "Change area",
+  "feedCount": "{count, plural, =1{1 job} other{{count} jobs}}",
+  "@feedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filterTomorrow": "Tomorrow",
+  "filterNext7": "Next 7 days",
+  "feedChipWorkType": "Work type",
+  "feedChipWorkTypeMany": "{name} +{count}",
+  "@feedChipWorkTypeMany": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "feedChipDistance": "Within {km} km",
+  "@feedChipDistance": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "feedChipDistanceAny": "Anywhere in Kottayam",
+  "feedChipFilters": "Filters {count}",
+  "@feedChipFilters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "feedChipFiltersNone": "Filters",
+  "feedChipOpensHint": "Opens filters",
+  "feedChipNoneChosen": "{label}, none chosen",
+  "@feedChipNoneChosen": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "feedRescueHeader": "Same-day work for you",
+  "jobDistanceBandUnder": "under {high} km",
+  "@jobDistanceBandUnder": {
+    "placeholders": {
+      "high": {
+        "type": "int"
+      }
+    }
+  },
+  "jobDistanceBandUnderSpoken": "under {high} kilometres",
+  "@jobDistanceBandUnderSpoken": {
+    "placeholders": {
+      "high": {
+        "type": "int"
+      }
+    }
+  },
+  "jobDistanceBandOver": "over {low} km",
+  "@jobDistanceBandOver": {
+    "placeholders": {
+      "low": {
+        "type": "int"
+      }
+    }
+  },
+  "jobDistanceBandOverSpoken": "over {low} kilometres",
+  "@jobDistanceBandOverSpoken": {
+    "placeholders": {
+      "low": {
+        "type": "int"
+      }
+    }
+  },
+  "feedPlaceLine": "{distance}, {area}",
+  "@feedPlaceLine": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "jobBackupSpotsLeft": "{count, plural, =1{1 backup spot left} other{{count} backup spots left}}",
+  "@jobBackupSpotsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "jobBackupPill": "Backup spots",
+  "feedNewSpoken": "New, no ratings yet",
+  "feedEmployerFallback": "Employer",
+  "feedCardHint": "Opens job details",
+  "feedLoading": "Loading jobs",
+  "feedLoadingMore": "Loading more jobs",
+  "feedMoreError": "Could not load more jobs.",
+  "feedLoadMoreButton": "Load more jobs",
+  "feedEnd": "You have seen all jobs.",
+  "feedOfflineCached": "Saved list from {time}. You are offline.",
+  "@feedOfflineCached": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "feedRefreshFailed": "We could not refresh. Your list is still here.",
+  "feedOfflineTitle": "No internet",
+  "feedOfflineBody": "Connect to see jobs near you.",
+  "feedErrorTitle": "We could not load jobs",
+  "feedErrorBody": "Your area and filters are saved. Try again.",
+  "commonBackOnline": "Back online",
+  "feedResultsNone": "No jobs found.",
+  "feedResultsCount": "{count, plural, =1{1 job found.} other{{count} jobs found.}}",
+  "@feedResultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "feedResultsMore": "{count} jobs found. More load as you scroll.",
+  "@feedResultsMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "feedRefreshAction": "Refresh jobs",
+  "feedNoAreaTitle": "Choose your area",
+  "feedNoAreaBody": "Pick the town nearest you to see jobs.",
+  "feedNoAreaCta": "Choose area",
+  "timeAgoJustNow": "just now",
+  "timeAgoMinutes": "{count, plural, =1{1 minute ago} other{{count} minutes ago}}",
+  "@timeAgoMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeAgoHours": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
+  "@timeAgoHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "thinNoneTitle": "No jobs open right now",
+  "thinNoneBody": "Employers add jobs through the week.",
+  "thinNoneRefresh": "Refresh",
+  "thinCloseTitle": "No jobs close to you right now",
+  "feedFartherTitle": "Farther away",
+  "feedFartherNote": "Jobs within 50 km. Check the travel cost before you apply.",
+  "thinRangeTitle": "No jobs within {km} km",
+  "@thinRangeTitle": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "thinRangeBody": "Jobs may be open farther away.",
+  "thinRangeCta": "Show farther",
+  "thinFilteredTitle": "No jobs match",
+  "thinFilteredBody": "Try fewer filters.",
+  "thinFilteredClear": "Clear all",
+  "thinFilteredWeek": "See the next 7 days",
+  "filterTitle": "Filter jobs",
+  "filterClose": "Close filters",
+  "filterDayTitle": "Day",
+  "filterDayGroup": "Day, single choice",
+  "filterDayAny": "Any day",
+  "filterDayPick": "Pick a date",
+  "filterDayNext7Helper": "Next 7 days means today and the next 6 days.",
+  "filterWorkTitle": "Type of work",
+  "filterWorkGroup": "Type of work, choose any",
+  "filterWorkHelper": "Pick as many as you like.",
+  "filterPayTitle": "Pay",
+  "filterPayAny": "Any pay",
+  "filterPayDay": "Per day",
+  "filterPayHour": "Per hour",
+  "filterPayJob": "Whole job",
+  "filterPayMinTitle": "At least",
+  "filterPayMinAny": "Any amount",
+  "filterPayMinChip": "Rs {amount}",
+  "@filterPayMinChip": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "filterPayHelper": "Pick how the job pays first. The amount compares only with that kind of pay.",
+  "filterDistTitle": "Distance",
+  "filterDistChip": "{km} km",
+  "@filterDistChip": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "filterDistHelper": "Measured from the middle of {area}.",
+  "@filterDistHelper": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "filterApply": "Show jobs",
+  "filterClear": "Clear all",
+  "filterCategoriesLoading": "Loading types of work",
+  "areaChangeTitle": "Change your area",
+  "areaChangeBody": "Jobs are measured from the middle of your area. We never use your exact location.",
+  "areaChangeNeed": "Choose a different area to save.",
+  "areaChangeDone": "Area changed to {area}.",
+  "@areaChangeDone": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "workerJobDuration": "{hours, plural, =1{1 hour} other{{hours} hours}}",
+  "@workerJobDuration": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "workerJobEndsNext": "Ends tomorrow at {time}",
+  "@workerJobEndsNext": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "workerJobPlaceTitle": "Place",
+  "workerJobPlaceExact": "Near {area}",
+  "@workerJobPlaceExact": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "workerJobPlaceExactDistance": "{distance} from your area",
+  "@workerJobPlaceExactDistance": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "workerJobPlaceApprox": "Area near {area}",
+  "@workerJobPlaceApprox": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "workerJobPlaceApproxBody": "The place is somewhere in this area.",
+  "workerJobPlaceApproxSpoken": "Map. Area near {area}. The place is somewhere in this area.",
+  "@workerJobPlaceApproxSpoken": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "workerJobPlaceExactSpoken": "Map. Near {area}.",
+  "@workerJobPlaceExactSpoken": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "workerJobDistanceFrom": "Distance is from the middle of {area}.",
+  "@workerJobDistanceFrom": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "workerJobLockApprox": "Exact address after you are confirmed",
+  "workerJobLockApproxWhy": "This keeps the employer's home private.",
+  "workerJobLockExact": "Landmark and directions after you are confirmed",
+  "workerJobLockedSpoken": "Locked. {text}",
+  "@workerJobLockedSpoken": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "workerJobMapUnavailable": "Map not available.",
+  "workerJobWalk": "Under 1 km. You can walk it.",
+  "workerJobPlacesTitle": "Places",
+  "workerJobPlaces": "{needed, plural, =1{1 worker needed.} other{{needed} workers needed.}} {left, plural, =1{1 spot left.} other{{left} spots left.}}",
+  "@workerJobPlaces": {
+    "placeholders": {
+      "needed": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "workerJobBackups": "{count, plural, =1{1 backup spot left.} other{{count} backup spots left.}}",
+  "@workerJobBackups": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workerJobStandby": "All places are taken. Backup spots are open. Backups are called if a place opens.",
+  "workerJobGoodToKnow": "Good to know",
+  "workerJobGoodToKnowSpoken": "Good to know, {count, plural, =1{1 item} other{{count} items}}",
+  "@workerJobGoodToKnowSpoken": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workerJobAbout": "About the job",
+  "workerJobEmployer": "Employer",
+  "workerJobNoRatings": "No ratings yet",
+  "workerJobPhoneLocked": "Phone numbers are shared after you are confirmed.",
+  "workerJobPayNote": "Pay is settled directly with the employer, outside the app.",
+  "workerJobApply": "Apply",
+  "workerJobUnavailableTitle": "This job is no longer available",
+  "workerJobUnavailableBody": "It may be filled, cancelled or already started.",
+  "workerJobBack": "Back to jobs",
+  "workerJobOffline": "Connect to see the full details.",
+  "workerJobLoadError": "We could not load this job. Try again.",
+  "jobDistanceVeryNear": "under 0.1 km",
+  "jobDistanceVeryNearSpoken": "under 0.1 kilometres",
+  "workerJobApplyBackup": "Apply as backup",
+  "workerJobBackupLine": "All places are taken. If a place opens, backups are called in order.",
+  "workerJobAppliedLine": "You applied. Waiting for the employer.",
+  "workerJobWithdraw": "Withdraw application",
+  "workerJobConfirmedLine": "You are confirmed for this job.",
+  "workerJobStandbyLine": "You are on standby, number {n}.",
+  "@workerJobStandbyLine": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "workerJobOpenBooking": "Open my booking",
+  "workerJobNotSelected": "Not selected for this job.",
+  "workerJobClosedLine": "Applications for this job are closed.",
+  "workerJobStartedLine": "This job has started.",
+  "workerJobEndedLine": "This job has ended.",
+  "workerJobCancelledLine": "This job was cancelled.",
+  "applyTitle": "Apply for {title}",
+  "@applyTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "applyBackupNote": "All places are taken now. You apply as a backup.",
+  "applyNoteTitle": "Tell the employer (optional)",
+  "applyNoteReach": "I can reach on time",
+  "applyNoteExperience": "I have experience",
+  "applyNoteBike": "I have a bike",
+  "applyNumberNote": "Your phone number is shared only if the employer confirms you.",
+  "applyPayNote": "Pay is settled directly with the employer, outside the app.",
+  "applyClash": "You already have a job at this time. If both employers confirm you, only one can stay.",
+  "applySend": "Send application",
+  "applyNotNow": "Not now",
+  "applySentTitle": "Application sent",
+  "applySentBody": "We will show the answer in My Jobs. Pull down there to check.",
+  "applySeeJobs": "See my jobs",
+  "applyBackToJobs": "Back to jobs",
+  "applyAlready": "You already applied to this job.",
+  "applyErrOffline": "No internet. Your application was not sent. Connect and try again.",
+  "applyErrFull": "This job just filled up.",
+  "applyErrClosed": "Applications for this job are closed.",
+  "applyErrServer": "Something went wrong on our side. Your application was not sent. Try again.",
+  "applyErrAgain": "You cannot apply to this job again.",
+  "applyErrTooMany": "You have too many open applications. Withdraw one, then try again.",
+  "withdrawTitle": "Withdraw your application?",
+  "withdrawBody": "You can apply again if there is still room.",
+  "withdrawConfirm": "Withdraw",
+  "withdrawKeep": "Keep application",
+  "withdrawDone": "Application withdrawn.",
+  "applicationChanged": "This application has already changed.",
+  "myJobsChipConfirmed": "Confirmed {count}",
+  "@myJobsChipConfirmed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "myJobsChipPending": "Pending {count}",
+  "@myJobsChipPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "myJobsChipStandby": "Standby {count}",
+  "@myJobsChipStandby": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "myJobsChipClosed": "Closed",
+  "myJobsEmptyTitle": "No jobs yet",
+  "myJobsEmptyBody": "Jobs you apply for show here.",
+  "myJobsEmptyCta": "Find jobs",
+  "myJobsEmptyChip": "Nothing in {chip} right now.",
+  "@myJobsEmptyChip": {
+    "placeholders": {
+      "chip": {
+        "type": "String"
+      }
+    }
+  },
+  "myJobsLoadError": "We could not load your jobs",
+  "myJobsLoadErrorBody": "Try again.",
+  "myJobsOfflineTitle": "No internet",
+  "myJobsOfflineBody": "Connect to see your jobs.",
+  "myJobsSaved": "Saved list from {time}. You are offline.",
+  "@myJobsSaved": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "myJobsRefreshFailed": "We could not refresh. Your list is still here.",
+  "myJobsUpdated": "Updated",
+  "myJobsUpdatedSpoken": "My jobs updated.",
+  "myJobsNowConfirmed": "{title} is now confirmed.",
+  "@myJobsNowConfirmed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "myJobsChipSpoken": "{label}, {count}",
+  "@myJobsChipSpoken": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "myJobsMore": "Show more",
+  "stubPending": "Applied {time}.",
+  "@stubPending": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stubPendingFull": "All places are taken now. You may be added as a backup.",
+  "stubConfirmedAsk": "Tap to tell the employer you are coming.",
+  "stubConfirmedDone": "You told the employer you are coming.",
+  "stubPromoted": "A place opened and you moved up.",
+  "stubStandbyFirst": "You are first in line.",
+  "stubStandbyN": "You are number {n} in line. If a place opens, you move up.",
+  "@stubStandbyN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "stubNotSelected": "Not selected.",
+  "stubWithdrew": "You withdrew.",
+  "stubLeftStandby": "You left standby.",
+  "stubICancelled": "You cancelled this booking.",
+  "stubRemoved": "The employer removed you from this job. This does not affect your reliability.",
+  "stubJobCancelled": "This job was cancelled.",
+  "stubJobEnded": "Job ended.",
+  "leaveStandby": "Leave standby",
+  "bookingTitle": "My booking",
+  "bookingConfirmedTitle": "You are confirmed!",
+  "bookingPendingLine": "Applied {time}. Waiting for the employer.",
+  "@bookingPendingLine": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingStandbyContact": "Contact opens if a place opens for you.",
+  "bookingComingButton": "Yes, I'm coming",
+  "bookingComingHelp": "Tap to tell the employer you are coming. Some employers see your number only after you tap.",
+  "bookingComingHint": "Tells the employer you will be there.",
+  "bookingComingDoneAt": "You told the employer you are coming. {when}",
+  "@bookingComingDoneAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingComingOffline": "No internet. Not sent. Connect and try again.",
+  "bookingEmployer": "Employer",
+  "bookingAddress": "Address",
+  "bookingDirections": "Directions",
+  "bookingAddressHidden": "Address hidden.",
+  "bookingAddressLocked": "Locked. Address after you are confirmed.",
+  "bookingContact": "Contact",
+  "contactCall": "Call {first}",
+  "@contactCall": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      }
+    }
+  },
+  "contactWhatsApp": "WhatsApp {first}",
+  "@contactWhatsApp": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      }
+    }
+  },
+  "contactUntil": "You can call until {when}.",
+  "@contactUntil": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "contactUseNote": "Use this number only for this job.",
+  "contactClosed": "Contact closed. Phone numbers are shared only until 48 hours after the job.",
+  "contactDenied": "Contact is not available now.",
+  "contactHeld": "Contact is not available right now.",
+  "contactOffline": "No internet. Connect and try again.",
+  "contactLoadError": "We could not load the contact details. Try again.",
+  "contactFallbackTitle": "Number",
+  "contactFallbackBody": "We could not open the phone app. The number is {number}.",
+  "@contactFallbackBody": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "contactFallbackSpoken": "We could not open the phone app. Copy the number to use it.",
+  "contactFallbackCopy": "Copy number",
+  "contactFallbackCopied": "Number copied.",
+  "contactFallbackClose": "Close",
+  "bookingOffline": "Connect to see the address and contact details.",
+  "bookingLoadError": "We could not load this booking. Try again.",
+  "bookingPayNote": "Pay is settled directly with the employer, outside the app.",
+  "cancelBookingButton": "Cancel my booking",
+  "cancelBkTitle": "Cancel your booking?",
+  "cancelBkEarly": "More than 24 hours away. This is an early cancel. Your reliability drops a little.",
+  "cancelBkLate": "Less than 24 hours away. This is a late cancel. Your reliability drops more. The employer may not find someone in time.",
+  "cancelBkFree": "You were confirmed a short while ago. You can cancel now without affecting your reliability.",
+  "cancelBkPlain": "If you cancel less than 24 hours before the start, it counts as a late cancel.",
+  "cancelBkDeadline": "Cancel before {when} to count as early.",
+  "@cancelBkDeadline": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelBkExcusedGeneral": "Your first cancel in any 30 days does not count against you.",
+  "cancelBkExcusedThis": "This is your first cancel in 30 days. It will not count against you.",
+  "cancelBkReason": "Why are you cancelling?",
+  "cancelBkReasonEmergency": "Medical or family emergency",
+  "cancelBkReasonUnsafe": "I feel unsafe",
+  "cancelBkReasonTransport": "Transport problem",
+  "cancelBkReasonJob": "Got another job",
+  "cancelBkReasonOther": "Other",
+  "cancelBkReview": "We will review this.",
+  "cancelBkNeedReason": "Choose a reason to continue.",
+  "cancelBkKeep": "Keep my booking",
+  "cancelBkConfirm": "Cancel booking",
+  "cancelBkDoneExcused": "Booking cancelled. The employer has been told. This cancel did not affect your reliability.",
+  "cancelBkDoneEarly": "Booking cancelled. The employer has been told. Your reliability drops a little.",
+  "cancelBkDoneLate": "Booking cancelled. The employer has been told. Your reliability will drop. Attend jobs to build it back.",
+  "cancelBkDoneReview": "Booking cancelled. The employer has been told. We will review this.",
+  "cancelBkOffline": "No internet. Your booking is not cancelled. Connect and try again.",
+  "cancelBkClosed": "This booking is already closed.",
+  "leaveStandbyTitle": "Leave standby?",
+  "leaveStandbyBody": "You will leave the waiting list. This does not affect your reliability.",
+  "leaveStandbyConfirm": "Leave standby",
+  "leaveStandbyStay": "Stay on standby",
+  "postsWaiting": "{count} waiting",
+  "@postsWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "postsSeeApplicants": "See applicants",
+  "postsSeeApplicantsWaiting": "See applicants, {count} waiting",
+  "@postsSeeApplicantsWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "postsCancelApplied": "{count, plural, =1{1 person has applied. They will see that the job was cancelled.} other{{count} people have applied. They will see that the job was cancelled.}}",
+  "@postsCancelApplied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applicantsCounts": "Confirmed {confirmed} of {needed}. Backups {backups} of {limit}.",
+  "@applicantsCounts": {
+    "placeholders": {
+      "confirmed": {
+        "type": "int"
+      },
+      "needed": {
+        "type": "int"
+      },
+      "backups": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "applicantsFullBackupsOpen": "All places are taken. Backups are open.",
+  "applicantsChipPending": "Pending {count}",
+  "@applicantsChipPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applicantsChipConfirmed": "Confirmed {count}",
+  "@applicantsChipConfirmed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applicantsChipBackups": "Backups {count}",
+  "@applicantsChipBackups": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applicantsChipClosed": "Closed",
+  "applicantsEmptyTitle": "No applicants yet",
+  "applicantsEmptyBody": "Workers who apply show here.",
+  "applicantsEmptyChip": "Nothing in {chip} right now.",
+  "@applicantsEmptyChip": {
+    "placeholders": {
+      "chip": {
+        "type": "String"
+      }
+    }
+  },
+  "applicantsLoadError": "We could not load your applicants",
+  "applicantsOffline": "No internet. Connect to see your applicants.",
+  "applicantsUpdatedSpoken": "Applicants updated.",
+  "applicantsTitle": "Applicants",
+  "applicantJobsDone": "{count, plural, =1{1 job done} other{{count} jobs done}}",
+  "@applicantJobsDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "applicantApplied": "Applied {time}.",
+  "@applicantApplied": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "applicantLockNew": "Number opens after you accept and they say they are coming.",
+  "applicantLockTrusted": "Number opens when you accept.",
+  "applicantAcceptBackup": "Accept as backup",
+  "applicantAcceptBackupNote": "All places are taken. This worker becomes a backup.",
+  "applicantFull": "Spots and backups are full.",
+  "applicantAccepting": "Accepting {name}",
+  "@applicantAccepting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "applicantRejecting": "Rejecting {name}",
+  "@applicantRejecting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "applicantSending": "Sending in 5 seconds.",
+  "applicantUndo": "Undo",
+  "applicantAcceptedNew": "{name} is confirmed. You see their number after they say they are coming.",
+  "@applicantAcceptedNew": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "applicantAcceptedTrusted": "{name} is confirmed. You can call them now.",
+  "@applicantAcceptedTrusted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "applicantAcceptedBackup": "{name} is a backup. If a confirmed worker cancels, they take the place.",
+  "@applicantAcceptedBackup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "applicantRejected": "{name} was not selected.",
+  "@applicantRejected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "applicantErrFull": "Places changed while you were deciding. We updated the list.",
+  "applicantErrUnavailable": "{name} cannot take this job right now. Choose someone else.",
+  "@applicantErrUnavailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "applicantErrJob": "You cannot accept for this job now.",
+  "applicantErrGone": "This application is no longer there.",
+  "applicantErrOffline": "No internet. Your choice was not sent. Connect and try again.",
+  "applicantWaiting": "Waiting for {first} to confirm.",
+  "@applicantWaiting": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      }
+    }
+  },
+  "applicantWaitingHelp": "You see their number after they say they are coming.",
+  "applicantSaidYes": "Said yes",
+  "applicantBackupNumber": "Backup #{n}",
+  "@applicantBackupNumber": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "applicantBackupContact": "Contact opens if a place opens.",
+  "backupsHeader": "Backups wait in order. If a confirmed worker cancels, the first backup takes the place. Backups cannot see your phone number.",
+  "backupsOn": "Backups are on for this job.",
+  "backupsHow": "How backups work",
+  "backupsGotIt": "Got it",
+  "closedNotSelected": "{name}, not selected",
+  "@closedNotSelected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "closedCancelled": "{name}, cancelled",
+  "@closedCancelled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "closedRemoved": "{name}, you removed them",
+  "@closedRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "workerCancelledNote": "{name} cancelled.",
+  "@workerCancelledNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "backupMovedUp": "{backup} moved up.",
+  "@backupMovedUp": {
+    "placeholders": {
+      "backup": {
+        "type": "String"
+      }
+    }
+  },
+  "swapButton": "Swap in {backup}",
+  "@swapButton": {
+    "placeholders": {
+      "backup": {
+        "type": "String"
+      }
+    }
+  },
+  "swapTitle": "Swap in {backup}?",
+  "@swapTitle": {
+    "placeholders": {
+      "backup": {
+        "type": "String"
+      }
+    }
+  },
+  "swapBody": "{name} moves to standby. No cost to you and no effect on their reliability. {backup} takes the place.",
+  "@swapBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "backup": {
+        "type": "String"
+      }
+    }
+  },
+  "swapConfirm": "Swap",
+  "swapKeep": "Keep {name}",
+  "@swapKeep": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "underReviewShort": "Under review",
+  "removeButton": "Remove from job",
+  "removeTitle": "Remove {name} from this job?",
+  "@removeTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeTier0": "Free to remove. {name} will be told. No cost to you.",
+  "@removeTier0": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeTier1": "This is under 24 hours before the start. It is recorded on your profile. You do not pay {name}.",
+  "@removeTier1": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeTier2": "This is under 8 hours before the start. It is recorded on your profile. You may owe {name} Rs {amount}, a quarter of the pay, up to Rs {cap}. You pay them directly. You cannot post new jobs until they say they received it.",
+  "@removeTier2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "removeTier3": "This is under 2 hours before the start. It is recorded on your profile. You may owe {name} Rs {amount}, half of the pay, up to Rs {cap}. You pay them directly. You cannot post new jobs until they say they received it.",
+  "@removeTier3": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "removeTierOff": "It is too close to the start to remove {name} here. Contact support.",
+  "@removeTierOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeTierChanged": "This changed because time passed.",
+  "removeWhy": "Why?",
+  "removeWhySpoken": "Why are you removing",
+  "removeReasonNotResponding": "Not responding",
+  "removeReasonElsewhere": "Found someone else",
+  "removeReasonAsked": "Worker asked to cancel",
+  "removeReasonChanged": "Job details changed",
+  "removeReasonEmergency": "Emergency",
+  "removeReasonOther": "Other",
+  "removeEmergencyNote": "We will review this. You may not have to pay.",
+  "removeToldNote": "{first} will be told. They are not blamed and their reliability is not affected.",
+  "@removeToldNote": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      }
+    }
+  },
+  "removeBackupNote": "{backup} moves up to take the place.",
+  "@removeBackupNote": {
+    "placeholders": {
+      "backup": {
+        "type": "String"
+      }
+    }
+  },
+  "removeNoBackup": "Nobody is on standby. The place opens again for new workers.",
+  "removeConfirm": "Remove {name}",
+  "@removeConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeConfirmOwe": "Remove and owe Rs {amount}",
+  "@removeConfirmOwe": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "removeDoneBackup": "{name} removed. {backup} moved up.",
+  "@removeDoneBackup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "backup": {
+        "type": "String"
+      }
+    }
+  },
+  "removeDoneOpen": "{name} removed. The place is open again.",
+  "@removeDoneOpen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeErrCancelled": "{name} already cancelled.",
+  "@removeErrCancelled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeErrStarted": "This job has started. You cannot remove workers now.",
+  "alertsEmptyTitle": "No alerts yet",
+  "commonClose": "Close",
+  "myJobsChipStandbyPlain": "Standby",
+  "applicantsChipBackupsPlain": "Backups",
+  "attnOwe": "You owe Rs {total}. Posting is paused.",
+  "@attnOwe": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "attnMark": "{title} needs attendance.",
+  "@attnMark": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "attnMore": "{count} more",
+  "@attnMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pillNeedsAttendance": "Needs attendance",
+  "pillAutoClosed": "Closed automatically.",
+  "cardOwe": "You owe Rs {amount}",
+  "@cardOwe": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "cardCancelledReview": "Cancelled, under review",
+  "e07SeeAttendance": "See attendance",
+  "e07MarkAttendance": "Mark who came",
+  "e07Started": "This job has started.",
+  "e07NeedsAttendanceTitle": "Needs attendance.",
+  "e07NeedsAttendanceBody": "The job has ended. Mark who came by {when}. After that it closes by itself and nobody is marked.",
+  "@e07NeedsAttendanceBody": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "e07Completed": "Job completed. You can change attendance until {when}.",
+  "@e07Completed": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "e07AutoClosed": "Closed automatically. Attendance was not marked.",
+  "e07CancelledOwe": "You cancelled this job. You owe Rs {total} in total.",
+  "@e07CancelledOwe": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "e07CancelledFree": "You cancelled this job.",
+  "e07CancelledReview": "You cancelled this job. We are checking it.",
+  "e07SeeOwed": "See who is owed",
+  "cancelJobSpoken": "Cancel job, opens the cost",
+  "cancelJobTitle": "Cancel {title}?",
+  "@cancelJobTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelJobStarts": "Starts {when}",
+  "@cancelJobStarts": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelJobTold": "{count, plural, =1{1 confirmed worker will be told.} other{{count} confirmed workers will be told.}}",
+  "@cancelJobTold": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelJobBackups": "{count, plural, =1{1 backup is told. It does not affect them.} other{{count} backups are told. It does not affect them.}}",
+  "@cancelJobBackups": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelTier0": "Free to cancel. Workers will be told. No cost to you.",
+  "cancelTier1": "This is under 24 hours before the start. It is logged on your profile. You do not pay the workers.",
+  "cancelTier2": "This is under 8 hours before the start. You will owe each confirmed worker Rs {amount}, a quarter of the pay, up to Rs {cap}. You pay them directly. You cannot post new jobs until each worker says they received it.",
+  "@cancelTier2": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelTier3": "This is under 2 hours before the start. You will owe each confirmed worker Rs {amount}, half of the pay, up to Rs {cap}. You pay them directly. You cannot post new jobs until each worker says they received it.",
+  "@cancelTier3": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelRecord": "Repeated late cancels show as \"Cancels late\" on your profile.",
+  "cancelBaseHourly": "For hourly jobs the pay counts up to 8 hours.",
+  "cancelPerWorker": "{name} Rs {amount}",
+  "@cancelPerWorker": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelShowAll": "Show all {count} workers",
+  "@cancelShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelTotal": "{count, plural, =1{Total Rs {total} for 1 worker} other{Total Rs {total} for {count} workers}}",
+  "@cancelTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelEmergencyNote": "We will review this. You may not have to pay. Until we decide, you can still post jobs.",
+  "cancelEmergencyIf": "If we decide you owe it: Rs {amount} each, Rs {total} in total.",
+  "@cancelEmergencyIf": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelEmergencyUsed": "Emergency reviews are used up for now. The normal amount applies.",
+  "cancelConfirmOwe": "Cancel job and owe Rs {total}",
+  "@cancelConfirmOwe": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelChanged": "This changed because time passed.",
+  "cancelDoneLate": "Job cancelled. It is logged on your profile.",
+  "cancelDoneOwe": "Job cancelled. You owe Rs {total}.",
+  "@cancelDoneOwe": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cancelDoneReview": "Job cancelled. We will review this.",
+  "cancelErrStarted": "This job has started. You cannot cancel it now.",
+  "cancelErrOffline": "No internet. Your job is not cancelled. Connect and try again.",
+  "cancelErrLoad": "We could not load the cost of cancelling. Try again.",
+  "removeDoneOwe": "{name} removed. You owe Rs {amount}.",
+  "@removeDoneOwe": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "removeSeeOwed": "See who is owed",
+  "removeDoneReview": "{name} removed. We will review this.",
+  "@removeDoneReview": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compEmployerTitle": "Pay your workers",
+  "compEmployerTotal": "You owe Rs {total} in total.",
+  "@compEmployerTotal": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "compEmployerNote": "You pay each worker directly. They tell us when they receive it.",
+  "compPostingPaused": "Posting is paused until every worker shows Received.",
+  "compRecordLine": "Workers see \"Cancels late\" on your jobs.",
+  "pillCancelsLate": "Cancels late",
+  "compRowJob": "{title}, {when}",
+  "@compRowJob": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "compIPaid": "I paid",
+  "compIPaidTitle": "Did you pay {name} Rs {amount}?",
+  "@compIPaidTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "compIPaidBody": "We will ask {first} to confirm. We do not check payments.",
+  "@compIPaidBody": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      }
+    }
+  },
+  "compIPaidYes": "Yes, I paid",
+  "compIPaidNo": "Not yet",
+  "compWaitingWorker": "Waiting for {first} to confirm.",
+  "@compWaitingWorker": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      }
+    }
+  },
+  "compAutoNote": "If {first} does not answer by {when}, this closes by itself.",
+  "@compAutoNote": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "compAutoClosed": "Closed automatically on {when}.",
+  "@compAutoClosed": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "compReview": "We are checking this cancel. It does not stop you posting.",
+  "compStatusReview": "Under review",
+  "compNumberLocked": "{first} has not shared their number. They can call you.",
+  "@compNumberLocked": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      }
+    }
+  },
+  "compContactClosed": "Contact closed.",
+  "compEmptyTitle": "You owe nothing right now.",
+  "compEmptyBody": "Amounts you owe after a late cancel show here.",
+  "compLoadError": "We could not load what you owe.",
+  "compOffline": "No internet. Connect to see what you owe.",
+  "compErrState": "This amount has already changed.",
+  "compErrOffline": "No internet. Not sent. Connect and try again.",
+  "compMeTitle": "Owed",
+  "@owedBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "owedMore": "{count} more",
+  "@owedMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "owedExisting": "Your existing posts stay as they are. Your draft is saved.",
+  "compWorkerHeader": "Owed to you",
+  "compWorkerCancelled": "{employer} cancelled {title}, {when}.",
+  "@compWorkerCancelled": {
+    "placeholders": {
+      "employer": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "compWorkerRemoved": "{employer} removed you from {title}, {when}.",
+  "@compWorkerRemoved": {
+    "placeholders": {
+      "employer": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "compOwedLine": "Owed, to be paid directly by employer",
+  "compEmployerSaysPaid": "{employer} says they paid you.",
+  "@compEmployerSaysPaid": {
+    "placeholders": {
+      "employer": {
+        "type": "String"
+      }
+    }
+  },
+  "compReceivedButton": "I received it",
+  "compReceivedTitle": "Did you get Rs {amount}?",
+  "@compReceivedTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "compReceivedBody": "Say yes only if you have the money. We do not check payments.",
+  "compReceivedYes": "Yes, I received it",
+  "compReceivedNo": "Not yet",
+  "compReceivedDone": "Settled. You told us you received Rs {amount}.",
+  "@compReceivedDone": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "compWorkerAuto": "If you do not answer by {when}, this closes by itself.",
+  "@compWorkerAuto": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "compWorkerAutoClosed": "This was closed automatically on {when}.",
+  "@compWorkerAutoClosed": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "compWorkerReview": "We are checking this cancel. If something is owed to you, it shows here.",
+  "compWorkerOffline": "Connect to see what is owed to you.",
+  "myJobsOwedSpoken": "Money is owed to you",
+  "bookingCancelledTitle": "Job cancelled",
+  "bookingRemovedTitle": "Removed from this job",
+  "bookingDoneTitle": "Job finished",
+  "stubCancelledBooked": "The employer cancelled this job. This does not affect your reliability.",
+  "stubCancelledOwed": "The employer cancelled this job. Owed, to be paid directly by employer.",
+  "stubRemovedOwed": "The employer removed you from this job. Owed, to be paid directly by employer.",
+  "stubCancelledReview": "The employer cancelled this job. We are checking it.",
+  "rescueLine": "If jobs are open {day}, they show first in your Jobs tab.",
+  "@rescueLine": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "rescueDayToday": "today",
+  "rescueDayTomorrow": "tomorrow",
+  "myJobsChipDone": "Done {count}",
+  "@myJobsChipDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stubDonePresent": "The employer marked you as present.",
+  "stubDoneNoShow": "The employer marked you as not there.",
+  "stubDoneAuto": "This job was closed automatically.",
+  "stubBackupReleased": "You were not needed for this job. This does not affect your reliability.",
+  "stubAwaitingMark": "The job has ended. The employer has not marked attendance yet.",
+  "attTitle": "Who came?",
+  "attJob": "{title}, {when}",
+  "@attJob": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "attAllCame": "All came",
+  "attCame": "Came",
+  "attNoShow": "No-show",
+  "attNote": "A no-show is recorded for the worker. You can change your answer for 48 hours.",
+  "attSummary": "{came} came, {noshow} no-show.",
+  "@attSummary": {
+    "placeholders": {
+      "came": {
+        "type": "int"
+      },
+      "noshow": {
+        "type": "int"
+      }
+    }
+  },
+  "attNeedAll": "Choose for every worker to finish.",
+  "attComplete": "Mark job completed",
+  "attNoShowTitle": "Mark {name} as no-show?",
+  "@attNoShowTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "attNoShowTitleMany": "Mark {count} workers as no-show?",
+  "@attNoShowTitleMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "attNoShowBody": "This is recorded for {first}. You can change it until {when}.",
+  "@attNoShowBody": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "attNoShowBodyMany": "This is recorded for each of them. You can change it until {when}.",
+  "@attNoShowBodyMany": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "attNoShowConfirm": "Mark no-show",
+  "attNoShowKeep": "Go back",
+  "attDone": "Job completed. You can change attendance until {when}.",
+  "@attDone": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "attCorrectUntil": "You can change this until {when}.",
+  "@attCorrectUntil": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "attClosed": "Attendance is closed.",
+  "attChange": "Change",
+  "attChangeTitle": "Change {name} to {mark}?",
+  "@attChangeTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "mark": {
+        "type": "String"
+      }
+    }
+  },
+  "attChangeConfirm": "Change to {mark}",
+  "@attChangeConfirm": {
+    "placeholders": {
+      "mark": {
+        "type": "String"
+      }
+    }
+  },
+  "attErrNotEnded": "This job has not ended yet. You can mark who came after {when}.",
+  "@attErrNotEnded": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "attErrIncomplete": "Choose for every confirmed worker.",
+  "attErrClosed": "The time to change attendance has passed.",
+  "attErrDone": "This job is already completed.",
+  "attErrOffline": "No internet. Not saved. Connect and try again.",
+  "attOffline": "No internet. Connect to mark who came.",
+  "attLoadError": "We could not load the workers. Try again.",
+  "attNoWorkers": "Nobody was confirmed for this job.",
+  "attNoShowWindow": "48 hours from now",
+  "attChoiceSpoken": "{name}, {mark}",
+  "@attChoiceSpoken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "mark": {
+        "type": "String"
+      }
+    }
+  },
+  "attChoiceSelected": "{name}, {mark}, selected",
+  "@attChoiceSelected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "mark": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalSend": "Send for checking",
+  "approvalSendAgain": "Send again",
+  "approvalStatusWaiting": "Waiting",
+  "approvalStatusRejected": "Not approved",
+  "approvalStatusRecheck": "Checking",
+  "approvalStatusRecheckRejected": "Change not approved",
+  "approvalStatusPaused": "Paused",
+  "approvalWaitingTitle": "Waiting for verification by our team",
+  "approvalWaitingBody": "We will call {phone} within one working day.",
+  "@approvalWaitingBody": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalWaitingBodyNoPhone": "We will call you within one working day.",
+  "approvalHours": "Our hours: {hours}.",
+  "@approvalHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalHoursValue": "{days}, {open} to {close}",
+  "@approvalHoursValue": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "open": {
+        "type": "String"
+      },
+      "close": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalDaysRange": "{first} to {last}",
+  "@approvalDaysRange": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalListJoin": "{first}, {next}",
+  "@approvalListJoin": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalAsk": "On the call we ask what work you hire for and where your place is.",
+  "approvalAskHome": "On the call we ask what help you need and where your home is.",
+  "approvalNoId": "We never ask for ID or Aadhaar.",
+  "approvalWriteNow": "Write a job now",
+  "approvalGoPosts": "Go to my posts",
+  "approvalWriteJob": "Write a job",
+  "approvalCardWaiting": "You can post after our team approves you.",
+  "approvalMissed": "We called but could not reach you. We will try again.",
+  "approvalMissedCall": "Or call us.",
+  "approvalLate": "This is taking longer than we said.",
+  "approvalCallUs": "Call us",
+  "approvalCallFailed": "This phone could not open the dialler.",
+  "approvalApprovedTitle": "You are approved",
+  "approvalApprovedBody": "You can post jobs now.",
+  "approvalOpenDraft": "Open my draft",
+  "approvalDraftBanner": "You can write your job now. You can post it after approval.",
+  "approvalPreview": "Preview",
+  "approvalPostReason": "You can post after our team approves you.",
+  "approvalDraftDone": "Done",
+  "approvalDraftSaved": "Draft saved on this phone.",
+  "approvalRejectedTitle": "We could not approve you yet",
+  "approvalRejectedFinalTitle": "We could not approve this account",
+  "approvalReasonDetails": "Some of your details did not match what we heard.",
+  "approvalReasonPlace": "We could not find your place at the pin. Check the pin and address.",
+  "approvalReasonConfirm": "We could not confirm your business. Check your details.",
+  "approvalReasonConfirmHome": "We could not confirm your home. Check your details.",
+  "approvalReasonWork": "We cannot list this kind of work.",
+  "approvalReasonDuplicate": "You already have another account.",
+  "approvalReasonOtherCall": "Call us to find out what to fix.",
+  "approvalReasonOther": "Check your details and send them again.",
+  "approvalFix": "Fix details",
+  "approvalEditNote": "Changing your name, kind or place pauses posting until we check it.",
+  "approvalNoteReview": "Our team calls you before you can post.",
+  "approvalWarnTitle": "Posting will pause",
+  "approvalWarnChanged": "You changed: {fields}.",
+  "@approvalWarnChanged": {
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalFieldName": "name",
+  "approvalFieldKind": "kind",
+  "approvalFieldPlace": "place",
+  "approvalWarnBody": "We will call you to check. Until then you cannot post new jobs.",
+  "approvalWarnJobs": "Your jobs and booked workers stay as they are.",
+  "approvalWarnKeep": "Keep editing",
+  "approvalWarnSave": "Save and pause posting",
+  "approvalRecheckTitle": "Checking your new details",
+  "approvalRecheckBody": "We will call {phone} within one working day. Your jobs stay as they are.",
+  "@approvalRecheckBody": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalRecheckBodyNoPhone": "We will call you within one working day. Your jobs stay as they are.",
+  "approvalOldShown": "Workers still see your old details.",
+  "approvalRecheckRejectedTitle": "We could not approve your change",
+  "approvalUseOld": "Use my old details",
+  "approvalUsedOld": "Your old details are back. You can post now.",
+  "approvalUsedOldPlain": "Your old details are back.",
+  "hiringPausedTitle": "Hiring is paused",
+  "hiringPausedBody": "You cannot post jobs or accept workers right now.",
+  "hiringPausedKept": "Your booked workers, attendance and payments work as before.",
+  "hiringPostReasonPaused": "Hiring is paused. You cannot post right now.",
+  "hiringAcceptPaused": "Hiring is paused. You cannot accept workers right now.",
+  "hiringDetailsTitle": "Hiring details",
+  "hiringDetailsSave": "Save",
+  "hiringDetailsSaved": "Details saved.",
+  "hiringDetailsLoadError": "We could not load your details.",
+  "approvalExpoFirst": "Workers see an area until your first job is done.",
+  "notifOpenBody": "Tap to see the details.",
+  "notifUpdateTitle": "You have an update",
+  "notifConfirmedTitle": "You are confirmed",
+  "notifConfirmedBody": "{job}, {when}. Tap to see the details.",
+  "@notifConfirmedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifConfirmedNewBody": "{job}, {when}. Tap to say you are coming.",
+  "@notifConfirmedNewBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifStandbyTitle": "You are on standby",
+  "notifStandbyBody": "{job}, {when}. We will tell you if a spot opens.",
+  "@notifStandbyBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifSwappedBody": "The employer is covering {job}, {when}. We will tell you if a spot opens.",
+  "@notifSwappedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifRejectedTitle": "Not selected",
+  "notifRejectedBody": "{job}, {when}.",
+  "@notifRejectedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifPromotedTitle": "A spot opened",
+  "notifPromotedBody": "You are confirmed for {job}, {when}. Tap to answer.",
+  "@notifPromotedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifPromotedNewBody": "You are confirmed for {job}, {when}. Tap to say you can come.",
+  "@notifPromotedNewBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifStillComingTitle": "Still coming?",
+  "notifStillComingBody": "{job}, {when}. Tap to answer.",
+  "@notifStillComingBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifStillComingNudgeTitle": "Please answer: still coming?",
+  "notifReminderTitle": "Job starts at {time}",
+  "@notifReminderTitle": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "notifReminderBody": "{job} at {place}. Tap for details.",
+  "@notifReminderBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "notifReminderAnswerBody": "{job} at {place}. Tap to say you are coming.",
+  "@notifReminderAnswerBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "notifReminderSoonTitle": "Starting soon",
+  "notifReminderSoonBody": "{job} starts at {time}. Tap to say you are coming.",
+  "@notifReminderSoonBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCancelledTitle": "Job cancelled",
+  "notifRemovedTitle": "Removed from a job",
+  "notifCancelledHead": "{place} cancelled {job}.",
+  "@notifCancelledHead": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifRemovedHead": "{place} removed you from {job}.",
+  "@notifRemovedHead": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifTailReliability": "This does not affect your reliability.",
+  "notifTailOwed": "Owed Rs {amount}, paid directly by the employer.",
+  "@notifTailOwed": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "notifTailReview": "We are checking this.",
+  "notifRescueTitle": "Same-day work",
+  "notifRescueBody": "{n, plural, one{1 job is} other{{n} jobs are}} open {day} near you.",
+  "@notifRescueBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCompOwedTitle": "Rs {amount} is owed to you",
+  "@notifCompOwedTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "notifCompOwedBody": "{place} owes you for {job}.",
+  "@notifCompOwedBody": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCompPaidTitle": "Payment marked as paid",
+  "notifCompPaidBody": "{job}: Rs {amount}. Tap to say you received it.",
+  "@notifCompPaidBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "notifCompSettledTitle": "Marked as settled",
+  "notifCompSettledBody": "Rs {amount} for {job} is marked settled.",
+  "@notifCompSettledBody": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifBackupReleasedTitle": "Standby ended",
+  "notifBackupReleasedBody": "{job}, {when}. Your standby has ended.",
+  "@notifBackupReleasedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifApplicantTitle": "New applicant",
+  "notifApplicantsTitle": "{n} new applicants",
+  "@notifApplicantsTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "notifApplicantBody": "{job}, {when}. Tap to review.",
+  "@notifApplicantBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifWorkerCancelledTitle": "A worker cancelled",
+  "notifWorkerCancelledBody": "{job}, {when}.",
+  "@notifWorkerCancelledBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifNoReplyTitle": "A worker has not answered",
+  "notifNoReplyBody": "{job}, {when}. You can use a backup.",
+  "@notifNoReplyBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifNoReplyNoBackupBody": "{job}, {when}. You can call or remove them.",
+  "@notifNoReplyNoBackupBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "notifAttendance24Title": "Did everyone come?",
+  "notifAttendance24Body": "Mark attendance for {job}. It closes by itself in 2 days.",
+  "@notifAttendance24Body": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifAttendance48Title": "Mark attendance",
+  "notifAttendance48Body": "{job} closes by itself tomorrow, with no ratings.",
+  "@notifAttendance48Body": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifAutoClosedTitle": "Job closed",
+  "notifAutoClosedBody": "{job} was closed automatically. Attendance was not marked.",
+  "@notifAutoClosedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifCompReceivedTitle": "Payment marked received",
+  "notifCompReceivedBody": "A worker marked your payment as received.",
+  "notifCompReminderTitle": "A payment is still owed",
+  "notifCompReminderBody": "You cannot post until this is settled. Tap to see who.",
+  "notifJobHeldTitle": "Your job is being checked",
+  "notifJobHeldBody": "{job}. We will review it soon.",
+  "@notifJobHeldBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifJobUpTitle": "Your job is up",
+  "notifJobUpBody": "Workers near you can see {job} now.",
+  "@notifJobUpBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifJobRemovedTitle": "Your job was removed",
+  "notifJobRemovedBody": "{job} did not meet our rules. Tap for details.",
+  "@notifJobRemovedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifApprovedTitle": "You are approved",
+  "notifApprovedBody": "You can post jobs now.",
+  "notifRecheckApprovedTitle": "Your changes are approved",
+  "notifRecheckApprovedBody": "You can post jobs again.",
+  "notifRefusedTitle": "We could not approve you",
+  "notifRefusedBody": "Open the app to see what to fix.",
+  "notifRecheckRefusedTitle": "We could not approve your change",
+  "notifRecheckRefusedBody": "Open the app to see your options. Your jobs stay as they are.",
+  "notifCallMissedTitle": "We could not reach you",
+  "notifCallMissedBody": "We will try again. Open the app for details.",
+  "notifPausedTitle": "Hiring is paused",
+  "notifPausedBody": "Your booked workers keep their contact. Open the app.",
+  "notifResumedTitle": "Hiring is open again",
+  "notifResumedBody": "You can accept workers again.",
+  "notifHiddenTitle": "Find My Work",
+  "notifHiddenBody": "You have a new alert.",
+  "notifHiddenAction": "Please answer a question about a job.",
+  "notifHiddenAccount": "You have an update about your account.",
+  "alertWhenToday": "today {time}",
+  "@alertWhenToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "alertPlaceFallback": "The employer",
+  "alertsMarkAllRead": "Mark all read",
+  "alertsMarkedAllRead": "All alerts marked read",
+  "alertsNewWord": "New",
+  "alertsUnreadSpoken": "Unread",
+  "alertsMarkReadAction": "Mark as read",
+  "alertsDeleteAction": "Delete alert",
+  "alertsDayToday": "Today",
+  "alertsDayYesterday": "Yesterday",
+  "alertsFooter": "Alerts older than 90 days are removed.",
+  "alertsRefreshFailed": "Could not refresh. Pull down to try again.",
+  "alertsErrorTitle": "Could not load your alerts",
+  "alertsErrorBody": "Check your internet and try again.",
+  "alertsLoadMoreFailed": "Could not load more alerts.",
+  "alertsDeleteTitle": "Delete this alert?",
+  "alertsDeleteBody": "It will be removed from your list.",
+  "alertsDeleteConfirm": "Delete",
+  "alertsDeleteKeep": "Keep",
+  "alertsDeleted": "Alert deleted",
+  "alertsDeleteFailed": "Could not delete. Try again.",
+  "alertsOtherHiring": "{n} new in Hiring",
+  "@alertsOtherHiring": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsOtherFinding": "{n} new in Finding work",
+  "@alertsOtherFinding": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsNewAnnounce": "New alert: {title}",
+  "@alertsNewAnnounce": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "alertTargetGone": "That job is no longer available.",
+  "alertsOffBannerTitle": "Alerts are off on this phone.",
+  "alertsOffBannerBody": "You can still see everything here. Open the app before your jobs to check.",
+  "alertsOffBannerCta": "Turn on alerts",
+  "alertsOffBannerClose": "Hide for now",
+  "switchSpaceTitleHiring": "This is for your Hiring space",
+  "switchSpaceTitleWork": "This is for your Finding work space",
+  "switchSpaceBody": "Switch to see it.",
+  "switchSpaceSwitch": "Switch",
+  "switchSpaceNotNow": "Not now",
+  "permAskTitle": "Get alerts about your jobs",
+  "permAskBodyWorker": "We will tell you when an employer replies, and before a job starts.",
+  "permAskBodyEmployer": "We will tell you when our team has checked your details, and when workers reply.",
+  "permAskAllow": "Allow alerts",
+  "permAskLater": "Not now",
+  "permDeniedSnack": "Alerts are off. You can still see everything in the Alerts tab.",
+  "settingsAlertsRow": "Alerts on this phone",
+  "settingsAlertsOn": "On",
+  "settingsAlertsOff": "Off",
+  "settingsAlertDetails": "Show job details in alerts",
+  "settingsAlertDetailsHelp": "Turn off to show only 'You have a new alert' on the lock screen.",
+  "settingsBatteryRow": "Make sure alerts arrive",
+  "settingsAlertsSaveFailed": "Could not save. Try again.",
+  "batteryTitle": "Make sure alerts arrive",
+  "batteryBody": "Some phones stop apps to save battery. Then alerts come late. You can stop that for Find My Work.",
+  "batteryStep1": "1. Open Settings, then Apps, then Find My Work.",
+  "batteryStep2": "2. Tap Battery.",
+  "batteryStep3": "3. Choose Unrestricted, or Don't optimise.",
+  "batteryOpen": "Open settings",
+  "batteryLater": "Not now",
+  "batteryNote": "Menus look different on each phone.",
+  "stillComingTitle": "Still coming?",
+  "stillComingJobLine": "{job}, {when}",
+  "@stillComingJobLine": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "stillComingYes": "Yes, I'm coming",
+  "stillComingNo": "I cannot come",
+  "stillComingEarly": "Cancel before {by} to count as early.",
+  "@stillComingEarly": {
+    "placeholders": {
+      "by": {
+        "type": "String"
+      }
+    }
+  },
+  "stillComingAnswerBy": "Please answer by {by}. If we do not hear, the employer may use a backup.",
+  "@stillComingAnswerBy": {
+    "placeholders": {
+      "by": {
+        "type": "String"
+      }
+    }
+  },
+  "stillComingAlertsOff": "Alerts are off, so open the app before {time}.",
+  "@stillComingAlertsOff": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stillComingThanks": "Thanks. Your answer is saved.",
+  "stillComingError": "Could not save your answer. Try again.",
+  "rescueNone": "No jobs are open {day} yet. Check Jobs later.",
+  "@rescueNone": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "rescueLineOpen": "{n, plural, one{1 job is} other{{n} jobs are}} open {day}. They show first in your Jobs tab.",
+  "@rescueLineOpen": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "rescueStripHide": "Hide",
+  "rescueStripHidden": "Hidden.",
+  "rescueStripUndo": "Undo",
+  "approvalWaitingAlertsLine": "We will also post the result in Alerts.",
+  "chBookings": "Job updates",
+  "chReminders": "Reminders",
+  "chHiring": "Hiring updates",
+  "chAccount": "Account and approval",
+  "settingsAlertDetailsOff": "Alerts now say: {title}. {body}",
+  "@settingsAlertDetailsOff": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "body": {
+        "type": "String"
+      }
+    }
+  },
+  "notifWaitingTitle": "We got your details",
+  "notifWaitingBody": "We will call within one working day.",
+  "notifRecheckWaitingTitle": "Checking your new details",
+  "notifRecheckWaitingBody": "We will call within one working day. Your jobs stay as they are.",
+  "remindButton": "Remind",
+  "remindedAgo": "Reminded {ago}",
+  "@remindedAgo": {
+    "placeholders": {
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
+  "remindSent": "Reminder sent.",
+  "remindTooSoon": "You reminded this worker a moment ago. Try again later.",
+  "remindInvalid": "This worker cannot be reminded now.",
+  "remindGone": "This worker is no longer on this job.",
+  "remindRateLimited": "Too many reminders today. Try again tomorrow.",
+  "remindFailed": "Could not send the reminder. Try again.",
+  "stillComingCardBody": "{job}, {when}. Please answer by {by}.",
+  "@stillComingCardBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      },
+      "by": {
+        "type": "String"
+      }
+    }
+  },
+  "stillComingCardCta": "Answer now",
+  "notifRemindTitle": "{place} is waiting",
+  "@notifRemindTitle": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "notifRemindBody": "Tap to say you are coming to {job}.",
+  "@notifRemindBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "paidTitle": "Did {place} pay you?",
+  "@paidTitle": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "paidJobLine": "{job}, {when}.",
+  "@paidJobLine": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "paidNote": "We keep a note of your answer. We do not check payments.",
+  "paidYes": "Yes, I was paid",
+  "paidNotYet": "Not yet",
+  "paidAnsweredYes": "You said you were paid. Thank you.",
+  "paidAnsweredNotYet": "You said not yet.",
+  "paidYesNow": "I was paid now",
+  "paidNotYetTitle": "Not paid yet?",
+  "paidNotYetOpen": "Ask {place} for your pay. You can call them until {when}.",
+  "@paidNotYetOpen": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "paidNotYetClosedSoon": "The call window has closed. A way to report this is coming.",
+  "paidNotYetClose": "Close",
+  "paidError": "We could not send your answer. Try again.",
+  "paidSaved": "Answer saved.",
+  "noInternetSend": "No internet. Connect to send.",
+  "doneAskPaid": "Answer: were you paid?",
+  "doneSaidPaid": "You said you were paid.",
+  "doneSaidNotYet": "You said not yet.",
+  "doneNotRated": "Not rated yet.",
+  "doneRated": "You rated this job.",
+  "rateCardTitle": "Rate {place}",
+  "@rateCardTitle": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "rateCardCloses": "Rating closes {when}.",
+  "@rateCardCloses": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "rateOpen": "Rate",
+  "rateCardDone": "You rated {place}. It stays private until they rate you, or {when}.",
+  "@rateCardDone": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "rateCardClosed": "Rating closed.",
+  "rateTitle": "Rate {name}",
+  "@rateTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rateWord1": "Poor",
+  "rateWord2": "Fair",
+  "rateWord3": "Okay",
+  "rateWord4": "Good",
+  "rateWord5": "Great",
+  "rateValue": "{n} of 5, {word}",
+  "@rateValue": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "rateStarsLabel": "Rating",
+  "rateTagsTitle": "Tag (optional, pick one)",
+  "tagPay": "On-time pay",
+  "tagRespect": "Respectful",
+  "tagClear": "Clear instructions",
+  "tagSafe": "Safe place",
+  "tagOnTime": "On time",
+  "tagHardWorking": "Hard-working",
+  "tagPolite": "Polite",
+  "tagSkilled": "Skilled",
+  "ratePrivate": "Your rating is private until {name} has rated you, or until {when}.",
+  "@ratePrivate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "rateFinal": "You cannot change it after you send it.",
+  "rateSend": "Send rating",
+  "rateNotNow": "Not now",
+  "rateChoose": "Choose a rating first",
+  "rateSent": "Rating sent. It stays private until {when} or until they rate you.",
+  "@rateSent": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "rateClosed": "The time to rate has passed.",
+  "rateAlready": "You already rated this job.",
+  "rateNotAvailable": "This job cannot be rated.",
+  "rateError": "We could not send your rating. Try again.",
+  "rateProgress": "{n} of {total}",
+  "@rateProgress": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "rateWorkersTitle": "Rate your workers",
+  "rateRowRate": "Rate",
+  "rateRowDone": "You rated this worker.",
+  "rateRowClosed": "Rating closed.",
+  "paidConfirmedLine": "Paid confirmed {n} of {total}",
+  "@paidConfirmedLine": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "paidConfirmedInfoTitle": "What is this?",
+  "paidConfirmedInfo": "Workers tell us when you paid them. We keep a note of their answers. We do not check payments. Workers who have not answered are not counted.",
+  "paidEmployerHint": "Have you paid everyone? Pay directly, as agreed.",
+  "paidConfirmedInfoOpen": "What does Paid confirmed mean?",
+  "disputeOpen": "I was there. Dispute this.",
+  "disputeTitle": "Dispute this mark",
+  "disputeBody": "If the employer marked you as not there by mistake, tell us. We will look at it. Until then it does not affect your reliability.",
+  "disputeReasonThere": "I was there on time",
+  "disputeReasonSent": "The employer sent me away",
+  "disputeReasonWrong": "Wrong person marked",
+  "disputeReasonOther": "Something else",
+  "disputeSend": "Send dispute",
+  "disputeCancel": "Go back",
+  "disputeOnce": "You can only dispute once.",
+  "disputeSent": "We are looking at this. This mark does not affect your reliability while we look.",
+  "disputeRejected": "We reviewed this. The mark stands.",
+  "disputeError": "We could not send this. Try again.",
+  "disputeClosed": "The time to dispute has passed.",
+  "disputeTooMany": "You already have 2 disputes waiting for a decision.",
+  "disputeEmployerNote": "A worker has asked us to look at an attendance mark. You can still change it until {when}.",
+  "@disputeEmployerNote": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "meRatings": "Your ratings",
+  "ratingsTitle": "Your ratings",
+  "ratingsSummary": "{avg} from {count, plural, one{1 rating} other{{count} ratings}}",
+  "@ratingsSummary": {
+    "placeholders": {
+      "avg": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingsNone": "No ratings yet.",
+  "ratingsPrivacy": "You see only the stars, the tag and the month. Never who rated or which job.",
+  "ratingsStars": "{n} of 5",
+  "@ratingsStars": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingsError": "We could not load your ratings. Try again.",
+  "notifPaidAskTitle": "Did {place} pay you?",
+  "@notifPaidAskTitle": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "notifPaidAskTitleNoPlace": "Did they pay you?",
+  "notifPaidAskBody": "{job}. Tap to answer.",
+  "@notifPaidAskBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifPaidReminderTitle": "Were you paid?",
+  "notifPaidRepeatTitle": "Have you been paid yet?",
+  "notifPaidRepeatBody": "{job}. Tap to update your answer.",
+  "@notifPaidRepeatBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifRateAskTitle": "Rate {place}",
+  "@notifRateAskTitle": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "notifRateAskTitleNoPlace": "Rate the job",
+  "notifRateAskTitleEmployer": "Rate your workers",
+  "notifRateAskBody": "{job}. Rating closes {date}.",
+  "@notifRateAskBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "notifRatingInTitle": "You have a new rating",
+  "notifRatingInBody": "Tap to see your rating.",
+  "notifDisputeOpenedTitle": "A mark was questioned",
+  "notifDisputeOpenedBody": "{job}. You can change attendance for now. Tap to open.",
+  "@notifDisputeOpenedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifDisputeUpheldTitle": "Your dispute was accepted",
+  "notifDisputeUpheldBody": "{job}. You are marked as present.",
+  "@notifDisputeUpheldBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifDisputeRejectedTitle": "We reviewed your dispute",
+  "notifDisputeRejectedBody": "{job}. The mark stands. Tap for details.",
+  "@notifDisputeRejectedBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingSummarySpoken": "Rating {avg} from {count, plural, one{1 rating} other{{count} ratings}}",
+  "@ratingSummarySpoken": {
+    "placeholders": {
+      "avg": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rateCardDoneNoDate": "You rated {place}.",
+  "@rateCardDoneNoDate": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "reliabLowBanner": "Your reliability is low. Employers can see a Low reliability tag. Go to jobs you accept to improve it.",
+  "reliabLimitedBanner": "Limited for now. You can have 1 active booking, and cannot take jobs starting within 24 hours.",
+  "reliabPausedBanner": "Applications are paused until {date}. You can still look at jobs and go to jobs you have already booked.",
+  "@reliabPausedBanner": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reliabBannerDetails": "See details",
+  "reliabBannerClose": "Hide for now",
+  "reliabTitle": "My reliability",
+  "reliabStepNew": "New",
+  "reliabStepGood": "Good",
+  "reliabStepLow": "Low",
+  "reliabStepLimited": "Limited",
+  "reliabStepPaused": "Paused",
+  "reliabMeterHere": "{step}, you are here",
+  "@reliabMeterHere": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "reliabMeterLabel": "Steps",
+  "reliabWhere": "Where you stand: {step}",
+  "@reliabWhere": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
+  "reliabNameNew": "New",
+  "reliabNameGood": "Good standing",
+  "reliabNameLow": "Low",
+  "reliabNameLimited": "Limited",
+  "reliabNamePaused": "Paused",
+  "reliabNewBody": "Complete a few jobs to build your reliability.",
+  "reliabGoodBody": "You are in good standing. Keep going to jobs you accept.",
+  "reliabLowBody": "Employers can see a Low reliability tag. Going to jobs you accept raises it over time.",
+  "reliabLimitedBody": "For now you can have 1 active booking, and not jobs starting within 24 hours.",
+  "reliabPausedBody": "You cannot apply until {date}. Your booked jobs stay.",
+  "@reliabPausedBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reliabRecover": "Each job you attend helps. Older events count less after 90 days.",
+  "reliabRatingLine": "Your rating: {avg} ({count})",
+  "@reliabRatingLine": {
+    "placeholders": {
+      "avg": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reliabNoRating": "Your rating: none yet",
+  "reliabHelpsTitle": "What helps",
+  "reliabHurtsTitle": "What hurts",
+  "reliabNoEffectTitle": "No effect",
+  "reliabHelpAttend": "Go to jobs you accept",
+  "reliabHelpCancelEarly": "Cancel early (24 hours or more before)",
+  "reliabHelpStillComing": "Answer \"Still coming?\" and \"Yes, I am coming\"",
+  "reliabHurtNoShow": "Not turning up",
+  "reliabHurtCancelLate": "Cancelling under 24 hours before",
+  "reliabHurtCancelEarly": "Cancelling early (a little)",
+  "reliabNoEffFirstCancel": "Your first cancel in 30 days",
+  "reliabNoEffEmployerCancel": "The employer cancelling or removing you",
+  "reliabNoEffStandby": "Being moved to standby",
+  "reliabNoEffUnusedStandby": "Standby you did not use",
+  "reliabNoEffDeclined": "Declining a changed job",
+  "reliabNoEffDisputed": "A no-show you are disputing",
+  "reliabDisputeTitle": "I was marked no-show by mistake",
+  "reliabError": "We could not load this. Try again.",
+  "reliabCardLimit1": "You have 1 booking already. Limited for now.",
+  "reliabCardLimit24": "Starts within 24 hours. Not open to you right now.",
+  "reliabCardPaused": "Applications are paused for now.",
+  "reliabApplySheetTitle": "Not open to you right now",
+  "reliabApplyPausedTitle": "Applications are paused",
+  "reliabPausedButton": "Applications paused until {date}",
+  "@reliabPausedButton": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reliabPausedButtonNoDate": "Applications are paused",
+  "reliabPausedSheetBody": "You cannot apply until {date}. You can still look at jobs and go to jobs you have already booked.",
+  "@reliabPausedSheetBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reliabPausedSheetBodyNoDate": "You cannot apply for now. You can still look at jobs and go to jobs you have already booked.",
+  "reliabSeeMine": "See my reliability",
+  "cancelsLateTitle": "Cancels late",
+  "cancelsLateBody": "This employer has cancelled jobs close to the start time recently. If that happens to you, you may be owed money. See the job rules.",
+  "cancelsLateBodyPay": "This employer has not yet paid money owed to workers after a cancelled job. See the job rules.",
+  "cancelsLateBodyBoth": "This employer has cancelled jobs close to the start time recently and has not yet paid money owed to workers. If that happens to you, you may be owed money. See the job rules.",
+  "cancelsLateOpen": "What does Cancels late mean?",
+  "notifReliabLowTitle": "Your reliability is low",
+  "notifReliabLowBody": "Employers can see a Low reliability tag. Tap to see how to improve.",
+  "notifReliabLimitedTitle": "Your bookings are limited",
+  "notifReliabLimitedBody": "You can have 1 active booking for now. Tap to see why.",
+  "notifReliabGoodTitle": "Your reliability is back to normal",
+  "notifReliabGoodBody": "Tap to see where you stand.",
+  "notifReliabBackTitle": "You can apply again",
+  "notifReliabBackBody": "Your pause has ended. Tap to see where you stand.",
+  "notifAppsPausedTitle": "Applications are paused",
+  "notifAppsPausedBody": "You can apply again on {date}.",
+  "@notifAppsPausedBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reliabPausedBodyNoDateBanner": "Applications are paused for now. You can still look at jobs and go to jobs you have already booked.",
+  "reliabOlder": "Older events count less after 90 days.",
+  "reportMenuJob": "Report this job",
+  "reportMenuEmployer": "Report this employer",
+  "reportMenuPerson": "Report this person",
+  "reportMoreOptions": "More options for {title}",
+  "@reportMoreOptions": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "reportTitleJob": "Report this job",
+  "reportTitlePerson": "Report this person",
+  "reportHelp": "Pick the closest reason.",
+  "reportReasonScam": "Looks like a scam",
+  "reportReasonFee": "Asked for money",
+  "reportReasonInappropriate": "Not appropriate",
+  "reportReasonUnderagePerson": "Someone looks under 18",
+  "reportReasonUnderageJob": "Asks for someone under 18",
+  "reportReasonUnpaid": "Did not pay",
+  "reportReasonOther": "Something else",
+  "reportNoteLabel": "Anything to add? (optional)",
+  "reportNoteHint": "Please leave out phone numbers. We remove them.",
+  "reportNoteCount": "{count} of 300",
+  "@reportNoteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportNoteLooksPhone": "That looks like a phone number. We will remove it.",
+  "reportSend": "Send report",
+  "reportCancel": "Cancel",
+  "reportDoneTitle": "Thank you. We have your report.",
+  "reportDoneBody": "We look at every report. We may not be able to tell you what we decide.",
+  "reportBlockOfferPerson": "Block this person too?",
+  "reportBlockOfferEmployer": "Block this employer too?",
+  "reportBlockOfferYes": "Block",
+  "reportBlockOfferNo": "Not now",
+  "reportDone": "Done",
+  "reportErrLimit": "You have sent many reports today. Try again tomorrow.",
+  "reportContactLink": "Report a problem",
+  "paidReport": "Report this",
+  "paidNotYetClosedReport": "The call window has closed. If you are still not paid, you can report it.",
+  "rateProblem": "Something went wrong? You can report a problem.",
+  "rateProblemButton": "Report",
+  "blockMenuPerson": "Block this person",
+  "blockMenuEmployer": "Block this employer",
+  "blockTitle": "Block {name}?",
+  "@blockTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blockBody": "You will not see each other's jobs, applications or profile.",
+  "blockBody2": "Any application between you is cancelled. Phone numbers stop working between you, once any money owed is settled.",
+  "blockBodySilent": "They will not be told that you blocked them.",
+  "blockWorkerCancels": "This also cancels your booking. It counts the same as cancelling it yourself.",
+  "blockWorkerNoRecord": "Nothing is recorded against you for this booking.",
+  "blockBookingStarted": "This job has already started. The booking stays as it is.",
+  "blockWorkerEffectLoading": "Checking your booking",
+  "blockWorkerEffectFailed": "We could not check what this does to your booking. Try again.",
+  "blockOwesLine": "You have booked this worker. Blocking works like removing them, so the same cost applies.",
+  "blockConfirm": "Block",
+  "blockCancel": "Cancel",
+  "blockDone": "{name} is blocked. You can undo this in Settings.",
+  "@blockDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blockErrLimit": "You have blocked as many people as we allow. Unblock someone first.",
+  "blockErr": "We could not block right now. Try again.",
+  "blockCostLoading": "Checking the cost",
+  "blockCostFailed": "We could not check the cost. Try again.",
+  "blockListTitle": "Blocked people",
+  "blockListEmployers": "Employers",
+  "blockListWorkers": "Workers",
+  "blockListRoleEmployer": "Employer",
+  "blockListRoleWorker": "Worker",
+  "blockListOn": "Blocked {date}",
+  "@blockListOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "blockListUnblock": "Unblock",
+  "blockListUnblockTitle": "Unblock {name}?",
+  "@blockListUnblockTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blockListUnblockBody": "You will see each other's jobs again. Applications we cancelled stay cancelled.",
+  "blockListEmptyTitle": "You have not blocked anyone.",
+  "blockListEmptyBody": "If someone bothers you, open their job or profile and tap the three dots.",
+  "blockListLoadFailed": "Could not load this list. Try again.",
+  "blockListSpoken": "{name}, {role}, {when}. Unblock button.",
+  "@blockListSpoken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "meBlocked": "Blocked people",
+  "legalDraftStrip": "Draft text. Not final.",
+  "legalTextStatus": "draft",
+  "safetyHelpTitle": "If you are in danger",
+  "safetyHelpEmergency": "Call {number} now. It is free and works on every phone.",
+  "@safetyHelpEmergency": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyHelpWomen": "Women's helpline {number}.",
+  "@safetyHelpWomen": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyHelpChild": "Child helpline {number}.",
+  "@safetyHelpChild": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyHelpCyber": "Cyber fraud, money lost online: {number}.",
+  "@safetyHelpCyber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyHelpCall": "Call {number}",
+  "@safetyHelpCall": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyHelpCallSpoken": "Call {number}, button, opens the phone app",
+  "@safetyHelpCallSpoken": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyHelpNote": "We are not an emergency service. We cannot send help to you.",
+  "safetyHelpUnchecked": "Test build only. These numbers have not been checked yet.",
+  "safetyHelpNoDial": "Could not open the phone app. The number is {number}.",
+  "@safetyHelpNoDial": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "safetyTipsTitle": "Stay safe",
+  "safetyTipPublic": "Meet in a public place the first time.",
+  "safetyTipFee": "Never pay money to get a job.",
+  "safetyTipOtp": "Do not share your OTP code with anyone.",
+  "safetyTipTell": "Tell someone where you are going.",
+  "reportNeedHelp": "Need help right now?",
+  "delRow": "Delete account",
+  "delTitle": "Delete your account",
+  "delIntro": "Your account will close right away. Your details are deleted after 7 days. You can change your mind during those 7 days.",
+  "delGoneHeading": "What is deleted",
+  "delGoneBody": "Your name, area, skills, business details and phone number. Your applications and jobs that are not finished.",
+  "delStaysHeading": "What stays",
+  "delStaysRatings": "Ratings you gave and got stay, with your name removed.",
+  "delStaysHash": "A short record that your number was used, so the number cannot start again with a clean history.",
+  "delStaysOwed": "Money owed for a late cancel stays on record until it is settled.",
+  "delPrivacyLink": "Read the Privacy notice",
+  "delContinue": "Continue",
+  "delKeep": "Keep my account",
+  "delActiveTitle": "{count, plural, =1{You have 1 active job.} other{You have {count} active jobs.}}",
+  "@delActiveTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "delActiveWorkerEarly": "Cancelled. Counts as an early cancel.",
+  "delActiveWorkerLate": "Cancelled. Counts as a late cancel.",
+  "delActiveWorkerWithdrawn": "Withdrawn.",
+  "delActiveEmployerFree": "No cost.",
+  "delActiveEmployerLogged": "Logged on your record.",
+  "delActiveEmployerOwes25": "You owe each worker 25 percent of the day's pay, up to Rs {cap}.",
+  "@delActiveEmployerOwes25": {
+    "placeholders": {
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "delActiveEmployerOwes50": "You owe each worker 50 percent of the day's pay, up to Rs {cap}.",
+  "@delActiveEmployerOwes50": {
+    "placeholders": {
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "delActiveEmployerTotal": "You would owe about Rs {amount}.",
+  "@delActiveEmployerTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "delActiveLateNote": "The employer may not find someone in time.",
+  "delFinishFirst": "Finish or cancel my jobs first",
+  "delOwedBlock": "You owe money to workers. Settle it first, then you can delete your account.",
+  "delOwedSee": "See what I owe",
+  "delOtpTitle": "Confirm it is you",
+  "delOtpBody": "We sent a code to the number ending {last}. Enter it to continue.",
+  "@delOtpBody": {
+    "placeholders": {
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "delOtpResend": "Send a new code",
+  "delOtpResendIn": "Send a new code in {seconds} s",
+  "@delOtpResendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "delStep": "Step {n} of 3",
+  "@delStep": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "delStepSpoken": "Step {n} of 3, {name}",
+  "@delStepSpoken": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "delErrCode": "That code is not right. Try again.",
+  "delErrExpired": "That code has expired. Send a new one.",
+  "delErrLocked": "Too many tries. Wait 10 minutes and try again.",
+  "delErrChanged": "Your jobs changed. Check them and try again.",
+  "delConfirmTitle": "Delete my account?",
+  "delConfirmBody": "This closes your account now and deletes your details on {date}.",
+  "@delConfirmBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "delConfirmButton": "Delete my account",
+  "delClosedTitle": "Your account is closed.",
+  "delClosedBody": "Your details will be deleted on {date}. To change your mind, log in with your number before then.",
+  "@delClosedBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "delGraceTitle": "Your account is closing.",
+  "delGraceBody": "It will be deleted on {date}.",
+  "@delGraceBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "delGraceKeep": "Keep my account",
+  "delGraceLogout": "Log out",
+  "delGraceNote": "Jobs and applications we cancelled stay cancelled.",
+  "delGraceKept": "Welcome back. Your account is open again.",
+  "contactPartyUnavailable": "{name} cannot be reached right now. Try again later.",
+  "@contactPartyUnavailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifPartyOffTitle": "Employer cannot be reached",
+  "notifPartyOffBody": "You cannot call or message about {job} for now. We will tell you when that changes.",
+  "@notifPartyOffBody": {
+    "placeholders": {
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "notifPartyOnTitle": "Employer can be reached again",
+  "notifPartyOnBody": "You can call or message about {job} again.",
+  "@notifPartyOnBody": {
+    "placeholders": {
+      "job": {
         "type": "String"
       }
     }

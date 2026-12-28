@@ -9,6 +9,10 @@ abstract interface class AuthRepository {
   /// True when a saved login exists on this phone (it may still be revoked).
   bool get hasSession;
 
+  /// The signed-in person's own number (`+919876543210`), when known. Shown
+  /// only to them, on "We will call ..."; never kept or reported.
+  String? get ownPhone;
+
   /// Fires when a saved login stops working (revoked or expired refresh token).
   Stream<void> get sessionEnded;
 
@@ -41,6 +45,19 @@ abstract interface class IdentityApi {
 
   /// One-time creation of the second space; the user is then in it.
   Future<WriteResult> setupSpace(SpaceSetupInput input);
+
+  /// `get_my_hiring_details` (the owner's approved details and a waiting change).
+  Future<HiringDetails> getMyHiringDetails();
+
+  /// `upsert_employer_profile`. A checked change of an approved employer is
+  /// staged and posting pauses until the team checks it.
+  Future<HiringSaveResult> updateHiringDetails(HiringUpdate update);
+
+  /// `request_employer_review` ("Send again" with no change).
+  Future<void> requestEmployerReview();
+
+  /// `withdraw_employer_change` ("Use my old details").
+  Future<void> withdrawEmployerChange();
 
   /// Reference reads (areas and job categories are the same for everyone).
   Future<List<Area>> getAreas();

@@ -24,6 +24,7 @@ class FmwButton extends StatelessWidget {
     this.loading = false,
     this.serious = false,
     this.disabledReason,
+    this.hint,
     this.expand = true,
   });
 
@@ -37,6 +38,9 @@ class FmwButton extends StatelessWidget {
   /// Why the button is disabled. Shown by the caller on screen and exposed as
   /// the Semantics hint (disabled is never the only signal).
   final String? disabledReason;
+
+  /// An extra screen reader hint while the button is on.
+  final String? hint;
   final bool expand;
 
   bool get _enabled => onPressed != null && !loading;
@@ -51,10 +55,12 @@ class FmwButton extends StatelessWidget {
     };
 
     return Semantics(
+      // Its own node: a lone button must not melt into the text around it.
+      container: true,
       button: true,
       enabled: _enabled,
       label: loading ? '$label, ${l.commonLoading}' : label,
-      hint: _enabled ? null : disabledReason,
+      hint: _enabled ? hint : disabledReason,
       excludeSemantics: true,
       onTap: _enabled ? onPressed : null,
       child: FmwInkWell(

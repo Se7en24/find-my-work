@@ -1,0 +1,340 @@
+{
+  "_doc": "Every RPC a signed-in user can execute and every public table a signed-in user can select from. seeker = scanned: covered by a sentinel scan in tests/api/slice3_feed.test.js or tests/api/slice4_apply.test.js; exempt needs a written reason. Both tests FAIL when the database exposes a call or table that is not listed here (add it, and scan it from the slice that builds it). Since slice 4 the table applications is no longer readable by clients (reads go through my_applications and list_applicants). Since slice 5a compensation_records is no longer readable by clients either (reads go through my_compensation).",
+  "rpcs": {
+    "request_account_deletion": {
+      "seeker": "scanned",
+      "why": "S7 round 2: needs a fresh phone code (403 REAUTH_REQUIRED hint otp); dates and counts only (tests/api/slice7_deletion.test.js)"
+    },
+    "cancel_account_deletion": {
+      "seeker": "scanned",
+      "why": "S7 round 2: only from the 7-day grace (tests/api/slice7_deletion.test.js)"
+    },
+    "get_deletion_preview": {
+      "seeker": "scanned",
+      "why": "S7 round 2: own bookings with job title, start and cancel effect or tier; no other person"
+    },
+    "get_deletion_status": {
+      "seeker": "scanned",
+      "why": "S7 round 2: own status and purge date only"
+    },
+    "admin_flag_minor": {
+      "seeker": "exempt",
+      "why": "S7 round 2: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 300)"
+    },
+    "admin_request_deletion": { "seeker": "exempt", "why": "L-6: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 340)" },
+    "admin_list_unpaid": { "seeker": "exempt", "why": "S8: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 330)" },
+    "admin_list_reveal_warnings": { "seeker": "exempt", "why": "S8: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 330)" },
+    "admin_list_deletions": {
+      "seeker": "exempt",
+      "why": "S7 round 2: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 300)"
+    },
+    "report_content": { "seeker": "scanned", "why": "S7 round 1: quiet {ok:true} for any target; scrubbed note never echoed (tests/api/slice7_safety.test.js)" },
+    "block_user": { "seeker": "scanned", "why": "S7 round 1: own block only; answers NOT_FOUND for anyone not shared (tests/api/slice7_safety.test.js)" },
+    "unblock_user": { "seeker": "scanned", "why": "S7 round 1: own block only (tests/api/slice7_safety.test.js)" },
+    "list_blocks": { "seeker": "scanned", "why": "S7 round 1: own blocked people: name, role, date; no phone (tests/api/slice7_safety.test.js)" },
+    "admin_list_reports": { "seeker": "exempt", "why": "S7 round 1: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 290)" },
+    "admin_resolve_report": { "seeker": "exempt", "why": "S7 round 1: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 290)" },
+    "admin_user_action": { "seeker": "exempt", "why": "S7 round 1: admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 290)" },
+    "get_my_standing": { "seeker": "scanned", "why": "S6 round 2: own step, pause end and explanation codes; no score, no counts (tests/api/slice6_round2.test.js)" },
+    "paid_not_yet": { "seeker": "scanned", "why": "S6 round 1: own paid answer only; the answer is a state word (tests/api/slice6_round1.test.js)" },
+    "pending_ratings": { "seeker": "scanned", "why": "S6 round 1: own open rating slots; partner label is the place or first name and initial; bodies scanned (tests/api/slice6_round1.test.js)" },
+    "get_ratings": { "seeker": "scanned", "why": "S6 round 1: own received ratings: stars, tag, month; no rater, job or id; bodies scanned (tests/api/slice6_round1.test.js)" },
+    "admin_list_disputes": { "seeker": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 270)" },
+    "admin_resolve_dispute": { "seeker": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 270)" },
+    "admin_list_marking_anomalies": { "seeker": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 270)" },
+    "hide_rescue": { "seeker": "scanned", "why": "S5b-1 follow-up: own rescue window only; the answer is a yes or no (tests/api/slice5b_push.test.js)" },
+    "remind_worker": { "seeker": "scanned", "why": "S5b-1 follow-up: employer only, own job; answer is ok and a time; bodies scanned (tests/api/slice5b_push.test.js)" },
+    "delete_notifications": { "seeker": "scanned", "why": "S5b-1: own rows only; counts only (tests/api/slice5b_push.test.js)" },
+    "list_notifications": { "seeker": "scanned", "why": "S5b-1: own rows only; closed key set; bodies scanned (tests/api/slice5b_push.test.js)" },
+    "mark_notifications_read": { "seeker": "scanned", "why": "S5b-1: own rows only; counts only (tests/api/slice5b_push.test.js)" },
+    "register_device": { "seeker": "scanned", "why": "S5b-1: own device token only; the token is never returned (tests/api/slice5b_push.test.js)" },
+    "rescue_jobs": { "seeker": "scanned", "why": "S5b-1: card fields only: no coordinates, no address, no phone; bodies scanned (tests/api/slice5b_push.test.js)" },
+    "unread_count": { "seeker": "scanned", "why": "S5b-1: counts only (tests/api/slice5b_push.test.js)" },
+    "unregister_device": { "seeker": "scanned", "why": "S5b-1: removes only the caller's own token row (tests/api/slice5b_push.test.js)" },
+    "admin_approve_employer": { "seeker": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 220)" },
+    "admin_get_employer_review": { "seeker": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 220)" },
+    "admin_log_call_attempt": { "seeker": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 220)" },
+    "admin_set_hiring_pause": { "seeker": "exempt", "why": "admin only: refused with 403 FORBIDDEN (asserted in pgTAP suite 220)" },
+    "get_my_hiring_details": { "seeker": "exempt", "why": "own employer details only (the caller reads their own address and pin); no other user data" },
+    "request_employer_review": { "seeker": "exempt", "why": "own approval write; the answer is a state code" },
+    "withdraw_employer_change": { "seeker": "exempt", "why": "own approval write; the answer is a state code" },
+    "accept_terms": {
+      "seeker": "exempt",
+      "why": "own consent write; no job or employer data in the answer"
+    },
+    "admin_approve_job": {
+      "seeker": "scanned",
+      "why": "admin only: a worker is refused with 403 FORBIDDEN and the refusal body is scanned"
+    },
+    "admin_create_category": {
+      "seeker": "scanned",
+      "why": "admin only: a worker is refused with 403 FORBIDDEN and the refusal body is scanned"
+    },
+    "admin_dashboard_counts": {
+      "seeker": "scanned",
+      "why": "admin only: a worker is refused with 403 FORBIDDEN and the refusal body is scanned"
+    },
+    "admin_list_audit": {
+      "seeker": "scanned",
+      "why": "admin only: a worker is refused with 403 FORBIDDEN and the refusal body is scanned"
+    },
+    "admin_list_cancel_reasons": {
+      "seeker": "scanned",
+      "why": "admin role only: a worker or employer is refused with 403 FORBIDDEN and the refusal is scanned; the data never reaches them"
+    },
+    "admin_list_categories": {
+      "seeker": "scanned",
+      "why": "admin only: a worker is refused with 403 FORBIDDEN and the refusal body is scanned"
+    },
+    "admin_list_compensation_issues": {
+      "seeker": "scanned",
+      "why": "admin role only: a worker is refused with 403 FORBIDDEN and the refusal is scanned"
+    },
+    "admin_list_employers_to_verify": {
+      "seeker": "scanned",
+      "why": "admin only: a worker is refused with 403 FORBIDDEN and the refusal body is scanned"
+    },
+    "admin_list_held_jobs": {
+      "seeker": "scanned",
+      "why": "admin only: a worker is refused with 403 FORBIDDEN and the refusal body is scanned"
+    },
+    "admin_mark_cancel_reason_reviewed": {
+      "seeker": "exempt",
+      "why": "admin role only write: refused for workers and employers; answers an id and a flag, no data"
+    },
+    "admin_metrics": {
+      "seeker": "scanned",
+      "why": "admin only: a worker is refused with 403 FORBIDDEN and the refusal body is scanned"
+    },
+    "admin_reject_employer": {
+      "seeker": "scanned",
+      "why": "admin only: a worker is refused with 403 FORBIDDEN and the refusal body is scanned"
+    },
+    "admin_remove_job": {
+      "seeker": "scanned",
+      "why": "admin only: a worker is refused with 403 FORBIDDEN and the refusal body is scanned"
+    },
+    "admin_rename_category": {
+      "seeker": "scanned",
+      "why": "admin only: a worker is refused with 403 FORBIDDEN and the refusal body is scanned"
+    },
+    "admin_reorder_categories": {
+      "seeker": "scanned",
+      "why": "admin only: a worker is refused with 403 FORBIDDEN and the refusal body is scanned"
+    },
+    "admin_resolve_cancel_review": {
+      "seeker": "exempt",
+      "why": "admin role only write: refused for workers and employers; answers an id and an outcome, no data"
+    },
+    "admin_reveal_phone": {
+      "seeker": "scanned",
+      "why": "admin only: a worker is refused with 403 FORBIDDEN and the refusal body is scanned"
+    },
+    "admin_reveal_safety_phone": {
+      "seeker": "scanned",
+      "why": "admin role only, fresh code: returns one worker number for an emergency or unsafe cancel; a worker or employer is refused with 403 FORBIDDEN and the refusal is scanned"
+    },
+    "admin_set_category_active": {
+      "seeker": "scanned",
+      "why": "admin only: a worker is refused with 403 FORBIDDEN and the refusal body is scanned"
+    },
+    "admin_upsert_category": {
+      "seeker": "scanned",
+      "why": "admin only: a worker is refused with 403 FORBIDDEN and the refusal body is scanned"
+    },
+    "admin_verify_employer": {
+      "seeker": "scanned",
+      "why": "admin only: a worker is refused with 403 FORBIDDEN and the refusal body is scanned"
+    },
+    "apply_to_job": {
+      "seeker": "scanned",
+      "why": "S4: answer keys asserted and scanned in slice4_apply"
+    },
+    "cancel_job": {
+      "seeker": "scanned",
+      "why": "S5a: answer keys asserted and the bodies scanned in tests/api/slice5a_lifecycle.test.js"
+    },
+    "complete_job": {
+      "seeker": "scanned",
+      "why": "S5a: answer keys asserted and the bodies scanned in tests/api/slice5a_lifecycle.test.js"
+    },
+    "complete_onboarding": {
+      "seeker": "exempt",
+      "why": "own profile write; no other user data"
+    },
+    "confirm_attendance": {
+      "seeker": "scanned",
+      "why": "S4: answer keys asserted and scanned in slice4_apply"
+    },
+    "confirm_compensation_received": {
+      "seeker": "scanned",
+      "why": "S5a: answer keys asserted and the bodies scanned in tests/api/slice5a_lifecycle.test.js"
+    },
+    "confirm_paid": {
+      "seeker": "exempt",
+      "why": "S5a: not read by a worker in this slice; its answer is scanned from the slice that builds it"
+    },
+    "decide_application": {
+      "seeker": "scanned",
+      "why": "S4: employer actions, answer keys asserted and scanned in slice4_apply; a worker calling them gets PT404"
+    },
+    "dispute_attendance": {
+      "seeker": "exempt",
+      "why": "S5a: not read by a worker in this slice; its answer is scanned from the slice that builds it"
+    },
+    "employer_mark_compensation_paid": {
+      "seeker": "scanned",
+      "why": "S5a: answer keys asserted and the bodies scanned in tests/api/slice5a_lifecycle.test.js"
+    },
+    "get_block_preview": {
+      "seeker": "scanned",
+      "why": "D34: what blocking this person would do to my own bookings with them; NOT_FOUND for anyone I share no application with (tests/api/slice7_deletion.test.js)"
+    },
+    "get_cancel_preview": {
+      "seeker": "scanned",
+      "why": "S4: scanned (own application only)"
+    },
+    "get_contact": {
+      "seeker": "scanned",
+      "why": "the ONLY call that returns a phone number: asserted to answer only to the two parties of an accepted application; every other body is scanned for numbers"
+    },
+    "get_job": {
+      "seeker": "scanned",
+      "why": "detail: S3 sentinel matrix; S7 round 2: employer_id is the only person id, null unless the worker shares an application with that employer and no block exists"
+    },
+    "get_job_cancel_preview": {
+      "seeker": "scanned",
+      "why": "S5a: employer call; workers as first name and initial; a worker calling it gets 404"
+    },
+    "get_job_location": {
+      "seeker": "scanned",
+      "why": "denial bodies scanned for a worker with no accepted application (S3-47); the accepted-worker release is S4"
+    },
+    "get_me": {
+      "seeker": "scanned",
+      "why": "own data only; scanned against other users' sentinels"
+    },
+    "get_my_admin_role": {
+      "seeker": "exempt",
+      "why": "returns the caller's own admin role or nothing"
+    },
+    "get_public_config": {
+      "seeker": "scanned",
+      "why": "public config; scanned"
+    },
+    "get_remove_preview": {
+      "seeker": "scanned",
+      "why": "S4: employer call, scanned; names are first name and initial"
+    },
+    "list_applicants": {
+      "seeker": "scanned",
+      "why": "S4: employer call; scanned in slice4_apply (employer surface); a worker calling it gets PT404 and the body is scanned; S7 round 2: items[].worker_id (real profile id, same rule as report_content and block_user; blocked workers are not listed)"
+    },
+    "mark_attendance": {
+      "seeker": "scanned",
+      "why": "S5a: answer keys asserted and the bodies scanned in tests/api/slice5a_lifecycle.test.js"
+    },
+    "my_applications": {
+      "seeker": "scanned",
+      "why": "S4: worker list, scanned: no phone, no address, no real name, no employer or other worker id; S7 round 2: items[].employer_id on the same rule"
+    },
+    "my_compensation": {
+      "seeker": "scanned",
+      "why": "S5a: worker and employer blocks, scanned: no phone, no uuid the caller does not own, no tier for a worker"
+    },
+    "nearby_jobs": {
+      "seeker": "scanned",
+      "why": "feed: S3 sentinel matrix"
+    },
+    "post_job": {
+      "seeker": "exempt",
+      "why": "employer write; answer holds only the caller's own job (S2 tests)"
+    },
+    "set_active_mode": {
+      "seeker": "exempt",
+      "why": "own mode switch"
+    },
+    "set_seeker_area": {
+      "seeker": "scanned",
+      "why": "answer scanned; writes the caller's own area only"
+    },
+    "setup_space": {
+      "seeker": "exempt",
+      "why": "own profile write"
+    },
+    "submit_rating": {
+      "seeker": "exempt",
+      "why": "S6: not read by a worker in this slice; its answer is scanned from the slice that builds it"
+    },
+    "unaccept_worker": {
+      "seeker": "scanned",
+      "why": "S4: employer actions, answer keys asserted and scanned in slice4_apply; a worker calling them gets PT404"
+    },
+    "update_profile": {
+      "seeker": "exempt",
+      "why": "own name: not read by a worker in this slice; its answer is scanned from the slice that builds it"
+    },
+    "upsert_employer_profile": {
+      "seeker": "exempt",
+      "why": "own profile write"
+    },
+    "upsert_seeker_profile": {
+      "seeker": "exempt",
+      "why": "own profile write"
+    },
+    "waive_compensation": {
+      "seeker": "scanned",
+      "why": "S5a: answer keys asserted and the bodies scanned in tests/api/slice5a_lifecycle.test.js"
+    },
+    "withdraw_application": {
+      "seeker": "scanned",
+      "why": "S4: answer keys asserted and scanned in slice4_apply. The optional cancel reason is stored privately and appears in no worker or employer body"
+    }
+  },
+  "tables": {
+    "areas": {
+      "seeker": "exempt",
+      "why": "public reference data"
+    },
+    "blocks": {
+      "seeker": "exempt",
+      "why": "RLS: own rows"
+    },
+    "categories": {
+      "seeker": "exempt",
+      "why": "public reference data"
+    },
+    "consents": {
+      "seeker": "exempt",
+      "why": "RLS: own rows"
+    },
+    "employer_profiles": {
+      "seeker": "scanned",
+      "why": "direct reads (S3-46): business_name refused"
+    },
+    "jobs": {
+      "seeker": "scanned",
+      "why": "direct reads with select=* and explicit columns (S3-46)"
+    },
+    "notifications": {
+      "seeker": "exempt",
+      "why": "RLS: own rows"
+    },
+    "profiles": {
+      "seeker": "exempt",
+      "why": "RLS: own row (and a visible employer's display data); no phone column granted"
+    },
+    "rating_tags": {
+      "seeker": "exempt",
+      "why": "public reference data"
+    },
+    "reports": {
+      "seeker": "exempt",
+      "why": "RLS: own rows; S7"
+    },
+    "seeker_profiles": {
+      "seeker": "exempt",
+      "why": "RLS: own row only"
+    }
+  }
+}

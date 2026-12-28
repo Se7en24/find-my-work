@@ -143,4 +143,93 @@ async function t5(ctx, rnd, i) {
   return { v, res, info: `S=${S} ${serial ? 'serial-opposite' : 'parallel'}` };
 }
 
-module.exports = { t1, t2, t3, t4, t5, SEEKERS, EMPLOYERS };
+// T7 (slice 5b): two dispatcher claims at once never share a row; one decided row is completed once; two users registering the same phone leave one owner ----
+async function t7(ctx, rnd) {
+  const v = [], K = L.ri(rnd, 5, 25), [u1, u2] = pickSeekers(rnd, 2), tok = 'tokenC7-' + L.ri(rnd, 100000, 999999) + '-' + L.ri(rnd, 100000, 999999);
+  await ctx.adm.query("delete from app_private.device_tokens where user_id = any($1::uuid[])", [[u1, u2]]);
+  await ctx.adm.query("insert into app_private.device_tokens(token, user_id, platform) values ($1, $2, 'android')", ['tokenC7-owner-' + u1.slice(-6), u1]);
+  const ins = await ctx.adm.query(`insert into public.notifications(user_id, type, payload, dedupe_key, space)
+      select $1, 'application_accepted', jsonb_build_object('job_id', gen_random_uuid()), 'c7:' || g || ':' || gen_random_uuid(), 'seeker' from generate_series(1, $2) g returning id`, [u1, K]);
+  const mine = new Set(ins.rows.map((r) => r.id));
+  const claim = (c) => c.query('select app_private.push_claim_batch(200) as b').then((r) => r.rows[0].b, (e) => ({ error: e }));
+  const [a, b] = await Promise.all([claim(ctx.pool.at(0)), claim(ctx.pool.at(1))]);
+  for (const x of [a, b]) if (x && x.error) v.push('T7: a claim failed [' + x.error.code + '] ' + x.error.message);
+  const ia = (Array.isArray(a) ? a : []).map((x) => x.id), ib = (Array.isArray(b) ? b : []).map((x) => x.id);
+  const both = ia.filter((i) => ib.includes(i));
+  if (both.length) v.push('T7: ' + both.length + ' notifications were claimed by both dispatchers');
+  const got = new Set([...ia, ...ib].filter((i) => mine.has(i)));
+  if (got.size !== K) v.push('T7: ' + got.size + ' of ' + K + ' pending rows were claimed (each must be claimed exactly once)');
+  if (ia.length + ib.length < K) v.push('T7: fewer claimed than pending');
+  // the same row decided twice at once: one wins
+  const target = [...mine][0];
+  const [c1, c2] = await Promise.all([ctx.pool.at(2), ctx.pool.at(3)].map((c) => c.query("select app_private.push_complete($1::uuid, 'sent') as r", [target]).then((r) => r.rows[0].r, (e) => 'ERR ' + e.message)));
+  if ([c1, c2].filter((x) => x === true).length !== 1) v.push('T7: completing one row twice at once returned ' + JSON.stringify([c1, c2]) + ', expected exactly one true');
+  const st = (await ctx.adm.query('select push, push_attempts from public.notifications where id = $1', [target])).rows[0];
+  if (st.push !== 'sent') v.push('T7: the row is ' + st.push + ' after two completions');
+  // two users, one phone, at the same moment
+  const res = await L.fireAll([{ client: ctx.pool.at(4), uid: u1, fn: 'register_device', args: [tok, 'android', '1.0.0', null] }, { client: ctx.pool.at(5), uid: u2, fn: 'register_device', args: [tok, 'android', '1.0.0', null] }]);
+  noRaw(v, res, 'T7');
+  for (const r of res) if (!r.ok) v.push('T7: register_device failed [' + r.sqlstate + '] ' + r.msg);
+  const rows = (await ctx.adm.query('select user_id from app_private.device_tokens where token = $1', [tok])).rows;
+  if (rows.length !== 1 || ![u1, u2].includes(rows[0].user_id)) v.push('T7: the phone has ' + rows.length + ' owners after two simultaneous registrations');
+  await ctx.adm.query('delete from app_private.device_tokens where user_id = any($1::uuid[])', [[u1, u2]]);
+  await ctx.adm.query('update public.notifications set push = $1 where user_id = $2', ['skipped', u1]);
+  return { v, res, info: 'K=' + K };
+}
+
+// T8 (slice 6): both sides rate the same finished slot at the same moment: both ratings are stored, both become visible (neither is missed by the reveal), one row each --------
+async function t8(ctx, rnd) {
+  const v = [], emp = L.empId(1), [s1] = pickSeekers(rnd, 1);
+  const job = await L.createJob(ctx.adm, { employer: emp, needed: 1, backup: 0 });
+  const [app] = await L.seedPending(ctx.adm, job, [s1]);
+  const acc = await L.call(ctx.pool.at(0), emp, 'decide_application', [app, 'accept']);
+  if (!acc.ok) { v.push('T8 setup: ' + acc.msg); return { v, res: [acc], info: '' }; }
+  await ctx.adm.query('begin'); await ctx.adm.query('set local session_replication_role = replica');
+  await ctx.adm.query("update public.jobs set start_at = now() - interval '4 hours', end_at = now() - interval '3 hours' where id = $1", [job]); await ctx.adm.query('commit');
+  const done = await L.call(ctx.pool.at(1), emp, 'complete_job', [job, JSON.stringify([{ application_id: app, attended: true }])]);
+  if (!done.ok) { v.push('T8 setup: complete_job ' + done.msg); return { v, res: [done], info: '' }; }
+  const res = await L.fireAll([{ client: ctx.pool.at(2), uid: emp, fn: 'submit_rating', args: [app, 4, null] }, { client: ctx.pool.at(3), uid: s1, fn: 'submit_rating', args: [app, 5, null] }]);
+  noRaw(v, res, 'T8');
+  for (const r of res) if (!r.ok) v.push('T8: submit_rating failed [' + r.sqlstate + '] ' + r.msg);
+  const rows = (await ctx.adm.query('select rater_id, visible_at <= now() as visible from public.ratings where application_id = $1', [app])).rows;
+  if (rows.length !== 2) v.push('T8: ' + rows.length + ' ratings stored, expected 2');
+  if (rows.some((r) => !r.visible)) v.push('T8: a rating is still hidden although both sides rated (a missed reveal)');
+  return { v, res, info: '' };
+}
+
+// T9 (slice 7): two reports race to the third and fourth counted report of one job: exactly one hold and one alert, every report stored; an employer blocks a worker while another accept runs -------
+async function t9(ctx, rnd) {
+  const v = [], emp = L.empId(1), seekers = pickSeekers(rnd, 4);
+  await ctx.adm.query('delete from public.blocks where blocker_id = $1', [emp]);
+  const job = await L.createJob(ctx.adm, { employer: emp, needed: 4, backup: 0 });
+  const apps = await L.seedPending(ctx.adm, job, seekers);
+  for (let i = 0; i < 4; i++) { const r = await L.call(ctx.pool.at(i), emp, 'decide_application', [apps[i], 'accept']); if (!r.ok) { v.push('T9 setup: ' + r.msg); return { v, res: [r], info: '' }; } }
+  for (let i = 0; i < 2; i++) { const r = await L.call(ctx.pool.at(i), seekers[i], 'report_content', ['job', job, 'scam', null]); if (!r.ok) v.push('T9 setup report: ' + r.msg); }
+  const res = await L.fireAll([2, 3].map((i) => ({ client: ctx.pool.at(4 + i), uid: seekers[i], fn: 'report_content', args: ['job', job, 'scam', null] })));
+  noRaw(v, res, 'T9');
+  for (const r of res) if (!r.ok) v.push('T9: report failed [' + r.sqlstate + '] ' + r.msg);
+  const j = (await ctx.adm.query('select report_held_at is not null as held, report_ping_at is not null as ping from public.jobs where id = $1', [job])).rows[0];
+  const n = (await ctx.adm.query('select count(*)::int n from public.reports where target_job_id = $1', [job])).rows[0].n;
+  const holds = (await ctx.adm.query("select count(*)::int n from app_private.audit_log where action = 'report_auto_hold' and target_id = $1", [job])).rows[0].n;
+  const notes = (await ctx.adm.query("select count(*)::int n from public.notifications where user_id = $1 and type = 'job_held' and payload ->> 'job_id' = $2", [emp, job])).rows[0].n;
+  if (n !== 4) v.push('T9: ' + n + ' reports stored, expected 4');
+  if (!j.held) v.push('T9: the job was not held');
+  if (holds !== 1 || notes !== 0) v.push('T9: ' + holds + ' hold audit lines and ' + notes + ' alerts at once, expected one hold and no alert yet (S7-07a: it follows 10 to 60 minutes later)');
+  // the delayed notice: two ticks racing after the delay still send exactly one
+  await ctx.adm.query("update public.jobs set report_held_at = report_held_at - interval '2 hours' where id = $1", [job]);
+  await Promise.all([ctx.pool.at(0), ctx.pool.at(1)].map((c) => c.query('select app_private.cron_report_hold_notices()').catch((e) => v.push('T9 notice tick: ' + e.message))));
+  const later = (await ctx.adm.query("select count(*)::int n from public.notifications where user_id = $1 and type = 'job_held' and payload ->> 'job_id' = $2", [emp, job])).rows[0].n;
+  if (later !== 1) v.push('T9: ' + later + ' delayed alerts, expected exactly one');
+  // block against accept on the same pair
+  const job2 = await L.createJob(ctx.adm, { employer: emp, needed: 2, backup: 1 });
+  const apps2 = await L.seedPending(ctx.adm, job2, seekers.slice(0, 3));
+  const res2 = await L.fireAll([{ client: ctx.pool.at(8), uid: emp, fn: 'block_user', args: [seekers[0]] }, { client: ctx.pool.at(9), uid: emp, fn: 'decide_application', args: [apps2[0], 'accept'] },
+                                { client: ctx.pool.at(10), uid: emp, fn: 'decide_application', args: [apps2[1], 'accept'] }]);
+  noRaw(v, res2, 'T9 block');
+  const left = (await ctx.adm.query("select count(*)::int n from public.applications where job_id = $1 and seeker_id = $2 and status in ('accepted','backup','pending')", [job2, seekers[0]])).rows[0].n;
+  if (left !== 0) v.push('T9: the blocked worker still has a live application (' + left + ')');
+  await ctx.adm.query('delete from public.blocks where blocker_id = $1', [emp]);
+  return { v, res: [...res, ...res2], info: '' };
+}
+
+module.exports = { t1, t2, t3, t4, t5, t7, t8, t9, SEEKERS, EMPLOYERS };

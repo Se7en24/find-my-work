@@ -4,15 +4,23 @@
 begin;
 set local client_min_messages = error;
 create extension if not exists pgtap with schema extensions;
+-- D30: the suites up to 210 describe the rules WITHOUT the approval gate (the supported rollback position); suite 220 switches it on. Rolled back with everything else.
+update app_private.app_config set value = value || '{"required": false}' where key = 'approval';
+update app_private.app_config set value = value || '{"first_job_review": true}' where key = 'jobs';
 
 create temp table ctx(k text primary key, v text);
 grant all on ctx to public;
 
 -- identity switching (call these as `select pg_temp.as_user(...)`)
-create function pg_temp.as_user(u uuid, p_aal text default 'aal1') returns void language plpgsql as $$
+-- p_totp_age: seconds since the second factor was verified (aal2 sessions carry the amr entry GoTrue writes); null = an aal2 claim with no amr at all
+create function pg_temp.as_user(u uuid, p_aal text default 'aal1', p_totp_age integer default 0) returns void language plpgsql as $$
+declare v_now bigint;
 begin
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated', 'aal', p_aal)::text, true);
+  v_now := extract(epoch from app_private.clock())::bigint;
+  perform set_config('request.jwt.claims', (json_build_object('sub', u, 'role', 'authenticated', 'aal', p_aal)::jsonb
+    || case when p_aal = 'aal2' and p_totp_age is not null then jsonb_build_object('amr', jsonb_build_array(
+         jsonb_build_object('method', 'password', 'timestamp', v_now - p_totp_age - 5), jsonb_build_object('method', 'totp', 'timestamp', v_now - p_totp_age))) else '{}'::jsonb end)::text, true);
   set local role authenticated;
 end $$;
 create function pg_temp.as_anon() returns void language plpgsql as $$
@@ -77,7 +85,8 @@ create function pg_temp.job_json(p_start timestamptz, p_hours numeric default 8,
 language sql immutable as $$
   select jsonb_strip_nulls(jsonb_build_object('title', p_title, 'description', 'Helper description for a test job.', 'category_slug', 'catering_waiter', 'pay_type', 'per_day',
     'pay_min_inr', p_pay, 'pay_max_inr', p_pay, 'start_at', p_start, 'end_at', p_start + make_interval(secs => (p_hours * 3600)::int), 'lat', p_lat, 'lng', p_lng,
-    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup)) $$;
+    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup,
+    'address_hint', case when p_kind = 'private_or_home' then 'Behind the temple gate' end))   -- S2: a private place needs a landmark (INVALID_ADDRESS) $$;
 
 -- action wrappers: impersonate the actor (keys are ctx keys), act, leave the role in place
 create function pg_temp.post(p_emp text, p_jk text, p_payload jsonb) returns jsonb language plpgsql as $$
@@ -205,11 +214,11 @@ select pg_temp.as_user(pg_temp.g('e'));
 select pg_temp.at(pg_temp.gt('endK')::timestamptz + interval '1 minute' + interval '48 hours');
 select is(public.mark_attendance(pg_temp.g('a2'), true) ->> 'status', 'attended', 'T-E02: exactly 48 h after the marking the correction is still allowed');
 select pg_temp.at(pg_temp.gt('endK')::timestamptz + interval '1 minute' + interval '48 hours 1 second');
-select throws_ok(format($$select public.mark_attendance(%L, false)$$, pg_temp.g('a2')), 'PT409', 'INVALID_STATE', 'T-E02: 48 h + 1 s after the marking the correction is refused (the flip did not slide the window)');
+select throws_ok(format($$select public.mark_attendance(%L, false)$$, pg_temp.g('a2')), 'PT409', 'CORRECTION_WINDOW_CLOSED', 'T-E02: 48 h + 1 s after the marking the correction is refused (the flip did not slide the window)');
 -- rating window
-select pg_temp.at((select completed_at + interval '7 days' from public.jobs where id = pg_temp.g('jK')));
+select pg_temp.at(pg_temp.sv(format($q$select (app_private.rating_closes_at(a.rating_basis_at, j.completed_at) + interval '1 second')::text from public.applications a join public.jobs j on j.id = a.job_id where a.id = %L$q$, pg_temp.g('a2')))::timestamptz);   -- the T-E02 correction above opened a fresh 7-day window (D32)
 select pg_temp.as_user(pg_temp.g('s2'));
-select throws_ok(format($$select public.submit_rating(%L, 3)$$, pg_temp.g('a2')), 'PT409', 'RATING_WINDOW_CLOSED', 'D7: rating window closes after 7 days');
+select throws_ok(format($$select public.submit_rating(%L, 3)$$, pg_temp.g('a2')), 'PT409', 'RATING_WINDOW_CLOSED', 'D7: rating window closes one second after day 7 (day 7 itself is accepted: suite 270)');
 select pg_temp.at_clear();
 
 -- ---- D11: never marked -> reminders at +24h/+48h, auto-complete at +72h, no events, no prompts ----
@@ -255,8 +264,8 @@ select pg_temp.apply('s6', 'jP'); select pg_temp.apply('s7', 'jP'); select pg_te
 select pg_temp.decide('e', 'jP', 's6', 'accept'); select pg_temp.decide('e', 'jP', 's8', 'accept'); select pg_temp.decide('e', 'jP', 's7', 'accept');
 select pg_temp.put('stP', (select start_at::text from public.jobs where id = pg_temp.g('jP')));
 select is(pg_temp.st('jP', 's7'), 'backup', 'T12 setup: s7 is the backup');
-select is(pg_temp.sv(format($q$select (confirm_prompt_due_at = start_at - interval '28 hours')::text || ',' || (unconfirmed_flag_due_at = start_at - interval '22 hours')::text || ',' || (reminder_due_at = start_at - interval '3 hours')::text
-                               from public.applications a join public.jobs j on j.id = a.job_id where a.id = %L$q$, pg_temp.app(pg_temp.g('jP'), pg_temp.g('s6')))), 'true,true,true', 'T12: lead >= 28 h gives prompt start-28h, flag start-22h, reminder start-3h');
+select is(pg_temp.sv(format($q$select (confirm_prompt_due_at = start_at - interval '28 hours')::text || ',' || (unconfirmed_flag_due_at = start_at - interval '18 hours')::text || ',' || (reminder_due_at = start_at - interval '3 hours')::text
+                               from public.applications a join public.jobs j on j.id = a.job_id where a.id = %L$q$, pg_temp.app(pg_temp.g('jP'), pg_temp.g('s6')))), 'true,true,true', 'T12: lead >= 28 h gives prompt start-28h, flag start-18h (D31), reminder start-3h');
 select pg_temp.as_user(pg_temp.g('s8')); select public.confirm_attendance(pg_temp.app(pg_temp.g('jP'), pg_temp.g('s8')));
 select pg_temp.as_su();
 create function pg_temp.cnt(p_jk text, p_col text) returns int language plpgsql volatile security definer as $$
@@ -274,12 +283,12 @@ select is(pg_temp.sv(format($q$select (confirmation_requested_at is not null)::t
 select app_private.cron_confirm_requests();
 select is(pg_temp.sv(format($q$select count(*)::text from public.notifications where user_id = %L and type = 'confirm_attendance'$q$, pg_temp.g('s6'))), '1', 'T12: and the prompt fires only once');
 select is(pg_temp.sv(format($q$select (confirmation_requested_at is null)::text from public.applications where id = %L$q$, pg_temp.app(pg_temp.g('jP'), pg_temp.g('s7')))), 'true', 'T12: backups never receive the prompt');
-select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '22 hours 1 second');
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '18 hours 1 second');
 select app_private.cron_unconfirmed_flags();
-select is(pg_temp.cnt('jP', 'unconfirmed_flagged_at'), 0, 'T12: flag cron does nothing before start-22h');
-select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '22 hours');
+select is(pg_temp.cnt('jP', 'unconfirmed_flagged_at'), 0, 'T12: flag cron does nothing before start-18h');
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '18 hours');
 select app_private.cron_unconfirmed_flags(); select app_private.cron_unconfirmed_flags();
-select is(pg_temp.cnt('jP', 'unconfirmed_flagged_at'), 1, 'T12: flag fires at start-22h for the unconfirmed worker only');
+select is(pg_temp.cnt('jP', 'unconfirmed_flagged_at'), 1, 'T12: flag fires at start-18h for the unconfirmed worker only');
 select is(pg_temp.sv(format($q$select count(*)::text from public.notifications where user_id = %L and type = 'worker_unconfirmed' and payload ->> 'job_id' = %L$q$, pg_temp.g('e'), pg_temp.g('jP'))), '1', 'T12: one employer notice, even after a second tick');
 select is(pg_temp.sv(format($q$select (payload ->> 'has_backup') from public.notifications where user_id = %L and type = 'worker_unconfirmed' and payload ->> 'job_id' = %L$q$, pg_temp.g('e'), pg_temp.g('jP'))), 'true', 'T12: employer notice says a backup exists');
 select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '3 hours 1 second');
@@ -320,7 +329,7 @@ select pg_temp.put('stR', (((date_trunc('day', now() at time zone 'Asia/Kolkata'
 select pg_temp.at(pg_temp.gt('stR')::timestamptz - interval '5 hours');
 select pg_temp.post('f', 'jR', pg_temp.job_json(pg_temp.gt('stR')::timestamptz, 4, 1, 0, 800, 'business_premises', 9.5951, 76.5301, 'Job R'));
 select pg_temp.apply('s10', 'jR');
-select pg_temp.at(pg_temp.gt('stR')::timestamptz - interval '20 minutes');
+select pg_temp.at(pg_temp.gt('stR')::timestamptz - interval '31 minutes');
 select pg_temp.decide('f', 'jR', 's10', 'accept');
 select is(pg_temp.sv(format($q$select (confirm_prompt_due_at = app_private.clock())::text || ',' || (unconfirmed_flag_due_at is null)::text || ',' || (reminder_due_at is null)::text from public.applications where id = %L$q$, pg_temp.app(pg_temp.g('jR'), pg_temp.g('s10')))), 'true,true,true', 'T12c: accepted 20 min ahead: prompt now, no flag, no reminder');
 select pg_temp.as_su();

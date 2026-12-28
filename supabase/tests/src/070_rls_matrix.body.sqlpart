@@ -48,8 +48,8 @@ from (values
   (9,  'consents others',$q$select count(*)::text from public.consents where user_id <> app_private.uid() and user_id = any (pg_temp.uids())$q$, array['ERR42501','0','0','0','0','0','0','0','0','0','0','0']),
   (10, 'employer_profiles', $q$select count(*)::text from public.employer_profiles where user_id = any ((pg_temp.uids())[1:2])$q$,   array['ERR42501','1','1','2','1','1','1','2','1','1','1','0']),
   (11, 'jobs',           $q$select count(*)::text from public.jobs where id = any (pg_temp.jids())$q$,         array['ERR42501','4','4','4','3','3','3','5','4','3','3','0']),
-  (12, 'applications',   $q$select count(*)::text from public.applications where id = any (pg_temp.aids())$q$, array['ERR42501','3','3','1','1','0','0','1','7','0','0','0']),
-  (13, 'compensation_records', $q$select count(*)::text from public.compensation_records where id = '30000000-0000-4000-8000-000000000001'$q$, array['ERR42501','0','0','1','0','0','0','1','0','0','0','0']),
+  (12, 'applications',   $q$select count(*)::text from public.applications where id = any (pg_temp.aids())$q$, array['ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501']),
+  (13, 'compensation_records', $q$select count(*)::text from public.compensation_records where id = '30000000-0000-4000-8000-000000000001'$q$, array['ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501']),
   (14, 'reputation',     $q$select count(*)::text from public.reputation$q$,                                    array['ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501']),
   (15, 'ratings',        $q$select count(*)::text from public.ratings$q$,                                       array['ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501']),
   (16, 'reports',        $q$select count(*)::text from public.reports where reporter_id in ('00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000011')$q$, array['ERR42501','1','1','0','0','0','0','0','0','0','0','0']),
@@ -116,7 +116,7 @@ select pg_temp.as_user(pg_temp.g('mod'), 'aal2');
 select is(app_private.is_admin()::text, 'false', 'a revoked admin role no longer counts');
 select pg_temp.as_su();
 select is(pg_temp.probe('adm2', $q$select count(*)::text from public.jobs where id = any (pg_temp.jids())$q$), '3', 'admin with aal2 has no broad read policy: admin reads go through admin RPCs (same 3 jobs as any user)');
-select is(pg_temp.probe('adm2', $q$select count(*)::text from public.applications where id = any (pg_temp.aids())$q$), '0', 'admin with aal2 reads no applications directly');
+select is(pg_temp.probe('adm2', $q$select count(*)::text from public.applications where id = any (pg_temp.aids())$q$), 'ERR42501', 'S4: nobody, not even an admin at aal2, reads applications directly (cancel_kind, apply_count and seeker_id stay behind list_applicants and my_applications)');
 select is(pg_temp.probe('adm2', $q$select count(*)::text from app_private.audit_log$q$), 'ERR42501', 'admin with aal2 cannot read app_private directly');
 select is(pg_temp.probe('s12', $q$select app_private.uid()::text$q$), '00000000-0000-4000-8000-000000000012', 'uid() resolves from the JWT claims');
 select is(pg_temp.probe('anon', $q$select app_private.uid()::text$q$), 'ERR42501', 'anon cannot call any app_private helper (no execute grant)');

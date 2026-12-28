@@ -4,15 +4,23 @@
 begin;
 set local client_min_messages = error;
 create extension if not exists pgtap with schema extensions;
+-- D30: the suites up to 210 describe the rules WITHOUT the approval gate (the supported rollback position); suite 220 switches it on. Rolled back with everything else.
+update app_private.app_config set value = value || '{"required": false}' where key = 'approval';
+update app_private.app_config set value = value || '{"first_job_review": true}' where key = 'jobs';
 
 create temp table ctx(k text primary key, v text);
 grant all on ctx to public;
 
 -- identity switching (call these as `select pg_temp.as_user(...)`)
-create function pg_temp.as_user(u uuid, p_aal text default 'aal1') returns void language plpgsql as $$
+-- p_totp_age: seconds since the second factor was verified (aal2 sessions carry the amr entry GoTrue writes); null = an aal2 claim with no amr at all
+create function pg_temp.as_user(u uuid, p_aal text default 'aal1', p_totp_age integer default 0) returns void language plpgsql as $$
+declare v_now bigint;
 begin
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated', 'aal', p_aal)::text, true);
+  v_now := extract(epoch from app_private.clock())::bigint;
+  perform set_config('request.jwt.claims', (json_build_object('sub', u, 'role', 'authenticated', 'aal', p_aal)::jsonb
+    || case when p_aal = 'aal2' and p_totp_age is not null then jsonb_build_object('amr', jsonb_build_array(
+         jsonb_build_object('method', 'password', 'timestamp', v_now - p_totp_age - 5), jsonb_build_object('method', 'totp', 'timestamp', v_now - p_totp_age))) else '{}'::jsonb end)::text, true);
   set local role authenticated;
 end $$;
 create function pg_temp.as_anon() returns void language plpgsql as $$
@@ -77,7 +85,8 @@ create function pg_temp.job_json(p_start timestamptz, p_hours numeric default 8,
 language sql immutable as $$
   select jsonb_strip_nulls(jsonb_build_object('title', p_title, 'description', 'Helper description for a test job.', 'category_slug', 'catering_waiter', 'pay_type', 'per_day',
     'pay_min_inr', p_pay, 'pay_max_inr', p_pay, 'start_at', p_start, 'end_at', p_start + make_interval(secs => (p_hours * 3600)::int), 'lat', p_lat, 'lng', p_lng,
-    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup)) $$;
+    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup,
+    'address_hint', case when p_kind = 'private_or_home' then 'Behind the temple gate' end))   -- S2: a private place needs a landmark (INVALID_ADDRESS) $$;
 
 -- action wrappers: impersonate the actor (keys are ctx keys), act, leave the role in place
 create function pg_temp.post(p_emp text, p_jk text, p_payload jsonb) returns jsonb language plpgsql as $$
@@ -119,6 +128,7 @@ grant execute on function pg_temp.sqlstate_of(text) to public;
 
 -- (g) D13 reliability goldens (ARCH T11 fixtures), decay boundary at 90 days, early/late boundary at 24h00m vs 23h59m via app.test_now, excused cancel, enforcement, T-D2.
 select plan(44);
+delete from app_private.rate_events where user_id = '00000000-0000-4000-8000-000000000002' and action = 'post_job';   -- the shared seed employer may have posted from the app or the browser tests; rolled back with the suite
 
 -- fixture builder: a fresh seeker with the given events (all 1 day old), refreshed, returns the user
 create function pg_temp.fix(p_n int, p_att int, p_ns int, p_late int, p_early int default 0, p_excused_late int default 0, p_credit int default 0) returns uuid language plpgsql security definer as $$

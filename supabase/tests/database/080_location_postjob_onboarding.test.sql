@@ -4,15 +4,23 @@
 begin;
 set local client_min_messages = error;
 create extension if not exists pgtap with schema extensions;
+-- D30: the suites up to 210 describe the rules WITHOUT the approval gate (the supported rollback position); suite 220 switches it on. Rolled back with everything else.
+update app_private.app_config set value = value || '{"required": false}' where key = 'approval';
+update app_private.app_config set value = value || '{"first_job_review": true}' where key = 'jobs';
 
 create temp table ctx(k text primary key, v text);
 grant all on ctx to public;
 
 -- identity switching (call these as `select pg_temp.as_user(...)`)
-create function pg_temp.as_user(u uuid, p_aal text default 'aal1') returns void language plpgsql as $$
+-- p_totp_age: seconds since the second factor was verified (aal2 sessions carry the amr entry GoTrue writes); null = an aal2 claim with no amr at all
+create function pg_temp.as_user(u uuid, p_aal text default 'aal1', p_totp_age integer default 0) returns void language plpgsql as $$
+declare v_now bigint;
 begin
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated', 'aal', p_aal)::text, true);
+  v_now := extract(epoch from app_private.clock())::bigint;
+  perform set_config('request.jwt.claims', (json_build_object('sub', u, 'role', 'authenticated', 'aal', p_aal)::jsonb
+    || case when p_aal = 'aal2' and p_totp_age is not null then jsonb_build_object('amr', jsonb_build_array(
+         jsonb_build_object('method', 'password', 'timestamp', v_now - p_totp_age - 5), jsonb_build_object('method', 'totp', 'timestamp', v_now - p_totp_age))) else '{}'::jsonb end)::text, true);
   set local role authenticated;
 end $$;
 create function pg_temp.as_anon() returns void language plpgsql as $$
@@ -77,7 +85,8 @@ create function pg_temp.job_json(p_start timestamptz, p_hours numeric default 8,
 language sql immutable as $$
   select jsonb_strip_nulls(jsonb_build_object('title', p_title, 'description', 'Helper description for a test job.', 'category_slug', 'catering_waiter', 'pay_type', 'per_day',
     'pay_min_inr', p_pay, 'pay_max_inr', p_pay, 'start_at', p_start, 'end_at', p_start + make_interval(secs => (p_hours * 3600)::int), 'lat', p_lat, 'lng', p_lng,
-    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup)) $$;
+    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup,
+    'address_hint', case when p_kind = 'private_or_home' then 'Behind the temple gate' end))   -- S2: a private place needs a landmark (INVALID_ADDRESS) $$;
 
 -- action wrappers: impersonate the actor (keys are ctx keys), act, leave the role in place
 create function pg_temp.post(p_emp text, p_jk text, p_payload jsonb) returns jsonb language plpgsql as $$
@@ -147,7 +156,7 @@ select pg_temp.put('h2', pg_temp.mk_employer(1002, 'household', 9.5702, 76.5501,
 select is((pg_temp.post('h1', 'ja', pg_temp.job_json(now() + interval '3 days', 4, 1, 0, 800, 'private_or_home', 9.5700, 76.5500, 'Home job A'))) ->> 'ok', 'true', 'T-N01: post at the pin (1)');
 select pg_temp.post('h1', 'jb', pg_temp.job_json(now() + interval '4 days', 4, 1, 0, 800, 'private_or_home', 9.5700, 76.5500, 'Home job B'));
 select pg_temp.post('h1', 'jc', pg_temp.job_json(now() + interval '5 days', 4, 1, 0, 800, 'private_or_home', 9.5703, 76.5502, 'Home job C'));
-select pg_temp.post('h1', 'jd', pg_temp.job_json(now() + interval '6 days', 4, 1, 0, 800, 'business_premises', 9.5700, 76.5500, 'Home job D (premises flag ignored for household)'));
+select pg_temp.post('h1', 'jd', pg_temp.job_json(now() + interval '6 days', 4, 1, 0, 800, 'business_premises', 9.5700, 76.5500, 'Home job D (premises flag ignored for household)') || '{"address_hint":"Behind the temple gate"}');
 select pg_temp.post('h2', 'je', pg_temp.job_json(now() + interval '3 days', 4, 1, 0, 800, 'private_or_home', 9.5701, 76.5500, 'Second account same address'));
 select is(pg_temp.sv(format($q$select count(distinct st_astext(public_location))::text from public.jobs where id in (%L, %L, %L, %L, %L)$q$, pg_temp.g('ja'), pg_temp.g('jb'), pg_temp.g('jc'), pg_temp.g('jd'), pg_temp.g('je'))), '1', 'T-N01: 5 posts (edits of the pin within 50 m, a reposted address, a second account) give one distinct public_location');
 select is(pg_temp.sv(format($q$select count(distinct st_astext(public_location))::text from public.employer_profiles where user_id in (%L, %L)$q$, pg_temp.g('h1'), pg_temp.g('h2'))), '1', 'T-N01: the employer profiles at that place publish the same centre');
@@ -163,7 +172,7 @@ select pg_temp.as_user('00000000-0000-4000-8000-000000000012');
 select is((select band_lo_km from public.nearby_jobs(9.5222, 76.5222, 40000) where job_id = pg_temp.g('ja')),
           (select (floor(st_distance(public_location, st_setsrid(st_makepoint(76.5222, 9.5222), 4326)::geography) / 1000.0 / 2) * 2)::int from public.jobs where id = pg_temp.g('ja')), 'T-N01: distance band is computed from the published centre');
 select ok((select distance_m is null from public.nearby_jobs(9.5222, 76.5222, 40000) where job_id = pg_temp.g('ja')), 'D12: an approximate job shows no exact distance');
-select is((select lat from public.nearby_jobs(9.5222, 76.5222, 40000) where job_id = pg_temp.g('ja')), (select st_y(public_location::geometry) from public.jobs where id = pg_temp.g('ja')), 'D12: the feed lat is the published lat');
+select ok(abs((public.get_job(pg_temp.g('ja')) ->> 'lat')::float - (select st_y(public_location::geometry) from public.jobs where id = pg_temp.g('ja'))) < 1e-9, 'D12: the detail lat is the published lat (feed rows carry no coordinates since slice 3)');
 select is(pg_temp.sv(format($q$select count(*)::text from public.jobs where employer_id in (%L, %L) and public_radius_m = 750$q$, pg_temp.g('h1'), pg_temp.g('h2'))), '6', 'D12: every household job carries the 750 m circle');
 select throws_ok($$select jp.location from app_private.job_private jp$$, '42501', null, 'H-05: the exact point is not selectable by clients');
 

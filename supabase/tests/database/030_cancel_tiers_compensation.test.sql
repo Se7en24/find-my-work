@@ -4,15 +4,23 @@
 begin;
 set local client_min_messages = error;
 create extension if not exists pgtap with schema extensions;
+-- D30: the suites up to 210 describe the rules WITHOUT the approval gate (the supported rollback position); suite 220 switches it on. Rolled back with everything else.
+update app_private.app_config set value = value || '{"required": false}' where key = 'approval';
+update app_private.app_config set value = value || '{"first_job_review": true}' where key = 'jobs';
 
 create temp table ctx(k text primary key, v text);
 grant all on ctx to public;
 
 -- identity switching (call these as `select pg_temp.as_user(...)`)
-create function pg_temp.as_user(u uuid, p_aal text default 'aal1') returns void language plpgsql as $$
+-- p_totp_age: seconds since the second factor was verified (aal2 sessions carry the amr entry GoTrue writes); null = an aal2 claim with no amr at all
+create function pg_temp.as_user(u uuid, p_aal text default 'aal1', p_totp_age integer default 0) returns void language plpgsql as $$
+declare v_now bigint;
 begin
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated', 'aal', p_aal)::text, true);
+  v_now := extract(epoch from app_private.clock())::bigint;
+  perform set_config('request.jwt.claims', (json_build_object('sub', u, 'role', 'authenticated', 'aal', p_aal)::jsonb
+    || case when p_aal = 'aal2' and p_totp_age is not null then jsonb_build_object('amr', jsonb_build_array(
+         jsonb_build_object('method', 'password', 'timestamp', v_now - p_totp_age - 5), jsonb_build_object('method', 'totp', 'timestamp', v_now - p_totp_age))) else '{}'::jsonb end)::text, true);
   set local role authenticated;
 end $$;
 create function pg_temp.as_anon() returns void language plpgsql as $$
@@ -77,7 +85,8 @@ create function pg_temp.job_json(p_start timestamptz, p_hours numeric default 8,
 language sql immutable as $$
   select jsonb_strip_nulls(jsonb_build_object('title', p_title, 'description', 'Helper description for a test job.', 'category_slug', 'catering_waiter', 'pay_type', 'per_day',
     'pay_min_inr', p_pay, 'pay_max_inr', p_pay, 'start_at', p_start, 'end_at', p_start + make_interval(secs => (p_hours * 3600)::int), 'lat', p_lat, 'lng', p_lng,
-    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup)) $$;
+    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup,
+    'address_hint', case when p_kind = 'private_or_home' then 'Behind the temple gate' end))   -- S2: a private place needs a landmark (INVALID_ADDRESS) $$;
 
 -- action wrappers: impersonate the actor (keys are ctx keys), act, leave the role in place
 create function pg_temp.post(p_emp text, p_jk text, p_payload jsonb) returns jsonb language plpgsql as $$
@@ -119,7 +128,8 @@ grant execute on function pg_temp.sqlstate_of(text) to public;
 
 -- (f) D15 tier boundaries, compensation record and posting block (T-D15, T-D1, T9, T8 un-accept tiers, T-D17a unconfirmed swap, T-D17c auto-settle, rescue).
 -- NOTE: scenarios run inside savepoints; pgTAP finish() then under-counts the results that were rolled back with them (diagnostic only; the plan line is authoritative).
-select plan(83);
+select plan(84);
+update app_private.app_config set value = value || '{"remove_tiers_2_3_enabled": true}' where key = 'cancel_tiers';   -- S4 switches tiers 2 and 3 of un-accept off until slice 5a; these tests exercise the money rules, so they switch them on (rolled back with the suite)
 select pg_temp.put('e1', pg_temp.mk_employer(301, 'restaurant', 9.5950, 76.5300, true)::text);
 select pg_temp.put('e2', pg_temp.mk_employer(302, 'restaurant', 9.5970, 76.5320, true)::text);
 select pg_temp.put('s1', pg_temp.mk_seeker(311)::text); select pg_temp.put('s2', pg_temp.mk_seeker(312)::text); select pg_temp.put('s3', pg_temp.mk_seeker(313)::text);
@@ -256,20 +266,23 @@ select pg_temp.at((select start_at + interval '1 minute' from public.jobs where 
 select throws_ok(format($$select public.cancel_job(%L, 'no_longer_needed')$$, pg_temp.g('jJ')), 'PT409', 'INVALID_STATE', 'cancel: not allowed after start');
 select pg_temp.at_clear();
 
--- ---- D17c auto-settle: employer_marked_paid older than 7 days becomes received ----
+-- ---- D17c auto-settle (D29): 7 days after the record was CREATED, owed or employer_marked_paid ----
 savepoint auto;
 select pg_temp.cancel_at('e1', 'jJ', 5 * 3600);
 select pg_temp.at_clear();
 select pg_temp.put('cr_a', pg_temp.sv(format($q$select id::text from public.compensation_records where application_id = %L$q$, pg_temp.app(pg_temp.g('jJ'), pg_temp.g('s1')))));
 select pg_temp.as_user(pg_temp.g('e1')); select public.employer_mark_compensation_paid(pg_temp.g('cr_a'));
-select pg_temp.put('marked', pg_temp.sv(format($q$select employer_marked_paid_at::text from public.compensation_records where id = %L$q$, pg_temp.g('cr_a'))));
+select pg_temp.put('marked', pg_temp.sv(format($q$select created_at::text from public.compensation_records where id = %L$q$, pg_temp.g('cr_a'))));
 select pg_temp.as_su();
 select pg_temp.at(pg_temp.gt('marked')::timestamptz + interval '6 days 23 hours');
 select app_private.auto_settle_compensation();
 select is(pg_temp.sv(format($q$select status::text from public.compensation_records where id = %L$q$, pg_temp.g('cr_a'))), 'employer_marked_paid', 'D17c: nothing settles before 7 days');
-select pg_temp.at(pg_temp.gt('marked')::timestamptz + interval '7 days 1 minute');
+select pg_temp.at(pg_temp.gt('marked')::timestamptz + interval '7 days' - interval '1 second');
 select app_private.auto_settle_compensation();
-select is(pg_temp.sv(format($q$select status::text || ',' || auto_settled::text from public.compensation_records where id = %L$q$, pg_temp.g('cr_a'))), 'received,true', 'D17c: status received with auto_settled');
+select is(pg_temp.sv(format($q$select status::text from public.compensation_records where id = %L$q$, pg_temp.g('cr_a'))), 'employer_marked_paid', 'D17c: one second before 7 days after creation nothing settles');
+select pg_temp.at(pg_temp.gt('marked')::timestamptz + interval '7 days');
+select app_private.auto_settle_compensation();
+select is(pg_temp.sv(format($q$select status::text || ',' || auto_settled::text from public.compensation_records where id = %L$q$, pg_temp.g('cr_a'))), 'received,true', 'D17c: exactly 7 days after creation the record is received with auto_settled (anchor = creation, not "I paid")');
 rollback to savepoint auto;
 
 -- ---- T8 / T-D17a: un-accept ----

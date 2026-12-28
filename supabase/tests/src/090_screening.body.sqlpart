@@ -1,6 +1,6 @@
 -- (i) T-SCR screening fixtures: the phone regex must not match dates or short digit groups; Indian mobile shapes (incl. Malayalam and full-width digits, zero-width characters) are held;
 -- money-up-front phrases are blocked; severity arithmetic; profile text is rejected rather than held (M-08, M-11).
-select plan(62);
+select plan(63);
 select pg_temp.as_su();
 
 -- clear fixtures (T-SCR from ARCHITECTURE section 9, plus date and money shapes)
@@ -57,11 +57,12 @@ select pg_temp.put('e', pg_temp.mk_employer(901, 'restaurant', 9.5950, 76.5300, 
 select pg_temp.put('s1', pg_temp.mk_seeker(902)::text);
 select is(pg_temp.post('e', 'jBlk', pg_temp.job_json(now() + interval '3 days', 8, 2, 0, 800, 'business_premises', 9.595, 76.53, 'Waiter job') || '{"description":"Pay a registration fee to start"}') ->> 'code', 'POLICY', 'post_job: a blocked text returns code POLICY');
 select is(pg_temp.sv(format($q$select count(*)::text from public.jobs where employer_id = %L$q$, pg_temp.g('e'))), '0', 'post_job: a blocked text writes no job row');
-select is(pg_temp.sv(format($q$select count(*)::text from app_private.rate_events where user_id = %L and action = 'post_job'$q$, pg_temp.g('e'))), '1', 'M-03: the blocked attempt still costs a rate event (probing is not free)');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.rate_events where user_id = %L and action = 'post_job'$q$, pg_temp.g('e'))), '0', 'UX Q44: a text-blocked attempt does not use one of the new employer day posts');
+select is(pg_temp.sv(format($q$select count(*)::text from app_private.rate_events where user_id = %L and action = 'post_job_blocked'$q$, pg_temp.g('e'))), '1', 'M-03: the blocked attempt is still counted on its own abuse limit (probing is not free)');
 select is(pg_temp.post('e', 'jHold', pg_temp.job_json(now() + interval '3 days', 8, 2, 0, 800, 'business_premises', 9.595, 76.53, 'Waiter job') || '{"description":"Call 98765 43210 for details"}') ->> 'moderation', 'held', 'post_job: a phone number in the description holds the job');
 select is(pg_temp.sv(format($q$select decision from app_private.job_screening where job_id = %L$q$, pg_temp.g('jHold'))), 'hold', 'post_job: the screening decision is stored');
 select is(pg_temp.sv(format($q$select count(*)::text from public.notifications where user_id = %L and type = 'job_held'$q$, pg_temp.g('e'))), '1', 'post_job: the employer is told the job is held');
 select is(pg_temp.post('e', 'jClear', pg_temp.job_json(now() + interval '3 days', 8, 2, 0, 800, 'business_premises', 9.595, 76.53, 'Waiter job') || '{"description":"Starts 23-11-2026, Rs 800 per day, 9 to 5"}') ->> 'moderation', 'clear', 'post_job: the T-SCR clear fixture posts clear for a verified employer');
 select is(pg_temp.apply('s1', 'jClear', 'call me on 98765 43210') ->> 'code', 'MESSAGE_REJECTED', 'apply_to_job: a phone number in the message is rejected');
-select is(pg_temp.apply('s1', 'jClear', 'I can start at 9, 2 years experience') ->> 'ok', 'true', 'apply_to_job: a clean message is accepted');
+select is(pg_temp.apply('s1', 'jClear', 'have_experience') ->> 'ok', 'true', 'apply_to_job: a fixed note code is accepted (S4: no free text)');
 rollback;

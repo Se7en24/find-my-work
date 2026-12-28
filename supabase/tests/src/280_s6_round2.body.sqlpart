@@ -1,0 +1,201 @@
+-- Slice 6 round 2 (D32 #4): the five steps (get_my_standing), step rows in the Alerts list, the apply limits (Confirmed plus one waiting application, no start within 24 h, the 7-day pause),
+-- blocked_reason on the feed and the detail, "Cancels late" for unsettled compensation, the unused-backup credit, what an employer may see of a worker.
+select no_plan();
+select pg_temp.as_su();
+
+create function pg_temp.err(p_sql text) returns text language plpgsql as $$
+declare m text; h text;
+begin execute p_sql; return 'ok';
+exception when others then get stacked diagnostics m = message_text, h = pg_exception_hint; return sqlstate || '|' || m || '|' || coalesce(h, ''); end $$;
+create function pg_temp.cj(p_who text, p_expr text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.as_user(pg_temp.g(p_who)); execute 'select ' || p_expr into r; perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.ce(p_who text, p_expr text) returns text language plpgsql as $$
+declare r text;
+begin perform pg_temp.as_user(pg_temp.g(p_who)); r := pg_temp.err('select ' || p_expr); perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.q(p_sql text) returns text language plpgsql security definer as $$ declare r text; begin execute p_sql into r; return r; end $$;
+create function pg_temp.keys(p_j jsonb) returns text language sql immutable as $$ select string_agg(k, ',' order by k) from jsonb_object_keys(p_j) k $$;
+create function pg_temp.ap(p_jk text, p_wk text) returns uuid language sql security definer as $$ select pg_temp.app(pg_temp.g(p_jk), pg_temp.g(p_wk)) $$;
+create function pg_temp.step(p_wk text) returns text language sql security definer as $$ select app_private.seeker_step(pg_temp.g(p_wk)) $$;
+create function pg_temp.lbl(p_wk text) returns text language sql security definer as $$ select coalesce(app_private.reliability_label(pg_temp.g(p_wk)), '-') $$;
+-- a fresh worker with these ledger events (1 day old), refreshed
+create function pg_temp.fix(p_n int, p_att int, p_ns int, p_late int default 0) returns uuid language plpgsql security definer as $$
+declare v uuid := pg_temp.mk_seeker(p_n);
+begin
+  insert into app_private.reliability_events(user_id, kind, event_at) select v, 'attended', now() - interval '1 day' from generate_series(1, p_att);
+  insert into app_private.reliability_events(user_id, kind, event_at) select v, 'no_show', now() - interval '1 day' from generate_series(1, p_ns);
+  insert into app_private.reliability_events(user_id, kind, event_at) select v, 'late_cancel', now() - interval '1 day' from generate_series(1, p_late);
+  perform app_private.refresh_seeker(v);
+  return v;
+end $$;
+create function pg_temp.addev(p_wk text, p_kind text, p_n int) returns void language sql security definer as $$
+  insert into app_private.reliability_events(user_id, kind, event_at) select pg_temp.g(p_wk), p_kind::reliability_event_kind, now() - interval '1 day' from generate_series(1, p_n) $$;
+create function pg_temp.refresh(p_wk text) returns void language sql security definer as $$ select app_private.refresh_seeker(pg_temp.g(p_wk)) $$;
+create function pg_temp.stepkinds(p_wk text) returns text language sql security definer as $$
+  select coalesce(string_agg(payload ->> 'kind' || '/' || push::text, ',' order by payload ->> 'kind'), '-') from public.notifications where user_id = pg_temp.g(p_wk) and type = 'reliability_step' $$;
+create function pg_temp.ev(p_jk text, p_wk text) returns text language sql security definer as $$
+  select coalesce(string_agg(kind::text || ':' || voided::text, ',' order by id), '-') from app_private.reliability_events where application_id = pg_temp.ap(p_jk, p_wk) $$;
+create function pg_temp.mkjob(p_k text, p_emp text, p_day int, p_workers text[], p_came boolean[], p_backups text[] default '{}') returns void language plpgsql as $$
+declare v_t0 timestamptz := ((date_trunc('day', now() at time zone 'Asia/Kolkata') + make_interval(days => p_day, hours => 6)) at time zone 'Asia/Kolkata'); w text; i int := 0; v_att jsonb := '[]';
+begin
+  perform pg_temp.as_su(); perform pg_temp.at(v_t0);
+  perform pg_temp.x($q$delete from app_private.rate_events where action = 'post_job'$q$);
+  perform pg_temp.post(p_emp, p_k, pg_temp.job_json(v_t0 + interval '2 hours', 2, cardinality(p_workers), cardinality(p_backups), 800, 'business_premises', 9.5950, 76.5300, 'T280 ' || p_k)); perform pg_temp.as_su();
+  foreach w in array p_workers loop perform pg_temp.apply(w, p_k); perform pg_temp.as_su(); perform pg_temp.decide(p_emp, p_k, w, 'accept'); perform pg_temp.as_su(); end loop;
+  foreach w in array p_backups loop perform pg_temp.apply(w, p_k); perform pg_temp.as_su(); perform pg_temp.decide(p_emp, p_k, w, 'accept'); perform pg_temp.as_su(); end loop;
+  perform pg_temp.at(v_t0 + interval '4 hours 10 minutes');
+  foreach w in array p_workers loop i := i + 1; v_att := v_att || jsonb_build_object('application_id', pg_temp.ap(p_k, w), 'attended', p_came[i]); end loop;
+  perform pg_temp.cj(p_emp, format('public.complete_job(%L::uuid, %L::jsonb)', pg_temp.g(p_k), v_att));
+end $$;
+grant execute on all functions in schema pg_temp to public;
+
+select pg_temp.put('e', pg_temp.mk_employer(17001)::text); select pg_temp.put('f', pg_temp.mk_employer(17002)::text);
+select pg_temp.put('wn', pg_temp.fix(17011, 0, 0)::text);          -- New
+select pg_temp.put('wg', pg_temp.fix(17012, 5, 0)::text);          -- Good
+select pg_temp.put('wl', pg_temp.fix(17013, 1, 0, 2)::text);       -- Low  (0.455 after 3 scored events)
+select pg_temp.put('wr', pg_temp.fix(17014, 1, 2)::text);          -- Limited (0.417)
+select pg_temp.put('wp', pg_temp.fix(17015, 0, 3)::text);          -- Paused (0.286, first negative event)
+
+-- ================= the five steps =================
+select is(pg_temp.step('wn') || ',' || pg_temp.step('wg') || ',' || pg_temp.step('wl') || ',' || pg_temp.step('wr') || ',' || pg_temp.step('wp'), 'new,good,low,limited,paused', 'the five steps from the ledger');
+select is(pg_temp.keys(pg_temp.cj('wg', 'public.get_my_standing()')), 'as_of,disputable,explain,limits,ok,paused_until,rating,step', 'get_my_standing: keys');
+select is(pg_temp.cj('wg', 'public.get_my_standing()') ->> 'step', 'good', 'step: good');
+select is(pg_temp.cj('wn', 'public.get_my_standing()') ->> 'step', 'new', 'step: new');
+select is(pg_temp.cj('wl', 'public.get_my_standing()') ->> 'step', 'low', 'step: low');
+select is(pg_temp.cj('wr', 'public.get_my_standing()') ->> 'step', 'limited', 'step: limited');
+select is(pg_temp.cj('wr', 'public.get_my_standing()') -> 'limits', '{"min_notice_hours": 24, "one_active_booking": true, "applications_paused": false}'::jsonb, 'limited: one active booking, no job within 24 h');
+select is(pg_temp.cj('wp', 'public.get_my_standing()') ->> 'step', 'paused', 'step: paused');
+select is((pg_temp.cj('wp', 'public.get_my_standing()') ->> 'paused_until')::timestamptz > now() + interval '6 days', true, 'paused: the end date is about 7 days away');
+select is(pg_temp.cj('wg', 'public.get_my_standing()') ->> 'paused_until', null, 'no end date when not paused');
+select is(pg_temp.cj('wp', 'public.get_my_standing()') -> 'limits', '{"min_notice_hours": null, "one_active_booking": false, "applications_paused": true}'::jsonb, 'paused: applications paused');
+select is(pg_temp.cj('wg', 'public.get_my_standing()') -> 'limits', '{"min_notice_hours": null, "one_active_booking": false, "applications_paused": false}'::jsonb, 'good: no limits');
+select is(pg_temp.cj('wg', 'public.get_my_standing()') -> 'explain' ->> 'step_code', 'good', 'explanation code = the step');
+select is(pg_temp.cj('wg', 'public.get_my_standing()') -> 'explain' -> 'helps', '["attend", "cancel_early", "answer_still_coming"]'::jsonb, 'what helps (codes)');
+select is(((pg_temp.cj('wr', 'public.get_my_standing()') - 'as_of')::text) ~* '(reliability|score|scored|no_shows|late_cancels|0\.4|0\.6)', false, 'no score, no counts of events, no threshold in the answer');
+select is(pg_temp.cj('wg', 'public.get_my_standing()') -> 'rating', '{"avg": null, "count": 0}'::jsonb, 'rating: none yet');
+select is(pg_temp.ce('wg', 'public.get_my_standing()') , 'ok', 'callable');
+select pg_temp.as_anon();
+select is(pg_temp.err('select public.get_my_standing()') like '42501%', true, 'anon cannot call it');
+select pg_temp.as_su();
+-- employers see two words
+select is(pg_temp.lbl('wn') || ',' || pg_temp.lbl('wg') || ',' || pg_temp.lbl('wl') || ',' || pg_temp.lbl('wr') || ',' || pg_temp.lbl('wp'), 'new,-,low,low,low', 'the employer label: New, nothing, Low, Low, Low');
+
+-- ================= step rows in the Alerts list (never a push) =================
+select pg_temp.put('ws', pg_temp.fix(17016, 3, 0)::text);
+select is(pg_temp.stepkinds('ws'), '-', 'a new worker with 3 good events: no row');
+select pg_temp.addev('ws', 'no_show', 2); select pg_temp.refresh('ws');
+select is(pg_temp.step('ws') || '/' || pg_temp.stepkinds('ws'), 'low/low/skipped', 'good -> low: a row, in-app only');
+select pg_temp.addev('ws', 'no_show', 2); select pg_temp.refresh('ws');
+select is(pg_temp.step('ws') || '/' || pg_temp.stepkinds('ws'), 'limited/limited/skipped,low/skipped', 'low -> limited: a second row');
+select pg_temp.addev('ws', 'attended', 30); select pg_temp.refresh('ws');
+select is(pg_temp.step('ws') || '/' || pg_temp.stepkinds('ws'), 'good/good/skipped,limited/skipped,low/skipped', 'recovered: "back to normal" row');
+select pg_temp.refresh('ws');
+select is(pg_temp.stepkinds('ws'), 'good/skipped,limited/skipped,low/skipped', 'a refresh with no change writes nothing');
+select is(pg_temp.q(format($q$select (payload::text ~* '(score|number|reason)')::text from public.notifications where user_id = %L and type = 'reliability_step' limit 1$q$, pg_temp.g('ws'))), 'false', 'no score or reason in the row');
+
+-- the pause ends: "you can apply again"
+select is(pg_temp.q(format($q$select count(*)::text from public.notifications where user_id = %L and type = 'applications_paused'$q$, pg_temp.g('wp'))), '1', 'the pause itself already has its row (applications_paused)');
+select pg_temp.at((select paused_until + interval '1 second' from public.reputation where user_id = pg_temp.g('wp') and role = 'seeker'));
+select is(pg_temp.step('wp'), 'limited', 'after the end date the step is what the score says (limited), not paused');
+select is(pg_temp.ce('wp', 'public.get_my_standing()') , 'ok', 'standing still works');
+select app_private.cron_pause_ends();
+select is((select count(*)::int from app_private.reputation_dirty where user_id = pg_temp.g('wp')), 1, 'the cron marks the worker whose pause is over');
+select app_private.refresh_dirty();
+select is(pg_temp.stepkinds('wp'), 'back/skipped', 'and the refresh writes "you can apply again" (a row only)');
+select pg_temp.at_clear();
+
+-- ================= the limits =================
+select pg_temp.post('e', 'J1', pg_temp.job_json(now() + interval '3 days', 4, 1, 1, 800, 'business_premises', 9.5950, 76.5300, 'T280 J1')); select pg_temp.as_su();
+select pg_temp.post('e', 'J2', pg_temp.job_json(now() + interval '4 days', 4, 1, 1, 800, 'business_premises', 9.5950, 76.5300, 'T280 J2')); select pg_temp.as_su();
+select pg_temp.post('e', 'J3', pg_temp.job_json(now() + interval '5 days', 4, 1, 1, 800, 'business_premises', 9.5950, 76.5300, 'T280 J3')); select pg_temp.as_su();
+select pg_temp.post('e', 'J4', pg_temp.job_json(now() + interval '6 days', 4, 1, 1, 800, 'business_premises', 9.5950, 76.5300, 'T280 J4')); select pg_temp.as_su();
+select pg_temp.post('e', 'JS', pg_temp.job_json(now() + interval '10 hours', 4, 1, 1, 800, 'business_premises', 9.5950, 76.5300, 'T280 soon')); select pg_temp.as_su();
+select is(pg_temp.ce('wr', format('public.apply_to_job(%L::uuid)', pg_temp.g('JS'))), 'PT403|RESTRICTED_SHORT_NOTICE|', 'limited: a job starting within 24 h is refused');
+select is((select count(*)::int from public.applications where job_id = pg_temp.g('JS')), 0, 'nothing was stored');
+select is(pg_temp.ce('wr', format('public.apply_to_job(%L::uuid)', pg_temp.g('J1'))), 'ok', 'limited: a first application is fine');
+select is(pg_temp.ce('wr', format('public.apply_to_job(%L::uuid)', pg_temp.g('J2'))), 'PT403|RESTRICTED_ONE_BOOKING|', 'limited: a second one while the first still waits is refused');
+select is(pg_temp.ce('wp', format('public.apply_to_job(%L::uuid)', pg_temp.g('J3'))), 'ok', 'fixture: the earlier pause is over (limited now), applying works');
+select pg_temp.x(format($q$update public.reputation set reliability_state = 'paused', paused_until = now() + interval '5 days' where user_id = %L and role = 'seeker'$q$, pg_temp.g('wp')));
+select is(split_part(pg_temp.ce('wp', format('public.apply_to_job(%L::uuid)', pg_temp.g('J4'))), '|', 2), 'APPLICATIONS_PAUSED', 'paused: refused');
+select is(split_part(pg_temp.ce('wp', format('public.apply_to_job(%L::uuid)', pg_temp.g('J4'))), '|', 3)::bigint, extract(epoch from (select paused_until from public.reputation where user_id = pg_temp.g('wp') and role = 'seeker'))::bigint, 'the hint is the end of the pause (epoch seconds)');
+select is(pg_temp.ce('wg', format('public.apply_to_job(%L::uuid)', pg_temp.g('J1'))) || ',' || pg_temp.ce('wg', format('public.apply_to_job(%L::uuid)', pg_temp.g('J2'))), 'ok,ok', 'good standing: no limit');
+-- accepting
+select pg_temp.decide('e', 'J1', 'wr', 'accept'); select pg_temp.as_su();
+select is(pg_temp.st('J1', 'wr'), 'accepted', 'the employer can accept the one waiting application');
+select is(pg_temp.ce('wr', format('public.apply_to_job(%L::uuid)', pg_temp.g('J2'))), 'PT403|RESTRICTED_ONE_BOOKING|', 'now Confirmed: another application is refused');
+-- standby does not count
+select pg_temp.apply('wg', 'J3'); select pg_temp.as_su(); select pg_temp.decide('e', 'J3', 'wg', 'accept'); select pg_temp.as_su();
+select pg_temp.put('wr2', pg_temp.fix(17017, 1, 2)::text);
+select pg_temp.apply('wr2', 'J3'); select pg_temp.as_su(); select pg_temp.decide('e', 'J3', 'wr2', 'accept'); select pg_temp.as_su();
+select is(pg_temp.st('J3', 'wr2'), 'backup', 'fixture: a limited worker is on standby');
+select is(pg_temp.ce('wr2', format('public.apply_to_job(%L::uuid)', pg_temp.g('J4'))), 'ok', 'standby does not count as the active booking');
+
+-- ================= blocked_reason =================
+create function pg_temp.feed_reason(p_who text, p_title text) returns text language plpgsql as $$
+declare r text;
+begin perform pg_temp.as_user(pg_temp.g(p_who));
+  select coalesce(f.blocked_reason, '-') into r from public.nearby_jobs(p_radius_m => 50000) f where f.title = p_title;
+  perform pg_temp.as_su(); return r; end $$;
+create function pg_temp.det_reason(p_who text, p_jk text) returns text language plpgsql as $$
+declare r text;
+begin perform pg_temp.as_user(pg_temp.g(p_who));
+  select coalesce(public.get_job(pg_temp.g(p_jk)) ->> 'blocked_reason', '-') into r; perform pg_temp.as_su(); return r; end $$;
+grant execute on all functions in schema pg_temp to public;
+select is(pg_temp.feed_reason('wg', 'T280 J2'), '-', 'feed: a worker in good standing has no blocked_reason');
+select is(pg_temp.feed_reason('wr', 'T280 J2'), 'RESTRICTED_ONE_BOOKING', 'feed: limited, already booked: RESTRICTED_ONE_BOOKING');
+select is(pg_temp.feed_reason('wr', 'T280 soon'), 'RESTRICTED_SHORT_NOTICE', 'feed: limited, starts within 24 h');
+select is(pg_temp.feed_reason('wr', 'T280 J1'), '-', 'feed: the job the worker is already on shows nothing');
+select is(pg_temp.feed_reason('wp', 'T280 J4'), 'APPLICATIONS_PAUSED', 'feed: paused');
+select is(pg_temp.det_reason('wr', 'J2'), 'RESTRICTED_ONE_BOOKING', 'detail: the same reason');
+select is(pg_temp.det_reason('wr', 'J1'), '-', 'detail: none on the job already booked');
+select is(pg_temp.det_reason('wg', 'J2'), '-', 'detail: none in good standing');
+select is(pg_temp.det_reason('wp', 'J2'), 'APPLICATIONS_PAUSED', 'detail: paused');
+select is(pg_temp.ce('wr', format('public.apply_to_job(%L::uuid)', pg_temp.g('J2'))), 'PT403|RESTRICTED_ONE_BOOKING|', 'the apply answer is the same code the card shows');
+
+-- ================= employer view =================
+select is((select i ->> 'reliability_label' from jsonb_array_elements(pg_temp.cj('e', format('public.list_applicants(%L::uuid, null, 50)', pg_temp.g('J1'))) -> 'items') i where i ->> 'application_id' = pg_temp.ap('J1', 'wg')::text), null, 'an applicant in good standing has no pill');
+select is((select i ->> 'reliability_label' from jsonb_array_elements(pg_temp.cj('e', format('public.list_applicants(%L::uuid, null, 50)', pg_temp.g('J1'))) -> 'items') i where i ->> 'application_id' = pg_temp.ap('J1', 'wr')::text), 'low', 'a limited worker shows Low reliability');
+select is(pg_temp.cj('e', format('public.list_applicants(%L::uuid, null, 50)', pg_temp.g('J1')))::text ~* '(limited|paused|restrict|standing|no_show|late_cancel|scored)', false, 'and nothing else about the step reaches the employer');
+
+-- ================= Cancels late: unsettled compensation =================
+select is(pg_temp.q(format($q$select coalesce(app_private.employer_late_band(%L)::text, '-')$q$, pg_temp.g('f'))), '-', 'fixture: no band');
+select pg_temp.x(format($q$insert into public.compensation_records(job_id, application_id, employer_id, worker_id, tier, amount_inr, status, created_at) values (%L, %L, %L, %L, 2, 200, 'owed', now() - interval '6 days')$q$,
+   pg_temp.g('J1'), pg_temp.ap('J1', 'wr'), pg_temp.g('e'), pg_temp.g('wr')));
+select is(pg_temp.q(format($q$select coalesce(app_private.employer_late_band(%L)::text, '-')$q$, pg_temp.g('e'))), '-', 'owed for 6 days: not yet');
+select pg_temp.x(format($q$update public.compensation_records set created_at = now() - interval '8 days' where employer_id = %L$q$, pg_temp.g('e')));
+select is(pg_temp.q(format($q$select app_private.employer_late_band(%L)$q$, pg_temp.g('e'))), 'unsettled_pay', 'owed for 8 days: unsettled_pay');
+select is(pg_temp.cj('wg', 'public.get_job(' || quote_literal(pg_temp.g('J2')) || '::uuid)') ->> 'employer_cancels_late', 'true', 'job detail: the flag is on');
+select is(pg_temp.cj('wg', 'public.get_job(' || quote_literal(pg_temp.g('J2')) || '::uuid)') ->> 'employer_late_reason', 'unsettled_pay', 'and says why');
+select is(pg_temp.q(format($q$select app_private.employer_cancels_late(%L)::text$q$, pg_temp.g('e'))), 'false', 'the employer''s own late-cancel count is unchanged');
+select pg_temp.x(format($q$update public.compensation_records set status = 'received' where employer_id = %L$q$, pg_temp.g('e')));
+select is(pg_temp.q(format($q$select coalesce(app_private.employer_late_band(%L), '-')$q$, pg_temp.g('e'))), '-', 'settled: gone');
+select pg_temp.x(format($q$update public.compensation_records set status = 'flagged_review' where employer_id = %L$q$, pg_temp.g('e')));
+select is(pg_temp.q(format($q$select coalesce(app_private.employer_late_band(%L), '-')$q$, pg_temp.g('e'))), '-', 'under review: not counted');
+
+-- ================= unused backup credit =================
+select pg_temp.put('b1', pg_temp.mk_seeker(17021)::text); select pg_temp.put('b2', pg_temp.mk_seeker(17022)::text); select pg_temp.put('b3', pg_temp.mk_seeker(17023)::text);
+select pg_temp.mkjob('K1', 'f', 30, array['b1'], array[true], array['b2']);
+select is(pg_temp.ev('K1', 'b2'), 'backup_credit:false', 'a backup released at completion gets the credit (the cron had not run)');
+select app_private.release_unused_backups(); select app_private.release_unused_backups();
+select is(pg_temp.ev('K1', 'b2'), 'backup_credit:false', 'and only one, however often it runs');
+select pg_temp.refresh('b2');
+select is(pg_temp.q(format($q$select backups_released::text from public.reputation where user_id = %L and role = 'seeker'$q$, pg_temp.g('b2'))), '1', 'the reputation counts it');
+-- the cron path at the job start
+select pg_temp.at_clear();
+select pg_temp.post('f', 'K2', pg_temp.job_json(now() + interval '8 days', 4, 1, 1, 800, 'business_premises', 9.5950, 76.5300, 'T280 K2')); select pg_temp.as_su();
+select pg_temp.apply('b1', 'K2'); select pg_temp.as_su(); select pg_temp.decide('f', 'K2', 'b1', 'accept'); select pg_temp.as_su();
+select pg_temp.apply('b3', 'K2'); select pg_temp.as_su(); select pg_temp.decide('f', 'K2', 'b3', 'accept'); select pg_temp.as_su();
+select is(pg_temp.st('K2', 'b3'), 'backup', 'fixture: b3 is the backup of K2');
+select pg_temp.at((select start_at + interval '1 minute' from public.jobs where id = pg_temp.g('K2')));
+select app_private.release_unused_backups(); select app_private.release_unused_backups();
+select is(pg_temp.ev('K2', 'b3'), 'backup_credit:false', 'at the job start the cron writes the credit once');
+select is(pg_temp.q(format($q$select count(*)::text from public.notifications where user_id = %L and type = 'backup_released'$q$, pg_temp.g('b3'))), '1', 'with one row for the worker');
+select pg_temp.at_clear();
+
+-- ================= access =================
+select is((select count(*)::int from unnest(array['step_of(reliability_state,timestamp with time zone,numeric,bigint)','seeker_step(uuid)','seeker_booking_block(uuid,timestamp with time zone,boolean)','seeker_booking_block(uuid,timestamp with time zone)',
+                                                   'employer_late_band(uuid)','cron_pause_ends()']) f where has_function_privilege('authenticated', 'app_private.' || f, 'execute') or has_function_privilege('anon', 'app_private.' || f, 'execute')), 0, 'no helper is executable by a client');
+select is((select count(*)::int from app_private.rpc_catalogue where name = 'get_my_standing' and status = 'written'), 1, 'the catalogue row is written');
+select is((select count(*)::int from app_private.ci_gate_violations()), 0, 'CI gates pass');
+select * from finish();
+rollback;

@@ -4,15 +4,23 @@
 begin;
 set local client_min_messages = error;
 create extension if not exists pgtap with schema extensions;
+-- D30: the suites up to 210 describe the rules WITHOUT the approval gate (the supported rollback position); suite 220 switches it on. Rolled back with everything else.
+update app_private.app_config set value = value || '{"required": false}' where key = 'approval';
+update app_private.app_config set value = value || '{"first_job_review": true}' where key = 'jobs';
 
 create temp table ctx(k text primary key, v text);
 grant all on ctx to public;
 
 -- identity switching (call these as `select pg_temp.as_user(...)`)
-create function pg_temp.as_user(u uuid, p_aal text default 'aal1') returns void language plpgsql as $$
+-- p_totp_age: seconds since the second factor was verified (aal2 sessions carry the amr entry GoTrue writes); null = an aal2 claim with no amr at all
+create function pg_temp.as_user(u uuid, p_aal text default 'aal1', p_totp_age integer default 0) returns void language plpgsql as $$
+declare v_now bigint;
 begin
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated', 'aal', p_aal)::text, true);
+  v_now := extract(epoch from app_private.clock())::bigint;
+  perform set_config('request.jwt.claims', (json_build_object('sub', u, 'role', 'authenticated', 'aal', p_aal)::jsonb
+    || case when p_aal = 'aal2' and p_totp_age is not null then jsonb_build_object('amr', jsonb_build_array(
+         jsonb_build_object('method', 'password', 'timestamp', v_now - p_totp_age - 5), jsonb_build_object('method', 'totp', 'timestamp', v_now - p_totp_age))) else '{}'::jsonb end)::text, true);
   set local role authenticated;
 end $$;
 create function pg_temp.as_anon() returns void language plpgsql as $$
@@ -77,7 +85,8 @@ create function pg_temp.job_json(p_start timestamptz, p_hours numeric default 8,
 language sql immutable as $$
   select jsonb_strip_nulls(jsonb_build_object('title', p_title, 'description', 'Helper description for a test job.', 'category_slug', 'catering_waiter', 'pay_type', 'per_day',
     'pay_min_inr', p_pay, 'pay_max_inr', p_pay, 'start_at', p_start, 'end_at', p_start + make_interval(secs => (p_hours * 3600)::int), 'lat', p_lat, 'lng', p_lng,
-    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup)) $$;
+    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup,
+    'address_hint', case when p_kind = 'private_or_home' then 'Behind the temple gate' end))   -- S2: a private place needs a landmark (INVALID_ADDRESS) $$;
 
 -- action wrappers: impersonate the actor (keys are ctx keys), act, leave the role in place
 create function pg_temp.post(p_emp text, p_jk text, p_payload jsonb) returns jsonb language plpgsql as $$
@@ -167,8 +176,8 @@ from (values
   (9,  'consents others',$q$select count(*)::text from public.consents where user_id <> app_private.uid() and user_id = any (pg_temp.uids())$q$, array['ERR42501','0','0','0','0','0','0','0','0','0','0','0']),
   (10, 'employer_profiles', $q$select count(*)::text from public.employer_profiles where user_id = any ((pg_temp.uids())[1:2])$q$,   array['ERR42501','1','1','2','1','1','1','2','1','1','1','0']),
   (11, 'jobs',           $q$select count(*)::text from public.jobs where id = any (pg_temp.jids())$q$,         array['ERR42501','4','4','4','3','3','3','5','4','3','3','0']),
-  (12, 'applications',   $q$select count(*)::text from public.applications where id = any (pg_temp.aids())$q$, array['ERR42501','3','3','1','1','0','0','1','7','0','0','0']),
-  (13, 'compensation_records', $q$select count(*)::text from public.compensation_records where id = '30000000-0000-4000-8000-000000000001'$q$, array['ERR42501','0','0','1','0','0','0','1','0','0','0','0']),
+  (12, 'applications',   $q$select count(*)::text from public.applications where id = any (pg_temp.aids())$q$, array['ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501']),
+  (13, 'compensation_records', $q$select count(*)::text from public.compensation_records where id = '30000000-0000-4000-8000-000000000001'$q$, array['ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501']),
   (14, 'reputation',     $q$select count(*)::text from public.reputation$q$,                                    array['ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501']),
   (15, 'ratings',        $q$select count(*)::text from public.ratings$q$,                                       array['ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501','ERR42501']),
   (16, 'reports',        $q$select count(*)::text from public.reports where reporter_id in ('00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000011')$q$, array['ERR42501','1','1','0','0','0','0','0','0','0','0','0']),
@@ -235,7 +244,7 @@ select pg_temp.as_user(pg_temp.g('mod'), 'aal2');
 select is(app_private.is_admin()::text, 'false', 'a revoked admin role no longer counts');
 select pg_temp.as_su();
 select is(pg_temp.probe('adm2', $q$select count(*)::text from public.jobs where id = any (pg_temp.jids())$q$), '3', 'admin with aal2 has no broad read policy: admin reads go through admin RPCs (same 3 jobs as any user)');
-select is(pg_temp.probe('adm2', $q$select count(*)::text from public.applications where id = any (pg_temp.aids())$q$), '0', 'admin with aal2 reads no applications directly');
+select is(pg_temp.probe('adm2', $q$select count(*)::text from public.applications where id = any (pg_temp.aids())$q$), 'ERR42501', 'S4: nobody, not even an admin at aal2, reads applications directly (cancel_kind, apply_count and seeker_id stay behind list_applicants and my_applications)');
 select is(pg_temp.probe('adm2', $q$select count(*)::text from app_private.audit_log$q$), 'ERR42501', 'admin with aal2 cannot read app_private directly');
 select is(pg_temp.probe('s12', $q$select app_private.uid()::text$q$), '00000000-0000-4000-8000-000000000012', 'uid() resolves from the JWT claims');
 select is(pg_temp.probe('anon', $q$select app_private.uid()::text$q$), 'ERR42501', 'anon cannot call any app_private helper (no execute grant)');

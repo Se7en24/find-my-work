@@ -1,0 +1,15 @@
+/* Plain text pages (delete account). Shares the type and colours of the main page; no motion, no script. */
+@import './base.css';
+.doc { --head: 64px; }
+.doc-head { height: var(--head); display: flex; align-items: center; padding-inline: var(--gutter); border-bottom: 1px solid var(--hairline); background: var(--paper); }
+.doc-head .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; }
+.doc-main { width: min(100% - 2 * var(--gutter), 720px); margin: 0 auto; padding: 40px 0 56px; }
+.doc-main h1 { font-size: clamp(2rem, 5vw, 2.75rem); margin-bottom: 20px; }
+.doc-main h2 { font-size: 1.375rem; margin: 36px 0 12px; }
+.doc-main p, .doc-main li { max-width: 65ch; }
+.doc-main p + p, .doc-main ul + p, .doc-main ol + p { margin-top: 12px; }
+.doc .lead { font-size: 1.125rem; color: var(--ink2); }
+.doc .steps { list-style: decimal; padding-left: 1.5em; display: grid; gap: 8px; }
+.doc .list { padding-left: 1.25em; display: grid; gap: 8px; margin: 0; }
+.doc .draft { display: inline-block; margin: 0 0 16px; padding: 6px 12px; border-radius: 6px; background: var(--sage); border: 1px solid var(--edge); font-weight: 600; }
+.doc-foot { border-top: 1px solid var(--hairline); padding: 20px var(--gutter) 32px; color: var(--muted); text-align: center; }

@@ -23,6 +23,28 @@ Result on the seeded database (2026-11-22): 43 required tables (16 public, 25 ap
 
 Restoring over the live `postgres` database is deliberately not scripted. For a real recovery on the local stack, run `supabase db reset` (fresh schema from migrations) or create a new database and use the same two `pg_restore` commands the script runs (list filtered to drop pg_cron, then `-L`).
 
+## Deleted accounts must stay deleted (slice 8)
+
+An older backup still holds accounts that were erased after it was made. Order of a real recovery:
+
+1. **Before restoring**, from the newest database that can still be read: `scripts\local\deletion_list_export.ps1`. It saves the deletion list, the state of every account that is not plainly active, and the keyed phone flags to `backups\deletion_list_<stamp>.json` (ids, dates and hashes only; keep it in `backups\`, which git ignores).
+2. Keep the app closed to users and stop the scheduled jobs (`select cron.alter_job(jobid, active := false) from cron.job;`), so the nightly purge cannot run on old data.
+3. Restore the backup, then bring the schema up to date with the migrations.
+4. Preview: `scripts\local\deletion_replay.ps1 -List backups\deletion_list_<stamp>.json`. Check the save time and the counts. A list from the wrong place shows up as "not in this database".
+5. Apply: the same command with `-Apply`. Erased accounts are erased again, erasures cancelled since the backup are stopped, bans and under 18 marks come back. Exit code 1 lists the accounts that failed; they stay locked. Fix them before reopening the app.
+6. Turn the scheduled jobs back on (`active := true`).
+
+If the newest database is lost completely, the list is lost with it. So the export must also run on a schedule once hosted, and be stored apart from the backups (not set up yet).
+
+Not replayed: other admin actions made after the backup (job removals, resolved reports, money marked settled, lifting a ban). Redo those by hand. An erased account's old reports and money records stay as the backup had them. Bookings of an account put back into the grace or banned are not cancelled again.
+
+After a drill, drop the scratch copy, which holds all personal data: `drop database fmw_restore_scratch with (force);`
+
+## Drill on the final schema (2026-12-27)
+
+- Dump and restore test on a freshly seeded database: 49 required tables, 389 rows in source and restored, 0 restore errors, passed. A first attempt showed one extra row because a scheduled job wrote between the dump and the comparison.
+- Deletion replay: dumped, erased one seeded account, exported the list, restored the older dump into a scratch database (`db_restore_test.ps1 -Keep`): the account was back as `active`; after the replay it was `deleted` with no sign-in row.
+
 ## What is restored
 
 Everything in the `postgres` database except pg_cron: all schemas (`public`, `app_private`, `auth`, `storage`, `vault`, `extensions`, ...), table data, sequences positions, functions and triggers, RLS policies, grants (ACLs), enums, indexes, event triggers, and the extensions postgis, pgcrypto, btree_gist, uuid-ossp, pg_net, pg_stat_statements and supabase_vault (re-created by the dump). Ownership is preserved (`supabase_admin` / `postgres`, restored as superuser).

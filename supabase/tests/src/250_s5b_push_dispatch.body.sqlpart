@@ -1,0 +1,207 @@
+-- Slice 5b-1 (D31): the push text and its privacy guards, claim (lease, tokens, skip), complete (idempotent), backoff, token drop, retention, no client access.
+select no_plan();
+select pg_temp.as_su();
+-- the database is shared with the other harnesses: leave no pending row of anyone else in this suite's way (rolled back with everything)
+update public.notifications set push = 'skipped' where push = 'pending';
+
+create function pg_temp.err(p_sql text) returns text language plpgsql as $$
+declare m text; h text;
+begin execute p_sql; return 'ok';
+exception when others then get stacked diagnostics m = message_text, h = pg_exception_hint; return sqlstate || '|' || m || '|' || coalesce(h, ''); end $$;
+create function pg_temp.q(p_sql text) returns text language plpgsql security definer as $$ declare r text; begin execute p_sql into r; return r; end $$;
+create function pg_temp.mkn(p_who text, p_type text, p_payload jsonb, p_key text) returns uuid language plpgsql security definer as $$
+begin perform app_private.enqueue_notification(pg_temp.g(p_who), p_type::notification_type, p_payload, p_key);
+  return (select id from public.notifications where user_id = pg_temp.g(p_who) and dedupe_key = p_key); end $$;
+create function pg_temp.mkd(p_who text, p_type text, p_payload jsonb, p_key text) returns uuid language sql security definer as $$
+  insert into public.notifications(user_id, type, payload, dedupe_key, space) values (pg_temp.g(p_who), p_type::notification_type, p_payload, p_key, 'seeker') returning id $$;
+create function pg_temp.ttl(p_id uuid, p_detail boolean default true, p_now timestamptz default now()) returns text language sql security definer as $$
+  select (app_private.push_text(p_id, p_detail, p_now) ->> 'title') || ' | ' || (app_private.push_text(p_id, p_detail, p_now) ->> 'body') $$;
+create function pg_temp.st_of(p_id uuid) returns text language sql security definer as $$ select push::text || '/' || push_attempts || '/' || coalesce(push_error_code, '-') from public.notifications where id = p_id $$;
+grant execute on all functions in schema pg_temp to public;
+
+select pg_temp.put('e', pg_temp.mk_employer(14001)::text);
+do $$ begin for i in 1..4 loop perform pg_temp.put('w' || i, pg_temp.mk_seeker(14010 + i)::text); end loop; end $$;
+select pg_temp.post('e', 'J', pg_temp.job_json(now() + interval '3 days', 4, 2, 1, 800, 'private_or_home', 9.5950, 76.5300, 'T250 job')); select pg_temp.as_su();
+select pg_temp.put('start', (select start_at::text from public.jobs where id = pg_temp.g('J')));
+
+-- ================= every pushing type, rendered =================
+create temp table cases(id uuid primary key, label text, job_based boolean, place_based boolean, hidden_expect text);
+grant all on cases to public;
+do $$
+declare j text := pg_temp.g('J')::text; r record; i int := 0; v_id uuid;
+begin
+  for r in select * from (values
+    ('w1','application_accepted','{}', true, false), ('w1','application_rejected','{}', true, false), ('w1','application_backup','{}', true, false),
+    ('w1','application_backup','{"reason":"unconfirmed_swap"}', true, false), ('w1','backup_promoted','{}', true, false),
+    ('w1','confirm_attendance','{"kind":"prompt"}', true, false), ('w1','confirm_attendance','{"kind":"nudge"}', true, false), ('w1','confirm_attendance','{"kind":"late"}', true, true),
+    ('w1','job_reminder','{}', true, true), ('w1','job_cancelled','{"tier":2,"compensation_inr":150,"under_review":false}', true, true),
+    ('w1','job_cancelled','{"tier":1,"compensation_inr":0,"under_review":false}', true, true), ('w1','job_cancelled','{"tier":2,"compensation_inr":0,"under_review":true}', true, true),
+    ('w1','worker_unaccepted','{"compensation_inr":100,"under_review":false}', true, true), ('w1','compensation_paid_prompt','{}', true, false),
+    ('e','application_received','{}', true, false), ('e','application_received','{"n":4}', true, false), ('e','application_withdrawn','{}', true, false),
+    ('e','worker_unconfirmed','{"has_backup":true}', true, false), ('e','worker_unconfirmed','{"has_backup":false}', true, false), ('e','job_held','{}', true, false),
+    ('e','job_removed','{}', true, false), ('e','job_published','{}', true, false), ('e','mark_attendance_reminder','{"n":1}', true, false), ('e','mark_attendance_reminder','{"n":2}', true, false),
+    ('e','job_auto_completed','{}', true, false), ('e','compensation_received','{}', true, false), ('e','account_notice','{"event":"job_approved"}', true, false),
+    ('e','employer_approved','{"kind":"new"}', false, false), ('e','employer_approved','{"kind":"recheck"}', false, false), ('e','employer_refused','{"kind":"new"}', false, false),
+    ('e','employer_refused','{"kind":"recheck"}', false, false), ('e','employer_call_missed','{"n":1,"kind":"new"}', false, false), ('e','hiring_paused','{}', false, false)
+  ) as t(who, typ, pl, with_job, place) loop
+    i := i + 1;
+    v_id := pg_temp.mkd(r.who, r.typ, case when r.with_job then r.pl::jsonb || jsonb_build_object('job_id', j) else r.pl::jsonb end, 'r:' || i);
+    insert into cases values (v_id, r.typ || ' ' || r.pl, r.with_job, r.place,
+      case when r.typ = 'confirm_attendance' and r.pl like '%prompt%' or r.pl like '%nudge%' then 'Please answer a question about a job.'
+           when r.typ in ('employer_approved','employer_refused','employer_call_missed','hiring_paused') then 'You have an update about your account.' else 'You have a new alert.' end);
+  end loop;
+end $$;
+select is((select count(*)::int from cases), 33, 'fixture: 33 cases');
+select is((select count(*)::int from cases where app_private.push_text(id, true) is null), 0, 'every case has a push text');
+select is((select count(*)::int from public.notifications n join cases c on c.id = n.id where n.push <> 'pending'), 0, 'and every one is a pending push');
+-- the normal text
+select is(pg_temp.ttl((select id from cases where label like 'job_reminder%'), true, pg_temp.gt('start')::timestamptz - interval '3 hours'), 'Job starts at ' || app_private.push_time(pg_temp.gt('start')::timestamptz) || ' | T250 job at ' || (select display_label from public.employer_profiles where user_id = pg_temp.g('e')) || '. Tap for details.', 'reminder text');
+select ok(pg_temp.ttl((select id from cases where label like 'application_accepted%')) ~ '^You are confirmed \| T250 job, [A-Z][a-z]{2} [0-9]{1,2}(:[0-9]{2})? (AM|PM)\. Tap to see the details\.$', 'confirmed text: title, weekday and time, no address');
+select ok(pg_temp.ttl((select id from cases where label like 'application_accepted%'), true, pg_temp.gt('start')::timestamptz - interval '1 hour') like '%T250 job, today %', 'the same IST day reads "today"');
+select is(pg_temp.ttl((select id from cases where label like 'confirm_attendance%prompt%'), false), 'Find My Work | Please answer a question about a job.', 'hidden: a question about a job');
+select is(pg_temp.ttl((select id from cases where label like 'application_accepted%'), false), 'Find My Work | You have a new alert.', 'hidden: the plain line');
+select ok(pg_temp.ttl((select id from cases where label like 'job_cancelled%compensation_inr":150%')) like 'Job cancelled | % cancelled T250 job. Owed Rs 150, paid directly by the employer.', 'cancel text with money and no rescue');
+select ok(pg_temp.ttl((select id from cases where label like 'job_cancelled%"tier":1%')) like '%This does not affect your reliability.', 'cancel text, tier 1: reliability line');
+select ok(pg_temp.ttl((select id from cases where label like 'job_cancelled%under_review":true%')) like '% We are checking this.', 'cancel text, under review');
+select is(pg_temp.ttl((select id from cases where label like 'application_received%n":4%')), '4 new applicants | T250 job, ' || regexp_replace(pg_temp.ttl((select id from cases where label like 'application_received%n":4%')), '^.*T250 job, ', ''), 'collapsed applicants say how many');
+select is(pg_temp.ttl((select id from cases where label like 'mark_attendance_reminder%n":2%')), 'Mark attendance | T250 job closes by itself tomorrow, with no ratings.', 'attendance +48 h');
+-- kind late: a different title near the start
+select ok(pg_temp.ttl((select id from cases where label like 'confirm_attendance%late%'), true, pg_temp.gt('start')::timestamptz - interval '10 hours') like 'Job starts at % | T250 job at % Tap to say you are coming.', 'late prompt, more than 3 h left');
+select ok(pg_temp.ttl((select id from cases where label like 'confirm_attendance%late%'), true, pg_temp.gt('start')::timestamptz - interval '1 hour') like 'Starting soon | T250 job starts at %', 'late prompt, under 3 h left');
+-- data and channel
+select is(app_private.push_text((select id from cases where label like 'application_accepted%'), true) -> 'data' ->> 'job_id', pg_temp.g('J')::text, 'the data part carries the job id');
+select is((select string_agg(k, ',' order by k) from jsonb_object_keys(app_private.push_text((select id from cases where label like 'application_accepted%'), true) -> 'data') k), 'job_id,notification_id,type', 'and nothing else but the type and the row id');
+select is((select string_agg(distinct replace(app_private.push_text(id, true) ->> 'channel', '_quiet', ''), ',' order by replace(app_private.push_text(id, true) ->> 'channel', '_quiet', '')) from cases), 'account,bookings,hiring,reminders', 'four channels');
+select is(app_private.push_text((select id from cases where label like 'job_reminder%'), true, '2026-12-20 17:30+00') ->> 'channel', 'reminders_quiet', 'night (23:00 IST): the quiet channel');
+select is(app_private.push_text((select id from cases where label like 'job_reminder%'), true, '2026-12-20 17:30+00') ->> 'silent', 'true', 'night: silent');
+select is(app_private.push_text((select id from cases where label like 'job_reminder%'), true, '2026-12-20 04:30+00') ->> 'channel', 'reminders', 'day (10:00 IST): the normal channel');
+select is(app_private.push_text((select id from cases where label like 'job_cancelled%compensation_inr":150%'), true, '2026-12-20 17:30+00') ->> 'channel', 'bookings', 'a cancel is not a reminder: no quiet channel at night');
+select is(app_private.push_text(pg_temp.mkn('w1', 'rating_revealed', '{}', 'q:1'), true), null, 'a type with no push text has no text');
+select is(app_private.push_text(pg_temp.mkn('w1', 'compensation_received', '{"record_id":"00000000-0000-4000-8000-000000000001","auto":true}', 'q:2'), true), null, 'auto-settled money is a row only');
+
+-- ================= privacy: hostile titles, labels and addresses =================
+create function pg_temp.leaks() returns int language sql security definer as $$
+  select count(*)::int from cases c, unnest(array[true, false]) d
+   where (pg_temp.ttl(c.id, d)) ~* '((\d[ .\-]?){6,}|\+91|@|9999912345|9876543210|temple|test address)' $$;
+create function pg_temp.bad_len() returns int language sql security definer as $$
+  select count(*)::int from cases c, unnest(array[true, false]) d
+   where char_length(app_private.push_text(c.id, d) ->> 'title') > 38 or char_length(app_private.push_text(c.id, d) ->> 'body') > 120 $$;
+create function pg_temp.generic_job_cases() returns int language sql security definer as $$
+  select count(*)::int from cases c where c.job_based and app_private.push_text(c.id, true) ->> 'title' = 'Find My Work' $$;
+grant execute on all functions in schema pg_temp to public;
+select is(pg_temp.leaks(), 0, 'normal job: no phone, address, "+91" or "@" in any title or body, shown or hidden');
+select is(pg_temp.generic_job_cases(), 0, 'normal job: no case falls back to the generic text');
+select pg_temp.x(format($q$update public.jobs set title = 'Call 9999912345 now' where id = %L$q$, pg_temp.g('J')));
+select is(pg_temp.leaks(), 0, 'title "Call 9999912345 now": nothing leaks');
+select is(pg_temp.generic_job_cases(), 27, 'and every job-based text fell back to the generic line');
+select pg_temp.x(format($q$update public.jobs set title = 'Helper +91 shop' where id = %L$q$, pg_temp.g('J')));
+select is(pg_temp.leaks(), 0, 'title with +91: nothing leaks');
+select is(pg_temp.generic_job_cases(), 27, 'generic');
+select pg_temp.x(format($q$update public.jobs set title = 'ask me@shop.in' where id = %L$q$, pg_temp.g('J')));
+select is(pg_temp.leaks(), 0, 'title with an at sign: nothing leaks');
+select is(pg_temp.generic_job_cases(), 27, 'generic');
+select pg_temp.x(format($q$update public.jobs set title = '1 2 3 4 5 6 7' where id = %L$q$, pg_temp.g('J')));
+select is(pg_temp.generic_job_cases(), 27, 'spaced digits count as a number');
+select pg_temp.x(format($q$update public.jobs set title = 'Behind the temple gate' where id = %L$q$, pg_temp.g('J')));
+select is(pg_temp.q(format($q$select app_private.unseal(address_hint_enc, coalesce(key_id, 1)) from app_private.job_private where job_id = %L$q$, pg_temp.g('J'))), 'Behind the temple gate', 'fixture: the sealed landmark of the job');
+select is(pg_temp.leaks(), 0, 'title equal to the sealed landmark: nothing leaks');
+select is(pg_temp.generic_job_cases(), 27, 'generic');
+select pg_temp.x(format($q$update public.jobs set title = 'Test address stall' where id = %L$q$, pg_temp.g('J')));
+select is(pg_temp.leaks(), 0, 'title with the employer''s sealed address: nothing leaks');
+select is(pg_temp.generic_job_cases(), 27, 'generic');
+select pg_temp.x(format($q$update public.jobs set title = %L where id = %L$q$, repeat('abcdefgh ', 8), pg_temp.g('J')));
+select is(pg_temp.bad_len(), 0, 'a 72-character title: every title is at most 38 and every body at most 120 characters');
+select is(pg_temp.generic_job_cases(), 0, 'and it is shortened, not replaced');
+select ok(pg_temp.ttl((select id from cases where label like 'application_accepted%')) like '%abcdefgh abcdefgh abcdefgh …, %', 'shortened to 28 characters with an ellipsis');
+select pg_temp.x(format($q$update public.jobs set title = 'T250 job' where id = %L$q$, pg_temp.g('J')));
+select pg_temp.x(format($q$update public.employer_profiles set display_label = 'Call 9876543210' where user_id = %L$q$, pg_temp.g('e')));
+select is(pg_temp.leaks(), 0, 'a hostile place label: nothing leaks');
+select is((select count(*)::int from cases c where c.place_based and app_private.push_text(c.id, true) ->> 'title' = 'Find My Work'), 6, 'the six texts that name the place fell back; the others are unchanged');
+select pg_temp.x(format($q$update public.employer_profiles set display_label = 'Hotel Anand' where user_id = %L$q$, pg_temp.g('e')));
+select is(pg_temp.leaks(), 0, 'normal again: no leak');
+select is(pg_temp.bad_len(), 0, 'lengths hold');
+select is(pg_temp.q($$select count(*)::text from public.notifications where payload ? 'phone' or payload ? 'address' or payload::text ~* '(address|phone|whatsapp)'$$), '0', 'no notification payload in the database carries a phone or address key');
+
+-- ================= claim =================
+update public.notifications set push = 'skipped';
+select pg_temp.x(format($q$insert into app_private.device_tokens(token, user_id, platform, last_seen_at, show_details) values
+  ('tokenW1-ONE-0000', %L, 'android', now() - interval '1 day', false), ('tokenW1-TWO-0000', %L, 'android', now(), true), ('tokenW3-OLD-0000', %L, 'android', now() - interval '61 days', true)$q$,
+  pg_temp.g('w1'), pg_temp.g('w1'), pg_temp.g('w3')));
+select pg_temp.put('n1', pg_temp.mkn('w1', 'application_accepted', jsonb_build_object('job_id', pg_temp.g('J')), 'k:1')::text);
+select pg_temp.put('n2', pg_temp.mkn('w2', 'application_accepted', jsonb_build_object('job_id', pg_temp.g('J')), 'k:2')::text);
+select pg_temp.put('n3', pg_temp.mkn('w3', 'application_accepted', jsonb_build_object('job_id', pg_temp.g('J')), 'k:3')::text);
+select pg_temp.put('n4', pg_temp.mkn('w1', 'application_rejected', jsonb_build_object('job_id', pg_temp.g('J')), 'k:4')::text);
+select pg_temp.put('n5', pg_temp.mkn('w1', 'rating_revealed', '{}', 'k:5')::text);
+select pg_temp.put('claim1', app_private.push_claim_batch(100)::text);
+select is(jsonb_array_length(pg_temp.gt('claim1')::jsonb), 2, 'claim: the two rows of a worker with a phone (the other two have none)');
+select is((select string_agg(k, ',' order by k) from jsonb_object_keys(pg_temp.gt('claim1')::jsonb -> 0) k), 'attempt,full,hidden,id,tokens,type', 'claimed item: keys (no payload, no user id)');
+select is((pg_temp.gt('claim1')::jsonb -> 0 -> 'tokens' -> 0 ->> 'token') || '/' || (pg_temp.gt('claim1')::jsonb -> 0 -> 'tokens' -> 1 ->> 'token'), 'tokenW1-TWO-0000/tokenW1-ONE-0000', 'tokens come newest first');
+select is((pg_temp.gt('claim1')::jsonb -> 0 -> 'tokens' -> 1 ->> 'show_details'), 'false', 'each token carries its own "show details" switch');
+select is(pg_temp.st_of(pg_temp.g('n2')) || ' ' || pg_temp.st_of(pg_temp.g('n3')), 'skipped/1/no_token skipped/1/no_token', 'no phone, or only a token unseen for 61 days: skipped, in-app only');
+select is(pg_temp.st_of(pg_temp.g('n1')), 'pending/1/-', 'a claimed row is leased with attempt 1');
+select is(pg_temp.st_of(pg_temp.g('n5')), 'skipped/0/-', 'a row-only type was never pending');
+select is((select (push_next_at - now())::text from public.notifications where id = pg_temp.g('n1')), '00:02:00', 'the lease is 2 minutes');
+select is(jsonb_array_length(app_private.push_claim_batch(100)), 0, 'a second claimer gets nothing while the rows are leased');
+select pg_temp.x(format($q$update public.notifications set push_next_at = now() - interval '1 second' where id = %L$q$, pg_temp.g('n1')));
+select is((app_private.push_claim_batch(100) -> 0 ->> 'attempt'), '2', 'a lease that ran out (crashed worker): claimed again, attempt 2');
+select is(app_private.push_complete(pg_temp.g('n1'), 'sent'), true, 'complete: sent');
+select is(pg_temp.st_of(pg_temp.g('n1')), 'sent/2/-', 'state sent');
+select is(app_private.push_complete(pg_temp.g('n1'), 'retry', 'late'), false, 'a second completion of a decided row does nothing');
+select is(pg_temp.st_of(pg_temp.g('n1')), 'sent/2/-', 'still sent');
+select pg_temp.x(format($q$update public.notifications set push_next_at = now() - interval '1 second' where id = %L$q$, pg_temp.g('n4')));
+
+-- backoff: after attempt 1..4 a retry waits 30 s, 2 min, 10 min, 1 h; the fifth failed attempt marks the row failed
+select pg_temp.put('bo', '');
+do $$
+declare i int; v text := ''; r jsonb;
+begin
+  for i in 2..5 loop
+    update public.notifications set push_next_at = now() - interval '1 second' where id = pg_temp.g('n4');
+    perform app_private.push_claim_batch(10);
+    perform app_private.push_complete(pg_temp.g('n4'), 'retry', 'FCM 503: Quota!!');
+    v := v || (select push::text || '/' || push_attempts || '/' || (push_next_at - now())::text || '/' || coalesce(push_error_code, '-') from public.notifications where id = pg_temp.g('n4')) || ';';
+  end loop;
+  perform pg_temp.put('bo', v);
+end $$;
+select is(pg_temp.gt('bo'), 'pending/2/00:02:00/fcm_503__quota__;pending/3/00:10:00/fcm_503__quota__;pending/4/01:00:00/fcm_503__quota__;failed/5/00:02:00/fcm_503__quota__;'
+                          , 'backoff 2 min, 10 min, 1 h, then failed at attempt 5 (a failed row keeps its last lease), with a sanitised code');
+-- (attempt 1 -> 30 s is checked on a fresh row below)
+select pg_temp.put('n6', pg_temp.mkn('w1', 'application_accepted', jsonb_build_object('job_id', pg_temp.g('J')), 'k:6')::text);
+select app_private.push_claim_batch(10);
+select app_private.push_complete(pg_temp.g('n6'), 'retry', 'timeout');
+select is((select (push_next_at - now())::text from public.notifications where id = pg_temp.g('n6')), '00:00:30', 'after the first attempt a retry waits 30 seconds');
+select is(app_private.push_complete(pg_temp.g('n6'), 'failed', repeat('x', 60)), true, 'complete: failed');
+select is((select length(push_error_code) from public.notifications where id = pg_temp.g('n6')), 40, 'the error code is cut to 40 characters');
+select pg_temp.put('n7', pg_temp.mkn('w1', 'application_accepted', jsonb_build_object('job_id', pg_temp.g('J')), 'k:7')::text);
+select app_private.push_claim_batch(10);
+select is(app_private.push_complete(pg_temp.g('n7'), 'skipped', 'UNREGISTERED'), true, 'complete: skipped');
+select is(pg_temp.st_of(pg_temp.g('n7')), 'skipped/1/unregistered', 'with the code');
+select is(pg_temp.err($$select app_private.push_complete(gen_random_uuid(), 'maybe')$$), 'PT422|INVALID_RESULT|', 'an unknown result is refused');
+select is(app_private.push_complete(gen_random_uuid(), 'sent'), false, 'an unknown row is false, not an error');
+-- batch size and order
+do $$ begin for i in 1..5 loop perform pg_temp.mkn('w1', 'application_accepted', jsonb_build_object('job_id', pg_temp.g('J')), 'b:' || i); end loop; end $$;
+select is(jsonb_array_length(app_private.push_claim_batch(2)), 2, 'claim honours the limit');
+select is(jsonb_array_length(app_private.push_claim_batch(10)), 3, 'and the rest follows');
+-- token drop
+select is(app_private.push_drop_token('tokenW1-ONE-0000'), true, 'a dead token is dropped');
+select is(app_private.push_drop_token('tokenW1-ONE-0000'), false, 'dropping it again is false');
+select is(pg_temp.q(format($q$select count(*)::text from app_private.device_tokens where user_id = %L$q$, pg_temp.g('w1'))), '1', 'the other phone stays');
+
+-- ================= nobody on the client side can touch any of this =================
+select is((select count(*)::int from unnest(array['push_claim_batch(integer)','push_complete(uuid,text,text)','push_drop_token(text)','push_text(uuid,boolean,timestamp with time zone)',
+                                                   'enqueue_core(uuid,notification_type,jsonb,text,boolean)','enqueue_notification(uuid,notification_type,jsonb,text)',
+                                                   'enqueue_note_only(uuid,notification_type,jsonb,text)','notification_space(uuid,notification_type,jsonb)','push_wanted(notification_type,jsonb)',
+                                                   'cron_confirm_nudges()']) f
+           where has_function_privilege('authenticated', 'app_private.' || f, 'execute') or has_function_privilege('anon', 'app_private.' || f, 'execute')), 0, 'no app_private push or writer function is executable by a client role');
+select is((select count(*)::int from app_private.rpc_catalogue where name in ('register_device','unregister_device','rescue_jobs','list_notifications','mark_notifications_read','delete_notifications','unread_count') and status = 'written'), 7, 'the seven catalogue rows are written');
+
+-- ================= retention =================
+select pg_temp.x(format($q$update public.notifications set created_at = now() - interval '40 days', push_error_code = 'old', push_attempts = 4 where id = %L$q$, pg_temp.g('n6')));
+select pg_temp.x(format($q$update public.notifications set created_at = now() - interval '91 days' where id = %L$q$, pg_temp.g('n7')));
+select app_private.apply_retention();
+select is(pg_temp.st_of(pg_temp.g('n6')), 'failed/0/-', 'after 30 days the delivery details are cleared, the row stays');
+select is(pg_temp.q(format($q$select count(*)::text from public.notifications where id = %L$q$, pg_temp.g('n7'))), '0', 'after 90 days the row is gone');
+
+select is((select count(*)::int from app_private.ci_gate_violations()), 0, 'CI gates pass');
+select * from finish();
+rollback;

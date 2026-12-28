@@ -4,15 +4,23 @@
 begin;
 set local client_min_messages = error;
 create extension if not exists pgtap with schema extensions;
+-- D30: the suites up to 210 describe the rules WITHOUT the approval gate (the supported rollback position); suite 220 switches it on. Rolled back with everything else.
+update app_private.app_config set value = value || '{"required": false}' where key = 'approval';
+update app_private.app_config set value = value || '{"first_job_review": true}' where key = 'jobs';
 
 create temp table ctx(k text primary key, v text);
 grant all on ctx to public;
 
 -- identity switching (call these as `select pg_temp.as_user(...)`)
-create function pg_temp.as_user(u uuid, p_aal text default 'aal1') returns void language plpgsql as $$
+-- p_totp_age: seconds since the second factor was verified (aal2 sessions carry the amr entry GoTrue writes); null = an aal2 claim with no amr at all
+create function pg_temp.as_user(u uuid, p_aal text default 'aal1', p_totp_age integer default 0) returns void language plpgsql as $$
+declare v_now bigint;
 begin
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated', 'aal', p_aal)::text, true);
+  v_now := extract(epoch from app_private.clock())::bigint;
+  perform set_config('request.jwt.claims', (json_build_object('sub', u, 'role', 'authenticated', 'aal', p_aal)::jsonb
+    || case when p_aal = 'aal2' and p_totp_age is not null then jsonb_build_object('amr', jsonb_build_array(
+         jsonb_build_object('method', 'password', 'timestamp', v_now - p_totp_age - 5), jsonb_build_object('method', 'totp', 'timestamp', v_now - p_totp_age))) else '{}'::jsonb end)::text, true);
   set local role authenticated;
 end $$;
 create function pg_temp.as_anon() returns void language plpgsql as $$
@@ -77,7 +85,8 @@ create function pg_temp.job_json(p_start timestamptz, p_hours numeric default 8,
 language sql immutable as $$
   select jsonb_strip_nulls(jsonb_build_object('title', p_title, 'description', 'Helper description for a test job.', 'category_slug', 'catering_waiter', 'pay_type', 'per_day',
     'pay_min_inr', p_pay, 'pay_max_inr', p_pay, 'start_at', p_start, 'end_at', p_start + make_interval(secs => (p_hours * 3600)::int), 'lat', p_lat, 'lng', p_lng,
-    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup)) $$;
+    'site_kind', p_kind, 'needed_count', p_needed, 'backup_count', p_backup,
+    'address_hint', case when p_kind = 'private_or_home' then 'Behind the temple gate' end))   -- S2: a private place needs a landmark (INVALID_ADDRESS) $$;
 
 -- action wrappers: impersonate the actor (keys are ctx keys), act, leave the role in place
 create function pg_temp.post(p_emp text, p_jk text, p_payload jsonb) returns jsonb language plpgsql as $$
@@ -136,7 +145,7 @@ select is((select count(*)::int from pg_tables where schemaname in ('public','ap
 select is((select count(*)::int from pg_tables where schemaname = 'public'), 15, 'there are exactly 15 public tables (the RLS matrix covers all of them)');
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','app_private') and c.relkind = 'r' and c.relforcerowsecurity), 0, 'no table uses FORCE RLS (the owner bypasses by design)');
 select is((select count(*)::int from cron.job where jobname = any (array['push-kick','reputation-refresh','confirm-request','unconfirmed-flag','reminders','backup-release','job-lifecycle','fold-ratings','payment-nudges','comp-autosettle',
-           'nightly-trust','nightly-reconcile','nightly-retention','nightly-purge-kick','nightly-unconfirmed-users','nightly-decay-refresh'])), 16, '16 pg_cron jobs registered');
+           'nightly-trust','nightly-reconcile','nightly-retention','nightly-account-purge','nightly-unconfirmed-users','nightly-decay-refresh'])), 16, '16 pg_cron jobs registered (the HTTP purge kick is replaced by the SQL purge)');
 
 -- ---- T-GATE: zero rows after migration and local seed ----
 select is((select count(*)::int from app_private.ci_gate_violations()), 0, 'T-GATE: ci_gate_violations() returns zero rows');
@@ -209,8 +218,8 @@ select throws_ok($$select public.get_public_config()$$, '42501', null, 'anon can
 select throws_ok($$select * from public.nearby_jobs(9.59, 76.52)$$, '42501', null, 'anon cannot call nearby_jobs');
 select pg_temp.as_user(pg_temp.g('s12'));
 select is(jsonb_typeof(public.get_public_config()), 'object', 'authenticated can call get_public_config');
-select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config()) k), 'features,languages,limits,location,versions', 'get_public_config exposes only the documented groups (versions, features, limits, location, languages)');
-select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config() -> 'limits') k), 'cancel_tiers,compensation,jobs,lifecycle,reminders', 'get_public_config limits exclude reliability thresholds and rate limits');
+select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config()) k), 'approval,features,languages,limits,location,safety_help,versions', 'get_public_config exposes only the documented groups (approval, versions, features, limits, location, languages)');
+select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config() -> 'limits') k), 'apply,cancel_tiers,compensation,employer_band,feed,jobs,lifecycle,pay,reminders', 'get_public_config limits exclude reliability thresholds and rate limits');
 select ok(public.get_public_config()::text !~* 'pepper|secret|reliability', 'get_public_config leaks no pepper, secret or reliability threshold');
 
 -- ---- H-04: un-onboarded user fails every RPC with PT412 (except the onboarding trio) ----
@@ -228,7 +237,7 @@ select is(pg_temp.sqlstate_of(format($$select %s$$, c)), 'PT412', 'H-04: un-onbo
 select is((select count(*)::int from public.nearby_jobs(9.5950, 76.5300, 20000)), 0, 'N-17: un-onboarded caller gets an empty feed');
 select pg_temp.as_user(pg_temp.g('s12'));
 select ok((select count(*) from public.nearby_jobs(9.5950, 76.5300, 20000) where job_id = '10000000-0000-4000-8000-000000000001') = 1, 'onboarded seeker sees seed job J1 in the feed');
-select ok((select lat <> 9.4450 or lng <> 76.5420 from public.nearby_jobs(9.5950, 76.5300, 30000) where job_id = '10000000-0000-4000-8000-000000000002'), 'D12: the feed shows the published centre of the home job J2, not its exact point');
+select ok((select (public.get_job('10000000-0000-4000-8000-000000000002') ->> 'lat')::float <> 9.4450 or (public.get_job('10000000-0000-4000-8000-000000000002') ->> 'lng')::float <> 76.5420), 'D12: the detail shows the published centre of the home job J2, not its exact point (the feed rows carry no coordinates since slice 3)');
 select ok((select distance_m is null from public.nearby_jobs(9.5950, 76.5300, 30000) where job_id = '10000000-0000-4000-8000-000000000002'), 'D12: no exact distance for an approximate job (a band only)');
 select ok((select band_hi_km - band_lo_km = 2 and distance_m is not null from public.nearby_jobs(9.5950, 76.5300, 30000) where job_id = '10000000-0000-4000-8000-000000000001'), 'D12: bands are 2 km wide; exact premises show a rounded distance');
 select ok((select count(*) from public.nearby_jobs(9.5950, 76.5300, 30000) where job_id = '10000000-0000-4000-8000-000000000006') = 0, 'N-02: the held first job (J6) is not in the feed');

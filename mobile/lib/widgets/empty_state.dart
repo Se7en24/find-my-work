@@ -18,6 +18,8 @@ class EmptyState extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.showShape = true,
+    this.secondaryLabel,
+    this.onSecondary,
   });
 
   final String title;
@@ -25,6 +27,10 @@ class EmptyState extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
   final bool showShape;
+
+  /// An optional second button, shown under the first as a secondary button.
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +60,10 @@ class EmptyState extends StatelessWidget {
               if (actionLabel != null) ...[
                 const SizedBox(height: FmwSpacing.s6),
                 FmwButton(label: actionLabel!, onPressed: onAction, expand: false),
+              ],
+              if (secondaryLabel != null) ...[
+                const SizedBox(height: FmwSpacing.s3),
+                FmwButton(label: secondaryLabel!, onPressed: onSecondary, kind: FmwButtonKind.secondary, expand: false),
               ],
             ],
           ),

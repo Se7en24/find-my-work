@@ -6,9 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/crash_reporter.dart';
 import '../core/mode.dart';
 import '../core/safe_report.dart';
+import '../data/employer/draft_store.dart';
+import '../data/feed/feed_cache.dart';
 import '../data/identity/api_error.dart';
 import '../data/identity/models.dart';
 import '../data/identity/repositories.dart';
+import '../data/work/local_stores.dart';
+import 'account_providers.dart';
+import 'alerts_providers.dart';
 
 // ---------------------------------------------------------------------------
 // Backend and infrastructure providers. main() and tests override these.
@@ -29,11 +34,22 @@ final crashReporterProvider = Provider<CrashReporter>((ref) => LogCrashReporter(
 /// Wall clock as a function, so countdown tests can move time.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
+/// Where the last feed page is kept. The default keeps nothing; main() gives the
+/// real file cache and tests give a fake one. Cleared at log out.
+final feedCacheProvider = Provider<FeedCache>((ref) => const NoFeedCache());
+
+/// The saved My Jobs list, cleared at log out like the feed.
+final myJobsCacheProvider = Provider<MyJobsCache>((ref) => const NoMyJobsCache());
+
+/// "Already seen" marks per user (first-time lines).
+final seenFlagsProvider = Provider<SeenFlags>((ref) => MemorySeenFlags());
+
+/// The one post draft kept between app starts. main() gives it a file.
+final postDraftStoreProvider = Provider<PostDraftStore>((ref) => const NoPostDraftStore());
+
 final publicConfigProvider = FutureProvider<PublicConfig>((ref) => ref.watch(identityApiProvider).getPublicConfig());
 final areasProvider = FutureProvider<List<Area>>((ref) => ref.watch(identityApiProvider).getAreas());
-final categorySlugsProvider = FutureProvider<List<String>>(
-  (ref) => ref.watch(identityApiProvider).getCategorySlugs(),
-);
+final categorySlugsProvider = FutureProvider<List<String>>((ref) => ref.watch(identityApiProvider).getCategorySlugs());
 
 // ---------------------------------------------------------------------------
 // Session
@@ -51,7 +67,7 @@ enum SessionPhase {
 
 @immutable
 class SessionState {
-  const SessionState({required this.phase, this.me, this.loginEnded = false, this.error, this.under18 = false});
+  const SessionState({required this.phase, this.me, this.loginEnded = false, this.error, this.under18 = false, this.closedUntil});
 
   final SessionPhase phase;
   final Me? me;
@@ -62,6 +78,9 @@ class SessionState {
 
   /// Set when the server refused the date of birth during this session.
   final bool under18;
+
+  /// Set for a moment after the person deleted the account: signed out, and the closing screen shows this date.
+  final DateTime? closedUntil;
 
   static const SessionState signedOut = SessionState(phase: SessionPhase.signedOut);
 }
@@ -117,15 +136,41 @@ class SessionController extends Notifier<SessionState> {
 
   /// Log out always works, even offline: the phone signs out at once.
   Future<void> logout() async {
+    // This phone stops getting this person's alerts while the login still works (a second at most, never blocks offline).
+    await unregisterThisDevice(ref, state.me?.userId ?? '');
     final done = _auth.signOut();
     _endLogin(loginEnded: false);
     unawaited(done);
   }
 
-  void _endLogin({required bool loginEnded}) {
-    state = SessionState(phase: SessionPhase.signedOut, loginEnded: loginEnded);
+  /// The server closed the account (request_account_deletion) and ended every login. The phone forgets everything at
+  /// once and the closing screen shows [purgeAt]; [acknowledgeClosed] then leaves it.
+  void deletionRequested(DateTime purgeAt) {
+    final done = _auth.signOut();
+    _endLogin(loginEnded: false, closedUntil: purgeAt);
+    unawaited(done);
+  }
+
+  void acknowledgeClosed() {
+    if (state.closedUntil != null) state = SessionState.signedOut;
+  }
+
+  /// "Keep my account" in the grace period: the server reopens it, then the state is read again.
+  Future<void> keepAccount() async {
+    await ref.read(accountApiProvider).cancelDeletion();
+    await refresh();
+  }
+
+  void _endLogin({required bool loginEnded, DateTime? closedUntil}) {
+    state = SessionState(phase: SessionPhase.signedOut, loginEnded: loginEnded, closedUntil: closedUntil);
     ref.read(onboardingDraftProvider.notifier).clear();
     ref.invalidate(loginFlowProvider);
+    unawaited(ref.read(feedCacheProvider).clear());
+    unawaited(ref.read(myJobsCacheProvider).clear());
+    unawaited(ref.read(alertsCacheProvider).clear());
+    unawaited(ref.read(postDraftStoreProvider).clear());
+    unawaited(ref.read(seenFlagsProvider).clear());          // L-7: the seen marks and alert settings go too (ids and words only, but they belong to this person)
+    unawaited(ref.read(alertPrefsProvider).clear());
   }
 
   /// Instant switch to a space that already exists (S1-31). The UI changes at
@@ -134,7 +179,11 @@ class SessionController extends Notifier<SessionState> {
   bool switchSpace(AppMode target) {
     final me = state.me;
     if (me == null || !me.hasSpace(target)) return false;
-    state = SessionState(phase: SessionPhase.signedIn, me: me.copyWith(activeMode: target), under18: state.under18);
+    state = SessionState(
+      phase: SessionPhase.signedIn,
+      me: me.copyWith(activeMode: target),
+      under18: state.under18,
+    );
     unawaited(_persistMode(target));
     return true;
   }
@@ -155,6 +204,19 @@ class SessionController extends Notifier<SessionState> {
       }
       reportCaught(ref.read(crashReporterProvider), e, s, source: 'switch');
     }
+  }
+
+  /// The worker's area was saved on the server: show it at once, then confirm
+  /// with the server in the background (a failure keeps the local value).
+  void applySeekerArea(int areaId) {
+    final me = state.me;
+    if (me == null) return;
+    state = SessionState(
+      phase: SessionPhase.signedIn,
+      me: me.copyWith(seekerAreaId: areaId),
+      under18: state.under18,
+    );
+    unawaited(refresh().catchError((Object _) {}));
   }
 
   /// After the one-time setup was saved the user is in the new space. The
@@ -287,6 +349,4 @@ class OnboardingDraftNotifier extends Notifier<OnboardingDraft> {
   void clear() => state = const OnboardingDraft();
 }
 
-final onboardingDraftProvider = NotifierProvider<OnboardingDraftNotifier, OnboardingDraft>(
-  OnboardingDraftNotifier.new,
-);
+final onboardingDraftProvider = NotifierProvider<OnboardingDraftNotifier, OnboardingDraft>(OnboardingDraftNotifier.new);

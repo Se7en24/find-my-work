@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F6F7F2">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="%PRODUCT_NAME% is a free app for short, same-day jobs near you. Coming soon to Kottayam.">
+  <title>%PRODUCT_NAME%: Work near you. Today.</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="/src/fonts/anek-latin-subset.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/src/styles/main.css">
+  <script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+<!--@header-->
+<main id="main">
+  <section class="hero" aria-labelledby="hero-h">
+    <!-- morning scenery, wide screens only -->
+    <div class="scene" aria-hidden="true">
+      <i class="sun"></i>
+      <div class="town">
+        <!--@town-->
+      </div>
+      <!--@dayline-->
+    </div>
+    <div class="wrap hero-grid">
+      <p class="clock" aria-hidden="true"><span class="clock-face">7:00</span><small>AM</small></p>
+      <h1 id="hero-h"><span class="w"><span>Work</span></span> <span class="w"><span>near</span></span> <span class="w"><span>you.</span></span> <span class="w w-hit"><span>Today.</span></span></h1>
+      <div class="hero-side" aria-hidden="true"><div class="hero-ticket"><!--@jobcard--></div></div>
+      <div class="hero-copy">
+        <p class="lead"><span class="s">Short, same-day jobs around Kottayam. See the pay, the time and the place before you apply.</span><span class="h">One helper short tonight? Post the job and see who nearby applies.</span></p>
+        <a class="btn" href="#story">See one job happen</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="story" id="story" aria-labelledby="story-h">
+    <h2 class="vh" id="story-h">One example job, from post to confirmed</h2>
+    <div class="stage">
+      <div class="wrap stage-grid">
+        <!--@steps-->
+      </div>
+    </div>
+  </section>
+
+  <section class="place" id="place" aria-labelledby="place-h">
+    <div class="wrap place-grid">
+      <div class="place-copy">
+        <h2 id="place-h">Starting in Kottayam</h2>
+        <p>The pilot is for one place. You pick your area, and jobs are listed by day and by how near they are.</p>
+      </div>
+      <picture class="frame frame-lake">
+        <source media="(max-width: 899.98px)" type="image/avif" srcset="/photos/lake-tall-720.avif" width="720" height="900">
+        <source media="(max-width: 899.98px)" type="image/webp" srcset="/photos/lake-tall-720.webp" width="720" height="900">
+        <source type="image/avif" srcset="/photos/lake-wide-960.avif 960w, /photos/lake-wide-1600.avif 1600w" sizes="(min-width: 1360px) 1280px, 94vw">
+        <img src="/photos/lake-wide-960.webp" srcset="/photos/lake-wide-960.webp 960w, /photos/lake-wide-1600.webp 1600w" sizes="(min-width: 1360px) 1280px, 94vw" width="1600" height="900" loading="lazy" decoding="async" alt="A line of coconut palms mirrored in still water on Vembanad Lake at Kumarakom">
+      </picture>
+      <picture class="frame frame-paddy">
+        <source type="image/avif" srcset="/photos/paddy-640.avif 640w, /photos/paddy-960.avif 960w" sizes="(min-width: 900px) 40vw, 90vw">
+        <img src="/photos/paddy-640.webp" srcset="/photos/paddy-640.webp 640w, /photos/paddy-960.webp 960w" sizes="(min-width: 900px) 40vw, 90vw" width="960" height="720" loading="lazy" decoding="async" alt="A green paddy field under a cloudy sky in Kottayam">
+      </picture>
+    </div>
+  </section>
+
+  <section class="night" id="night" aria-labelledby="night-h">
+    <div class="night-stage">
+      <picture class="night-photo">
+        <source media="(max-width: 899.98px)" type="image/avif" srcset="/photos/dusk-tall-720.avif" width="720" height="960">
+        <source media="(max-width: 899.98px)" type="image/webp" srcset="/photos/dusk-tall-720.webp" width="720" height="960">
+        <source type="image/avif" srcset="/photos/dusk-wide-960.avif 960w, /photos/dusk-wide-1600.avif 1600w" sizes="100vw">
+        <img src="/photos/dusk-wide-960.webp" srcset="/photos/dusk-wide-960.webp 960w, /photos/dusk-wide-1600.webp 1600w" sizes="100vw" width="1600" height="900" loading="lazy" decoding="async" alt="">
+      </picture>
+      <i class="shade" aria-hidden="true"></i>
+      <i class="moon" aria-hidden="true"></i>
+      <div class="wrap night-copy">
+        <p class="clock" aria-hidden="true"><span class="clock-face">11:00</span><small>PM</small></p>
+        <h2 id="night-h">The shift is done</h2>
+        <p class="night-p"><span class="s">The hotel pays you directly. The app never holds or sends money.</span><span class="h">You pay Arun directly. The app never holds or sends money.</span></p>
+      </div>
+    </div>
+  </section>
+</main>
+<!--@closing-->
+</body>
+</html>

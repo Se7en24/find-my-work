@@ -5,14 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../core/icons.dart';
 import '../../core/mode.dart';
+import '../../data/models.dart';
 import '../../core/theme.dart';
 import '../../core/tokens.dart';
 import '../../core/typography.dart';
-import '../../data/mock_data.dart';
-import '../../data/models.dart';
 import '../../l10n/app_localizations.dart';
-import '../../widgets/alert_row.dart';
-import '../../widgets/applicant_card.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/fmw_bottom_bar.dart';
 import '../../widgets/fmw_button.dart';
@@ -23,7 +20,6 @@ import '../../widgets/fmw_snackbar.dart';
 import '../../widgets/fmw_stepper.dart';
 import '../../widgets/fmw_text_field.dart';
 import '../../widgets/fmw_top_bar.dart';
-import '../../widgets/job_card.dart';
 import '../../widgets/money_text.dart';
 import '../../widgets/otp_field.dart';
 import '../../widgets/screen_frame.dart';
@@ -41,7 +37,6 @@ class ComponentGalleryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final now = ref.watch(nowProvider);
-    final jobs = MockData.jobs(now);
 
     return Scaffold(
       body: ScreenFrame(
@@ -122,32 +117,7 @@ class ComponentGalleryScreen extends ConsumerWidget {
 
             _Section(
               title: l.galleryJobCards,
-              child: Column(
-                children: [
-                  JobCard(job: jobs[0], now: now),
-                  _gap,
-                  JobCard(job: jobs[3], now: now),
-                  _gap,
-                  JobCard(job: jobs[2], now: now, greyedReason: l.galleryGreyedReason),
-                  _gap,
-                  const SkeletonScope(child: SkeletonJobCard()),
-                ],
-              ),
-            ),
-
-            _Section(
-              title: l.galleryApplicantCard,
-              child: Column(
-                children: [
-                  ApplicantCard(applicant: MockData.applicants[0], onAccept: () {}, onReject: () {}),
-                  _gap,
-                  ApplicantCard(
-                    applicant: MockData.applicants[2],
-                    acceptDisabledReason: l.galleryAcceptDisabled,
-                    onReject: () {},
-                  ),
-                ],
-              ),
+              child: const SkeletonScope(child: SkeletonJobCard()),
             ),
 
             _Section(
@@ -204,9 +174,14 @@ class ComponentGalleryScreen extends ConsumerWidget {
                   _gap,
                   const MoneyText(amount: 200, color: FmwColors.warning),
                   _gap,
-                  WhenText(start: jobs[0].start, end: jobs[0].end, now: now),
+                  WhenText(start: now.add(const Duration(hours: 4)), end: now.add(const Duration(hours: 10)), now: now),
                   _gap,
-                  WhenText(start: jobs[1].start, end: jobs[1].end, now: now, showIcon: false),
+                  WhenText(
+                    start: now.add(const Duration(days: 1, hours: 2)),
+                    end: now.add(const Duration(days: 1, hours: 8)),
+                    now: now,
+                    showIcon: false,
+                  ),
                   _gap,
                   const RatingText(rating: 4.6, count: 23),
                 ],
@@ -265,19 +240,14 @@ class ComponentGalleryScreen extends ConsumerWidget {
             ),
 
             _Section(
-              title: l.galleryAlertRows,
-              child: Column(children: [for (final a in MockData.alerts(now)) AlertRow(item: a)]),
-            ),
-
-            _Section(
               title: l.galleryEmptyState,
               child: _Both(
                 builder: (context, mode) => SizedBox(
                   height: 360,
                   child: EmptyState(
-                    title: l.emptyMyJobsTitle,
-                    body: l.emptyMyJobsBody,
-                    actionLabel: l.emptyMyJobsAction,
+                    title: l.myJobsEmptyTitle,
+                    body: l.myJobsEmptyBody,
+                    actionLabel: l.myJobsEmptyCta,
                     onAction: () {},
                   ),
                 ),

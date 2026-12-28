@@ -169,7 +169,7 @@ void main() {
       await pumpApp(t, backend: fake);
       await t.tap(find.text('Me'));
       await t.pumpAndSettle();
-      await t.ensureVisible(find.text('Log out'));
+      await t.scrollUntilVisible(find.text('Log out'), 300); // the Me list gained the Your ratings row
       await t.tap(find.text('Log out'));
       await t.pumpAndSettle();
       expect(find.text('Log out?'), findsOneWidget);

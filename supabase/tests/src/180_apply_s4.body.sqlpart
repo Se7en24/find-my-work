@@ -1,0 +1,606 @@
+-- Slice 4 backend (2026-12-06): list_applicants, my_applications, get_job (application-aware), cancel and remove previews, the apply cut-off, note codes, touch_activity on every S4 action,
+-- applications closed to direct reads, and the boundary tests the gap analysis listed (B5, C3, E1, F2, key lists). Every case runs on the real functions with the mocked clock.
+select plan(226);
+update app_private.app_config set value = value || '{"remove_tiers_2_3_enabled": false}' where key = 'cancel_tiers';       -- slice 5a switches the flag ON in migration 20261201000900; this suite proves the OFF (rollback) behaviour, rolled back with the suite
+select pg_temp.as_su();
+
+create function pg_temp.err(p_sql text) returns text language plpgsql as $$
+declare m text; h text;
+begin execute p_sql; return 'ok';
+exception when others then get stacked diagnostics m = message_text, h = pg_exception_hint; return sqlstate || '|' || m || '|' || coalesce(h, ''); end $$;
+grant execute on function pg_temp.err(text) to public;
+create temp table corpus(t text); grant all on corpus to public;
+create temp table sentinels(label text, s text); grant all on sentinels to public;
+create function pg_temp.keep(p_t text) returns void language sql security definer as $$ insert into corpus values (p_t) $$;
+grant execute on function pg_temp.keep(text) to public;
+create function pg_temp.cj(p_who text, p_expr text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.as_user(pg_temp.g(p_who)); execute 'select ' || p_expr into r; perform pg_temp.keep(r::text); return r; end $$;
+grant execute on function pg_temp.cj(text, text) to public;
+create function pg_temp.ce(p_who text, p_expr text) returns text language plpgsql as $$
+begin perform pg_temp.as_user(pg_temp.g(p_who)); return pg_temp.err('select ' || p_expr); end $$;
+grant execute on function pg_temp.ce(text, text) to public;
+create function pg_temp.keys(p_j jsonb) returns text language sql immutable as $$ select string_agg(k, ',' order by k) from jsonb_object_keys(p_j) k $$;
+grant execute on function pg_temp.keys(jsonb) to public;
+create function pg_temp.sv2(p_sql text) returns text language plpgsql security definer as $$ declare r text; begin execute p_sql into r; return r; end $$;
+grant execute on function pg_temp.sv2(text) to public;
+-- the applicant list of a job as the owner, as the items array
+create function pg_temp.items(p_emp text, p_jk text, p_args text default '') returns jsonb language sql as $$ select pg_temp.cj(p_emp, format('public.list_applicants(%L::uuid%s)', pg_temp.g(p_jk), p_args)) -> 'items' $$;
+grant execute on function pg_temp.items(text, text, text) to public;
+create function pg_temp.istatus(p_emp text, p_jk text, p_sk text) returns text language sql as $$
+  select i ->> 'status' from jsonb_array_elements(pg_temp.items(p_emp, p_jk, ', null, 50')) i where i ->> 'application_id' = pg_temp.app(pg_temp.g(p_jk), pg_temp.g(p_sk))::text $$;
+grant execute on function pg_temp.istatus(text, text, text) to public;
+
+create function pg_temp.cl(p_emp text) returns void language sql security definer  as $$ delete from app_private.rate_events where user_id = pg_temp.g(p_emp) $$;
+grant execute on function pg_temp.cl(text) to public;
+create function pg_temp.postc(p_emp text, p_jk text, p_payload jsonb) returns jsonb language plpgsql as $$
+begin perform pg_temp.cl(p_emp); return pg_temp.post(p_emp, p_jk, p_payload); end $$;
+grant execute on function pg_temp.postc(text, text, jsonb) to public;
+
+-- ================= applicant_display_name: first name and initial only =================
+select is(app_private.applicant_display_name('Arun Kumar'), 'Arun K.', 'name: first name and the initial of the last part');
+select is(app_private.applicant_display_name('  arun    kumar   nair  '), 'arun N.', 'name: extra spaces collapse, the initial is of the LAST part and upper case, the first name keeps its case');
+select is(app_private.applicant_display_name('Arun'), 'Arun', 'name: a single word is returned alone, never padded with an initial');
+select is(app_private.applicant_display_name('Anil Kumar P'), 'Anil P.', 'name: a lone initial as the last part');
+select is(app_private.applicant_display_name('Arun K.'), 'Arun K.', 'name: an initial that already has a dot');
+select is(app_private.applicant_display_name(''), 'Worker', 'name: empty gives Worker');
+select is(app_private.applicant_display_name(null), 'Worker', 'name: null gives Worker');
+select is(app_private.applicant_display_name('   '), 'Worker', 'name: only spaces gives Worker');
+select is(app_private.applicant_display_name('9876543210'), 'Worker', 'name: a phone number typed as a name gives Worker');
+select is(app_private.applicant_display_name('Arun 9876543210'), 'Arun', 'name: a number part is dropped');
+select is(app_private.applicant_display_name('Arun9876543210 Kumar'), 'Arun K.', 'name: digits inside a part are removed');
+select is(app_private.applicant_display_name('Arun ' || chr(128512)), 'Arun', 'name: an emoji part is dropped');
+select is(app_private.applicant_display_name('a@b.com x'), 'abcom X.', 'name: @ and dots are removed (an e-mail address cannot come through)');
+select is(app_private.applicant_display_name('Arun' || chr(160) || 'Kumar'), 'Arun K.', 'name: a no-break space separates parts');
+select is(app_private.applicant_display_name(E'Arun\tKumar\nNair'), 'Arun N.', 'name: tabs and new lines separate parts');
+select is(app_private.applicant_display_name('Anne-Marie Smith'), 'Anne-Marie S.', 'name: a hyphen inside a part stays');
+select is(app_private.applicant_display_name('O''Brien Mary'), 'O''Brien M.', 'name: an apostrophe inside a part stays');
+select is(app_private.applicant_display_name('Ünal Çelik'), 'Ünal Ç.', 'name: accented letters');
+select is(app_private.applicant_display_name(U&'\0D05\0D30\0D41\0D7A \0D15\0D41\0D2E\0D3E\0D7C'), U&'\0D05\0D30\0D41\0D7A \0D15\0D41.', 'name: Malayalam: first word, and the initial of the last word keeps its vowel sign (not the whole word)');
+select is(app_private.applicant_display_name(repeat('A', 40) || ' Zed'), repeat('A', 20) || ' Z.', 'name: the first name is cut at 20 characters');
+select is(app_private.applicant_display_name('Arun Kumar') ~ '[0-9@]', false, 'name: never a digit or @');
+
+-- ================= reliability_label =================
+select pg_temp.put('w1', pg_temp.mk_seeker(8011)::text); select pg_temp.put('w2', pg_temp.mk_seeker(8012)::text); select pg_temp.put('w3', pg_temp.mk_seeker(8013)::text);
+select pg_temp.put('w4', pg_temp.mk_seeker(8014)::text); select pg_temp.put('w5', pg_temp.mk_seeker(8015)::text); select pg_temp.put('w6', pg_temp.mk_seeker(8016)::text);
+select pg_temp.put('eT', pg_temp.mk_employer(8002, 'restaurant', 9.5950, 76.5300, true)::text);      -- trusted
+select pg_temp.put('eN', pg_temp.mk_employer(8001, 'shop', 9.5960, 76.5310, false)::text);            -- new employer
+select pg_temp.put('eX', pg_temp.mk_employer(8003, 'shop', 9.5970, 76.5320, true)::text);              -- another employer (not the owner of the fixture jobs)
+select pg_temp.put('UN', pg_temp.mk_seeker(8019)::text);
+select pg_temp.x(format($q$update public.profiles set onboarded_at = null where id = %L$q$, pg_temp.g('UN')));
+select is(app_private.reliability_label(pg_temp.g('w1')), 'new', 'label: a worker with no scored events is New');
+select pg_temp.x(format($q$insert into public.reputation(user_id, role, scored_events, reliability, reliability_state) values (%L, 'seeker', 5, 0.9, 'normal')$q$, pg_temp.g('w1')));
+select is(app_private.reliability_label(pg_temp.g('w1')), null, 'label: good standing shows no pill (D17)');
+select pg_temp.x(format($q$update public.reputation set scored_events = 2 where user_id = %L and role = 'seeker'$q$, pg_temp.g('w1')));
+select is(app_private.reliability_label(pg_temp.g('w1')), 'new', 'label: 2 scored events is still New (minimum 3)');
+select pg_temp.x(format($q$update public.reputation set scored_events = 3 where user_id = %L and role = 'seeker'$q$, pg_temp.g('w1')));
+select is(app_private.reliability_label(pg_temp.g('w1')), null, 'label: 3 scored events in good standing: no pill');
+select pg_temp.x(format($q$update public.reputation set reliability_state = 'warning', reliability = 0.55 where user_id = %L and role = 'seeker'$q$, pg_temp.g('w1')));
+select is(app_private.reliability_label(pg_temp.g('w1')), 'low', 'label: warning is Low reliability');
+select pg_temp.x(format($q$update public.reputation set reliability_state = 'paused' where user_id = %L and role = 'seeker'$q$, pg_temp.g('w1')));
+select is(app_private.reliability_label(pg_temp.g('w1')), 'low', 'label: paused is Low reliability');
+select pg_temp.x(format($q$update public.reputation set reliability_state = 'normal', reliability = 0.9, scored_events = 4, rating_count = 6, rating_sum = 29, jobs_attended = 3 where user_id = %L and role = 'seeker'$q$, pg_temp.g('w1')));
+
+-- ================= fixtures: names, jobs =================
+select pg_temp.x(format($q$update public.profiles set display_name = 'Arun Kumarsentinel', photo_path = %L where id = %L$q$, pg_temp.g('w1')::text || '/aaaaaaaa-2222-4222-8222-aaaaaaaaaaaa.webp', pg_temp.g('w1')));
+select pg_temp.x(format($q$update public.profiles set display_name = 'anu  m' where id = %L$q$, pg_temp.g('w2')));
+select pg_temp.x(format($q$update public.profiles set display_name = 'Ravi' where id = %L$q$, pg_temp.g('w3')));
+select pg_temp.x(format($q$update public.profiles set display_name = '9876543210' where id = %L$q$, pg_temp.g('w4')));
+select pg_temp.x(format($q$update public.profiles set display_name = 'Divya Pillaisentinel' where id = %L$q$, pg_temp.g('w5')));
+select pg_temp.x(format($q$update public.profiles set display_name = 'Sunil Dasan' where id = %L$q$, pg_temp.g('w6')));
+select pg_temp.put('base', (date_trunc('day', now() at time zone 'Asia/Kolkata') + interval '10 days 10 hours')::timestamp at time zone 'Asia/Kolkata' || '');
+-- J1: trusted employer, 2 places + 1 backup; J2: new employer, 1 place, no backup (released from review by the founder)
+select is((pg_temp.postc('eT', 'J1', pg_temp.job_json(pg_temp.gt('base')::timestamptz, 6, 2, 1, 900, 'business_premises', 9.5950, 76.5300, 'S4 J1')) ->> 'moderation'), 'clear', 'fixture: J1 (trusted employer, N=2, B=1) is clear');
+select pg_temp.as_su();
+select is((pg_temp.postc('eN', 'J2', pg_temp.job_json(pg_temp.gt('base')::timestamptz + interval '1 day', 6, 1, 0, 800, 'business_premises', 9.5960, 76.5310, 'S4 J2')) ->> 'moderation'), 'held', 'fixture: J2 (new employer, N=1, B=0) is held for review');
+select pg_temp.as_su();
+select pg_temp.x(format($q$update public.jobs set moderation_status = 'clear' where id = %L$q$, pg_temp.g('J2')));
+insert into sentinels values ('phone w1', '919999908011'), ('phone w1 tail', '9999908011'), ('phone w2', '919999908012'), ('phone w5', '919999908015'), ('phone eT', '919999908002'), ('phone eN', '919999908001'),
+  ('worker photo', 'aaaaaaaa-2222-4222-8222-aaaaaaaaaaaa'), ('worker last name', 'Kumarsentinel'), ('worker last name 5', 'Pillaisentinel'), ('worker 6 last name', 'Dasan'),
+  ('country code', '+91'), ('wa.me', 'wa.me'), ('tel:', 'tel:'), ('cancel_kind key', 'cancel_kind'), ('apply_count key', 'apply_count'), ('seeker_id key', 'seeker_id'), ('early', '"early"'), ('late', '"late"'),
+  ('worker id w1', pg_temp.g('w1')::text), ('worker id w2', pg_temp.g('w2')::text), ('worker id w3', pg_temp.g('w3')::text), ('worker id w5', pg_temp.g('w5')::text), ('employer id eT', pg_temp.g('eT')::text), ('employer id eN', pg_temp.g('eN')::text);
+
+-- ================= apply: note codes, cut-off, errors =================
+select is(pg_temp.apply('w1', 'J1', 'reach_on_time,have_bike') ->> 'ok', 'true', 'S4-Q4: two fixed note codes are accepted');
+select is(pg_temp.apply('w2', 'J1', 'have_experience') ->> 'ok', 'true', 'S4-Q4: one note code');
+select is(pg_temp.apply('w3', 'J1') ->> 'ok', 'true', 'S4-Q4: no note at all');
+select is(pg_temp.apply('w4', 'J1', 'call me on 98765 43210') ->> 'code', 'MESSAGE_REJECTED', 'S4-Q4: free text is MESSAGE_REJECTED (a phone number cannot ride in a note)');
+select is(pg_temp.apply('w4', 'J1', 'I can start at 9') ->> 'code', 'MESSAGE_REJECTED', 'S4-Q4: even harmless free text is refused (codes only)');
+select is(pg_temp.apply('w4', 'J1', 'reach_on_time,reach_on_time,reach_on_time,reach_on_time') ->> 'code', 'MESSAGE_REJECTED', 'S4-Q4: more than three codes is refused');
+select is(pg_temp.apply('w4', 'J1', 'have_bike,unknown_code') ->> 'code', 'MESSAGE_REJECTED', 'S4-Q4: an unknown code is refused');
+select is(pg_temp.sv2(format($q$select count(*)::text from public.applications where job_id = %L and seeker_id = %L$q$, pg_temp.g('J1'), pg_temp.g('w4'))), '0', 'S4-Q4: a refused note creates no application');
+select throws_ok($$select pg_temp.apply('w1', 'J1')$$, 'PT409', 'ALREADY_APPLIED', 'ALREADY_APPLIED (UX 2.19.8)');
+select pg_temp.as_su();
+select is(pg_temp.apply('w4', 'J1', '') ->> 'ok', 'true', 'an empty note is no note');
+select pg_temp.apply('w5', 'J1', 'have_bike');
+select is(pg_temp.sv2(format($q$select message from public.applications where job_id = %L and seeker_id = %L$q$, pg_temp.g('J1'), pg_temp.g('w4'))), null, 'an empty note is stored as null');
+-- cut-off: 30 minutes before the start
+select pg_temp.put('stC', (now() + interval '3 days')::text);
+select is((pg_temp.postc('eT', 'JC', pg_temp.job_json(pg_temp.gt('stC')::timestamptz, 4, 2, 0, 800, 'business_premises', 9.5951, 76.5301, 'S4 cutoff')) ->> 'moderation'), 'clear', 'fixture: JC for the cut-off');
+select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('stC')::timestamptz - interval '31 minutes');
+select is(pg_temp.apply('w1', 'JC') ->> 'ok', 'true', 'S4-Q5: 31 minutes before the start Apply works');
+select pg_temp.at(pg_temp.gt('stC')::timestamptz - interval '30 minutes');
+select is(pg_temp.apply('w2', 'JC') ->> 'ok', 'true', 'S4-Q5: exactly 30 minutes before the start Apply still works (same boundary as the feed)');
+select pg_temp.at(pg_temp.gt('stC')::timestamptz - interval '29 minutes 59 seconds');
+select throws_ok($$select pg_temp.apply('w3', 'JC')$$, 'PT409', 'APPLICATIONS_CLOSED', 'S4-Q5: 29 minutes 59 seconds before the start: APPLICATIONS_CLOSED');
+select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('stC')::timestamptz - interval '1 minute');
+select throws_ok($$select pg_temp.apply('w3', 'JC')$$, 'PT409', 'APPLICATIONS_CLOSED', 'S4-Q5: one minute before: APPLICATIONS_CLOSED');
+select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('stC')::timestamptz + interval '1 minute');
+select throws_ok($$select pg_temp.apply('w3', 'JC')$$, 'PT409', 'JOB_STARTED', 'a start that has passed is still JOB_STARTED');
+select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('stC')::timestamptz - interval '29 minutes');
+select throws_ok($$select pg_temp.decide('eT', 'JC', 'w1', 'accept')$$, 'PT409', 'APPLICATIONS_CLOSED', 'S4-Q5: accepting inside the cut-off is APPLICATIONS_CLOSED too');
+select pg_temp.as_su();
+select is(pg_temp.decide('eT', 'JC', 'w1', 'reject') ->> 'outcome', 'rejected', 'S4-Q5: rejecting is allowed inside the cut-off');
+select pg_temp.as_su();
+select pg_temp.at_clear();
+
+-- ================= decide, capacity (B5: backups off), C2/D28, F2 =================
+select is(pg_temp.apply('w1', 'J2') ->> 'ok', 'true', 'fixture: w1 applies to J2 (N=1, B=0)');
+select is(pg_temp.apply('w2', 'J2') ->> 'ok', 'true', 'fixture: w2 applies to J2');
+select is(pg_temp.decide('eN', 'J2', 'w1', 'accept') ->> 'outcome', 'confirmed', 'B5: with N=1 and B=0 the first accept confirms');
+select throws_ok($$select pg_temp.decide('eN', 'J2', 'w2', 'accept')$$, 'PT409', 'JOB_FULL', 'B5: with B=0 an accept over N is JOB_FULL (no backup place)');
+select pg_temp.as_su();
+select is(pg_temp.istatus('eN', 'J2', 'w2'), 'pending', 'B5: the refused accept left w2 pending');
+select pg_temp.as_su();
+select throws_ok($$select pg_temp.apply('w3', 'J2')$$, 'PT409', 'JOB_FULL', 'B5: a new application to a full job with B=0 is JOB_FULL');
+select pg_temp.as_su();
+select is(pg_temp.decide('eN', 'J2', 'w2', 'reject') ->> 'outcome', 'rejected', 'a pending application can still be rejected on a full job');
+select pg_temp.as_su();
+select throws_ok($$select pg_temp.apply('w1', 'JC')$$, 'PT409', 'ALREADY_APPLIED', 'D28: after Reject the worker cannot apply again (the app reads the state and says Not selected)');
+select pg_temp.as_su();
+-- F2: a rejected worker never gets a phone
+select is(pg_temp.ce('w2', format('public.get_contact(%L::uuid)', pg_temp.app(pg_temp.g('J2'), pg_temp.g('w2')))), 'PT403|NOT_ACCEPTED|', 'F2: a rejected worker gets no contact (NOT_ACCEPTED)');
+select is(pg_temp.ce('eN', format('public.get_contact(%L::uuid)', pg_temp.app(pg_temp.g('J2'), pg_temp.g('w2')))), 'PT403|NOT_ACCEPTED|', 'F2: and the employer gets no number for a rejected worker');
+select pg_temp.as_su();
+
+-- ================= list_applicants =================
+select pg_temp.put('A1', pg_temp.app(pg_temp.g('J1'), pg_temp.g('w1'))::text); select pg_temp.put('A2', pg_temp.app(pg_temp.g('J1'), pg_temp.g('w2'))::text);
+select pg_temp.put('A3', pg_temp.app(pg_temp.g('J1'), pg_temp.g('w3'))::text); select pg_temp.put('A5', pg_temp.app(pg_temp.g('J1'), pg_temp.g('w5'))::text);
+select pg_temp.put('A4', pg_temp.app(pg_temp.g('J1'), pg_temp.g('w4'))::text);
+select pg_temp.x(format($q$update public.applications set applied_at = now() - interval '5 hours' where id = %L$q$, pg_temp.gt('A1')));
+select pg_temp.x(format($q$update public.applications set applied_at = now() - interval '4 hours' where id = %L$q$, pg_temp.gt('A2')));
+select pg_temp.x(format($q$update public.applications set applied_at = now() - interval '3 hours' where id = %L$q$, pg_temp.gt('A3')));
+select pg_temp.x(format($q$update public.applications set applied_at = now() - interval '2 hours' where id = %L$q$, pg_temp.gt('A4')));
+select pg_temp.x(format($q$update public.applications set applied_at = now() - interval '1 hour', message = 'call me on 9876543210' where id = %L$q$, pg_temp.gt('A5')));      -- an old free-text row must never come out
+select pg_temp.put('L1', pg_temp.cj('eT', format('public.list_applicants(%L::uuid, null, 50)', pg_temp.g('J1')))::text);
+select pg_temp.as_su();
+select is(pg_temp.keys(pg_temp.gt('L1')::jsonb), 'counts,items,job,next_cursor,ok', 'list_applicants: the answer has exactly counts, items, job, next_cursor, ok');
+select is(pg_temp.keys(pg_temp.gt('L1')::jsonb -> 'job'), 'auto_closed,auto_complete_at,backup_count,backup_filled,can_complete,completed_at,confirmed_count,end_at,job_id,needed_count,paid_confirmed,start_at,status,title,under_review', 'list_applicants: the job header keys');
+select is(pg_temp.keys(pg_temp.gt('L1')::jsonb -> 'items' -> 0), 'application_id,applied_at,attendance,attendance_marked_at,backup_position,can_correct_until,can_rate,can_swap,can_unaccept,confirmed_coming_at,contact_state,decided_at,display_name,disputed,jobs_done,notes,rate_until,rated,rating_avg,rating_count,reliability_label,said_yes,status,worker_id',
+          'S3-45 style: list_applicants rows have exactly the 24 documented keys (worker_id is the only person id, same rule as report and block; no seeker_id, phone, photo, area, message, cancel_kind, apply_count)');
+select is((select jsonb_agg(i ->> 'display_name' order by o) from jsonb_array_elements(pg_temp.gt('L1')::jsonb -> 'items') with ordinality t(i, o)), '["Arun K.", "anu M.", "Ravi", "Worker", "Divya P."]'::jsonb,
+          'A4: names are first name and initial only ("Arun K."), a single word stays single, a phone number name is Worker, in oldest-application-first order');
+select is((select jsonb_agg(i ->> 'application_id' order by o) from jsonb_array_elements(pg_temp.gt('L1')::jsonb -> 'items') with ordinality t(i, o)), jsonb_build_array(pg_temp.gt('A1'), pg_temp.gt('A2'), pg_temp.gt('A3'), pg_temp.gt('A4'), pg_temp.gt('A5')),
+          'order: oldest application first');
+select is(pg_temp.gt('L1')::jsonb -> 'items' -> 0 -> 'notes', '["reach_on_time", "have_bike"]'::jsonb, 'notes: the ticked codes in the order sent');
+select is(pg_temp.gt('L1')::jsonb -> 'items' -> 4 -> 'notes', '[]'::jsonb, 'notes: an old free-text message is never returned (only the three codes can come out)');
+select is(pg_temp.gt('L1')::jsonb -> 'counts', '{"pending": 5, "confirmed": 0, "backup": 0, "closed": 0}'::jsonb, 'counts: five pending');
+select is(array[(pg_temp.gt('L1')::jsonb -> 'items' -> 0 ->> 'reliability_label'), (pg_temp.gt('L1')::jsonb -> 'items' -> 1 ->> 'reliability_label')], array[null, 'new'], 'the pill: good standing none (w1 has 4 scored events), a worker with no history is New');
+select is(array[(pg_temp.gt('L1')::jsonb -> 'items' -> 0 ->> 'rating_avg'), (pg_temp.gt('L1')::jsonb -> 'items' -> 0 ->> 'rating_count'), (pg_temp.gt('L1')::jsonb -> 'items' -> 0 ->> 'jobs_done'),
+                (pg_temp.gt('L1')::jsonb -> 'items' -> 1 ->> 'rating_avg'), (pg_temp.gt('L1')::jsonb -> 'items' -> 1 ->> 'rating_count')], array['4.8', '6', '3', null, '0'], 'rating 4.8 (6) and 3 jobs done; a worker with no rating has null and 0');
+select is(pg_temp.gt('L1')::jsonb -> 'items' -> 0 ->> 'contact_state', 'none', 'a pending applicant has no contact state');
+select is(pg_temp.ce('eX', format('public.list_applicants(%L::uuid)', pg_temp.g('J1'))), 'PT404|NOT_FOUND|', 'list_applicants: another employer gets PT404 NOT_FOUND');
+select is(pg_temp.ce('w1', format('public.list_applicants(%L::uuid)', pg_temp.g('J1'))), 'PT404|NOT_FOUND|', 'list_applicants: a worker gets PT404 NOT_FOUND');
+select is(pg_temp.ce('eT', 'public.list_applicants(gen_random_uuid())'), 'PT404|NOT_FOUND|', 'list_applicants: a job that does not exist is the same PT404');
+select is(pg_temp.ce('UN', format('public.list_applicants(%L::uuid)', pg_temp.g('J1'))), 'PT412|ONBOARDING_REQUIRED|', 'list_applicants: an un-onboarded caller is refused');
+select pg_temp.as_su();
+select is(pg_temp.ce('eT', format('public.list_applicants(%L::uuid, null, 0)', pg_temp.g('J1'))), 'PT422|INVALID_LIMIT|limit', 'list_applicants: limit 0');
+select is(pg_temp.ce('eT', format('public.list_applicants(%L::uuid, null, 51)', pg_temp.g('J1'))), 'PT422|INVALID_LIMIT|limit', 'list_applicants: limit 51');
+select is(pg_temp.ce('eT', format('public.list_applicants(%L::uuid, ''ZZSENT'')', pg_temp.g('J1'))), 'PT422|INVALID_FILTER|status', 'list_applicants: a bad status filter, not echoed');
+select is(pg_temp.ce('eT', format('public.list_applicants(%L::uuid, null, 10, now())', pg_temp.g('J1'))), 'PT422|INVALID_CURSOR|cursor', 'list_applicants: half a cursor');
+select pg_temp.as_su();
+-- paging
+create function pg_temp.walk_apps(p_emp text, p_jk text, p_status text, p_size int) returns jsonb language plpgsql as $$
+declare r jsonb; ids text[] := '{}'; cur jsonb; n int := 0; it jsonb;
+begin
+  loop
+    r := pg_temp.cj(p_emp, format('public.list_applicants(%L::uuid, %L, %s, %L, %L)', pg_temp.g(p_jk), p_status, p_size, cur ->> 'at', cur ->> 'id'));
+    for it in select * from jsonb_array_elements(r -> 'items') loop ids := ids || (it ->> 'application_id'); end loop;
+    cur := r -> 'next_cursor'; n := n + 1;
+    exit when cur is null or cur = 'null'::jsonb or n > 20;
+    cur := cur;
+  end loop;
+  return to_jsonb(ids);
+end $$;
+grant execute on function pg_temp.walk_apps(text, text, text, int) to public;
+select is(pg_temp.walk_apps('eT', 'J1', null, 2), jsonb_build_array(pg_temp.gt('A1'), pg_temp.gt('A2'), pg_temp.gt('A3'), pg_temp.gt('A4'), pg_temp.gt('A5')), 'paging: pages of 2 follow next_cursor with no repeat and no gap');
+select pg_temp.as_su();
+select is(pg_temp.cj('eT', format('public.list_applicants(%L::uuid, null, 5)', pg_temp.g('J1'))) -> 'next_cursor', 'null'::jsonb, 'paging: a page that holds the rest has no next_cursor');
+select pg_temp.as_su();
+select is(jsonb_array_length(pg_temp.cj('eT', format('public.list_applicants(%L::uuid, null, 2)', pg_temp.g('J1'))) -> 'items'), 2, 'paging: the limit holds');
+select pg_temp.as_su();
+-- decisions: confirmed, backups, closed
+select is(pg_temp.decide('eT', 'J1', 'w1', 'accept') ->> 'outcome', 'confirmed', 'fixture: w1 accepted (trusted employer)');
+select is(pg_temp.decide('eT', 'J1', 'w2', 'accept') ->> 'outcome', 'confirmed', 'fixture: w2 accepted');
+select pg_temp.as_su();
+select is(pg_temp.decide('eT', 'J1', 'w3', 'accept') ->> 'outcome', 'backup', 'fixture: w3 is the first backup');
+select is(pg_temp.decide('eT', 'J1', 'w5', 'reject') ->> 'outcome', 'rejected', 'fixture: w5 rejected');
+select pg_temp.as_su();
+select pg_temp.put('L2', pg_temp.cj('eT', format('public.list_applicants(%L::uuid, null, 50)', pg_temp.g('J1')))::text);
+select pg_temp.as_su();
+select is(pg_temp.gt('L2')::jsonb -> 'counts', '{"pending": 1, "confirmed": 2, "backup": 1, "closed": 1}'::jsonb, 'counts after decisions: 1 pending, 2 confirmed, 1 backup, 1 closed');
+select is((select i ->> 'contact_state' from jsonb_array_elements(pg_temp.gt('L2')::jsonb -> 'items') i where i ->> 'application_id' = pg_temp.gt('A1')), 'available', 'D4: a trusted employer has contact from acceptance (contact_state available, no number in the list)');
+select is((select i ->> 'backup_position' from jsonb_array_elements(pg_temp.gt('L2')::jsonb -> 'items') i where i ->> 'application_id' = pg_temp.gt('A3')), '1', 'the first backup is number 1');
+select is((select (i ->> 'can_unaccept')::boolean from jsonb_array_elements(pg_temp.gt('L2')::jsonb -> 'items') i where i ->> 'application_id' = pg_temp.gt('A1')), true, 'a confirmed worker can be removed (can_unaccept)');
+select is((select i ->> 'status' from jsonb_array_elements(pg_temp.gt('L2')::jsonb -> 'items') i where i ->> 'application_id' = pg_temp.gt('A5')), 'rejected', 'a rejected applicant is in the closed group');
+select is(jsonb_array_length(pg_temp.items('eT', 'J1', ', ''backup'', 50')), 1, 'the backup chip shows one');
+select is(jsonb_array_length(pg_temp.items('eT', 'J1', ', ''confirmed'', 50')), 2, 'the confirmed chip shows two');
+select is(jsonb_array_length(pg_temp.items('eT', 'J1', ', ''pending'', 50')), 1, 'the pending chip shows one');
+select is(jsonb_array_length(pg_temp.items('eT', 'J1', ', ''closed'', 50')), 1, 'the closed chip shows one');
+-- new employer: waiting for the worker to say yes (D2)
+select pg_temp.put('A6', pg_temp.app(pg_temp.g('J2'), pg_temp.g('w1'))::text);
+select is((select i ->> 'contact_state' from jsonb_array_elements(pg_temp.items('eN', 'J2', ', null, 50')) i where i ->> 'application_id' = pg_temp.gt('A6')), 'waiting_worker_confirm', 'D2: a new employer sees waiting_worker_confirm until the worker says yes');
+select is((select i ->> 'said_yes' from jsonb_array_elements(pg_temp.items('eN', 'J2', ', null, 50')) i where i ->> 'application_id' = pg_temp.gt('A6')), 'false', 'D2: said_yes is false');
+select is(pg_temp.ce('eN', format('public.get_contact(%L::uuid)', pg_temp.gt('A6'))), 'PT403|WORKER_NOT_CONFIRMED|', 'D2: the number is refused with WORKER_NOT_CONFIRMED');
+select pg_temp.as_su();
+select pg_temp.as_user(pg_temp.g('w1'));
+select is((public.confirm_attendance(pg_temp.gt('A6')::uuid)) ->> 'confirmed', 'true', 'D3: the worker taps Yes, I am coming');
+select pg_temp.as_su();
+select pg_temp.put('t_conf', pg_temp.sv2(format($q$select confirmed_at::text from public.applications where id = %L$q$, pg_temp.gt('A6'))));
+select pg_temp.as_user(pg_temp.g('w1'));
+select is((public.confirm_attendance(pg_temp.gt('A6')::uuid)) ->> 'confirmed', 'true', 'D3: a second tap is a no-op that still answers confirmed');
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select confirmed_at::text from public.applications where id = %L$q$, pg_temp.gt('A6'))), pg_temp.gt('t_conf'), 'D3: a second tap does not move the confirmation time');
+select is((select i ->> 'contact_state' from jsonb_array_elements(pg_temp.items('eN', 'J2', ', null, 50')) i where i ->> 'application_id' = pg_temp.gt('A6')), 'available', 'D3: after the tap the contact is available');
+select is((select (i ->> 'confirmed_coming_at') is not null and (i ->> 'said_yes')::boolean from jsonb_array_elements(pg_temp.items('eN', 'J2', ', null, 50')) i where i ->> 'application_id' = pg_temp.gt('A6')), true, 'D3: confirmed_coming_at is set and said_yes is true');
+select is(pg_temp.ce('eN', format('public.get_contact(%L::uuid)', pg_temp.gt('A6'))), 'ok', 'D3: the employer can now fetch the number');
+select pg_temp.as_su();
+-- the worker withdraws a pending application: it leaves the employer list (A2)
+select is(jsonb_array_length(pg_temp.items('eT', 'J1', ', ''pending'', 50')), 1, 'A2: before withdrawing, one pending');
+select pg_temp.as_user(pg_temp.g('w4'));
+select is(public.withdraw_application(pg_temp.gt('A4')::uuid) ->> 'status', 'withdrawn', 'A2: the worker withdraws a pending application');
+select pg_temp.as_su();
+select is(jsonb_array_length(pg_temp.items('eT', 'J1', ', ''pending'', 50')), 0, 'A2: it leaves the employer list');
+select is(pg_temp.cj('eT', format('public.list_applicants(%L::uuid, null, 50)', pg_temp.g('J1'))) -> 'counts' ->> 'closed', '1', 'A2: and it does not show under Closed either');
+select pg_temp.as_su();
+select is((pg_temp.postc('eT', 'JW', pg_temp.job_json(pg_temp.gt('base')::timestamptz + interval '8 days', 4, 2, 0, 800, 'business_premises', 9.5949, 76.5299, 'S4 JW')) ->> 'moderation'), 'clear', 'fixture: JW for the withdraw and re-apply cycle');
+select pg_temp.as_su();
+select pg_temp.apply('w4', 'JW');
+select pg_temp.as_su();
+select is(jsonb_array_length(pg_temp.items('eT', 'JW', ', ''pending'', 50')), 1, 'A2: a pending application is listed');
+select pg_temp.as_user(pg_temp.g('w4'));
+select is(public.withdraw_application(pg_temp.app(pg_temp.g('JW'), pg_temp.g('w4')))::jsonb ->> 'status', 'withdrawn', 'A2: the worker withdraws it');
+select pg_temp.as_su();
+select is(jsonb_array_length(pg_temp.items('eT', 'JW', ', ''pending'', 50')), 0, 'A2: it leaves the employer list');
+select pg_temp.as_user(pg_temp.g('w4'));
+select is(public.apply_to_job(pg_temp.g('JW'), 'have_bike') ->> 'ok', 'true', 'A2: the worker can apply again after a withdraw');
+select pg_temp.as_su();
+select is(jsonb_array_length(pg_temp.items('eT', 'JW', ', ''pending'', 50')), 1, 'A2: and is back in the pending list');
+-- a confirmed worker cancels: the employer sees "withdrawn" but no kind and no reason
+select pg_temp.at(now() + interval '3 hours');
+select pg_temp.as_user(pg_temp.g('w2'));
+select is(public.withdraw_application(pg_temp.gt('A2')::uuid) ->> 'status', 'withdrawn', 'C1: a confirmed worker cancels');
+select pg_temp.as_su();
+select pg_temp.at_clear();
+select is((select i ->> 'status' from jsonb_array_elements(pg_temp.items('eT', 'J1', ', null, 50')) i where i ->> 'application_id' = pg_temp.gt('A2')), 'withdrawn', 'Q20: the employer sees the worker as withdrawn');
+select is(pg_temp.sv2(format($q$select count(*)::text from public.notifications where user_id = %L and type = 'application_withdrawn' and payload ? 'kind'$q$, pg_temp.g('eT'))), '0', 'Q20: the employer notification carries no early or late kind');
+select is((select i ->> 'status' from jsonb_array_elements(pg_temp.items('eT', 'J1', ', null, 50')) i where i ->> 'application_id' = pg_temp.gt('A3')), 'accepted', 'B4: the first backup was promoted in the same transaction');
+select is((select i ->> 'backup_position' is null from jsonb_array_elements(pg_temp.items('eT', 'J1', ', null, 50')) i where i ->> 'application_id' = pg_temp.gt('A3')), true, 'B4: the promoted backup has no backup position any more');
+-- blocked seekers are not listed
+select pg_temp.x(format($q$insert into public.blocks(blocker_id, blocked_id) values (%L, %L)$q$, pg_temp.g('eT'), pg_temp.g('w4')));
+select is(jsonb_array_length(pg_temp.items('eT', 'JW', ', ''pending'', 50')), 0, 'a blocked worker is not in the list');
+-- expiry: 48 hours after the job end
+select pg_temp.at(pg_temp.gt('base')::timestamptz + interval '6 hours' + interval '49 hours');
+select is((select i ->> 'contact_state' from jsonb_array_elements(pg_temp.items('eT', 'J1', ', null, 50')) i where i ->> 'application_id' = pg_temp.gt('A1')), 'expired', 'F1: 49 hours after the end the contact is expired');
+select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('base')::timestamptz + interval '6 hours' + interval '47 hours 59 minutes 59 seconds');
+select is((select i ->> 'contact_state' from jsonb_array_elements(pg_temp.items('eT', 'J1', ', null, 50')) i where i ->> 'application_id' = pg_temp.gt('A1')), 'available', 'F1: 47:59:59 after the end it is still available');
+select pg_temp.as_su();
+select pg_temp.at_clear();
+
+-- ================= get_job: application-aware =================
+select pg_temp.put('G', pg_temp.cj('w1', format('public.get_job(%L::uuid)', pg_temp.g('J1')))::text);
+select pg_temp.as_su();
+select is(pg_temp.keys(pg_temp.gt('G')::jsonb), 'applications_open,area_id,area_name,backup_count,backup_spots_left,band_hi_km,band_lo_km,blocked_reason,category_slug,description,distance_m,employer_business_type,employer_cancels_late,employer_id,employer_late_reason,employer_name,employer_rating,employer_rating_count,end_at,job_id,job_status,lat,listing_state,lng,location_exposure,my_application,needed_count,pay_max_inr,pay_min_inr,pay_type,public_radius_m,requirements,spots_left,start_at,title,under_review',
+          'get_job: exactly the 36 documented keys');
+select is(pg_temp.gt('G')::jsonb -> 'my_application' ->> 'status', 'accepted', 'get_job: my_application shows my own accepted application');
+select is(pg_temp.gt('G')::jsonb ->> 'applications_open', 'false', 'get_job: applications_open is false for a worker who already has a live application');
+select is(pg_temp.keys(pg_temp.gt('G')::jsonb -> 'my_application'), 'application_id,applied_at,confirmed,flag_at,standby_position,status', 'get_job: my_application keys');
+-- J1 is now full for confirmed (w1 + promoted w3) and has no backup: a stranger gets PT404, the accepted worker still opens it
+select is((select status::text from public.jobs where id = pg_temp.g('J1')), 'filled', 'fixture: J1 is filled');
+select is(pg_temp.ce('w6', format('public.get_job(%L::uuid)', pg_temp.g('J1'))), 'ok', 'a stranger still sees J1 while a standby place is free (the cancel above freed none: B=1 and w3 left it)');
+select pg_temp.as_su();
+select pg_temp.x(format($q$update public.jobs set backup_filled = backup_count where id = %L$q$, pg_temp.g('J1')));
+select is(pg_temp.ce('w6', format('public.get_job(%L::uuid)', pg_temp.g('J1'))), 'PT404|JOB_NOT_FOUND|', 'gap 4: a stranger gets PT404 once J1 is full with no standby place');
+select pg_temp.as_su();
+select is(pg_temp.ce('w1', format('public.get_job(%L::uuid)', pg_temp.g('J1'))), 'ok', 'gap 4: the accepted worker still opens the filled job (the contradiction is fixed)');
+select pg_temp.as_su();
+select is(pg_temp.ce('w5', format('public.get_job(%L::uuid)', pg_temp.g('J1'))), 'ok', 'a rejected worker keeps access to their own history (K08 Closed card)');
+select pg_temp.as_su();
+select is(pg_temp.cj('w5', format('public.get_job(%L::uuid)', pg_temp.g('J1'))) -> 'my_application' ->> 'status', 'rejected', 'get_job: my_application status rejected');
+select pg_temp.as_su();
+select is(pg_temp.cj('w5', format('public.get_job(%L::uuid)', pg_temp.g('J1'))) ->> 'applications_open', 'false', 'get_job: a rejected worker is not offered Apply (D28)');
+select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('base')::timestamptz + interval '1 hour');
+select is(pg_temp.ce('w1', format('public.get_job(%L::uuid)', pg_temp.g('J1'))), 'ok', 'gap 4: the accepted worker opens the job after it has started');
+select pg_temp.as_su();
+select is(pg_temp.ce('w6', format('public.get_job(%L::uuid)', pg_temp.g('J1'))), 'PT404|JOB_NOT_FOUND|', 'gap 4: a stranger gets PT404 for a started job');
+select pg_temp.as_su();
+select is(pg_temp.cj('w1', format('public.get_job(%L::uuid)', pg_temp.g('J1'))) ->> 'applications_open', 'false', 'get_job: applications_open false after the start');
+select pg_temp.as_su();
+select pg_temp.at_clear();
+select pg_temp.x(format($q$update public.jobs set moderation_status = 'held' where id = %L$q$, pg_temp.g('J1')));
+select is(pg_temp.cj('w1', format('public.get_job(%L::uuid)', pg_temp.g('J1'))) ->> 'under_review', 'true', 'S4-Q30: a booked worker opening a held job gets under_review true (and no reason)');
+select pg_temp.as_su();
+select is(pg_temp.ce('w6', format('public.get_job(%L::uuid)', pg_temp.g('J1'))), 'PT404|JOB_NOT_FOUND|', 'a held job is still PT404 for everyone without an application');
+select pg_temp.as_su();
+select pg_temp.x(format($q$update public.jobs set moderation_status = 'clear', backup_filled = 1 where id = %L$q$, pg_temp.g('J1')));
+select is(pg_temp.ce('eT', format('public.get_job(%L::uuid)', pg_temp.g('J1'))), 'PT404|JOB_NOT_FOUND|', 'an employer reading their own job through get_job is still PT404 (S5a owns that view)');
+select pg_temp.as_su();
+
+-- ================= my_applications =================
+select pg_temp.put('wm', pg_temp.mk_seeker(8021)::text);
+select pg_temp.x(format($q$update public.profiles set display_name = 'Maya Menon' where id = %L$q$, pg_temp.g('wm')));
+select is((pg_temp.postc('eT', 'M1', pg_temp.job_json(pg_temp.gt('base')::timestamptz + interval '2 days', 4, 1, 1, 700, 'business_premises', 9.5952, 76.5302, 'S4 M1')) ->> 'moderation'), 'clear', 'fixture: M1');
+select pg_temp.as_su();
+select is((pg_temp.postc('eT', 'M2', pg_temp.job_json(pg_temp.gt('base')::timestamptz + interval '3 days', 4, 1, 1, 700, 'business_premises', 9.5953, 76.5303, 'S4 M2')) ->> 'moderation'), 'clear', 'fixture: M2');
+select pg_temp.as_su();
+select is((pg_temp.postc('eT', 'M3', pg_temp.job_json(pg_temp.gt('base')::timestamptz + interval '4 days', 4, 1, 1, 700, 'business_premises', 9.5954, 76.5304, 'S4 M3')) ->> 'moderation'), 'clear', 'fixture: M3');
+select pg_temp.as_su();
+select is((pg_temp.postc('eT', 'M4', pg_temp.job_json(pg_temp.gt('base')::timestamptz + interval '5 days', 4, 1, 1, 700, 'business_premises', 9.5955, 76.5305, 'S4 M4')) ->> 'moderation'), 'clear', 'fixture: M4');
+select pg_temp.as_su();
+select pg_temp.put('wb', pg_temp.mk_seeker(8022)::text);
+select pg_temp.apply('wm', 'M1'); select pg_temp.apply('wb', 'M2'); select pg_temp.apply('wm', 'M2'); select pg_temp.apply('wm', 'M3'); select pg_temp.apply('wb', 'M3'); select pg_temp.apply('wm', 'M4', 'reach_on_time');
+select pg_temp.as_su();
+select pg_temp.decide('eT', 'M1', 'wm', 'accept'); select pg_temp.decide('eT', 'M2', 'wb', 'accept'); select pg_temp.decide('eT', 'M2', 'wm', 'accept'); select pg_temp.decide('eT', 'M3', 'wb', 'accept'); select pg_temp.decide('eT', 'M3', 'wm', 'accept');
+select pg_temp.decide('eT', 'M4', 'wm', 'reject');
+select pg_temp.as_su();
+-- wm: M1 confirmed, M2 backup (position 1), M3 backup (position 1), M4 rejected; plus J2 history is w1's. Add a pending one:
+select pg_temp.put('P1', (pg_temp.postc('eX', 'M5', pg_temp.job_json(pg_temp.gt('base')::timestamptz + interval '6 days', 4, 2, 0, 700, 'business_premises', 9.5956, 76.5306, 'S4 M5')) ->> 'job_id'));
+select pg_temp.as_su();
+select pg_temp.apply('wm', 'M5');
+select pg_temp.as_su();
+select pg_temp.put('MA', pg_temp.cj('wm', 'public.my_applications()')::text);
+select pg_temp.as_su();
+select is(pg_temp.keys(pg_temp.gt('MA')::jsonb), 'as_of,counts,items,next_cursor,ok', 'my_applications: the answer has exactly as_of, counts, items, next_cursor, ok');
+select is(pg_temp.keys(pg_temp.gt('MA')::jsonb -> 'items' -> 0), 'application_id,applied_at,awaiting_completion,bucket,can_confirm,can_dispute,can_rate,cancel_action,closed_automatically,closed_reason,compensation_id,compensation_inr,compensation_status,completed_at,confirmed_at,contact_allowed,contact_expires_at,decided_at,dispute_state,employer_id,employer_name,flag_at,job,job_id,moved_up,notes,outcome,paid_state,rate_until,rated,rescue_day,standby_position,status,was_booked',
+          'my_applications rows: exactly the 34 documented keys (employer_id only where reportable; no phone, no other worker)');
+select is(pg_temp.keys(pg_temp.gt('MA')::jsonb -> 'items' -> 0 -> 'job'), 'area_name,category_slug,end_at,job_status,location_exposure,pay_max_inr,pay_min_inr,pay_type,start_at,title,under_review', 'my_applications: the job summary keys');
+select is(pg_temp.gt('MA')::jsonb -> 'counts', '{"confirmed": 1, "pending": 1, "standby": 2, "done": 0, "closed": 1}'::jsonb, 'buckets: 1 confirmed, 1 pending, 2 standby, 0 done, 1 closed');
+select is(jsonb_array_length(pg_temp.cj('wm', 'public.my_applications(''confirmed'')') -> 'items'), 1, 'confirmed bucket: one card');
+select is(pg_temp.cj('wm', 'public.my_applications(''confirmed'')') -> 'items' -> 0 ->> 'can_confirm', 'true', 'D1: a confirmed booking can say Yes (can_confirm)');
+select is(pg_temp.cj('wm', 'public.my_applications(''confirmed'')') -> 'items' -> 0 ->> 'cancel_action', 'cancel_booking', 'D1: a confirmed booking can be cancelled (cancel_booking)');
+select is(pg_temp.cj('wm', 'public.my_applications(''confirmed'')') -> 'items' -> 0 ->> 'contact_allowed', 'true', 'D5: the employer contact is allowed from acceptance (a flag, never the number)');
+select is((select string_agg(i ->> 'status', ',' order by (i -> 'job' ->> 'start_at')) from jsonb_array_elements(pg_temp.cj('wm', 'public.my_applications(''standby'')') -> 'items') i), 'backup,backup', 'standby bucket: two backups, soonest start first');
+select is((select (i ->> 'can_confirm')::boolean from jsonb_array_elements(pg_temp.cj('wm', 'public.my_applications(''standby'')') -> 'items') i limit 1), false, 'D1: a backup cannot say Yes');
+select is((select i ->> 'cancel_action' from jsonb_array_elements(pg_temp.cj('wm', 'public.my_applications(''standby'')') -> 'items') i limit 1), 'leave_standby', 'S4-Q8: a backup can leave standby');
+select is((select i ->> 'contact_allowed' from jsonb_array_elements(pg_temp.cj('wm', 'public.my_applications(''standby'')') -> 'items') i limit 1), 'false', 'B3: a backup gets no contact (flag false)');
+select is(pg_temp.cj('wm', 'public.my_applications(''pending'')') -> 'items' -> 0 ->> 'cancel_action', 'withdraw', 'a pending application can be withdrawn');
+select is(pg_temp.cj('wm', 'public.my_applications(''closed'')') -> 'items' -> 0 ->> 'status', 'rejected', 'closed bucket: the rejected application');
+select is(pg_temp.cj('wm', 'public.my_applications(''closed'')') -> 'items' -> 0 ->> 'cancel_action', null, 'closed: no action');
+select is(pg_temp.cj('wm', 'public.my_applications(''pending'')') -> 'items' -> 0 -> 'notes', '[]'::jsonb, 'notes of the pending one (none sent)');
+select is(pg_temp.cj('wm', 'public.my_applications(''closed'')') -> 'items' -> 0 -> 'notes', '["reach_on_time"]'::jsonb, 'the worker sees their own note codes');
+select pg_temp.as_su();
+select is(pg_temp.ce('wm', 'public.my_applications(''weekly'')'), 'PT422|INVALID_FILTER|bucket', 'my_applications: a bad bucket');
+select is(pg_temp.ce('wm', 'public.my_applications(null, 0)'), 'PT422|INVALID_LIMIT|limit', 'my_applications: limit 0');
+select is(pg_temp.ce('wm', 'public.my_applications(null, 30, now())'), 'PT422|INVALID_CURSOR|cursor', 'my_applications: half a cursor');
+select is(pg_temp.ce('UN', 'public.my_applications()'), 'PT412|ONBOARDING_REQUIRED|', 'my_applications: un-onboarded');
+select pg_temp.as_su();
+select is(jsonb_array_length(pg_temp.cj('w6', 'public.my_applications()') -> 'items'), 0, 'a worker with no applications has an empty list, not an error');
+select pg_temp.as_su();
+-- paging, each bucket order
+create function pg_temp.walk_my(p_who text, p_bucket text, p_size int) returns jsonb language plpgsql as $$
+declare r jsonb; ids text[] := '{}'; cur jsonb; n int := 0; it jsonb;
+begin
+  loop
+    r := pg_temp.cj(p_who, format('public.my_applications(%L, %s, %L, %L)', p_bucket, p_size, cur ->> 'at', cur ->> 'id'));
+    for it in select * from jsonb_array_elements(r -> 'items') loop ids := ids || (it ->> 'application_id'); end loop;
+    cur := r -> 'next_cursor'; n := n + 1;
+    exit when cur is null or cur = 'null'::jsonb or n > 20;
+  end loop;
+  return to_jsonb(ids);
+end $$;
+grant execute on function pg_temp.walk_my(text, text, int) to public;
+select is(pg_temp.walk_my('wm', null, 2), (select jsonb_agg(i ->> 'application_id' order by o) from jsonb_array_elements(pg_temp.cj('wm', 'public.my_applications(null, 50)') -> 'items') with ordinality t(i, o)), 'paging all buckets: pages of 2 equal one big page');
+select pg_temp.as_su();
+select is(pg_temp.walk_my('wm', 'standby', 1), (select jsonb_agg(i ->> 'application_id' order by o) from jsonb_array_elements(pg_temp.cj('wm', 'public.my_applications(''standby'', 50)') -> 'items') with ordinality t(i, o)), 'paging the standby bucket one by one (ascending order)');
+select pg_temp.as_su();
+-- a held job is not hidden from the worker's history
+select pg_temp.x(format($q$update public.jobs set moderation_status = 'held' where id = %L$q$, pg_temp.g('M1')));
+select is(pg_temp.cj('wm', 'public.my_applications(''confirmed'')') -> 'items' -> 0 -> 'job' ->> 'under_review', 'true', 'S4-Q30: a held job stays on the list with under_review true');
+select is(pg_temp.cj('wm', 'public.my_applications(''confirmed'')') -> 'items' -> 0 ->> 'contact_allowed', 'false', 'S4-Q30: and contact is not allowed (flag false)');
+select pg_temp.as_su();
+select pg_temp.x(format($q$update public.jobs set moderation_status = 'clear' where id = %L$q$, pg_temp.g('M1')));
+-- a started job: the booking moves to closed
+select pg_temp.at(pg_temp.gt('base')::timestamptz + interval '2 days 1 hour');
+select is(pg_temp.cj('wm', 'public.my_applications()') -> 'counts' ->> 'confirmed', '1', 'a booking stays Confirmed while the job runs (until its end)');
+select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('base')::timestamptz + interval '2 days 6 hours');
+select is(pg_temp.cj('wm', 'public.my_applications()') -> 'counts' ->> 'closed', '1', 'S5a: after the end an unmarked booking stays Confirmed (it does not fall into Closed): only the rejected one is closed');
+select is(pg_temp.cj('wm', 'public.my_applications(''confirmed'')') -> 'items' -> 0 ->> 'awaiting_completion', 'true', 'S5a: and it says it is waiting for the employer');
+select pg_temp.as_su();
+select pg_temp.at_clear();
+
+-- ================= previews =================
+select pg_temp.put('stP', (now() + interval '10 days')::text);
+select pg_temp.put('wp1', pg_temp.mk_seeker(8031)::text); select pg_temp.put('wp2', pg_temp.mk_seeker(8032)::text); select pg_temp.put('wp3', pg_temp.mk_seeker(8033)::text);
+select pg_temp.x(format($q$update public.profiles set display_name = 'Prem Kumar' where id = %L$q$, pg_temp.g('wp1')));
+select pg_temp.x(format($q$update public.profiles set display_name = 'Bala Nair' where id = %L$q$, pg_temp.g('wp2')));
+select is((pg_temp.postc('eT', 'JP', pg_temp.job_json(pg_temp.gt('stP')::timestamptz, 4, 1, 1, 800, 'business_premises', 9.5957, 76.5307, 'S4 preview')) ->> 'moderation'), 'clear', 'fixture: JP (N=1, B=1)');
+select pg_temp.as_su();
+select pg_temp.apply('wp1', 'JP'); select pg_temp.apply('wp2', 'JP'); select pg_temp.apply('wp3', 'JP');
+select pg_temp.as_su();
+select pg_temp.put('PA1', pg_temp.app(pg_temp.g('JP'), pg_temp.g('wp1'))::text); select pg_temp.put('PA2', pg_temp.app(pg_temp.g('JP'), pg_temp.g('wp2'))::text); select pg_temp.put('PA3', pg_temp.app(pg_temp.g('JP'), pg_temp.g('wp3'))::text);
+select is(pg_temp.ce('wp3', format('public.get_cancel_preview(%L::uuid)', pg_temp.gt('PA3'))), 'ok', 'cancel preview works for a pending application');
+select is(pg_temp.cj('wp3', format('public.get_cancel_preview(%L::uuid)', pg_temp.gt('PA3'))) ->> 'action', 'withdraw', 'cancel preview: pending is withdraw');
+select is(pg_temp.cj('wp3', format('public.get_cancel_preview(%L::uuid)', pg_temp.gt('PA3'))) ->> 'kind', 'none', 'cancel preview: withdraw has no kind');
+select pg_temp.as_su();
+select pg_temp.decide('eT', 'JP', 'wp1', 'accept'); select pg_temp.decide('eT', 'JP', 'wp2', 'accept');
+select pg_temp.as_su();
+select is(pg_temp.cj('wp2', format('public.get_cancel_preview(%L::uuid)', pg_temp.gt('PA2'))) ->> 'action', 'leave_standby', 'cancel preview: a backup leaves standby');
+select is(pg_temp.cj('wp2', format('public.get_cancel_preview(%L::uuid)', pg_temp.gt('PA2'))) ->> 'affects_reliability', 'false', 'cancel preview: leaving standby does not affect reliability');
+select pg_temp.as_su();
+select pg_temp.put('prev1', pg_temp.cj('wp1', format('public.get_cancel_preview(%L::uuid)', pg_temp.gt('PA1')))::text);
+select pg_temp.as_su();
+select is(pg_temp.keys(pg_temp.gt('prev1')::jsonb), 'action,affects_reliability,free_until,kind,late_from,ok,would_be_excused', 'cancel preview: exactly the documented keys');
+select is(pg_temp.gt('prev1')::jsonb ->> 'kind', 'free', 'N-11: within 2 hours of acceptance a cancel is free');
+select ok((pg_temp.gt('prev1')::jsonb ->> 'free_until')::timestamptz > now() and (pg_temp.gt('prev1')::jsonb ->> 'free_until')::timestamptz <= now() + interval '2 hours', 'cancel preview: free_until is within the next 2 hours');
+select pg_temp.at(now() + interval '3 hours');
+select is(pg_temp.cj('wp1', format('public.get_cancel_preview(%L::uuid)', pg_temp.gt('PA1'))) ->> 'kind', 'early', 'cancel preview: after the free window and more than 24 hours before the start it is early');
+select pg_temp.as_su();
+select is(pg_temp.cj('wp1', format('public.get_cancel_preview(%L::uuid)', pg_temp.gt('PA1'))) ->> 'would_be_excused', 'true', 'cancel preview: the first cancel in the rolling window would be excused');
+select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '24 hours');
+select is(pg_temp.cj('wp1', format('public.get_cancel_preview(%L::uuid)', pg_temp.gt('PA1'))) ->> 'kind', 'late', 'E1/C1: exactly 24 hours before the start is late (the same boundary withdraw_application uses)');
+select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '24 hours 1 second');
+select is(pg_temp.cj('wp1', format('public.get_cancel_preview(%L::uuid)', pg_temp.gt('PA1'))) ->> 'kind', 'early', 'C1: one second earlier is still early');
+select pg_temp.as_su();
+select pg_temp.at_clear();
+select is(pg_temp.ce('wp3', format('public.get_cancel_preview(%L::uuid)', pg_temp.gt('PA1'))), 'PT404|NOT_FOUND|', 'cancel preview: someone else''s application is NOT_FOUND');
+select pg_temp.as_su();
+select is(pg_temp.ce('eT', format('public.get_cancel_preview(%L::uuid)', pg_temp.gt('PA1'))), 'PT404|NOT_FOUND|', 'cancel preview: the employer is NOT_FOUND');
+select pg_temp.as_su();
+-- remove preview and the exact boundaries of un-accept (E1)
+select pg_temp.put('rv', pg_temp.cj('eT', format('public.get_remove_preview(%L::uuid)', pg_temp.gt('PA1')))::text);
+select pg_temp.as_su();
+select is(pg_temp.keys(pg_temp.gt('rv')::jsonb), 'amount_inr,available,backup_moves_up,backup_name,cap_inr,hours_to_start,ok,percent,reasons,tier,worker_name', 'remove preview: exactly the documented keys');
+select is(array[pg_temp.gt('rv')::jsonb ->> 'tier', pg_temp.gt('rv')::jsonb ->> 'available', pg_temp.gt('rv')::jsonb ->> 'amount_inr', pg_temp.gt('rv')::jsonb ->> 'worker_name', pg_temp.gt('rv')::jsonb ->> 'backup_name', pg_temp.gt('rv')::jsonb ->> 'backup_moves_up'],
+          array['0', 'true', '0', 'Prem K.', 'Bala N.', 'true'], 'remove preview: 10 days ahead is tier 0, free, names are first name and initial, the backup who would move up is named');
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '24 hours');
+select is(pg_temp.cj('eT', format('public.get_remove_preview(%L::uuid)', pg_temp.gt('PA1'))) ->> 'tier', '0', 'E1: exactly 24:00:00 before the start is tier 0');
+select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '23 hours 59 minutes 59 seconds');
+select is(pg_temp.cj('eT', format('public.get_remove_preview(%L::uuid)', pg_temp.gt('PA1'))) ->> 'tier', '1', 'E1: 23:59:59 is tier 1');
+select is(pg_temp.cj('eT', format('public.get_remove_preview(%L::uuid)', pg_temp.gt('PA1'))) ->> 'available', 'true', 'E1: tier 1 is available');
+select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '8 hours');
+select is(pg_temp.cj('eT', format('public.get_remove_preview(%L::uuid)', pg_temp.gt('PA1'))) ->> 'tier', '1', 'E1: exactly 8:00:00 before the start is tier 1');
+select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '7 hours 59 minutes 59 seconds');
+select is(array[pg_temp.cj('eT', format('public.get_remove_preview(%L::uuid)', pg_temp.gt('PA1'))) ->> 'tier', pg_temp.cj('eT', format('public.get_remove_preview(%L::uuid)', pg_temp.gt('PA1'))) ->> 'available',
+                pg_temp.cj('eT', format('public.get_remove_preview(%L::uuid)', pg_temp.gt('PA1'))) ->> 'amount_inr', pg_temp.cj('eT', format('public.get_remove_preview(%L::uuid)', pg_temp.gt('PA1'))) ->> 'percent'],
+          array['2', 'false', '200', '25'], 'E1: 7:59:59 is tier 2; not available while the flag is off, but the amount line (a quarter of Rs 800 = Rs 200, cap 300) is returned');
+select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '2 hours');
+select is(pg_temp.cj('eT', format('public.get_remove_preview(%L::uuid)', pg_temp.gt('PA1'))) ->> 'tier', '2', 'E1: exactly 2:00:00 before the start is tier 2');
+select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '1 hour 59 minutes 59 seconds');
+select is(array[pg_temp.cj('eT', format('public.get_remove_preview(%L::uuid)', pg_temp.gt('PA1'))) ->> 'tier', pg_temp.cj('eT', format('public.get_remove_preview(%L::uuid)', pg_temp.gt('PA1'))) ->> 'amount_inr', pg_temp.cj('eT', format('public.get_remove_preview(%L::uuid)', pg_temp.gt('PA1'))) ->> 'percent'],
+          array['3', '300', '50'], 'E1: 1:59:59 is tier 3: half of Rs 800 is Rs 400, capped at Rs 300');
+select pg_temp.as_su();
+-- unaccept: tiers 0 and 1 live, tiers 2 and 3 REMOVAL_UNAVAILABLE and nothing recorded
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '1 hour 59 minutes 59 seconds');
+select is(pg_temp.ce('eT', format('public.unaccept_worker(%L::uuid, ''other'')', pg_temp.gt('PA1'))), 'PT409|REMOVAL_UNAVAILABLE|contact_support', 'D28: removing a tier 3 worker is REMOVAL_UNAVAILABLE (hint contact_support) while the flag is off');
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select status::text from public.applications where id = %L$q$, pg_temp.gt('PA1'))), 'accepted', 'D28: nothing changed: the worker is still confirmed');
+select is(pg_temp.sv2(format($q$select (select count(*) from public.compensation_records where application_id = %L) || '/' || (select count(*) from app_private.employer_incidents where application_id = %L)$q$, pg_temp.gt('PA1'), pg_temp.gt('PA1'))), '0/0', 'D28: and no compensation record and no incident were written');
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '2 hours');
+select is(pg_temp.ce('eT', format('public.unaccept_worker(%L::uuid, ''other'')', pg_temp.gt('PA1'))), 'PT409|REMOVAL_UNAVAILABLE|contact_support', 'E1: exactly 2:00:00 is tier 2: also unavailable');
+select pg_temp.as_su();
+select pg_temp.at(pg_temp.gt('stP')::timestamptz - interval '8 hours');
+select is(pg_temp.cj('eT', format('public.unaccept_worker(%L::uuid, ''not_responding'')', pg_temp.gt('PA1'))) ->> 'tier', '1', 'E1: exactly 8:00:00 is tier 1 and goes through (UI reason not_responding)');
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select tier::text from app_private.employer_incidents where application_id = %L$q$, pg_temp.gt('PA1'))), '1', 'E1: tier 1 is recorded on the employer');
+select is(pg_temp.sv2(format($q$select status::text from public.applications where id = %L$q$, pg_temp.gt('PA2'))), 'accepted', 'the first backup was promoted into the place');
+select pg_temp.at_clear();
+select is(pg_temp.ce('eT', format('public.unaccept_worker(%L::uuid, ''ZZSENT'')', pg_temp.gt('PA2'))), 'PT422|INVALID_REASON|', 'unaccept: a bad reason is INVALID_REASON, not echoed');
+select pg_temp.as_su();
+-- tier 0 at exactly 24h (a fresh job)
+select is((pg_temp.postc('eT', 'JQ', pg_temp.job_json((now() + interval '12 days')::timestamptz, 4, 1, 0, 800, 'business_premises', 9.5958, 76.5308, 'S4 tier0')) ->> 'moderation'), 'clear', 'fixture: JQ');
+select pg_temp.as_su();
+select pg_temp.apply('wp3', 'JQ');
+select pg_temp.as_su();
+select pg_temp.put('QA', pg_temp.app(pg_temp.g('JQ'), pg_temp.g('wp3'))::text);
+select pg_temp.decide('eT', 'JQ', 'wp3', 'accept');
+select pg_temp.as_su();
+select pg_temp.put('stQ', (select start_at::text from public.jobs where id = pg_temp.g('JQ')));
+select pg_temp.at(pg_temp.gt('stQ')::timestamptz - interval '24 hours');
+select is(pg_temp.cj('eT', format('public.unaccept_worker(%L::uuid, ''found_other_worker'')', pg_temp.gt('QA'))) ->> 'tier', '0', 'E1: removing exactly 24:00:00 before the start is tier 0 (no event)');
+select pg_temp.as_su();
+select pg_temp.at_clear();
+select is(pg_temp.sv2(format($q$select count(*)::text from app_private.employer_incidents where application_id = %L$q$, pg_temp.gt('QA'))), '0', 'E1: tier 0 writes no employer incident');
+select is(pg_temp.sv2(format($q$select count(*)::text from app_private.reliability_events where application_id = %L$q$, pg_temp.gt('QA'))), '0', 'E1: and no reliability event for the worker');
+-- with the flag ON tiers 2 and 3 work again (slice 5a will flip it)
+select pg_temp.x($q$update app_private.app_config set value = value || '{"remove_tiers_2_3_enabled": true}' where key = 'cancel_tiers'$q$);
+select is((pg_temp.postc('eX', 'JR', pg_temp.job_json((now() + interval '13 days')::timestamptz, 4, 1, 0, 800, 'business_premises', 9.5959, 76.5309, 'S4 tier3')) ->> 'moderation'), 'clear', 'fixture: JR');
+select pg_temp.as_su();
+select pg_temp.apply('wp3', 'JR');
+select pg_temp.as_su();
+select pg_temp.put('RA', pg_temp.app(pg_temp.g('JR'), pg_temp.g('wp3'))::text);
+select pg_temp.decide('eX', 'JR', 'wp3', 'accept');
+select pg_temp.as_su();
+select pg_temp.at((select start_at - interval '1 hour' from public.jobs where id = pg_temp.g('JR')));
+select is(pg_temp.cj('eX', format('public.get_remove_preview(%L::uuid)', pg_temp.gt('RA'))) ->> 'available', 'true', 'with the flag on, the tier 3 preview is available');
+select pg_temp.as_su();
+select is(pg_temp.cj('eX', format('public.unaccept_worker(%L::uuid, ''other'')', pg_temp.gt('RA'))) ->> 'compensation_inr', '300', 'with the flag on a tier 3 removal records the compensation (capped at Rs 300)');
+select pg_temp.as_su();
+select pg_temp.at_clear();
+select pg_temp.x($q$update app_private.app_config set value = value || '{"remove_tiers_2_3_enabled": false}' where key = 'cancel_tiers'$q$);
+
+-- ================= C3: the excuse window boundaries (day 29 and day 31) =================
+select pg_temp.put('wc1', pg_temp.mk_seeker(8041)::text); select pg_temp.put('wc2', pg_temp.mk_seeker(8042)::text);
+create function pg_temp.book_and_cancel(p_w text, p_jk text, p_at timestamptz) returns jsonb language plpgsql as $$
+begin
+  perform pg_temp.at(p_at);
+  perform pg_temp.apply(p_w, p_jk); perform pg_temp.as_su();
+  perform pg_temp.decide('eT', p_jk, p_w, 'accept'); perform pg_temp.as_su();
+  perform pg_temp.at(p_at + interval '3 hours');                                   -- outside the free 2 hours after acceptance
+  return pg_temp.cj(p_w, format('public.withdraw_application(%L::uuid)', pg_temp.app(pg_temp.g(p_jk), pg_temp.g(p_w))));
+end $$;
+grant execute on function pg_temp.book_and_cancel(text, text, timestamptz) to public;
+select pg_temp.put('t0', (now() + interval '1 day')::text);
+select is((pg_temp.postc('eT', 'K1', pg_temp.job_json(pg_temp.gt('t0')::timestamptz + interval '45 days', 4, 1, 0, 800, 'business_premises', 9.5960, 76.5300, 'S4 K1')) ->> 'moderation'), 'clear', 'fixture: K1 (45 days after the first booking)');
+select pg_temp.as_su();
+select is((pg_temp.postc('eT', 'K2', pg_temp.job_json(pg_temp.gt('t0')::timestamptz + interval '46 days', 4, 1, 0, 800, 'business_premises', 9.5961, 76.5301, 'S4 K2')) ->> 'moderation'), 'clear', 'fixture: K2');
+select pg_temp.as_su();
+select is((pg_temp.postc('eT', 'K3', pg_temp.job_json(pg_temp.gt('t0')::timestamptz + interval '47 days', 4, 1, 0, 800, 'business_premises', 9.5962, 76.5302, 'S4 K3')) ->> 'moderation'), 'clear', 'fixture: K3');
+select pg_temp.as_su();
+select is((pg_temp.postc('eT', 'K4', pg_temp.job_json(pg_temp.gt('t0')::timestamptz + interval '48 days', 4, 1, 0, 800, 'business_premises', 9.5963, 76.5303, 'S4 K4')) ->> 'moderation'), 'clear', 'fixture: K4');
+select pg_temp.as_su();
+select is(pg_temp.book_and_cancel('wc1', 'K1', pg_temp.gt('t0')::timestamptz) ->> 'excused', 'true', 'C3: the first cancel in a rolling window is excused');
+select pg_temp.as_su();
+select is(pg_temp.book_and_cancel('wc1', 'K2', pg_temp.gt('t0')::timestamptz + interval '29 days') ->> 'excused', 'false', 'C3: a second cancel on day 29 is NOT excused');
+select pg_temp.as_su();
+select is(pg_temp.book_and_cancel('wc2', 'K3', pg_temp.gt('t0')::timestamptz) ->> 'excused', 'true', 'C3: (second worker) the first cancel is excused');
+select pg_temp.as_su();
+select is(pg_temp.book_and_cancel('wc2', 'K4', pg_temp.gt('t0')::timestamptz + interval '31 days') ->> 'excused', 'true', 'C3: a second cancel on day 31 is excused again');
+select pg_temp.as_su();
+select pg_temp.at_clear();
+select throws_ok($$select pg_temp.apply('wc1', 'K1')$$, 'PT409', 'ALREADY_WITHDRAWN', 'C2/D28: after a confirmed cancel the worker cannot re-apply to that job (ALREADY_WITHDRAWN)');
+select pg_temp.as_su();
+
+-- ================= M10: activity on every S4 action =================
+select pg_temp.put('wa', pg_temp.mk_seeker(8051)::text); select pg_temp.put('ea', pg_temp.mk_employer(8052, 'shop', 9.5964, 76.5304, true)::text);
+select pg_temp.x($q$delete from app_private.activity_days$q$);
+select is((pg_temp.postc('ea', 'AJ', pg_temp.job_json((now() + interval '5 days')::timestamptz, 4, 1, 0, 800, 'business_premises', 9.5964, 76.5304, 'S4 activity')) ->> 'moderation'), 'clear', 'fixture: AJ');
+select pg_temp.as_su();
+select pg_temp.x($q$delete from app_private.activity_days$q$);
+select pg_temp.apply('wa', 'AJ');
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select string_agg(role::text, ',') from app_private.activity_days where user_id = %L$q$, pg_temp.g('wa'))), 'seeker', 'F6: apply writes the seeker activity row');
+select pg_temp.x($q$delete from app_private.activity_days$q$);
+select pg_temp.decide('ea', 'AJ', 'wa', 'accept');
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select string_agg(role::text, ',') from app_private.activity_days where user_id = %L$q$, pg_temp.g('ea'))), 'employer', 'F6: decide writes the employer activity row');
+select pg_temp.x($q$delete from app_private.activity_days$q$);
+select pg_temp.as_user(pg_temp.g('wa'));
+select public.confirm_attendance(pg_temp.app(pg_temp.g('AJ'), pg_temp.g('wa')));
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select string_agg(role::text, ',') from app_private.activity_days where user_id = %L$q$, pg_temp.g('wa'))), 'seeker', 'F6: confirm writes the seeker activity row');
+select pg_temp.x($q$delete from app_private.activity_days$q$);
+select pg_temp.cj('ea', format('public.list_applicants(%L::uuid)', pg_temp.g('AJ')));
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select string_agg(role::text, ',') from app_private.activity_days where user_id = %L$q$, pg_temp.g('ea'))), 'employer', 'F6: list_applicants writes the employer activity row');
+select pg_temp.x($q$delete from app_private.activity_days$q$);
+select pg_temp.cj('wa', 'public.my_applications()');
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select string_agg(role::text, ',') from app_private.activity_days where user_id = %L$q$, pg_temp.g('wa'))), 'seeker', 'F6: my_applications writes the seeker activity row');
+select pg_temp.x($q$delete from app_private.activity_days$q$);
+select pg_temp.cj('ea', format('public.unaccept_worker(%L::uuid, ''other'')', pg_temp.app(pg_temp.g('AJ'), pg_temp.g('wa'))));
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select string_agg(role::text, ',') from app_private.activity_days where user_id = %L$q$, pg_temp.g('ea'))), 'employer', 'F6: unaccept writes the employer activity row');
+select pg_temp.x($q$delete from app_private.activity_days$q$);
+select is((pg_temp.postc('ea', 'AJ2', pg_temp.job_json((now() + interval '7 days')::timestamptz, 4, 1, 0, 800, 'business_premises', 9.5966, 76.5306, 'S4 activity 2')) ->> 'moderation'), 'clear', 'fixture: AJ2');
+select pg_temp.as_su();
+select pg_temp.apply('wa', 'AJ2');
+select pg_temp.as_su();
+select pg_temp.x($q$delete from app_private.activity_days$q$);
+select pg_temp.as_user(pg_temp.g('wa'));
+select public.withdraw_application(pg_temp.app(pg_temp.g('AJ2'), pg_temp.g('wa')));
+select pg_temp.as_su();
+

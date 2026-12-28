@@ -3,7 +3,7 @@
 # Exit code 0 only if every required table matches and pg_restore reported no unexpected error.
 # Usage: scripts\local\db_restore_test.ps1 [-Dump backups\fmw_postgres_<stamp>.dump]   (default: newest file in backups\)
 # What is and is not restored: docs\BACKUP_RESTORE.md.
-param([string]$Dump)
+param([string]$Dump, [switch]$Keep)   # -Keep leaves the restored scratch database in place (for a replay drill); drop it yourself afterwards
 $ErrorActionPreference = 'Continue'
 Set-Location (Resolve-Path "$PSScriptRoot\..\..")
 $dockerBin = Join-Path $env:LOCALAPPDATA 'Programs\DockerDesktop\resources\bin'
@@ -92,9 +92,9 @@ try {
   if ($bad.Count -eq 0 -and @($restoreErrs).Count -eq 0 -and $status -match 'exit: 0') { $ok = $true }
   elseif ($bad.Count -eq 0 -and $status -notmatch 'exit: 0' -and @($restoreErrs).Count -eq 0) { $ok = $false }
 } finally {
-  Invoke-Sql postgres "drop database if exists $scratch with (force)" | Out-Null
+  if (-not $Keep) { Invoke-Sql postgres "drop database if exists $scratch with (force)" | Out-Null }
   docker exec $c rm -f $remote /tmp/fmw_restore.list /tmp/fmw_restore.err /tmp/fmw_restore.status | Out-Null
   $left = Invoke-Sql postgres "select count(*) from pg_database where datname = '$scratch'"
-  "Scratch database dropped (remaining: $left)."
+  $(if ($Keep) { "Scratch database $scratch kept (-Keep)." } else { "Scratch database dropped (remaining: $left)." })
 }
 if ($ok) { 'RESTORE TEST PASSED' ; exit 0 } else { 'RESTORE TEST FAILED'; exit 1 }

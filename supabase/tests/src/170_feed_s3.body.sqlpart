@@ -1,0 +1,547 @@
+-- Slice 3 backend (2026-11-26): the worker's job feed (nearby_jobs), job detail (get_job), set_seeker_area, visibility V1, closed-world keys, sentinel leak scan, M10 capture.
+-- Fixtures are built as the owner. Every presence test filters on the title prefix T170 so the seed jobs never matter; paging uses a day 30 days out.
+select plan(136);
+select pg_temp.as_su();
+
+create function pg_temp.err(p_sql text) returns text language plpgsql as $$
+declare m text; h text;
+begin execute p_sql; return 'ok';
+exception when others then get stacked diagnostics m = message_text, h = pg_exception_hint; return sqlstate || '|' || m || '|' || coalesce(h, ''); end $$;
+grant execute on function pg_temp.err(text) to public;
+create temp table corpus(t text);                      -- every response body the tests produce, scanned for sentinels at the end
+grant all on corpus to public;
+create temp table sentinels(label text, s text);
+grant all on sentinels to public;
+create function pg_temp.keep(p_t text) returns void language sql security definer as $$ insert into corpus values (p_t) $$;
+grant execute on function pg_temp.keep(text) to public;
+create function pg_temp.sv2(p_sql text) returns text language plpgsql security definer as $$ declare r text; begin execute p_sql into r; return r; end $$;
+grant execute on function pg_temp.sv2(text) to public;
+
+-- the feed as a persona: titles (only our fixtures) in server order, or the error triple
+create function pg_temp.feed_titles(p_who text, p_args text default '') returns text language plpgsql as $$
+declare r text;
+begin
+  perform pg_temp.as_user(pg_temp.g(p_who));
+  execute 'select string_agg(title, '','' order by rescue_rank, ist_day, sort_dist_m, job_id), string_agg(to_jsonb(f)::text, '' '') from public.nearby_jobs(' || p_args || ') f where title like ''T170%'''
+    into r;
+  return coalesce(r, '');
+exception when others then return 'ERR ' || sqlstate || ' ' || sqlerrm;
+end $$;
+grant execute on function pg_temp.feed_titles(text, text) to public;
+create function pg_temp.feed_all(p_who text, p_args text default '') returns text language plpgsql as $$
+declare r text;
+begin
+  perform pg_temp.as_user(pg_temp.g(p_who));
+  execute 'select string_agg(to_jsonb(f)::text, '' '') from public.nearby_jobs(' || p_args || ') f' into r;
+  perform pg_temp.keep(coalesce(r, ''));
+  return coalesce(r, '');
+end $$;
+grant execute on function pg_temp.feed_all(text, text) to public;
+create function pg_temp.feed_err(p_who text, p_args text) returns text language plpgsql as $$
+begin perform pg_temp.as_user(pg_temp.g(p_who)); return pg_temp.err('select * from public.nearby_jobs(' || p_args || ')'); end $$;
+grant execute on function pg_temp.feed_err(text, text) to public;
+create function pg_temp.job_err(p_who text, p_job text, p_extra text default '') returns text language plpgsql as $$
+begin perform pg_temp.as_user(pg_temp.g(p_who)); return pg_temp.err('select public.get_job(' || quote_literal(p_job) || '::uuid' || p_extra || ')'); end $$;
+grant execute on function pg_temp.job_err(text, text, text) to public;
+create function pg_temp.job_json_of(p_who text, p_job uuid, p_extra text default '') returns jsonb language plpgsql as $$
+declare r jsonb;
+begin perform pg_temp.as_user(pg_temp.g(p_who)); execute 'select public.get_job(' || quote_literal(p_job::text) || '::uuid' || p_extra || ')' into r; perform pg_temp.keep(r::text); return r; end $$;
+grant execute on function pg_temp.job_json_of(text, uuid, text) to public;
+
+-- add a job straight into the table (the owner does what the admin functions and post_job would have produced)
+create function pg_temp.addjob(p_label text, p_emp uuid, p_start timestamptz, p_status text default 'open', p_mod text default 'clear', p_conf int default 0, p_backup int default 0, p_bfilled int default 0,
+                               p_pay_type text default 'per_day', p_pay int default 800, p_cat text default 'catering_waiter', p_loc geography default null, p_expo text default null) returns uuid
+language plpgsql security definer as $$
+declare v_id uuid := gen_random_uuid(); ep public.employer_profiles%rowtype;
+begin
+  select * into ep from public.employer_profiles where user_id = p_emp;
+  insert into public.jobs(id, employer_id, client_request_id, category_slug, title, description, pay_type, pay_min_inr, pay_max_inr, start_at, end_at, public_location, public_radius_m,
+                          location_exposure, site_kind, area_id, needed_count, backup_count, confirmed_count, backup_filled, status, moderation_status, published_at, filled_at)
+  values (v_id, p_emp, gen_random_uuid(), p_cat, 'T170 ' || p_label, 'Fixture description', p_pay_type::pay_type, p_pay, p_pay, p_start, p_start + interval '4 hours',
+          coalesce(p_loc, ep.public_location), case when coalesce(p_expo, ep.location_exposure) = 'exact' then 0 else 750 end, coalesce(p_expo, ep.location_exposure), 'business_premises',
+          (select id from public.areas where name = 'Kottayam'), 2, p_backup, p_conf, p_bfilled, p_status::job_status, p_mod::moderation_status, now(), case when p_status = 'filled' then p_start - interval '1 day' end);
+  perform pg_temp.put('j:' || p_label, v_id::text);
+  return v_id;
+end $$;
+grant execute on function pg_temp.addjob(text, uuid, timestamptz, text, text, int, int, int, text, int, text, geography, text) to public;
+
+-- ================= fixtures: people =================
+select pg_temp.put('S1', pg_temp.mk_seeker(7001)::text);                                     -- Kottayam, radius 15 km
+select pg_temp.put('S2', pg_temp.mk_seeker(7002)::text);                                     -- will live in Pala
+select pg_temp.put('UN', pg_temp.mk_seeker(7003)::text);                                     -- un-onboarded
+select pg_temp.put('EO', pg_temp.mk_employer(7004, 'shop', 9.6020, 76.5310, true)::text);    -- employer-only: no seeker profile
+select pg_temp.put('eV', pg_temp.mk_employer(7010, 'restaurant', 9.5950, 76.5300, true)::text);    -- verified, exact premises
+select pg_temp.put('eH', pg_temp.mk_employer(7011, 'household', 9.5712, 76.5513, false)::text);    -- household (real name is a sentinel)
+select pg_temp.put('eN', pg_temp.mk_employer(7012, 'restaurant', 9.6010, 76.5400, false)::text);   -- new business, not verified: approximate
+select pg_temp.put('eM', pg_temp.mk_employer(7013, 'workshop', 9.4442, 76.5410, true)::text);      -- about 16 km away
+select pg_temp.put('eB', pg_temp.mk_employer(7014, 'shop', 9.5960, 76.5310, true)::text);          -- will be banned
+select pg_temp.put('eS', pg_temp.mk_employer(7015, 'shop', 9.5961, 76.5311, true)::text);          -- will be suspended
+select pg_temp.put('eD', pg_temp.mk_employer(7016, 'shop', 9.5962, 76.5312, true)::text);          -- pending deletion
+select pg_temp.put('eK', pg_temp.mk_employer(7017, 'shop', 9.5963, 76.5313, true)::text);          -- blocked by S1
+select pg_temp.put('DU', pg_temp.mk_employer(7018, 'shop', 9.5964, 76.5314, true)::text);          -- one account, two spaces: also a worker
+select pg_temp.x(format($q$delete from public.seeker_profiles where user_id = %L$q$, pg_temp.g('EO')));
+select pg_temp.x(format($q$update public.profiles set onboarded_at = null where id = %L$q$, pg_temp.g('UN')));
+select pg_temp.x(format($q$update public.seeker_profiles set home_area_id = (select id from public.areas where name = 'Pala'), radius_km = 5 where user_id = %L$q$, pg_temp.g('S2')));
+select pg_temp.x(format($q$update public.profiles set account_status = 'banned' where id = %L$q$, pg_temp.g('eB')));
+select pg_temp.x(format($q$update public.profiles set account_status = 'suspended', suspended_until = now() + interval '3 days' where id = %L$q$, pg_temp.g('eS')));
+select pg_temp.x(format($q$update public.profiles set account_status = 'pending_deletion' where id = %L$q$, pg_temp.g('eD')));
+select pg_temp.x(format($q$insert into public.blocks(blocker_id, blocked_id) values (%L, %L)$q$, pg_temp.g('S1'), pg_temp.g('eK')));
+select pg_temp.x(format($q$update public.employer_profiles set business_name = 'Sentinel House' where user_id = %L$q$, pg_temp.g('eH')));
+select pg_temp.x(format($q$update public.profiles set display_name = 'Sentinel Person' where id = %L$q$, pg_temp.g('eH')));
+select pg_temp.x(format($q$update public.employer_profiles set rating_avg = 4.5, rating_count = 7 where user_id = %L$q$, pg_temp.g('eM')));
+
+-- ================= fixtures: real posts through post_job (so the sealed place, the centre and the held state are the real thing) =================
+select pg_temp.as_su();
+select is((pg_temp.post('eV', 'jV', jsonb_set(pg_temp.job_json(now() + interval '5 hours', 6, 2, 1, 900, 'business_premises', 9.5950, 76.5300, 'T170 V exact'), '{requirements}', '"Bring ID"') || '{"area_id": 1}'::jsonb) ->> 'moderation'), 'clear', 'fixture: a verified employer posts exact premises (clear at once)');
+select pg_temp.as_su();
+select is((pg_temp.post('eH', 'jH', jsonb_set(pg_temp.job_json(now() + interval '6 hours', 6, 2, 0, 700, 'private_or_home', 9.5712, 76.5513, 'T170 H household'), '{address_hint}', '"ZZ-SENTINEL-12"') || '{"area_id": 4}'::jsonb) ->> 'moderation'), 'held', 'fixture: a household first post is held');
+select pg_temp.as_su();
+select is((pg_temp.post('eN', 'jN', pg_temp.job_json(now() + interval '7 hours', 6, 2, 0, 700, 'business_premises', 9.6010, 76.5400, 'T170 N new business') || '{"area_id": 1}'::jsonb) ->> 'moderation'), 'held', 'fixture: a new business first post is held');
+select pg_temp.as_su();
+select pg_temp.x(format($q$update public.jobs set moderation_status = 'clear' where id in (%L, %L)$q$, pg_temp.g('jH'), pg_temp.g('jN')));         -- the founder approves both
+select pg_temp.put('j:V', pg_temp.gt('jV')); select pg_temp.put('j:H', pg_temp.gt('jH')); select pg_temp.put('j:N', pg_temp.gt('jN'));
+
+-- ================= fixtures: the visibility table (one job per case, start times relative to the frozen transaction clock) =================
+select pg_temp.addjob('ok 31m', pg_temp.g('eV'), now() + interval '31 minutes');
+select pg_temp.addjob('edge 30m', pg_temp.g('eV'), now() + interval '30 minutes');
+select pg_temp.addjob('edge 29m59', pg_temp.g('eV'), now() + interval '29 minutes 59 seconds');
+select pg_temp.addjob('started 10m ago', pg_temp.g('eV'), now() - interval '10 minutes');
+select pg_temp.addjob('held', pg_temp.g('eV'), now() + interval '9 hours', 'open', 'held');
+select pg_temp.addjob('removed', pg_temp.g('eV'), now() + interval '9 hours', 'open', 'removed');
+select pg_temp.addjob('cancelled', pg_temp.g('eV'), now() + interval '9 hours', 'cancelled');
+select pg_temp.addjob('completed', pg_temp.g('eV'), now() + interval '9 hours', 'completed');
+select pg_temp.addjob('filled standby free', pg_temp.g('eV'), now() + interval '9 hours', 'filled', 'clear', 2, 1, 0);
+select pg_temp.addjob('filled standby full', pg_temp.g('eV'), now() + interval '9 hours', 'filled', 'clear', 2, 1, 1);
+select pg_temp.addjob('filled no standby', pg_temp.g('eV'), now() + interval '9 hours', 'filled', 'clear', 2, 0, 0);
+select pg_temp.addjob('banned employer', pg_temp.g('eB'), now() + interval '9 hours');
+select pg_temp.addjob('suspended employer', pg_temp.g('eS'), now() + interval '9 hours');
+select pg_temp.addjob('deleting employer', pg_temp.g('eD'), now() + interval '9 hours');
+select pg_temp.addjob('blocked employer', pg_temp.g('eK'), now() + interval '9 hours');
+select pg_temp.addjob('own job of a worker', pg_temp.g('DU'), now() + interval '9 hours');
+select pg_temp.addjob('far 16km', pg_temp.g('eM'), now() + interval '9 hours');
+
+-- ================= S3-04 and step 0: my own post never appears in my own feed (it did before this slice) =================
+select is(pg_temp.sv2(format($q$select count(*)::text from public.jobs where id = %L$q$, pg_temp.gt('j:own job of a worker'))), '1', 'step 0: the owner can read their own row through RLS (this is why the old invoker feed listed it)');
+select pg_temp.as_user(pg_temp.g('DU'));
+select is((select count(*)::int from public.jobs where id = pg_temp.gt('j:own job of a worker')::uuid), 1, 'step 0: as the account that posted it, jobs_select returns the row (the root cause)');
+select pg_temp.as_su();
+select ok(position('own job of a worker' in pg_temp.feed_titles('DU', 'p_radius_m => 50000')) = 0, 'S3-04: a worker who is also an employer does not see their own post in their feed');
+select ok(position('ok 31m' in pg_temp.feed_titles('DU', 'p_radius_m => 50000')) > 0, 'S3-04: ... but does see other employers'' jobs (they have a seeker space)');
+select ok(position('own job of a worker' in pg_temp.feed_titles('S1', 'p_radius_m => 50000')) > 0, 'S3-04: another worker does see that post');
+select is(pg_temp.job_err('DU', pg_temp.gt('j:own job of a worker')), 'PT404|JOB_NOT_FOUND|', 'S3-04: get_job on my own post is JOB_NOT_FOUND');
+select pg_temp.as_su();
+
+-- ================= S3-01: who sees what (S1, default distance = profile radius 15 km) =================
+select is((select string_agg(t, ',' order by t) from unnest(string_to_array(pg_temp.feed_titles('S1'), ',')) t),
+  (select string_agg(t, ',' order by t) from unnest(array['T170 ok 31m','T170 edge 30m','T170 filled standby free','T170 own job of a worker','T170 V exact','T170 H household','T170 N new business']) t),
+  'S3-01: open and clear and 30+ minutes ahead, filled with a free standby place, active employers only, inside 15 km, not held, removed, cancelled, completed, started, full or blocked');
+select pg_temp.as_su();
+select ok(position('edge 30m' in pg_temp.feed_titles('S1')) > 0 and position('edge 29m59' in pg_temp.feed_titles('S1')) = 0, 'S3-01: a job starting in exactly 30 minutes is listed, one starting in 29 minutes 59 seconds is not (G31)');
+select ok(position('far 16km' in pg_temp.feed_titles('S1')) = 0 and position('far 16km' in pg_temp.feed_titles('S1', 'p_radius_m => 25000')) > 0, 'S3-01: a job 16 km away is outside 15 km and inside 25 km');
+select ok(position('blocked employer' in pg_temp.feed_titles('S2', 'p_radius_m => 50000')) > 0, 'a blocked employer is only hidden from the blocker (the other worker sees the job)');
+select is((select string_agg(spots, ',') from (select (to_jsonb(f) ->> 'listing_state') || ':' || (to_jsonb(f) ->> 'spots_left') || ':' || (to_jsonb(f) ->> 'backup_spots_left') spots
+             from (select pg_temp.as_user(pg_temp.g('S1'))) u, public.nearby_jobs(p_radius_m => 50000) f where f.title = 'T170 filled standby free') x), 'standby_open:0:1', 'S3-02: a filled job with a free standby place shows standby_open, 0 spots and 1 standby spot');
+select pg_temp.as_su();
+select is(pg_temp.feed_titles('UN', 'p_radius_m => 50000'), '', 'S3-03: an un-onboarded user gets no rows and no error');
+select is(pg_temp.feed_err('UN', 'p_radius_m => 50000'), 'ok', 'S3-03: ... not even a validation-style error');
+select is(pg_temp.feed_err('EO', 'p_radius_m => 50000'), 'PT412|SEEKER_PROFILE_REQUIRED|seeker', 'S3-03: an employer with no seeker profile gets SEEKER_PROFILE_REQUIRED');
+select is(pg_temp.job_err('EO', pg_temp.gt('jV')), 'PT412|SEEKER_PROFILE_REQUIRED|seeker', 'S3-03: and so does get_job');
+select pg_temp.as_su();
+select is(pg_temp.job_err('UN', pg_temp.gt('jV')), 'PT404|JOB_NOT_FOUND|', 'S3-31: an un-onboarded caller gets JOB_NOT_FOUND on a real job');
+select pg_temp.as_su();
+select pg_temp.as_anon();
+select is(pg_temp.err('select * from public.nearby_jobs(p_radius_m => 5000)'), '42501|permission denied for function nearby_jobs|', 'anon has no execute grant on nearby_jobs');
+select is(pg_temp.err('select public.get_job(gen_random_uuid())'), '42501|permission denied for function get_job|', 'anon has no execute grant on get_job');
+select is(pg_temp.err('select public.set_seeker_area(1)'), '42501|permission denied for function set_seeker_area|', 'anon has no execute grant on set_seeker_area');
+select pg_temp.as_su();
+
+-- ================= get_job agrees with the feed (V1 is one rule) =================
+create function pg_temp.agree() returns text language plpgsql as $$
+declare r record; bad text := ''; in_feed boolean; in_detail boolean;
+begin
+  for r in select key, value from ctx where key like 'j:%' loop null; end loop;
+  return null;
+end $$;
+drop function pg_temp.agree();
+create function pg_temp.agree(p_who text, p_args text) returns text language plpgsql as $$
+declare r record; bad text := ''; in_feed boolean;
+begin
+  for r in select k, v::uuid id from ctx where k like 'j:%' and k not like 'j:pg%' loop
+    perform pg_temp.as_user(pg_temp.g(p_who));
+    execute 'select exists (select 1 from public.nearby_jobs(' || p_args || ') f where f.job_id = ' || quote_literal(r.id::text) || '::uuid)' into in_feed;
+    if in_feed <> (pg_temp.job_err(p_who, r.id::text, '') = 'ok') then bad := bad || r.k || ' '; end if;
+  end loop;
+  return nullif(bad, '');
+end $$;
+grant execute on function pg_temp.agree(text, text) to public;
+select is(pg_temp.agree('S1', 'p_radius_m => 50000'), null, 'V1: for every fixture, "in the feed" and "get_job answers" agree (S1)');
+select is(pg_temp.agree('S2', 'p_radius_m => 50000, p_area_id => 1'), null, 'V1: ... and for the second worker');
+select is(pg_temp.agree('DU', 'p_radius_m => 50000'), null, 'V1: ... and for the worker who is also an employer');
+select pg_temp.as_su();
+select is((select count(distinct pg_temp.job_err('S1', k_id))::int from (select v k_id from ctx where k in ('j:held', 'j:removed', 'j:cancelled', 'j:completed', 'j:started 10m ago', 'j:filled standby full', 'j:filled no standby', 'j:banned employer',
+          'j:suspended employer', 'j:deleting employer', 'j:blocked employer', 'j:edge 29m59') union all select gen_random_uuid()::text) z), 1, 'S3-31: held, removed, cancelled, completed, started, full, banned, suspended, deleting, blocked, 29 minutes and a job that never existed all answer the same');
+select is(pg_temp.job_err('S1', gen_random_uuid()::text), 'PT404|JOB_NOT_FOUND|', 'S3-31: the answer is PT404 JOB_NOT_FOUND with no hint');
+select pg_temp.as_su();
+
+-- ================= closed-world keys =================
+select pg_temp.as_user(pg_temp.g('S1'));
+select pg_temp.put('feedrow', (select to_jsonb(f)::text from public.nearby_jobs(p_radius_m => 50000) f where f.title = 'T170 V exact'));
+select pg_temp.as_su();
+select is((select string_agg(k, ',' order by k) from jsonb_object_keys(pg_temp.gt('feedrow')::jsonb) k),
+  (select string_agg(k, ',' order by k) from unnest(array['job_id','title','category_slug','pay_type','pay_min_inr','pay_max_inr','start_at','end_at','listing_state','spots_left','backup_spots_left','location_exposure',
+     'public_radius_m','distance_m','band_lo_km','band_hi_km','area_id','area_name','employer_name','employer_rating','employer_rating_count','ist_day','rescue_rank','sort_dist_m','blocked_reason']) k),
+  'S3-45: a feed row has exactly the 25 documented keys (the 23 of the plan plus area_name, D27, blocked_reason, slice 6)');
+select ok(not (pg_temp.gt('feedrow')::jsonb ?| array['employer_id','photo_path','lat','lng','moderation_status','moderation_reason','pay_flag','screening_score','client_request_id','content_hash','version','confirmed_count','address_hint','address_text']),
+  'S3-45: employer_id, photo_path, lat, lng, moderation_*, pay_flag, screening_*, client_request_id, content_hash, version and confirmed_count are never in a feed row');
+select pg_temp.put('detail', pg_temp.job_json_of('S1', pg_temp.gt('jV')::uuid)::text);
+select pg_temp.as_su();
+select is((select string_agg(k, ',' order by k) from jsonb_object_keys(pg_temp.gt('detail')::jsonb) k),
+  (select string_agg(k, ',' order by k) from unnest(array['job_id','title','description','requirements','category_slug','pay_type','pay_min_inr','pay_max_inr','start_at','end_at','needed_count','spots_left','backup_count',
+     'backup_spots_left','listing_state','location_exposure','public_radius_m','lat','lng','distance_m','band_lo_km','band_hi_km','area_id','area_name','employer_id','employer_name','employer_business_type','blocked_reason','employer_late_reason','employer_rating','employer_rating_count','job_status','under_review','applications_open','my_application','employer_cancels_late']) k),
+  'S3-45: the detail has exactly the 36 documented keys (the 27 of the plan, area_name from D27, slice 4: job_status, under_review, applications_open, my_application, slice 5a: employer_cancels_late, slice 7: employer_id, null unless the worker shares an application and no block)');
+select ok(not (pg_temp.gt('detail')::jsonb ?| array['photo_path','moderation_status','pay_flag','client_request_id','content_hash','version','confirmed_count','address_hint','address_text','phone']), 'S3-34: no photo, moderation, address, phone or counter in the detail');
+select is(pg_temp.gt('detail')::jsonb ->> 'requirements', 'Bring ID', 'the detail carries the requirements and description');
+select is(pg_temp.gt('detail')::jsonb ->> 'employer_business_type', 'restaurant', 'the detail names the business type of a non-household employer');
+
+-- ================= location treatment (S3-40 to S3-42) =================
+select pg_temp.as_user(pg_temp.g('S1'));
+select pg_temp.put('rowH', (select to_jsonb(f)::text from public.nearby_jobs(p_radius_m => 50000) f where f.title = 'T170 H household'));
+select pg_temp.put('rowN', (select to_jsonb(f)::text from public.nearby_jobs(p_radius_m => 50000) f where f.title = 'T170 N new business'));
+select pg_temp.put('rowV', pg_temp.gt('feedrow'));
+select pg_temp.as_su();
+select is(array[pg_temp.gt('rowH')::jsonb ->> 'location_exposure', pg_temp.gt('rowH')::jsonb ->> 'public_radius_m', pg_temp.gt('rowH')::jsonb ->> 'distance_m'], array['approx', '750', null], 'S3-40: a household job is approximate, 750 m circle, no exact distance');
+select is(array[pg_temp.gt('rowN')::jsonb ->> 'location_exposure', pg_temp.gt('rowN')::jsonb ->> 'public_radius_m', pg_temp.gt('rowN')::jsonb ->> 'distance_m'], array['approx', '750', null], 'S3-40: so is the business of an employer who is not verified (before release it is approximate)');
+select is((pg_temp.gt('rowH')::jsonb ->> 'band_hi_km')::int - (pg_temp.gt('rowH')::jsonb ->> 'band_lo_km')::int, 2, 'S3-40: the band is 2 km wide');
+select ok((pg_temp.gt('rowV')::jsonb ->> 'distance_m')::int % 100 = 0 and (pg_temp.gt('rowV')::jsonb ->> 'distance_m') is not null and pg_temp.gt('rowV')::jsonb ->> 'location_exposure' = 'exact', 'S3-41: exact premises of a verified employer show a distance in 100 m steps');
+select ok(pg_temp.gt('rowH')::jsonb ->> 'area_name' = (select a.name from public.areas a join public.jobs j on j.area_id = a.id where j.id = pg_temp.g('jH')) and pg_temp.gt('rowV')::jsonb ->> 'area_name' is not null, 'D27: the feed row carries the area name (also for an approximate job)');
+select ok((select st_distance(public_location, (select location from app_private.job_private where job_id = pg_temp.g('jH'))) >= 50 from public.jobs where id = pg_temp.g('jH')), 'S3-40: the published centre of the household job is at least 50 m from the true point (so the leak check can fail)');
+select pg_temp.put('detH', pg_temp.job_json_of('S1', pg_temp.g('jH'))::text);
+select pg_temp.as_su();
+select ok(abs((pg_temp.gt('detH')::jsonb ->> 'lat')::float - 9.5712) > 0 or abs((pg_temp.gt('detH')::jsonb ->> 'lng')::float - 76.5513) > 0, 'S3-40: the detail of an approximate job shows the published centre, not the true point');
+select is(array[pg_temp.gt('detH')::jsonb ->> 'distance_m', pg_temp.gt('detH')::jsonb ->> 'location_exposure', pg_temp.gt('detH')::jsonb ->> 'employer_business_type'], array[null, 'approx', null], 'S3-40/42: approximate detail: no exact distance; household: no business type');
+select ok(pg_temp.gt('detH')::jsonb ->> 'employer_name' ~ '^Home in ', 'S3-42: a household employer is shown by label (Home in <area>)');
+select ok(pg_temp.gt('detail')::jsonb ->> 'lat' is not null and abs((pg_temp.gt('detail')::jsonb ->> 'lat')::float - 9.5950) < 1e-6, 'S3-41: an exact job detail shows the exact published point');
+select is(((pg_temp.gt('detail')::jsonb ->> 'distance_m')::int % 100), 0, 'S3-41: the detail distance of an exact job is in 100 m steps');
+select is(pg_temp.job_json_of('S2', pg_temp.gt('jV')::uuid, ', 1') ->> 'distance_m', (pg_temp.gt('detail')::jsonb ->> 'distance_m'), 'get_job: the p_area_id argument sets where the distance is measured from (area 1 for the second worker)');
+select pg_temp.as_su();
+select is(pg_temp.job_err('S1', pg_temp.gt('jV'), ', 9999'), 'PT422|INVALID_AREA|area', 'get_job: an unknown area is INVALID_AREA');
+select pg_temp.as_su();
+
+-- ================= S3-16: the hardening table =================
+create temp table bad(label text primary key, args text, want text);
+grant all on bad to public;
+insert into bad values
+  ('limit 0', 'p_limit => 0', 'PT422|INVALID_LIMIT|limit'), ('limit 51', 'p_limit => 51', 'PT422|INVALID_LIMIT|limit'), ('limit null', 'p_limit => null', 'PT422|INVALID_LIMIT|limit'),
+  ('only lat', 'p_lat => 9.59', 'PT422|INVALID_LOCATION|point'), ('only lng', 'p_lng => 76.5', 'PT422|INVALID_LOCATION|point'),
+  ('point outside the pilot box', 'p_lat => 12.9, p_lng => 77.6', 'PT422|INVALID_LOCATION|bbox'), ('point NaN', 'p_lat => ''NaN''::float, p_lng => 76.5', 'PT422|INVALID_LOCATION|bbox'),
+  ('point and area', 'p_lat => 9.59, p_lng => 76.5, p_area_id => 1', 'PT422|INVALID_LOCATION|conflict'),
+  ('unknown area', 'p_area_id => 99999', 'PT422|INVALID_AREA|area'), ('area 0', 'p_area_id => 0', 'PT422|INVALID_AREA|area'),
+  ('radius 0', 'p_radius_m => 0', 'PT422|INVALID_RADIUS|radius'), ('radius 499', 'p_radius_m => 499', 'PT422|INVALID_RADIUS|radius'), ('radius 100000', 'p_radius_m => 100000', 'PT422|INVALID_RADIUS|radius'),
+  ('radius negative', 'p_radius_m => -5', 'PT422|INVALID_RADIUS|radius'), ('beyond negative', 'p_radius_m => 50000, p_beyond_m => -1', 'PT422|INVALID_RADIUS|beyond'),
+  ('dates reversed', 'p_date_from => date ''2026-12-10'', p_date_to => date ''2026-12-09''', 'PT422|INVALID_DATE_RANGE|range'),
+  ('range over 62 days', 'p_date_from => date ''2026-12-01'', p_date_to => date ''2027-03-01''', 'PT422|INVALID_DATE_RANGE|range'),
+  ('date infinity', 'p_date_from => ''infinity''::date', 'PT422|INVALID_DATE_RANGE|range'),
+  ('pay min without a type', 'p_pay_min => 500', 'PT422|INVALID_FILTER|pay_min'), ('pay min negative', 'p_pay_type => ''per_day'', p_pay_min => -1', 'PT422|INVALID_FILTER|pay_min'),
+  ('pay min too big', 'p_pay_type => ''per_day'', p_pay_min => 100001', 'PT422|INVALID_FILTER|pay_min'), ('pay type weekly', 'p_pay_type => ''weekly''', 'PT422|INVALID_FILTER|pay_type'),
+  ('pay type sentinel', 'p_pay_type => ''ZZSENT-weekly''', 'PT422|INVALID_FILTER|pay_type'),
+  ('12 categories', 'p_category_slugs => array_fill(''a''::text, array[12])', 'PT422|INVALID_FILTER|categories'), ('null category', 'p_category_slugs => array[''a'', null]', 'PT422|INVALID_FILTER|categories'),
+  ('cursor id only', 'p_after_id => gen_random_uuid()', 'PT422|INVALID_CURSOR|cursor'), ('cursor without id', 'p_after_rank => 1, p_after_day => current_date, p_after_dist => 100', 'PT422|INVALID_CURSOR|cursor'),
+  ('cursor rank 2', 'p_after_rank => 2, p_after_day => current_date, p_after_dist => 100, p_after_id => gen_random_uuid()', 'PT422|INVALID_CURSOR|cursor'),
+  ('cursor day only', 'p_after_day => current_date', 'PT422|INVALID_CURSOR|cursor');
+create function pg_temp.bad_matrix() returns text language plpgsql as $$
+declare r record; got text; out text := '';
+begin
+  for r in select * from bad order by label loop
+    got := pg_temp.feed_err('S1', r.args);
+    if got <> r.want or got ~ '^(22|23)' or got ~* 'zzsent' then out := out || r.label || '=>' || got || '; '; end if;
+  end loop;
+  return nullif(out, '');
+end $$;
+grant execute on function pg_temp.bad_matrix() to public;
+select is(pg_temp.bad_matrix(), null, 'S3-16: all 29 malformed calls return their stable PT422 code with a field hint (never SQLSTATE class 22 or 23, never an echoed value)');
+select pg_temp.as_su();
+select is((select count(*)::int from bad), 29, 'S3-16: the table holds 29 cases');
+select is(pg_temp.feed_err('S1', 'p_category_slugs => array[''no_such_category'']'), 'ok', 'an unknown category slug is not an error (it matches nothing)');
+select is(pg_temp.feed_err('S1', 'p_category_slugs => array[]::text[]'), 'ok', 'an empty category list means no category filter');
+select is(pg_temp.feed_err('S1', 'p_lat => 9.59, p_lng => 76.52, p_radius_m => 5000'), 'ok', 'S3-73: a point inside the pilot box is accepted for one call');
+select pg_temp.as_su();
+select is(pg_temp.feed_err('S1', 'p_pay_type => ''per_day'', p_pay_min => 0'), 'ok', 'a minimum of 0 with a type is accepted');
+select pg_temp.as_su();
+
+-- AREA_REQUIRED: a worker with no saved area
+select pg_temp.put('NA', pg_temp.mk_seeker(7005)::text);
+select pg_temp.x(format($q$update public.seeker_profiles set home_area_id = null where user_id = %L$q$, pg_temp.g('NA')));
+select is(pg_temp.feed_err('NA', ''), 'PT412|AREA_REQUIRED|area', 'S3-24: no saved area and no area argument is AREA_REQUIRED');
+select pg_temp.as_su();
+select is(pg_temp.feed_err('NA', 'p_area_id => 1'), 'ok', 'S3-24: ... but an explicit area works');
+select pg_temp.as_su();
+
+-- ================= filters (S3-10 to S3-14) =================
+select pg_temp.as_su();
+select pg_temp.put('D0', ((now() + interval '40 days') at time zone 'Asia/Kolkata')::date::text);           -- an IST day well away from everything else
+select pg_temp.addjob('day 23:59:59', pg_temp.g('eV'), (pg_temp.gt('D0')::date + 1)::timestamp at time zone 'Asia/Kolkata' - interval '1 second');
+select pg_temp.addjob('day 00:00:00', pg_temp.g('eV'), (pg_temp.gt('D0')::date + 1)::timestamp at time zone 'Asia/Kolkata');
+select pg_temp.addjob('day 00:30 IST', pg_temp.g('eV'), (pg_temp.gt('D0')::date)::timestamp at time zone 'Asia/Kolkata' + interval '30 minutes');
+select is((select string_agg(t, ',' order by t) from unnest(string_to_array(pg_temp.feed_titles('S1', format('p_date_from => date %L, p_date_to => date %L', pg_temp.gt('D0'), pg_temp.gt('D0'))), ',')) t),
+          'T170 day 00:30 IST,T170 day 23:59:59', 'S3-10: the IST day D holds 00:30 and 23:59:59 and not the next midnight (the server reads IST calendar days)');
+select pg_temp.as_su();
+select is((select string_agg(distinct to_jsonb(f) ->> 'ist_day', ',') from (select pg_temp.as_user(pg_temp.g('S1'))) u, public.nearby_jobs(p_date_from => pg_temp.gt('D0')::date, p_date_to => pg_temp.gt('D0')::date + 1) f where f.title = 'T170 day 00:30 IST'),
+          pg_temp.gt('D0'), 'S3-10: a job at 00:30 IST sits under its IST day, not the UTC day');
+select pg_temp.as_su();
+select is((select count(*)::int from (select pg_temp.as_user(pg_temp.g('S1'))) u, public.nearby_jobs(p_date_from => pg_temp.gt('D0')::date, p_date_to => pg_temp.gt('D0')::date + 1) f where f.title like 'T170 day%'), 3, 'S3-11: a two-day range holds all three');
+select pg_temp.as_su();
+select pg_temp.addjob('cat kitchen', pg_temp.g('eV'), now() + interval '12 hours', 'open', 'clear', 0, 0, 0, 'per_day', 800, 'kitchen_helper');
+select pg_temp.addjob('cat cleaning', pg_temp.g('eV'), now() + interval '12 hours', 'open', 'clear', 0, 0, 0, 'per_day', 800, 'cleaning');
+select pg_temp.addjob('hour 90', pg_temp.g('eV'), now() + interval '12 hours', 'open', 'clear', 0, 0, 0, 'per_hour', 90);
+select pg_temp.addjob('day 500', pg_temp.g('eV'), now() + interval '12 hours', 'open', 'clear', 0, 0, 0, 'per_day', 500);
+select pg_temp.addjob('fixed 3000', pg_temp.g('eV'), now() + interval '12 hours', 'open', 'clear', 0, 0, 0, 'fixed', 3000);
+select is(pg_temp.feed_titles('S1', 'p_category_slugs => array[''kitchen_helper'',''cleaning'']') ~ '^T170 cat (kitchen,T170 cat cleaning|cleaning,T170 cat kitchen)$', true, 'S3-12: categories combine any-of');
+select ok(pg_temp.feed_titles('S1', 'p_category_slugs => array[''kitchen_helper'']') = 'T170 cat kitchen', 'S3-12: one category');
+select pg_temp.as_su();
+select ok(pg_temp.feed_titles('S1', 'p_pay_type => ''per_hour''') = 'T170 hour 90', 'S3-13: the pay type filter (per hour)');
+select ok(pg_temp.feed_titles('S1', 'p_pay_type => ''per_day'', p_pay_min => 500') !~ 'hour 90' and pg_temp.feed_titles('S1', 'p_pay_type => ''per_day'', p_pay_min => 500') ~ 'day 500', 'S3-13: a Rs 90 per hour job is never matched by a Rs 500 per day minimum');
+select ok(pg_temp.feed_titles('S1', 'p_pay_type => ''per_day'', p_pay_min => 501') !~ 'day 500', 'S3-13: the minimum compares against the job''s pay: 500 does not meet 501');
+select ok(pg_temp.feed_titles('S1', 'p_pay_type => ''fixed'', p_pay_min => 3000') = 'T170 fixed 3000', 'S3-13: a whole-job pay minimum');
+select pg_temp.as_su();
+select ok(pg_temp.feed_titles('S1', 'p_radius_m => 5000') ~ 'ok 31m' and pg_temp.feed_titles('S1', 'p_radius_m => 5000') !~ 'far 16km', 'S3-14: 5 km holds the near jobs and not the one 16 km away');
+select ok(pg_temp.feed_titles('S1', 'p_radius_m => 50000') ~ 'far 16km', 'S3-14: 50 km (Anywhere in Kottayam) holds it');
+select pg_temp.as_su();
+select ok(pg_temp.feed_titles('S2') = '' and pg_temp.feed_titles('S2', 'p_radius_m => 50000') ~ 'ok 31m', 'the second worker lives in Pala with a 5 km radius: nothing near, everything within 50 km');
+select ok(pg_temp.feed_titles('S2', 'p_area_id => 1, p_radius_m => 5000') ~ 'ok 31m', 'p_area_id overrides the saved area for one call');
+select pg_temp.as_su();
+select ok(pg_temp.feed_titles('S1', 'p_radius_m => 50000, p_beyond_m => 10000') = 'T170 far 16km', 'D27: p_beyond_m returns only the jobs beyond the distance already shown ("Farther away")');
+select ok(pg_temp.feed_titles('S1', 'p_radius_m => 50000, p_beyond_m => 10000, p_category_slugs => array[''kitchen_helper'']') = '', 'D27: the farther call keeps the active filters (a category that has no far job gives nothing)');
+select ok(pg_temp.feed_titles('S1', 'p_radius_m => 50000, p_beyond_m => 10000, p_pay_type => ''per_day'', p_pay_min => 800') = 'T170 far 16km', 'D27: ... and a pay filter that the far job meets keeps it');
+select pg_temp.as_su();
+select is(pg_temp.feed_titles('S1', 'p_radius_m => 15000, p_beyond_m => 15000'), '', 'D27: nothing lies both within 15 km and beyond 15 km');
+
+-- ================= order (S3-05, S3-08) =================
+select pg_temp.as_su();
+select pg_temp.put('D1', ((now() + interval '50 days') at time zone 'Asia/Kolkata')::date::text);
+select pg_temp.addjob('ord a far day2', pg_temp.g('eM'), (pg_temp.gt('D1')::date + 1)::timestamp at time zone 'Asia/Kolkata' + interval '9 hours');
+select pg_temp.addjob('ord b near day2', pg_temp.g('eV'), (pg_temp.gt('D1')::date + 1)::timestamp at time zone 'Asia/Kolkata' + interval '10 hours');
+select pg_temp.addjob('ord c far day1', pg_temp.g('eM'), (pg_temp.gt('D1')::date)::timestamp at time zone 'Asia/Kolkata' + interval '9 hours');
+select pg_temp.addjob('ord d near day1', pg_temp.g('eV'), (pg_temp.gt('D1')::date)::timestamp at time zone 'Asia/Kolkata' + interval '10 hours');
+select is(pg_temp.feed_titles('S1', format('p_radius_m => 50000, p_date_from => date %L, p_date_to => date %L', pg_temp.gt('D1'), pg_temp.gt('D1')::date + 1)),
+          'T170 ord d near day1,T170 ord c far day1,T170 ord b near day2,T170 ord a far day2', 'S3-05: IST day first, then nearest, whatever the clock time');
+select pg_temp.as_su();
+-- rescue: a window for S1 on the IST day of two jobs, one of a verified employer and one of an unverified employer
+select pg_temp.put('D2', ((now() + interval '60 days') at time zone 'Asia/Kolkata')::date::text);
+select pg_temp.addjob('resc trusted', pg_temp.g('eM'), (pg_temp.gt('D2')::date)::timestamp at time zone 'Asia/Kolkata' + interval '9 hours');
+select pg_temp.addjob('resc untrusted', pg_temp.g('eN'), (pg_temp.gt('D2')::date)::timestamp at time zone 'Asia/Kolkata' + interval '9 hours', 'open', 'clear', 0, 0, 0, 'per_day', 800, 'catering_waiter', (select public_location from public.jobs where id = pg_temp.g('jN')), 'approx');
+select pg_temp.x(format($q$insert into app_private.rescue_windows(user_id, ist_day, expires_at) values (%L, %L, now() + interval '2 hours')$q$, pg_temp.g('S1'), pg_temp.gt('D2')::date));
+select is(pg_temp.feed_titles('S1', format('p_radius_m => 50000, p_date_from => date %L, p_date_to => date %L', pg_temp.gt('D2'), pg_temp.gt('D2'))), 'T170 resc trusted,T170 resc untrusted',
+          'S3-08: with a rescue window a verified employer''s job of that day comes first even though it is farther; an unverified employer''s job is never boosted (N-15)');
+select pg_temp.as_su();
+select is(pg_temp.feed_titles('S2', format('p_radius_m => 50000, p_area_id => 1, p_date_from => date %L, p_date_to => date %L', pg_temp.gt('D2'), pg_temp.gt('D2'))), 'T170 resc untrusted,T170 resc trusted',
+          'S3-08: for anyone else the order is normal');
+select pg_temp.as_su();
+select pg_temp.at(now() + interval '3 hours');
+select is(pg_temp.feed_titles('S1', format('p_radius_m => 50000, p_date_from => date %L, p_date_to => date %L', pg_temp.gt('D2'), pg_temp.gt('D2'))), 'T170 resc untrusted,T170 resc trusted',
+          'S3-08: when the window has expired the order is normal again');
+select pg_temp.as_su();
+select pg_temp.at_clear();
+
+-- ================= paging (S3-06) =================
+select pg_temp.as_su();
+select pg_temp.put('DP', ((now() + interval '70 days') at time zone 'Asia/Kolkata')::date::text);
+select count(pg_temp.addjob('pg ' || lpad(n::text, 2, '0'), pg_temp.g('eV'), (pg_temp.gt('DP')::date)::timestamp at time zone 'Asia/Kolkata' + interval '6 hours' + n * interval '1 minute')) from generate_series(1, 20) n;
+select count(pg_temp.addjob('pg ' || lpad((20 + n)::text, 2, '0'), pg_temp.g('eM'), (pg_temp.gt('DP')::date)::timestamp at time zone 'Asia/Kolkata' + interval '7 hours' + n * interval '1 minute')) from generate_series(1, 15) n;
+select count(pg_temp.addjob('pg ' || lpad((35 + n)::text, 2, '0'), pg_temp.g('eH'), (pg_temp.gt('DP')::date)::timestamp at time zone 'Asia/Kolkata' + interval '8 hours' + n * interval '1 minute')) from generate_series(1, 10) n;
+create function pg_temp.pagewalk2(p_who text, p_size int, p_drop_after_first boolean default false) returns jsonb language plpgsql as $$
+declare r record; ids text[] := '{}'; sizes int[] := '{}'; n int; first boolean := true; page_args text; c_id uuid; c_rank int; c_day date; c_dist int;
+begin
+  loop
+    perform pg_temp.as_user(pg_temp.g(p_who));
+    page_args := format('p_radius_m => 25000, p_limit => %s, p_date_from => date %L, p_date_to => date %L', p_size, pg_temp.gt('DP'), pg_temp.gt('DP'));
+    if c_id is not null then page_args := page_args || format(', p_after_rank => %s, p_after_day => date %L, p_after_dist => %s, p_after_id => %L', c_rank, c_day, c_dist, c_id); end if;
+    n := 0;
+    for r in execute 'select job_id, rescue_rank, ist_day, sort_dist_m from public.nearby_jobs(' || page_args || ')' loop
+      ids := ids || r.job_id::text; n := n + 1; c_id := r.job_id; c_rank := r.rescue_rank; c_day := r.ist_day; c_dist := r.sort_dist_m;
+    end loop;
+    sizes := sizes || n;
+    exit when n < p_size or n = 0;
+    if first and p_drop_after_first then
+      perform pg_temp.as_su();
+      update public.jobs set moderation_status = 'removed' where id = (select v::uuid from ctx where k = 'j:pg 25');
+    end if;
+    first := false;
+  end loop;
+  return jsonb_build_object('ids', to_jsonb(ids), 'sizes', to_jsonb(sizes));
+end $$;
+grant execute on function pg_temp.pagewalk2(text, int, boolean) to public;
+
+select pg_temp.put('walk', pg_temp.pagewalk2('S1', 20)::text);
+select pg_temp.put('single', (select jsonb_agg(f.job_id order by f.rescue_rank, f.ist_day, f.sort_dist_m, f.job_id)::text from (select pg_temp.as_user(pg_temp.g('S1'))) u,
+       public.nearby_jobs(p_radius_m => 25000, p_limit => 50, p_date_from => pg_temp.gt('DP')::date, p_date_to => pg_temp.gt('DP')::date) f));
+select pg_temp.as_su();
+select is((pg_temp.gt('walk')::jsonb -> 'sizes')::text, '[20, 20, 5]', 'S3-06: 45 jobs come in pages of 20, 20 and 5 (exact, approximate and equal distances)');
+select is((pg_temp.gt('walk')::jsonb -> 'ids'), pg_temp.gt('single')::jsonb, 'S3-06: following the cursor gives exactly the order of one 50-row call (no repeat, no gap)');
+select is((select count(distinct i)::int from jsonb_array_elements_text(pg_temp.gt('walk')::jsonb -> 'ids') i), 45, 'S3-06: 45 different jobs');
+select pg_temp.put('walk2', pg_temp.pagewalk2('S1', 20, true)::text);
+select pg_temp.as_su();
+select is((select jsonb_agg(i order by o) from jsonb_array_elements_text(pg_temp.gt('walk')::jsonb -> 'ids') with ordinality t(i, o) where i <> pg_temp.gt('j:pg 25')), pg_temp.gt('walk2')::jsonb -> 'ids',
+          'S3-06: a job that disappears between page 1 and page 2 is simply absent; the rest are unchanged and in the same order');
+
+-- ================= S3-62 / S3-51: M10 capture and nothing else written =================
+select pg_temp.put('S3', pg_temp.mk_seeker(7006)::text);
+select pg_temp.x($q$delete from app_private.activity_days$q$);
+select pg_temp.put('wr0', pg_temp.sv2($q$select (select count(*) from app_private.rate_events) || '/' || (select count(*) from app_private.audit_log) || '/' || (select count(*) from public.profiles) || '/' || (select count(*) from public.seeker_profiles)$q$));
+select count(pg_temp.feed_titles('S1', 'p_radius_m => 50000')) from generate_series(1, 10);
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select count(*)::text from app_private.activity_days where user_id = %L and role = 'seeker' and day = (now() at time zone 'Asia/Kolkata')::date$q$, pg_temp.g('S1'))), '1', 'S3-62: ten first-page calls leave one activity_days row (user, IST day, seeker)');
+select pg_temp.feed_titles('S3', 'p_radius_m => 50000, p_after_rank => 1, p_after_day => current_date, p_after_dist => 100, p_after_id => gen_random_uuid()');
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select count(*)::text from app_private.activity_days where user_id = %L$q$, pg_temp.g('S3'))), '0', 'S3-62: a page 2 call writes nothing');
+select pg_temp.feed_titles('UN', 'p_radius_m => 50000'); select pg_temp.feed_titles('EO', 'p_radius_m => 50000'); select pg_temp.feed_titles('S3', 'p_radius_m => 499');
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select count(*)::text from app_private.activity_days where user_id in (%L, %L) $q$, pg_temp.g('UN'), pg_temp.g('EO'))), '0', 'S3-62: an un-onboarded or employer-only caller writes nothing');
+select is(pg_temp.sv2(format($q$select count(*)::text from app_private.activity_days where user_id = %L$q$, pg_temp.g('S3'))), '0', 'S3-62: a call that fails validation writes nothing');
+select pg_temp.job_json_of('S3', pg_temp.gt('jV')::uuid);
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select count(*)::text from app_private.activity_days where user_id = %L$q$, pg_temp.g('S3'))), '0', 'S3-62: get_job writes nothing');
+select is(pg_temp.sv2($q$select string_agg(column_name, ',' order by ordinal_position) from information_schema.columns where table_schema = 'app_private' and table_name = 'activity_days'$q$), 'user_id,day,role', 'S3-62/51: activity_days holds only user, day and role (no content, no filter, no location)');
+select is(pg_temp.sv2($q$select (select count(*) from app_private.rate_events) || '/' || (select count(*) from app_private.audit_log) || '/' || (select count(*) from public.profiles) || '/' || (select count(*) from public.seeker_profiles)$q$), pg_temp.gt('wr0'), 'S3-51: the feed and detail wrote no rate event, no audit row and changed no profile (write-set check)');
+select ok((select prosrc !~* '\m(insert|update|delete)\M' from pg_proc where proname = 'nearby_jobs' and pronamespace = 'public'::regnamespace) and
+          (select prosrc !~* '\m(insert|update|delete)\M' from pg_proc where proname = 'get_job' and pronamespace = 'public'::regnamespace), 'S3-51: neither function contains a data-changing statement (the only write is app_private.touch_activity)');
+select ok((select prosrc ~ 'touch_activity' from pg_proc where proname = 'nearby_jobs' and pronamespace = 'public'::regnamespace) and (select prosrc !~ 'touch_activity' from pg_proc where proname = 'get_job' and pronamespace = 'public'::regnamespace),
+          'S3-51: only the feed calls touch_activity');
+select pg_temp.as_user(pg_temp.g('S1'));
+select is(left(pg_temp.err('select * from app_private.activity_days'), 5), '42501', 'S3-62: clients cannot read activity_days');
+select is(left(pg_temp.err('select * from app_private.job_private'), 5), '42501', 'S3-46: job_private is not reachable');
+select is(left(pg_temp.err('select * from app_private.employer_private'), 5), '42501', 'S3-46: employer_private is not reachable');
+select is(left(pg_temp.err('select * from app_private.job_screening'), 5), '42501', 'S3-46: job_screening is not reachable');
+select is(left(pg_temp.err('select * from app_private.place_centres'), 5), '42501', 'S3-46: place_centres is not reachable');
+select is(left(pg_temp.err('select * from public.jobs'), 5), '42501', 'S3-46: select * on jobs is refused (columns are granted one by one)');
+select is(left(pg_temp.err('select client_request_id from public.jobs'), 5), '42501', 'S3-46: client_request_id cannot be selected');
+select is(left(pg_temp.err('select moderation_reason from public.jobs'), 5), '42501', 'S3-46: moderation_reason cannot be selected');
+select is(left(pg_temp.err('select content_hash from public.jobs'), 5), '42501', 'S3-46: content_hash cannot be selected');
+select is(left(pg_temp.err('select business_name from public.employer_profiles'), 5), '42501', 'S3-46: business_name (the household real name) cannot be selected');
+select is(left(pg_temp.err('select * from app_private.touch_activity(''seeker'')'), 5), '42501', 'touch_activity has no client grant');
+select pg_temp.as_su();
+
+-- ================= set_seeker_area =================
+select pg_temp.put('sk0', pg_temp.sv2(format($q$select skills::text || languages::text || radius_km from public.seeker_profiles where user_id = %L$q$, pg_temp.g('S1'))));
+select pg_temp.as_user(pg_temp.g('S1'));
+select is((public.set_seeker_area(4) ->> 'area_id'), '4', 'S3-24: set_seeker_area saves the area (Ettumanoor)');
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select home_area_id::text from public.seeker_profiles where user_id = %L$q$, pg_temp.g('S1'))), '4', 'S3-24: the saved area reads back');
+select is(pg_temp.sv2(format($q$select skills::text || languages::text || radius_km from public.seeker_profiles where user_id = %L$q$, pg_temp.g('S1'))), pg_temp.gt('sk0'), 'S3-24: skills, languages and radius are untouched');
+select pg_temp.as_user(pg_temp.g('S1'));
+select is((public.get_me() -> 'seeker' ->> 'area_id'), '4', 'S3-24: get_me.seeker.area_id shows the saved area');
+select pg_temp.as_su();
+select is(pg_temp.feed_titles('S1', 'p_radius_m => 5000'), '', 'S3-24: the feed now measures from the new area (Ettumanoor is more than 5 km from the fixtures)');
+select ok(pg_temp.feed_titles('S1', 'p_radius_m => 50000') ~ 'ok 31m', 'S3-24: ... and 50 km still holds them');
+select pg_temp.as_su();
+select pg_temp.as_user(pg_temp.g('S1'));
+select is(pg_temp.err('select public.set_seeker_area(null)'), 'PT422|INVALID_AREA|area', 'set_seeker_area: null is INVALID_AREA');
+select is(pg_temp.err('select public.set_seeker_area(99999)'), 'PT422|INVALID_AREA|area', 'S3-72: an unknown area is INVALID_AREA');
+select pg_temp.as_su();
+select is(pg_temp.sv2(format($q$select home_area_id::text from public.seeker_profiles where user_id = %L$q$, pg_temp.g('S1'))), '4', 'S3-72: a failed save keeps the old area');
+select pg_temp.x($q$update public.areas set is_active = false where id = 5$q$);
+select pg_temp.as_user(pg_temp.g('S1'));
+select is(pg_temp.err('select public.set_seeker_area(5)'), 'PT422|INVALID_AREA|area', 'set_seeker_area: an inactive area is INVALID_AREA');
+select pg_temp.as_su();
+select pg_temp.as_user(pg_temp.g('EO'));
+select is(pg_temp.err('select public.set_seeker_area(1)'), 'PT412|NEEDS_SETUP|seeker', 'set_seeker_area: an employer-only account gets NEEDS_SETUP (hint seeker)');
+select pg_temp.as_su();
+select pg_temp.as_user(pg_temp.g('UN'));
+select is(pg_temp.err('select public.set_seeker_area(1)'), 'PT412|ONBOARDING_REQUIRED|', 'set_seeker_area: an un-onboarded account gets ONBOARDING_REQUIRED');
+select pg_temp.as_su();
+select pg_temp.put('S4', pg_temp.mk_seeker(7007)::text);
+select pg_temp.as_user(pg_temp.g('S4'));
+select count(public.set_seeker_area(1 + (n % 3))) from generate_series(1, 30) n;
+select is(pg_temp.err('select public.set_seeker_area(2)'), 'PT429|RATE_LIMITED|set_seeker_area', 'set_seeker_area: the 31st change in a day is RATE_LIMITED');
+select pg_temp.as_su();
+select pg_temp.as_user(pg_temp.g('S1'));
+select public.set_seeker_area(1);
+select pg_temp.as_su();
+
+-- ================= catalogue, config, gates =================
+select is((select count(*)::int from pg_proc where proname = 'nearby_jobs' and pronamespace = 'public'::regnamespace), 1, 'there is exactly one nearby_jobs (the old signature is gone)');
+select is((select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('nearby_jobs', 'get_job', 'set_seeker_area') and p.prosecdef
+            and exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')), 3, 'the three functions are SECURITY DEFINER with a pinned search_path');
+select is((select string_agg(name || ':' || status, ',' order by name) from app_private.rpc_catalogue where name in ('nearby_jobs', 'get_job', 'set_seeker_area')), 'get_job:written,nearby_jobs:written,set_seeker_area:written', 'the catalogue lists all three as written');
+select is((select count(*)::int from app_private.ci_gate_violations()), 0, 'gates 1 to 9 return no row');
+select is(has_function_privilege('authenticated', 'app_private.touch_activity(app_mode)', 'execute'), false, 'touch_activity is not executable by clients (gate 6)');
+select is(has_function_privilege('anon', 'public.nearby_jobs(double precision,double precision,integer,date,date,text[],integer,text,integer,integer,date,integer,uuid,integer,integer)', 'execute'), false, 'anon cannot execute the new nearby_jobs');
+select is((select string_agg(k, ',' order by k) from jsonb_object_keys(public.get_public_config() -> 'limits' -> 'feed') k), 'distance_options_km,farther_max,min_minutes_before_start,page_max,page_size,pay_min_options,radius_max_m,thin_supply_threshold',
+          'get_public_config().limits.feed carries the feed thresholds and the option lists');
+select is(array[(public.get_public_config() -> 'limits' -> 'feed' ->> 'page_size'), (public.get_public_config() -> 'limits' -> 'feed' ->> 'min_minutes_before_start'),
+                (public.get_public_config() -> 'limits' -> 'feed' ->> 'thin_supply_threshold'), (public.get_public_config() -> 'limits' -> 'feed' ->> 'farther_max')], array['20', '30', '4', '5'], 'feed config defaults: page 20, 30 minutes, thin supply under 4, up to 5 farther jobs');
+
+-- ================= S3-43/44/48: the sentinel scan =================
+select pg_temp.as_su();
+select pg_temp.x(format($q$update public.jobs set moderation_reason = 'ZZ-MODREASON', content_hash = 'ZZ-HASH', client_request_id = '5e5e5e5e-0000-4000-8000-5e5e5e5e5e5e',
+                           photo_path = %L where id = %L$q$, pg_temp.g('eV')::text || '/aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa.webp', pg_temp.g('jV')));
+select pg_temp.x(format($q$update app_private.job_screening set matches = '["ZZ-SCREEN"]'::jsonb where job_id = %L$q$, pg_temp.g('jV')));
+insert into sentinels values
+  ('address note', 'ZZ-SENTINEL-12'), ('household real name', 'Sentinel House'), ('household person', 'Sentinel Person'), ('moderation reason', 'ZZ-MODREASON'), ('content hash', 'ZZ-HASH'),
+  ('client request id', '5e5e5e5e-0000-4000-8000-5e5e5e5e5e5e'), ('screening match', 'ZZ-SCREEN'), ('photo file', 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa'),
+  ('phone eV', '919999907010'), ('phone eV tail', '9999907010'), ('phone eH', '919999907011'), ('phone eN', '919999907012'), ('phone eM', '919999907013'), ('caller phone', '919999907001'), ('other seeker phone', '919999907002'),
+  ('country code', '+91'), ('wa.me', 'wa.me'), ('tel:', 'tel:'),
+  
+  ('employer id V', pg_temp.g('eV')::text), ('employer id H', pg_temp.g('eH')::text), ('employer id N', pg_temp.g('eN')::text), ('employer id M', pg_temp.g('eM')::text), ('employer id DU', pg_temp.g('DU')::text);
+-- the sentinels really exist in the database (so a clean scan means something)
+select is((select count(*)::int from public.jobs where moderation_reason = 'ZZ-MODREASON' and content_hash = 'ZZ-HASH' and client_request_id::text like '5e5e5e5e%' and photo_path like '%aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa.webp'), 1, 'sentinels planted in the hidden job columns');
+select is((select count(*)::int from app_private.job_screening where matches::text like '%ZZ-SCREEN%'), 1, 'sentinel planted in the screening matches');
+select is((select count(*)::int from public.employer_profiles where business_name = 'Sentinel House') + (select count(*)::int from public.profiles where display_name = 'Sentinel Person'), 2, 'the household real name and the person name exist');
+select is((select count(*)::int from auth.users where phone in ('919999907010', '919999907011', '919999907001')), 3, 'the fixture phone numbers exist in auth.users');
+select is(pg_temp.sv2($q$select count(*)::text from app_private.job_private where address_hint_enc is not null$q$)::int > 0, true, 'a sealed address note exists');
+-- scan everything the tests above asked for, then a systematic matrix (S3-48): personas x filters x pages x every fixture detail x error table
+select pg_temp.feed_all('S1', '');
+select pg_temp.feed_all('S1', 'p_radius_m => 50000');
+select pg_temp.feed_all('S1', 'p_radius_m => 50000, p_limit => 50, p_pay_type => ''per_day'', p_pay_min => 500');
+select pg_temp.feed_all('S1', 'p_radius_m => 50000, p_category_slugs => array[''catering_waiter'',''kitchen_helper'']');
+select pg_temp.feed_all('S1', 'p_radius_m => 50000, p_beyond_m => 5000');
+select pg_temp.feed_all('S1', 'p_area_id => 3, p_radius_m => 50000');
+select pg_temp.feed_all('S1', 'p_lat => 9.571, p_lng => 76.551, p_radius_m => 5000');
+select pg_temp.feed_all('S2', 'p_radius_m => 50000');
+select pg_temp.feed_all('S2', 'p_area_id => 1, p_radius_m => 50000, p_limit => 50');
+select pg_temp.feed_all('DU', 'p_radius_m => 50000');
+select pg_temp.feed_all('S1', format('p_radius_m => 25000, p_limit => 20, p_date_from => date %L, p_date_to => date %L', pg_temp.gt('DP'), pg_temp.gt('DP')));
+select pg_temp.feed_all('UN', 'p_radius_m => 50000');
+select pg_temp.as_su();
+create function pg_temp.scan_details() returns int language plpgsql as $$
+declare r record; n int := 0;
+begin
+  for r in select v from ctx where k like 'j:%' and k not like 'j:pg%' loop
+    perform pg_temp.as_user(pg_temp.g('S1'));
+    begin perform pg_temp.job_json_of('S1', r.v::uuid); n := n + 1; exception when others then perform pg_temp.keep(sqlerrm); end;
+    begin perform pg_temp.job_json_of('S2', r.v::uuid, ', 1'); exception when others then perform pg_temp.keep(sqlerrm); end;
+    begin perform pg_temp.job_json_of('DU', r.v::uuid); exception when others then perform pg_temp.keep(sqlerrm); end;
+  end loop;
+  perform pg_temp.as_su();
+  return n;
+end $$;
+grant execute on function pg_temp.scan_details() to public;
+select cmp_ok(pg_temp.scan_details(), '>=', 10, 'S3-48: detail was fetched for every fixture (at least 10 are visible to S1)');
+select pg_temp.as_su();
+create function pg_temp.scan_errors() returns void language plpgsql as $$
+declare r record;
+begin
+  for r in select args from bad loop perform pg_temp.keep(pg_temp.feed_err('S1', r.args)); end loop;
+  perform pg_temp.keep(pg_temp.job_err('S1', gen_random_uuid()::text)); perform pg_temp.keep(pg_temp.job_err('UN', pg_temp.gt('jV')));
+  perform pg_temp.keep(pg_temp.job_err('EO', pg_temp.gt('jV'))); perform pg_temp.keep(pg_temp.feed_err('EO', ''));
+  perform pg_temp.as_su();
+end $$;
+grant execute on function pg_temp.scan_errors() to public;
+select pg_temp.scan_errors();
+select pg_temp.as_su();
+select cmp_ok((select count(*)::int from corpus), '>=', 60, 'S3-48: the scan covers at least 60 responses (feeds, filters, pages, details of each fixture, error bodies)');
+select cmp_ok((select sum(length(t))::int from corpus), '>', 20000, 'S3-48: ... and a substantial amount of text');
+select is((select string_agg(distinct s.label, ', ') from corpus c, sentinels s where position(s.s in c.t) > 0), null, 'S3-43/44/42/40: no sentinel (address note, household name, phones, hidden columns, true coordinates of approximate jobs, employer ids) appears in any response body');
+select is((select count(*)::int from corpus c, regexp_matches(c.t, '-?[0-9]+[.][0-9]+', 'g') m where round(m[1]::numeric, 4) in (9.5712, 76.5513, 9.6010, 76.5400)), 0, 'S3-40: no number in any response equals the true latitude or longitude of an approximate job to 4 decimals');
+select ok((select st_distance(public_location, (select location from app_private.job_private where job_id = pg_temp.g('jN'))) >= 50 from public.jobs where id = pg_temp.g('jN')), 'S3-40: the published centre of the new business job is at least 50 m from its true point (so the check can fail)');
+select is((select count(*)::int from corpus c, regexp_matches(c.t, '-?[0-9]+[.][0-9]+', 'g') m where round(m[1]::numeric, 4) in (9.5950, 76.5300)) > 0, true, 'S3-41: the scan does see numbers: the exact point of the verified employer legitimately appears (the check is not blind)');
+select is((select count(*)::int from corpus c where regexp_replace(regexp_replace(regexp_replace(c.t, '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '', 'g'), '[0-9]*\.[0-9]+', '', 'g'), '[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9:.+Z-]*)?', '', 'g') ~ '[0-9]{8,}'), 0,
+          'S3-44: no run of 8 or more digits in any response (outside uuids, dates and decimals)');
+-- the scanner itself: planted sentinels are found
+create temp table corpus_self(t text);
+insert into corpus_self select 'x ' || s || ' y' from sentinels;
+select is((select count(*)::int from corpus_self c, sentinels s where position(s.s in c.t) > 0 and c.t = 'x ' || s.s || ' y'), (select count(*)::int from sentinels), 'S3-49: the scanner self-test finds every planted sentinel (so a clean result is not a blind scanner)');
+select is((select count(*)::int from (select 1 from corpus_self c where regexp_replace(c.t, '[0-9]*\.[0-9]+', '', 'g') ~ '[0-9]{8,}') z) >= 3, true, 'S3-49: the digit-run check finds a phone number');
+select is(pg_temp.sv2($q$select count(*)::text from corpus where t like '%ZZ-SENTINEL-12%'$q$), '0', 'S3-43: the sealed address note is in no response');
+
+select finish();
+rollback;

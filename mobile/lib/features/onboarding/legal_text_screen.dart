@@ -24,9 +24,10 @@ class LegalTextScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final me = ref.watch(sessionProvider.select((s) => s.me));
+    final config = ref.watch(publicConfigProvider).value;
     final version = doc == LegalDoc.terms
-        ? (me?.termsToAccept?.termsVersion ?? me?.termsVersion ?? '')
-        : (me?.termsToAccept?.privacyVersion ?? me?.privacyVersion ?? '');
+        ? (me?.termsToAccept?.termsVersion ?? me?.termsVersion ?? config?.termsVersion ?? '')
+        : (me?.termsToAccept?.privacyVersion ?? me?.privacyVersion ?? config?.privacyVersion ?? '');
     final title = doc == LegalDoc.terms ? l.legalTermsTitle : l.legalPrivacyTitle;
     final text = doc == LegalDoc.terms ? l.legalTermsText(AppConfig.appName) : l.legalPrivacyText(AppConfig.appName);
     return OnboardingScaffold(
@@ -35,8 +36,10 @@ class LegalTextScreen extends ConsumerWidget {
       children: [
         Text(l.legalVersionLine(version), style: FmwType.secondary),
         const SizedBox(height: FmwSpacing.s3),
-        StatusBanner(message: l.legalPlaceholderNote, kind: StatusBannerKind.info),
-        const SizedBox(height: FmwSpacing.s4),
+        if (AppConfig.showLegalDraftStrip && l.legalTextStatus == 'draft') ...[
+          StatusBanner(message: l.legalDraftStrip, kind: StatusBannerKind.info),
+          const SizedBox(height: FmwSpacing.s4),
+        ],
         for (final p in text.split('\n\n')) ...[Text(p, style: FmwType.body), const SizedBox(height: FmwSpacing.s3)],
       ],
     );

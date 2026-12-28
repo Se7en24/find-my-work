@@ -1,0 +1,139 @@
+-- The remaining low findings of the final security review (D36): L-2, L-3, L-4, L-5, L-8.
+select no_plan();
+select pg_temp.as_su();
+create function pg_temp.q(p_sql text) returns text language plpgsql security definer as $$ declare r text; begin execute p_sql into r; return r; end $$;
+create function pg_temp.pj(p_k text, p_emp text, p_day int, p_workers text[], p_needed int default null) returns void language plpgsql as $$
+declare w text;
+begin
+  perform pg_temp.x($q$delete from app_private.rate_events where action = 'post_job'$q$);
+  perform pg_temp.post(p_emp, p_k, pg_temp.job_json(now() + make_interval(days => p_day), 4, coalesce(p_needed, cardinality(p_workers)), 2, 800, 'business_premises', 9.5950, 76.5300, 'T350 ' || p_k)); perform pg_temp.as_su();
+  foreach w in array p_workers loop perform pg_temp.apply(w, p_k); perform pg_temp.as_su(); perform pg_temp.decide(p_emp, p_k, w, 'accept'); perform pg_temp.as_su(); end loop;
+end $$;
+create function pg_temp.rep(p_who text, p_jk text) returns text language plpgsql as $$
+begin perform pg_temp.as_user(pg_temp.g(p_who)); perform public.report_content('job', pg_temp.g(p_jk), 'scam', null); perform pg_temp.as_su(); return 'reported'; end $$;
+-- a new sign-in with the same phone, as GoTrue makes it
+create function pg_temp.resign(p_k text, p_phone text) returns uuid language plpgsql security definer as $$
+declare v uuid := gen_random_uuid();
+begin
+  insert into auth.users(id, instance_id, aud, role, phone, phone_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data,
+                         confirmation_token, recovery_token, email_change_token_new, email_change, phone_change, phone_change_token, email_change_token_current, reauthentication_token)
+  values (v, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', p_phone, now(), now(), now(), '{"provider":"phone","providers":["phone"]}', '{}', '', '', '', '', '', '', '', '');
+  perform pg_temp.put(p_k, v::text);
+  return v;
+end $$;
+create function pg_temp.gone(p_k text) returns void language plpgsql security definer as $$
+begin
+  update public.profiles set account_status = 'pending_deletion', deletion_requested_at = now() - interval '8 days' where id = pg_temp.g(p_k);
+  perform app_private.purge_user(pg_temp.g(p_k));
+end $$;
+grant execute on all functions in schema pg_temp to public;
+
+select pg_temp.put('e', pg_temp.mk_employer(35001)::text);
+select pg_temp.put('f', pg_temp.mk_employer(35002)::text);
+do $$ begin for i in 1..12 loop perform pg_temp.put('w' || i, pg_temp.mk_seeker(35010 + i)::text); end loop; end $$;
+
+-- ================= L-2: the record after a deletion keeps its dates =================
+select pg_temp.pj('J', 'e', 3, array['w1']);
+insert into app_private.reliability_events(user_id, kind, event_at) values (pg_temp.g('w1'), 'no_show', now() - interval '100 days'), (pg_temp.g('w1'), 'late_cancel', now() - interval '30 days');
+insert into app_private.employer_incidents(employer_id, job_id, kind, hours_before, tier, created_at) values (pg_temp.g('e'), pg_temp.g('J'), 'job_cancel', 5, 2, now() - interval '20 days');
+select pg_temp.put('w1phone', pg_temp.q(format($q$select phone from auth.users where id = %L$q$, pg_temp.g('w1'))));
+select pg_temp.put('ephone', pg_temp.q(format($q$select phone from auth.users where id = %L$q$, pg_temp.g('e'))));
+select pg_temp.gone('w1');
+create function pg_temp.carry(p_phone text) returns jsonb language sql security definer as $$
+  select to_jsonb(f) from app_private.identity_flags f where kind = 'reliability_carry' and phone_hmac = app_private.phone_hmac('+' || ltrim(p_phone, '+')) $$;
+grant execute on function pg_temp.carry(text) to public;
+select is(jsonb_array_length(pg_temp.carry(pg_temp.gt('w1phone')) #> '{carry,events}'), 2, 'each event is kept');
+select is((pg_temp.carry(pg_temp.gt('w1phone')) #>> '{carry,no_shows}'), '1', 'the counts stay for older readers');
+select is(date_trunc('minute', (pg_temp.carry(pg_temp.gt('w1phone')) ->> 'expires_at')::timestamptz), date_trunc('minute', now() - interval '30 days' + interval '24 months'), 'the record lasts 24 months from the newest event, not from the deletion');
+select pg_temp.resign('w1b', pg_temp.gt('w1phone'));
+select is(pg_temp.q(format($q$select string_agg(kind::text || ':' || (now()::date - event_at::date), ',' order by event_at) from app_private.reliability_events where user_id = %L$q$, pg_temp.g('w1b'))),
+  'no_show:100,late_cancel:30', 'a returning number gets the events back with their own dates, not "today"');
+update public.profiles set onboarded_at = now() where id = pg_temp.g('w1b');
+select pg_temp.gone('w1b');
+select is(date_trunc('minute', (pg_temp.carry(pg_temp.gt('w1phone')) ->> 'expires_at')::timestamptz), date_trunc('minute', now() - interval '30 days' + interval '24 months'), 'deleting again does not make the record longer');
+
+update public.profiles set account_status = 'active' where id = pg_temp.g('e');
+delete from public.applications where job_id = pg_temp.g('J');
+select pg_temp.gone('e');
+select is(jsonb_array_length(pg_temp.carry(pg_temp.gt('ephone')) #> '{carry,employer_events}'), 1, 'an employer''s late cancel is kept with its date and tier');
+select pg_temp.resign('e2', pg_temp.gt('ephone'));
+select is(pg_temp.q(format($q$select kind || ':' || tier || ':' || (job_id is null) || ':' || (now()::date - created_at::date) from app_private.employer_incidents where employer_id = %L$q$, pg_temp.g('e2'))),
+  'job_cancel:2:true:20', 'and comes back: the "Cancels late" history does not reset by deleting');
+select pg_temp.x(format($q$select app_private.refresh_employer(%L)$q$, pg_temp.g('e2')));
+select is(pg_temp.q(format($q$select cancels_tier2_180d::text from public.reputation where user_id = %L and role = 'employer'$q$, pg_temp.g('e2'))), '1', 'the employer standing counts it');
+
+-- ================= L-3: no exact shop point after an erasure; the registry periods are enforced =================
+select is(pg_temp.q(format($q$select location_exposure || ':' || exists (select 1 from public.areas a where a.centroid::text = j.public_location::text)::text from public.jobs j where id = %L$q$, pg_temp.g('J'))),
+  'approx:true', 'the erased employer''s job keeps only the area centre');
+insert into public.consents(user_id, doc_type, doc_version, granted, app_locale) values (pg_temp.g('w1'), 'terms', '0.1', true, 'en');
+select pg_temp.pj('K', 'f', 5, array['w2', 'w3']);
+insert into public.compensation_records(job_id, application_id, employer_id, worker_id, tier, amount_inr, status)
+  select a.job_id, a.id, pg_temp.g('f'), a.seeker_id, 2, 100, (case a.seeker_id when pg_temp.g('w2') then 'received' else 'owed' end)::comp_status from public.applications a where a.job_id = pg_temp.g('K');
+insert into public.ratings(application_id, job_id, rater_id, ratee_id, direction, stars, visible_at)
+  select a.id, a.job_id, a.seeker_id, pg_temp.g('f'), 'seeker_to_employer', 4, now() from public.applications a where a.job_id = pg_temp.g('K') and a.seeker_id = pg_temp.g('w2');
+insert into public.reports(reporter_id, target_type, target_user_id, reason, status) values (pg_temp.g('f'), 'user', pg_temp.g('w2'), 'other', 'dismissed'), (pg_temp.g('f'), 'user', pg_temp.g('w3'), 'other', 'open');
+insert into app_private.deletion_ledger(user_id, requested_at, purged_at) values (pg_temp.g('w2'), now() - interval '26 months', now() - interval '25 months'), (pg_temp.g('w3'), now() - interval '26 months', now() - interval '25 months')
+  on conflict (user_id) do update set purged_at = excluded.purged_at;
+update app_private.deletion_ledger set purged_at = now() - interval '13 months' where user_id = pg_temp.g('w1');
+update public.profiles set account_status = 'deleted' where id in (pg_temp.g('w2'), pg_temp.g('w3'));             -- as if erased long ago
+delete from app_private.reputation_dirty;
+select cmp_ok(app_private.apply_registry_retention(), '>', 0, 'retention removes rows');
+select is(pg_temp.q(format($q$select count(*)::text from public.consents where user_id = %L$q$, pg_temp.g('w1'))), '0', 'consents go 12 months after the erasure');
+select is(pg_temp.q(format($q$select count(*)::text from public.consents where user_id = %L$q$, pg_temp.g('w4'))), '3', 'a living person''s consents stay');
+select is(pg_temp.q(format($q$select string_agg(status::text, ',') from public.compensation_records where employer_id = %L$q$, pg_temp.g('f'))), 'owed', 'settled money records go after 24 months; money still owed stays');
+select is(pg_temp.q(format($q$select count(*)::text from public.ratings where rater_id = %L$q$, pg_temp.g('w2'))), '0', 'ratings go after 24 months');
+select is(pg_temp.q(format($q$select count(*)::text from app_private.reputation_dirty where user_id = %L$q$, pg_temp.g('f'))), '1', 'and the employer''s score is worked out again');
+select is(pg_temp.q(format($q$select string_agg(status::text, ',') from public.reports where reporter_id = %L$q$, pg_temp.g('f'))), 'open', 'resolved reports go; an open one stays');
+select is((select count(*)::int from app_private.purge_registry_gaps()), 0, 'the registry still covers every user column');
+
+-- ================= L-4: photos =================
+select is(app_private.storage_quota_ok('avatars', pg_temp.gt('w4')) or app_private.storage_quota_ok('job-photos', pg_temp.gt('w4')), false, 'photos are off in the pilot, so the upload policy refuses every upload');
+update app_private.app_config set value = value || '{"seeker_photos": true}' where key = 'features';
+select is(app_private.storage_quota_ok('avatars', pg_temp.gt('w4')), true, 'switched on, an avatar can be uploaded (within the quota)');
+update app_private.app_config set value = value || '{"seeker_photos": false}' where key = 'features';
+select ok((select prosrc from pg_proc where proname = 'remove_user_photos') !~ 'n := -1', 'a failed photo removal is no longer reported as done');
+
+-- ================= L-5: no password on a phone-only account =================
+select throws_ok(format($q$update auth.users set encrypted_password = 'x' where id = %L$q$, pg_temp.g('w4')), 'P0001', 'IDENTITY_CHANGE_BLOCKED', 'a phone-only account cannot add a password');
+select set_config('app.allow_identity_change', 'on', true);
+update auth.users set email = 'admin35@local.test' where id = pg_temp.g('w5');
+select set_config('app.allow_identity_change', '', true);
+select lives_ok(format($q$update auth.users set encrypted_password = 'y' where id = %L$q$, pg_temp.g('w5')), 'an email account (an admin) can still change its password');
+
+-- ================= S7-07a: the hold notice comes later =================
+select pg_temp.put('i', pg_temp.mk_employer(35005)::text);
+select pg_temp.pj('H', 'i', 6, array['w6', 'w7', 'w8']);
+select pg_temp.rep('w6', 'H'); select pg_temp.rep('w7', 'H'); select pg_temp.rep('w8', 'H');
+select ok(pg_temp.q(format($q$select report_held_at is not null from public.jobs where id = %L$q$, pg_temp.g('H')))::boolean, 'held');
+create function pg_temp.held_notes() returns int language sql security definer as $$ select count(*)::int from public.notifications where user_id = pg_temp.g('i') and type::text = 'job_held' $$;
+grant execute on function pg_temp.held_notes() to public;
+select is(pg_temp.held_notes(), 0, 'no notice at the moment of the third report');
+update public.jobs set report_held_at = now() - interval '5 minutes' where id = pg_temp.g('H');
+select is(app_private.cron_report_hold_notices(), 0, 'not after 5 minutes');
+update public.jobs set report_held_at = now() - interval '61 minutes' where id = pg_temp.g('H');
+select is(app_private.cron_report_hold_notices(), 1, 'within the hour the notice goes');
+select is(pg_temp.held_notes(), 1, 'one neutral "being checked" notice');
+select is(app_private.cron_report_hold_notices(), 0, 'and only once');
+select is((select count(*)::int from cron.job where jobname = 'report-hold-notices'), 1, 'scheduled');
+
+-- ================= S7-06d: reports spread over several jobs of one employer =================
+select pg_temp.put('g', pg_temp.mk_employer(35003)::text);
+select pg_temp.pj('S1', 'g', 7, array['w9']); select pg_temp.pj('S2', 'g', 8, array['w10']); select pg_temp.pj('S3', 'g', 9, array['w11']);
+select pg_temp.rep('w9', 'S1'); select pg_temp.rep('w10', 'S2');
+select is(pg_temp.q(format($q$select count(*)::text from public.jobs where employer_id = %L and (report_ping_at is not null or report_held_at is not null)$q$, pg_temp.g('g'))), '0', 'two reports on two jobs: nothing yet');
+select pg_temp.rep('w11', 'S3');
+select is(pg_temp.q(format($q$select (report_ping_at is not null)::text || ',' || (report_held_at is null)::text from public.jobs where id = %L$q$, pg_temp.g('S3'))), 'true,true', 'the third reporter on a third job puts it on the founder list, without a hold');
+select is(pg_temp.q(format($q$select details ->> 'why' from app_private.audit_log where action = 'report_founder_ping' and target_id = %L$q$, pg_temp.gt('S3'))), 'employer_spread', 'with the reason');
+
+-- ================= S7-08a: a block still moves a backup up =================
+select pg_temp.put('h', pg_temp.mk_employer(35004)::text);
+select pg_temp.pj('B', 'h', 5, array['w12', 'w4'], 1);
+select is(pg_temp.st('B', 'w4'), 'backup', 'w4 waits as a backup');
+select pg_temp.as_user(pg_temp.g('w12')); select public.block_user(pg_temp.g('h')); select pg_temp.as_su();
+select is(pg_temp.st('B', 'w12'), 'withdrawn', 'the blocking worker leaves the job');
+select is(pg_temp.st('B', 'w4'), 'accepted', 'and the backup moves up after the loop');
+
+-- ================= S7-08h =================
+select ok(exists (select 1 from pg_indexes where indexname = 'reports_target_job_ix') and exists (select 1 from pg_indexes where indexname = 'reports_target_user_ix'), 'report counts have indexes');
+select * from finish();
+rollback;

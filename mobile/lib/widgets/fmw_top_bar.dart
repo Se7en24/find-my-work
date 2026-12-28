@@ -19,23 +19,32 @@ class FmwTopBar extends StatelessWidget {
     required this.area,
     this.onBellTap,
     this.showBell = true,
+    this.bellCount = 0,
   }) : title = null,
-       onBack = null;
+       onBack = null,
+       trailing = const [];
 
-  const FmwTopBar.title({super.key, required this.title, this.onBack})
+  const FmwTopBar.title({super.key, required this.title, this.onBack, this.trailing = const []})
     : mode = null,
       onModeTap = null,
       area = null,
       onBellTap = null,
-      showBell = false;
+      showBell = false,
+      bellCount = 0;
 
   final String? title;
   final VoidCallback? onBack;
+
+  /// Buttons at the end of a title bar (the Report and Block menu).
+  final List<Widget> trailing;
   final AppMode? mode;
   final VoidCallback? onModeTap;
   final String? area;
   final VoidCallback? onBellTap;
   final bool showBell;
+
+  /// Unread alerts in this space: a small count on the bell (1 to 9, then 9+).
+  final int bellCount;
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +73,7 @@ class FmwTopBar extends StatelessWidget {
                       ),
                     ),
                   Expanded(child: Text(title!, style: FmwType.title3)),
+                  ...trailing,
                 ],
               )
             : Row(
@@ -81,16 +91,37 @@ class FmwTopBar extends StatelessWidget {
                   if (showBell)
                     Semantics(
                       button: true,
-                      label: l.navAlerts,
+                      label: bellCount > 0 ? '${l.navAlerts}, ${l.alertsBadgeSemantics(bellCount)}' : l.navAlerts,
                       excludeSemantics: true,
                       onTap: onBellTap,
                       child: FmwInkWell(
                         onTap: onBellTap,
                         overlay: FmwColors.pressOverlayOnLight,
-                        builder: (context, _) => const SizedBox(
+                        builder: (context, _) => SizedBox(
                           width: FmwSizes.tapTarget,
                           height: FmwSizes.tapTarget,
-                          child: Icon(FmwIcons.alerts, size: FmwSizes.icon, color: FmwColors.ink),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            clipBehavior: Clip.none,
+                            children: [
+                              const Icon(FmwIcons.alerts, size: FmwSizes.icon, color: FmwColors.ink),
+                              if (bellCount > 0)
+                                Positioned(
+                                  right: 2,
+                                  top: 4,
+                                  child: Container(
+                                    constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(color: FmwColors.ink, borderRadius: BorderRadius.circular(FmwRadii.pill)),
+                                    child: Text(
+                                      bellCount > 9 ? '9+' : '$bellCount',
+                                      style: FmwType.caption.copyWith(color: FmwColors.card, height: 1),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

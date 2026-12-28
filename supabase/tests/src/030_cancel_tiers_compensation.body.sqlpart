@@ -1,6 +1,7 @@
 -- (f) D15 tier boundaries, compensation record and posting block (T-D15, T-D1, T9, T8 un-accept tiers, T-D17a unconfirmed swap, T-D17c auto-settle, rescue).
 -- NOTE: scenarios run inside savepoints; pgTAP finish() then under-counts the results that were rolled back with them (diagnostic only; the plan line is authoritative).
-select plan(83);
+select plan(84);
+update app_private.app_config set value = value || '{"remove_tiers_2_3_enabled": true}' where key = 'cancel_tiers';   -- S4 switches tiers 2 and 3 of un-accept off until slice 5a; these tests exercise the money rules, so they switch them on (rolled back with the suite)
 select pg_temp.put('e1', pg_temp.mk_employer(301, 'restaurant', 9.5950, 76.5300, true)::text);
 select pg_temp.put('e2', pg_temp.mk_employer(302, 'restaurant', 9.5970, 76.5320, true)::text);
 select pg_temp.put('s1', pg_temp.mk_seeker(311)::text); select pg_temp.put('s2', pg_temp.mk_seeker(312)::text); select pg_temp.put('s3', pg_temp.mk_seeker(313)::text);
@@ -137,20 +138,23 @@ select pg_temp.at((select start_at + interval '1 minute' from public.jobs where 
 select throws_ok(format($$select public.cancel_job(%L, 'no_longer_needed')$$, pg_temp.g('jJ')), 'PT409', 'INVALID_STATE', 'cancel: not allowed after start');
 select pg_temp.at_clear();
 
--- ---- D17c auto-settle: employer_marked_paid older than 7 days becomes received ----
+-- ---- D17c auto-settle (D29): 7 days after the record was CREATED, owed or employer_marked_paid ----
 savepoint auto;
 select pg_temp.cancel_at('e1', 'jJ', 5 * 3600);
 select pg_temp.at_clear();
 select pg_temp.put('cr_a', pg_temp.sv(format($q$select id::text from public.compensation_records where application_id = %L$q$, pg_temp.app(pg_temp.g('jJ'), pg_temp.g('s1')))));
 select pg_temp.as_user(pg_temp.g('e1')); select public.employer_mark_compensation_paid(pg_temp.g('cr_a'));
-select pg_temp.put('marked', pg_temp.sv(format($q$select employer_marked_paid_at::text from public.compensation_records where id = %L$q$, pg_temp.g('cr_a'))));
+select pg_temp.put('marked', pg_temp.sv(format($q$select created_at::text from public.compensation_records where id = %L$q$, pg_temp.g('cr_a'))));
 select pg_temp.as_su();
 select pg_temp.at(pg_temp.gt('marked')::timestamptz + interval '6 days 23 hours');
 select app_private.auto_settle_compensation();
 select is(pg_temp.sv(format($q$select status::text from public.compensation_records where id = %L$q$, pg_temp.g('cr_a'))), 'employer_marked_paid', 'D17c: nothing settles before 7 days');
-select pg_temp.at(pg_temp.gt('marked')::timestamptz + interval '7 days 1 minute');
+select pg_temp.at(pg_temp.gt('marked')::timestamptz + interval '7 days' - interval '1 second');
 select app_private.auto_settle_compensation();
-select is(pg_temp.sv(format($q$select status::text || ',' || auto_settled::text from public.compensation_records where id = %L$q$, pg_temp.g('cr_a'))), 'received,true', 'D17c: status received with auto_settled');
+select is(pg_temp.sv(format($q$select status::text from public.compensation_records where id = %L$q$, pg_temp.g('cr_a'))), 'employer_marked_paid', 'D17c: one second before 7 days after creation nothing settles');
+select pg_temp.at(pg_temp.gt('marked')::timestamptz + interval '7 days');
+select app_private.auto_settle_compensation();
+select is(pg_temp.sv(format($q$select status::text || ',' || auto_settled::text from public.compensation_records where id = %L$q$, pg_temp.g('cr_a'))), 'received,true', 'D17c: exactly 7 days after creation the record is received with auto_settled (anchor = creation, not "I paid")');
 rollback to savepoint auto;
 
 -- ---- T8 / T-D17a: un-accept ----

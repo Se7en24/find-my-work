@@ -40,11 +40,23 @@ class EmployerProfileForm extends ConsumerStatefulWidget {
     this.onBack,
     this.onSystemBack,
     this.intro,
+    this.initial,
+    this.reviewNote,
+    this.confirm,
   });
 
   final String title;
   final String submitLabel;
   final String? intro;
+
+  /// Prefills the form when editing existing details.
+  final HiringValues? initial;
+
+  /// The note above the button. Null keeps the sign-up note; empty hides it.
+  final String? reviewNote;
+
+  /// Asked before anything is sent; false keeps the person on the form.
+  final Future<bool> Function(EmployerFormValue value)? confirm;
   final VoidCallback? onBack;
   final VoidCallback? onSystemBack;
   final Future<WriteResult> Function(EmployerFormValue value) onSubmit;
@@ -70,6 +82,13 @@ class _EmployerProfileFormState extends ConsumerState<EmployerProfileForm> {
   @override
   void initState() {
     super.initState();
+    final initial = widget.initial;
+    if (initial != null) {
+      _name.text = initial.businessName;
+      _address.text = initial.addressText;
+      _type = initial.type;
+      _pin = initial.point;
+    }
     _nameFocus.addListener(() {
       if (!_nameFocus.hasFocus && _name.text.isNotEmpty) setState(() => _nameTouched = true);
     });
@@ -110,14 +129,15 @@ class _EmployerProfileFormState extends ConsumerState<EmployerProfileForm> {
     final pin = _pin;
     if (!_valid || type == null || pin == null) return;
     final l = AppLocalizations.of(context);
+    final value = EmployerFormValue(name: _name.text.trim(), type: type, address: _address.text.trim(), pin: pin);
+    if (widget.confirm != null && !await widget.confirm!(value)) return;
+    if (!mounted) return;
     setState(() {
       _saving = true;
       _error = null;
     });
     try {
-      final r = await widget.onSubmit(
-        EmployerFormValue(name: _name.text.trim(), type: type, address: _address.text.trim(), pin: pin),
-      );
+      final r = await widget.onSubmit(value);
       if (!mounted) return;
       if (r == WriteResult.textRejected) setState(() => _rejected = true);
     } on ApiError catch (e, s) {
@@ -146,6 +166,8 @@ class _EmployerProfileFormState extends ConsumerState<EmployerProfileForm> {
     final pin = _pin;
     final near = pin == null ? null : (nearestArea(areas, pin)?.name ?? AppConfig.area);
     final household = _type == EmployerType.household;
+    final gated = ref.watch(publicConfigProvider).value?.approval.required ?? false;
+    final note = widget.reviewNote ?? (gated ? l.approvalNoteReview : l.employerNoteReview);
 
     final nameError = _rejected
         ? l.seekerNameErrReserved
@@ -215,6 +237,8 @@ class _EmployerProfileFormState extends ConsumerState<EmployerProfileForm> {
           controller: _address,
           focusNode: _addressFocus,
           maxLines: 2,
+          plainText: true,
+          textInputAction: TextInputAction.done,
           enabled: !_saving,
           error: addressError,
           helper: l.employerAddressHelper,
@@ -240,7 +264,7 @@ class _EmployerProfileFormState extends ConsumerState<EmployerProfileForm> {
           ],
           const SizedBox(height: FmwSpacing.s2),
         ],
-        InfoNote(title: null, body: l.employerNoteReview),
+        if (note.isNotEmpty) InfoNote(title: null, body: note),
       ],
     );
   }

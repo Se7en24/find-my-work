@@ -1,6 +1,7 @@
 -- (d) single-session backup logic: apply, accept up to N, next accepted becomes backup, withdraw promotes the first backup, a filled job stays open to standby applicants (E-01),
 -- promotion skips a backup already booked on an overlapping shift (T5); also T6 (SEEKER_UNAVAILABLE) and T10 (unused backups released with credit).
 select plan(44);
+delete from app_private.rate_events where user_id = '00000000-0000-4000-8000-000000000002' and action = 'post_job';   -- the shared seed employer may have posted from the app or the browser tests; rolled back with the suite
 select pg_temp.put('e', '00000000-0000-4000-8000-000000000002');                    -- seed employer 02 (trusted)
 select pg_temp.put('s1', pg_temp.mk_seeker(101)::text); select pg_temp.put('s2', pg_temp.mk_seeker(102)::text); select pg_temp.put('s3', pg_temp.mk_seeker(103)::text);
 select pg_temp.put('s4', pg_temp.mk_seeker(104)::text); select pg_temp.put('s5', pg_temp.mk_seeker(105)::text); select pg_temp.put('s6', pg_temp.mk_seeker(106)::text);

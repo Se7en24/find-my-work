@@ -200,6 +200,12 @@ const D18 = '1990-01-01';
     r = await http('POST', '/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: A2.refresh } });
     check(r.status === 200 && r.body.access_token, 'refresh token exchange works', r);
 
+    // L-5: a stolen session must not be able to add a password to a phone-only account (a way back in without the SMS)
+    r = await http('PUT', '/auth/v1/user', { token: A2.token, body: { password: 'Stolen-session-pass-1!' } });
+    check(r.status >= 400, 'L-5: a phone-only account cannot add a password through the Auth API', { status: r.status });
+    r = await http('POST', '/auth/v1/token?grant_type=password', { body: { phone: PHONES.seeker, password: 'Stolen-session-pass-1!' } });
+    check(r.status === 400 || r.status === 401 || r.status === 422, 'L-5: and no password sign-in works afterwards', { status: r.status });
+
     // ---------- employer home space ----------
     console.log('\n[user B: employer home space, later seeker setup]');
     const B = await freshUser(PHONES.employer); created.push(B.id);
